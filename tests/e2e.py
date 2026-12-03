@@ -40,14 +40,14 @@ def url(extra=""):
     return f"{BASE}?peer={PEER}{extra}"
 
 
-async def context(browser, w=1280, h=800, gum_patch=None, newer=None):
+async def context(browser, w=1280, h=800, gum_patch=None, newer=None, ua=None):
     """A browser context with CDN libraries served from node_modules.
 
     gum_patch: JS run inside a getUserMedia wrapper (argument `c`), to simulate failures.
     newer: dict {'on': bool}; when on, update checks see a newer VER on the server.
     """
-    ctx = await browser.new_context(viewport={"width": w, "height": h},
-                                    permissions=["camera", "microphone"])
+    ctx = await browser.new_context(viewport={"width": w, "height": h}, user_agent=ua,
+                                    has_touch=bool(ua), permissions=["camera", "microphone"])
 
     cors = {"Access-Control-Allow-Origin": "*"}  # the scripts load with crossorigin + integrity, like jsDelivr
 
@@ -107,6 +107,7 @@ async def test_pairing(browser):
     check("QR code is drawn", await n.evaluate("!!document.querySelector('#qr svg')"))
     check("nursery is ready to pair", await n.text_content("#linkT") == "Ready to pair")
     check("camera picker lists a camera", await n.evaluate("document.querySelectorAll('#camSel option').length") >= 1)
+    check("computer shows the camera and microphone pickers", await n.is_visible(".devs"))
     await n.screenshot(path=str(OUT / "nursery-setup.png"))
 
     await connect_phone(p, code)
@@ -345,7 +346,26 @@ async def test_live(browser):
     await pctx.close()
 
 
-TESTS = {"pairing": test_pairing, "camera": test_camera, "update": test_update, "security": test_security}
+IPAD_UA = ("Mozilla/5.0 (iPad; CPU OS 17_0 like Mac OS X) AppleWebKit/605.1.15 "
+           "(KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1")
+
+
+async def test_ipad(browser):
+    print("\n== Nursery on an iPad ==")
+    errors = []
+    nctx = await context(browser, 1024, 768, ua=IPAD_UA)
+    n = await nctx.new_page()
+    watch_errors(n, "ipad", errors)
+    code = await start_nursery(n)
+    check("iPad hides the camera and microphone pickers", not await n.is_visible(".devs"))
+    check("iPad nursery still shows video", await n.evaluate("document.querySelector('#nWait').hidden"))
+    check("iPad nursery is ready to pair", await n.text_content("#linkT") == "Ready to pair", code)
+    check("iPad nursery: no script errors", not errors, "; ".join(errors[:3]))
+    await n.screenshot(path=str(OUT / "nursery-ipad.png"))
+    await nctx.close()
+
+
+TESTS = {"ipad": test_ipad, "pairing": test_pairing, "camera": test_camera, "update": test_update, "security": test_security}
 EXTRA = {"live": test_live}
 
 

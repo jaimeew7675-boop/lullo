@@ -31,7 +31,7 @@ Lullo is a two-device baby monitor that runs in the browser. One device (iPad, t
 ## Nursery (state `N`)
 
 - **Media setup (`setupMedia`)** steps down so a camera is found whenever possible: saved device ids → default camera+mic → plain `{video:true,audio:true}` → camera alone (cry detection off) → mic alone (sound-only mode). It stops early on `NotAllowedError` so the user isn't prompted repeatedly. Never add hard constraints (`max`, `exact` except saved device ids); some webcams reject them.
-- **Device pickers** list the cameras and mics the browser actually sees (`enumerateDevices`). There is deliberately no front/back switch; the phone's Camera button cycles cameras and hides when there is only one.
+- **Device pickers** (computers only; hidden on iPads, tablets and phones, where the phone's Camera button switches cameras) list the cameras and mics the browser actually sees (`enumerateDevices`). There is deliberately no front/back switch; the phone's Camera button cycles cameras and hides when there is only one.
 - **Cry detection** (10 Hz loop, decisions once a second): level is RMS in dB mapped 0–1 (−60 dB → 0, −10 dB → 1). An adaptive noise floor follows the quiet room. Thresholds: `base = 0.6 − sens/100 × 0.35`; cry = floor + base, fuss = floor + 0.45 × base, both raised slightly while the nursery is playing a sound. **Cry** needs 3 s above the cry line with ≥45% of energy in 250–4000 Hz. Fuss after 3 s above the fuss line; quiet after 20 s below. Detection pauses while a parent talks, plus 3 s after; this is tracked per phone, so a phone that drops mid-talk can't leave detection off.
 - **Sounds** are generated with Web Audio: shush, white, rain (pink), deep hum (brown), ocean, heartbeat, plus 3 public-domain lullabies (Twinkle Twinkle, Frère Jacques, Au clair de la lune) and "Moon drift", a generated original. Fade-out timer 15/30/60 min or never. Auto-soothe plays shush after 5 s of crying and stops after 2 min of quiet.
 - **Night screen** ("Start monitoring") is black on purpose, so the screen doesn't light the room; streaming continues. Tapping shows controls for 20 s. The night light is a coloured glow on that screen, controllable from the phone.
@@ -54,6 +54,7 @@ npm test                            # = bash tests/run.sh
 ```
 
 `tests/run.sh` starts a local PeerJS server (127.0.0.1:9000) and a static server (127.0.0.1:8080), then runs `tests/e2e.py`. That script drives a nursery and a phone in separate browser contexts with Chrome's fake camera and mic, serving the CDN libraries from `node_modules`. It covers:
+- a nursery on an iPad (pickers hidden) and on a computer (pickers shown)
 - pairing, video, sounds, night light, hold-to-talk, tabs, and the lost-connection alarm
 - camera failure modes (blocked camera, strict-constraint webcam, no microphone, permission refused), simulated by patching `getUserMedia`
 - auto-update when idle, waiting while monitoring, and updating after the phone disconnects
