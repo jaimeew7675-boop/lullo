@@ -585,16 +585,26 @@ $('#sens').onchange=e=>send({t:'sens',v:+e.target.value});
 $('#sndSw').setAttribute('aria-checked',C.alert);
 $('#sndSw').onclick=()=>{C.alert=!C.alert;store.set('alert',C.alert);$('#sndSw').setAttribute('aria-checked',C.alert);if(C.alert)chime('cry')};
 $$('.tabs [data-tab]').forEach(b=>b.onclick=()=>{$$('.tabs [data-tab]').forEach(x=>x.setAttribute('aria-selected',x===b));$$('.panel').forEach(p=>p.classList.toggle('on',p.id==='tab-'+b.dataset.tab));if(b.dataset.tab==='night')renderHist()});
-$('#discB').onclick=()=>{clearTimeout(C.rt);try{C.peer&&C.peer.destroy()}catch(e){}if(C.mic)C.mic.getTracks().forEach(t=>t.stop());Object.assign(C,{peer:null,conn:null,code:'',ever:false,lost:false,mic:null,tcall:null,talking:false});$('#pv').classList.remove('live');$('#lostB').hidden=true;$('#pmain').hidden=true;$('#pjoin').hidden=false;$('#link').hidden=true;try{history.replaceState(null,'',location.pathname+(P.get('peer')?'?'+extra().slice(1):''))}catch(e){}};
+$('#discB').onclick=()=>{clearTimeout(C.rt);try{C.peer&&C.peer.destroy()}catch(e){}if(C.mic)C.mic.getTracks().forEach(t=>t.stop());Object.assign(C,{peer:null,conn:null,code:'',ever:false,lost:false,mic:null,tcall:null,talking:false});$('#pv').classList.remove('live');$('#lostB').hidden=true;$('#pmain').hidden=true;$('#pjoin').hidden=false;$('#link').hidden=true;try{history.replaceState(null,'',location.pathname+(P.get('peer')?'?'+extra().slice(1):''))}catch(e){}window.lulloAfterSession&&window.lulloAfterSession()};
 $('#homeB').onclick=()=>{if(N.running||C.code){toast('Reload the page to switch devices');return}show('home');$('#role').textContent=''};
 
-/* ---------- updates: compare this copy with the one on the server ---------- */
-const VER='2026.12.02-5';
+/* ---------- updates: always run the newest copy ----------
+   On open, on return to the app and every 10 min, compare with the server.
+   Idle: reload into the new version straight away.
+   Monitoring or watching: never cut the stream; update the moment the session ends, or on tap. */
+const VER='2026.12.02-6';
 $('#verH').textContent='Version '+VER;$('#verS').textContent='Version '+VER+'.';
-async function checkUpdate(){try{const r=await fetch(location.pathname+'?check='+Date.now(),{cache:'no-store'});if(!r.ok)return;const m=(await r.text()).match(/const VER='([^']+)'/);if(m&&m[1]!==VER)$('#upd').hidden=false}catch(e){}}
-$('#upd').onclick=()=>{const q=new URLSearchParams(location.search);q.set('v',Date.now());location.replace(location.pathname+'?'+q.toString())};
-checkUpdate();setInterval(checkUpdate,30*MIN);
+let pendingVer=null;
+const busy=()=>N.running||!!C.code;
+async function latest(){try{const r=await fetch(location.pathname+'?check='+Date.now(),{cache:'no-store'});if(!r.ok)return null;const m=(await r.text()).match(/const VER='([^']+)'/);return m?m[1]:null}catch(e){return null}}
+function goLatest(v,force){try{if(!force&&sessionStorage.getItem('lullo-upd')===v)return;sessionStorage.setItem('lullo-upd',v)}catch(e){}const q=new URLSearchParams(location.search);q.set('v',v);q.delete('check');location.replace(location.pathname+'?'+q.toString())}
+async function checkUpdate(){const v=await latest();if(!v||v===VER)return;if(!busy())goLatest(v);else{pendingVer=v;$('#upd').hidden=false}}
+window.lulloAfterSession=()=>{if(pendingVer&&!busy())goLatest(pendingVer)};
+$('#upd').textContent='Update ready · it installs when you stop · tap to update now';
+$('#upd').onclick=()=>goLatest(pendingVer||String(Date.now()),true);
+checkUpdate();setInterval(checkUpdate,10*MIN);
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')checkUpdate()});
+window.addEventListener('pageshow',e=>{if(e.persisted)checkUpdate()});
 
 /* ---------- start ---------- */
 renderHist();
