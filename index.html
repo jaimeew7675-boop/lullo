@@ -110,6 +110,10 @@ input[type=range]::-moz-range-thumb{width:20px;height:20px;border-radius:50%;bac
 #qr{background:#fff;border-radius:14px;padding:6px;aspect-ratio:1;display:grid;place-items:center;color:#15111b;font-size:13px;text-align:center}
 #qr svg{display:block;width:100%;height:auto}
 .pair .ncol{gap:8px}
+.devs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.dsel{display:grid;gap:4px}
+select{width:100%;min-height:46px;padding:0 12px;border-radius:14px;border:1px solid var(--line);background:var(--p1);color:var(--ink);font:600 16px "Nunito Sans",sans-serif}
+select:disabled{opacity:.75}
 .tips{margin:0;padding-left:20px;color:var(--mute);font-size:15px}
 .tips li{margin:7px 0}
 .tips b{color:var(--ink)}
@@ -128,7 +132,8 @@ input[type=range]::-moz-range-thumb{width:20px;height:20px;border-radius:50%;bac
 .cam.boost video{filter:brightness(1.75) contrast(1.15) saturate(.7)}
 .talking{position:absolute;z-index:3;left:50%;top:12px;transform:translateX(-50%);padding:6px 14px;border-radius:999px;background:var(--rose);color:#2a0d12;font-weight:800;font-size:14px;white-space:nowrap}
 .tapA{position:absolute;z-index:3;left:50%;top:50%;transform:translate(-50%,-50%);min-height:52px;padding:0 22px;border-radius:999px;border:0;background:var(--glow);color:#2a160b;font-weight:800;cursor:pointer}
-.tools{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px}
+.tools{display:flex;gap:6px}
+.tools .tb{flex:1 1 0}
 .tb{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-height:58px;padding:6px 2px;border-radius:16px;border:0;background:var(--p1);color:var(--mute);font-size:12px;font-weight:700;cursor:pointer;line-height:1.1}
 .tb .ic{width:22px;height:22px}
 .tb[aria-pressed=true]{background:var(--p2);color:var(--ink)}
@@ -173,7 +178,7 @@ input[type=range]::-moz-range-thumb{width:20px;height:20px;border-radius:50%;bac
 #toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom,0px));transform:translate(-50%,24px);opacity:0;z-index:40;max-width:min(520px,calc(100% - 32px));padding:12px 18px;border-radius:16px;background:var(--ink);color:var(--bg);font-weight:700;font-size:15px;transition:transform .3s var(--ease),opacity .3s;pointer-events:none}
 #toast.show{transform:translate(-50%,0);opacity:1}
 @media(max-width:899px){.nset,#pmain{grid-template-columns:minmax(0,1fr)}.watch{top:var(--top);margin:0 calc(-1*max(16px,4vw));padding:0 max(16px,4vw) 10px;background:var(--bg)}}
-@media(max-width:640px){.roles,.how{grid-template-columns:minmax(0,1fr)}.who{display:none}.pair{grid-template-columns:118px minmax(0,1fr)}.cam{border-radius:18px}#pwrap{aspect-ratio:16/9}.tb{font-size:11px;min-height:54px}}
+@media(max-width:640px){.roles,.how,.devs{grid-template-columns:minmax(0,1fr)}.who{display:none}.pair{grid-template-columns:118px minmax(0,1fr)}.cam{border-radius:18px}#pwrap{aspect-ratio:16/9}.tb{font-size:11px;min-height:54px}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -187,14 +192,14 @@ input[type=range]::-moz-range-thumb{width:20px;height:20px;border-radius:50%;bac
 <!-- HOME -->
 <section class="screen on" id="home">
  <h1 class="hero">Lullo</h1>
- <p class="lede">Turn an iPad into the nursery camera and watch from your phone. Video and sound go straight between your devices, encrypted, with no account.</p>
+ <p class="lede">Turn an iPad or a computer into the nursery camera and watch from your phone. Video and sound go straight between your devices, encrypted, with no account.</p>
  <p class="warn" id="insecure" hidden>The camera only works when this page is opened from an https:// address.</p>
  <p class="warn" id="nolib" hidden>The connection library didn't load. Check the internet connection and reload.</p>
  <button class="resume" id="resume" hidden><div><b id="resumeT"></b><span id="resumeS"></span></div><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
  <div class="roles">
   <button class="role" id="goN">
    <svg width="66" height="84" viewBox="0 0 74 92" aria-hidden="true"><rect x="3" y="3" width="68" height="86" rx="10" fill="#2a2233" stroke="#6b5f78" stroke-width="3"/><rect x="10" y="12" width="54" height="68" rx="4" fill="#ffb385" opacity=".9"/><circle cx="37" cy="7.5" r="2" fill="#6b5f78"/><path d="M44 52a12 12 0 1 1-7-21 9.5 9.5 0 0 0 7 21z" fill="#fff" opacity=".55"/></svg>
-   <b>This is the nursery</b><span>Set up the iPad that faces the crib</span>
+   <b>This is the nursery</b><span>Use an iPad, tablet or computer that can see the crib</span>
   </button>
   <button class="role" id="goP">
    <svg width="66" height="84" viewBox="0 0 74 92" aria-hidden="true"><rect x="16" y="3" width="42" height="86" rx="10" fill="#2a2233" stroke="#6b5f78" stroke-width="3"/><rect x="21" y="12" width="32" height="56" rx="4" fill="#7f8aec"/><circle cx="37" cy="40" r="9" fill="#ecbb9d"/><path d="M28 32a9 9 0 0 1 18 0q-4-4-9-4t-9 4z" fill="#6a4532"/><rect x="29" y="76" width="16" height="4" rx="2" fill="#6b5f78"/></svg>
@@ -202,20 +207,21 @@ input[type=range]::-moz-range-thumb{width:20px;height:20px;border-radius:50%;bac
   </button>
  </div>
  <ol class="how">
-  <li><b>Open Lullo on the iPad</b>Choose “This is the nursery”, allow the camera and mic, and point it at the crib.</li>
+  <li><b>Open Lullo on the nursery device</b>Choose “This is the nursery”, allow the camera and mic, and point it at the crib.</li>
   <li><b>Scan the code with your phone</b>The phone opens Lullo already paired. A second parent can scan too.</li>
-  <li><b>Watch, listen, soothe</b>Cry alerts, hold-to-talk, white noise, lullabies and a night light on the iPad.</li>
+  <li><b>Watch, listen, soothe</b>Cry alerts, hold-to-talk, white noise, lullabies and a night light in the nursery.</li>
  </ol>
  <p class="ver" id="verH"></p>
 </section>
 
-<!-- NURSERY SETUP (iPad) -->
+<!-- NURSERY SETUP (iPad, tablet or computer) -->
 <section class="screen" id="nursery">
  <div class="nset">
   <div class="ncol">
    <div class="cam"><video class="nprev" muted playsinline autoplay></video><span class="ov tl" id="nState">Quiet</span><span class="ov tr" id="nPar">No phones yet</span><div class="waiting" id="nWait"><div class="moon"></div><p>Starting the camera…</p></div></div>
    <div class="bar"><canvas class="meter" id="nwave" aria-label="Sound level in the room"></canvas><b id="nLvl">Quiet</b></div>
-   <div class="row" style="justify-content:space-between"><div class="segs" role="group" aria-label="Camera"><button data-face="user">Front camera</button><button data-face="environment">Back camera</button></div><span class="small" id="nMsg"></span></div>
+   <div class="devs"><label class="dsel"><span class="small">Camera</span><select id="camSel"></select></label><label class="dsel"><span class="small">Microphone</span><select id="micSel"></select></label></div>
+   <p class="small" id="nMsg"></p>
   </div>
   <div class="ncol">
    <div class="card">
@@ -225,12 +231,7 @@ input[type=range]::-moz-range-thumb{width:20px;height:20px;border-radius:50%;bac
     <div class="pair"><div id="qr">QR code</div><div class="ncol"><button class="btn" id="copyL">Copy link</button><button class="btn" id="newC">New code</button><p class="small">New code disconnects every paired phone.</p></div></div>
    </div>
    <button class="btn main big" id="startN">Start monitoring</button>
-   <div class="card"><h3>Before you leave the room</h3><ul class="tips">
-    <li><b>Plug the iPad in.</b> Streaming video empties the battery in a few hours.</li>
-    <li><b>Stop the screen locking:</b> Settings › Display &amp; Brightness › Auto-Lock › Never, or use Guided Access.</li>
-    <li><b>Mount it at least 1 m (3 ft) from the crib,</b> with every cable out of reach.</li>
-    <li><b>Leave Safari on this page.</b> Switching apps pauses the camera.</li>
-   </ul></div>
+   <div class="card"><h3>Before you leave the room</h3><ul class="tips" id="tips"></ul></div>
   </div>
  </div>
 </section>
@@ -239,7 +240,7 @@ input[type=range]::-moz-range-thumb{width:20px;height:20px;border-radius:50%;bac
 <section class="screen" id="parent">
  <div class="card joinbox" id="pjoin">
   <h2>Watch the nursery</h2>
-  <p class="sub" style="margin-top:8px">Type the code shown on the iPad, or scan its QR code with your phone camera.</p>
+  <p class="sub" style="margin-top:8px">Type the code shown on the nursery screen, or scan its QR code with your phone camera.</p>
   <form id="pform"><input type="text" id="pcode" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="XXXX-XXXX-XXXX" aria-label="Pairing code"><button class="btn main big" type="submit">Connect</button></form>
   <p class="small" id="pmsg" style="margin-top:12px">Keep this page open while you watch. iPhones pause web audio when the screen locks, so leave the phone unlocked on a stand.</p>
  </div>
@@ -267,16 +268,16 @@ input[type=range]::-moz-range-thumb{width:20px;height:20px;border-radius:50%;bac
   <div class="panels">
    <div class="segs tabs" role="tablist"><button role="tab" data-tab="soothe" aria-selected="true">Soothe</button><button role="tab" data-tab="night" aria-selected="false">Tonight</button><button role="tab" data-tab="set" aria-selected="false">Settings</button></div>
    <div class="panel on" id="tab-soothe">
-    <div class="now" id="now"><span class="eq" aria-hidden="true"><i></i><i></i><i></i></span><p id="playS">Nothing playing<span>Tap a sound to play it on the iPad</span></p><button class="btn" id="stopB" hidden>Stop</button></div>
+    <div class="now" id="now"><span class="eq" aria-hidden="true"><i></i><i></i><i></i></span><p id="playS">Nothing playing<span>Tap a sound to play it in the nursery</span></p><button class="btn" id="stopB" hidden>Stop</button></div>
     <div class="grid" id="sounds"></div>
     <div class="card">
-     <div class="lbl"><b>iPad volume</b><span class="sub" id="volV">50%</span></div><input type="range" id="vol" min="0" max="100" value="50" aria-label="iPad volume">
+     <div class="lbl"><b>Nursery volume</b><span class="sub" id="volV">50%</span></div><input type="range" id="vol" min="0" max="100" value="50" aria-label="Nursery volume">
      <div class="lbl" style="margin-top:8px"><b>Fade out after</b></div><div class="timers" id="timers"></div>
-     <div class="set" style="margin-top:14px;padding-bottom:0"><div><b>Auto-soothe</b><p class="sub">Play shush on the iPad after 5 s of crying</p></div><button class="sw" id="autoSw" role="switch" aria-checked="false" aria-label="Auto-soothe"></button></div>
+     <div class="set" style="margin-top:14px;padding-bottom:0"><div><b>Auto-soothe</b><p class="sub">Play shush in the nursery after 5 s of crying</p></div><button class="sw" id="autoSw" role="switch" aria-checked="false" aria-label="Auto-soothe"></button></div>
     </div>
     <div class="card">
      <div class="lbl"><b>Night light</b><span class="sub" id="brV">Off</span></div>
-     <p class="sub">The iPad screen glows softly in the nursery.</p>
+     <p class="sub">The nursery screen glows softly in the dark.</p>
      <div class="row" id="lights" style="margin:12px 0 4px"></div>
      <input type="range" id="bright" min="0" max="100" value="0" aria-label="Night light brightness">
     </div>
@@ -336,6 +337,9 @@ const genCode=()=>{const a=new Uint32Array(12);crypto.getRandomValues(a);return[
 const store={get(k,d){try{const v=localStorage.getItem('lullo-'+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem('lullo-'+k,JSON.stringify(v))}catch(e){}}};
 const peerCfg=()=>{const s=P.get('peer');if(!s)return{debug:1};const[h,p]=s.split(':');return{host:h,port:+p||9000,path:'/',secure:P.get('ps')==='1',debug:1}};
 const extra=()=>P.get('peer')?'&peer='+encodeURIComponent(P.get('peer'))+(P.get('ps')?'&ps='+P.get('ps'):''):'';
+const UA=navigator.userAgent,IOS=/iPad|iPhone|iPod/.test(UA)||(/Macintosh/.test(UA)&&navigator.maxTouchPoints>1),ANDROID=/Android/.test(UA),MOBILE=IOS||ANDROID;
+const TIPS=MOBILE?[['Plug the '+(IOS?'iPad':'tablet')+' in.','Streaming video empties the battery in a few hours.'],['Stop the screen locking:',IOS?'Settings › Display & Brightness › Auto-Lock › Never, or use Guided Access.':'set Screen timeout to the longest option in Settings › Display.'],['Mount it at least 1 m (3 ft) from the crib,','with every cable out of reach.'],['Leave the browser on this page.','Switching apps pauses the camera.']]
+ :[['Plug the computer in and keep the lid open.','Closing a laptop puts it to sleep and stops the camera.'],['Stop it sleeping:','on a Mac, System Settings › Lock Screen › Turn display off when inactive › Never. On Windows, Settings › System › Power › Screen and sleep › Never.'],['Keep Lullo on screen.','Start monitoring darkens it for the night. Other apps on top, or a hidden tab, can slow cry detection.'],['Place the camera at least 1 m (3 ft) from the crib,','with every cable out of reach. A USB webcam works too: pick it under Camera.']];
 const LIGHTS={peach:'#ffb385',candle:'#ffd59a',rose:'#ff9fb0',lilac:'#c9a8ff',sea:'#8fd0ff'};
 const ITEMS=[{kind:'sound',k:'shush',n:'Shush',d:'Rhythmic shh'},{kind:'sound',k:'white',n:'White noise',d:'Masks the house'},{kind:'sound',k:'rain',n:'Soft rain',d:'Gentle pink noise'},{kind:'sound',k:'brown',n:'Deep hum',d:'Like a car ride'},{kind:'sound',k:'ocean',n:'Ocean',d:'Slow swells'},{kind:'sound',k:'heart',n:'Heartbeat',d:'70 bpm'},{kind:'song',k:'twinkle',n:'Twinkle, Twinkle',d:'Lullaby'},{kind:'song',k:'jacques',n:'Frère Jacques',d:'Lullaby'},{kind:'song',k:'lune',n:'Au clair de la lune',d:'Lullaby'},{kind:'song',k:'drift',n:'Moon drift',d:'Lullo original'}];
 const itemOf=(kind,k)=>ITEMS.find(i=>i.kind===kind&&i.k===k);
@@ -379,25 +383,45 @@ const MEL={twinkle:[TW[0],TW[1],TW[2],TW[2],TW[0],TW[1]].flat(),jacques:[FJ[0],F
 function drift(){const S=[60,62,64,67,69,72,74,76,79],o=[];let i=4;for(let j=0;j<40;j++){i=clamp(i+[-2,-1,-1,1,1,2][Math.floor(Math.random()*6)],0,S.length-1);o.push(S[i],Math.random()<.3?2:1)}o.push(60,4);return o}
 function chime(kind){const a=ac();if(!a)return;const t=a.currentTime+.03;(kind==='lost'?[[79,0],[74,.25],[67,.5]]:[[76,0],[83,.2],[76,.6],[83,.8]]).forEach(([m,o])=>note(m,t+o,.6,master,.45))}
 
-/* ================= NURSERY (iPad) ================= */
-const N=Object.assign({sens:60,vol:50,timer:30,light:{c:'peach',b:0},auto:false,facing:'user'},store.get('n',{}),{code:null,peer:null,stream:null,an:null,parents:new Map(),st:'quiet',since:Date.now(),events:[],floor:.15,lv:[],vr:[],hi:0,mid:0,low:0,muteUntil:0,play:null,running:false,link:''});
-const saveN=()=>store.set('n',{sens:N.sens,vol:N.vol,timer:N.timer,light:N.light,auto:N.auto,facing:N.facing});
-const vidC=f=>({facingMode:f,width:{ideal:1280},height:{ideal:720},frameRate:{ideal:24,max:30}});
+/* ================= NURSERY (iPad, tablet or computer) ================= */
+const N=Object.assign({sens:60,vol:50,timer:30,light:{c:'peach',b:0},auto:false,camId:null,micId:null},store.get('n',{}),{cams:[],code:null,peer:null,stream:null,an:null,parents:new Map(),st:'quiet',since:Date.now(),events:[],floor:.15,lv:[],vr:[],hi:0,mid:0,low:0,muteUntil:0,play:null,running:false,link:''});
+const saveN=()=>store.set('n',{sens:N.sens,vol:N.vol,timer:N.timer,light:N.light,auto:N.auto,camId:N.camId,micId:N.micId});
+const vidC=id=>Object.assign(id?{deviceId:{exact:id}}:{facingMode:'user'},{width:{ideal:1280},height:{ideal:720},frameRate:{ideal:24,max:30}});
+const audC=id=>Object.assign(id?{deviceId:{exact:id}}:{},{echoCancellation:true,noiseSuppression:true,autoGainControl:false});
 const nStatus=t=>{$('#nMsg').textContent=t};
-function camErr(e){const n=e&&e.name;$('#nWait').innerHTML='<p>'+esc(n==='NotAllowedError'?'Camera or microphone permission was refused. On iPad: Settings › Apps › Safari › Camera and Microphone › Allow, then reload.':!window.isSecureContext?'The camera needs an https:// address.':'Could not start the camera ('+(n||'unknown error')+').')+'</p>'}
-async function getCam(){N.stream=await navigator.mediaDevices.getUserMedia({video:vidC(N.facing),audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:false}});attachPrev();listenMic(N.stream);$('#nWait').hidden=true}
-function attachPrev(){$$('.nprev').forEach(v=>{v.srcObject=N.stream;v.onplaying=()=>v.classList.add('live');v.play().catch(()=>{})});$$('[data-face]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.face===N.facing))}
+function camErr(e){const n=e&&e.name;const msg=n==='NotAllowedError'?(IOS?'Camera or microphone permission was refused. On iPad: Settings › Apps › Safari › Camera and Microphone › Allow, then reload.':'Camera or microphone permission was refused. Click the camera icon in the address bar, allow both, then reload. On a Mac, also check System Settings › Privacy & Security › Camera and Microphone.'):n==='NotReadableError'?'Another app is using the camera or microphone. Close it (for example a video call) and reload.':!window.isSecureContext?'The camera needs an https:// address.':'Could not start the camera or microphone ('+(n||'unknown error')+').';$('#nWait').hidden=false;$('#nWait').innerHTML='<p>'+esc(msg)+'</p>'}
+async function getCam(){const want=(v,a)=>navigator.mediaDevices.getUserMedia({video:vidC(v),audio:audC(a)});
+ try{N.stream=await want(N.camId,N.micId)}
+ catch(e){if(N.camId||N.micId){N.camId=N.micId=null;N.stream=await want(null,null)}else throw e}
+ attachPrev();listenMic(N.stream);$('#nWait').hidden=true;await listDevs()}
+async function audioOnly(){N.stream=await navigator.mediaDevices.getUserMedia({audio:audC(N.micId)}).catch(()=>navigator.mediaDevices.getUserMedia({audio:audC(null)}));listenMic(N.stream);$('#nWait').hidden=false;$('#nWait').innerHTML='<p>No camera found. Lullo will send sound only. Plug in a webcam and reload to add video.</p>';await listDevs()}
+function attachPrev(){$$('.nprev').forEach(v=>{v.srcObject=N.stream;v.onplaying=()=>v.classList.add('live');v.play().catch(()=>{})})}
+async function listDevs(){try{const ds=await navigator.mediaDevices.enumerateDevices(),vt=N.stream.getVideoTracks()[0],at=N.stream.getAudioTracks()[0],cv=vt&&vt.getSettings().deviceId,cm=at&&at.getSettings().deviceId;
+ N.cams=ds.filter(d=>d.kind==='videoinput'&&d.deviceId);const mics=ds.filter(d=>d.kind==='audioinput'&&d.deviceId);
+ const opts=(arr,cur,word)=>arr.map((d,i)=>`<option value="${esc(d.deviceId)}"${d.deviceId===cur?' selected':''}>${esc(d.label||word+' '+(i+1))}</option>`).join('');
+ const cs=$('#camSel'),ms=$('#micSel');cs.innerHTML=N.cams.length?opts(N.cams,cv,'Camera'):'<option value="">No camera found</option>';cs.disabled=N.cams.length<2&&!!vt;
+ ms.innerHTML=mics.length?opts(mics,cm,'Microphone'):'<option value="">No microphone found</option>';ms.disabled=mics.length<2;
+ $('#nflip').hidden=N.cams.length<2;broadcast(info())}catch(e){}}
+async function swapTrack(nt,old){if(old)N.stream.removeTrack(old);N.stream.addTrack(nt);for(const p of N.parents.values()){const pc=p.call&&p.call.peerConnection,sd=pc&&pc.getSenders().find(x=>x.track&&x.track.kind===nt.kind);if(sd){try{await sd.replaceTrack(nt)}catch(e){}}}}
+async function setCam(id){if(!N.stream||!id)return;const old=N.stream.getVideoTracks()[0];if(old&&old.getSettings().deviceId===id)return;if(old)old.stop();let s=null;
+ try{s=await navigator.mediaDevices.getUserMedia({video:vidC(id)});N.camId=id}catch(e){toast('Could not switch to that camera');s=await navigator.mediaDevices.getUserMedia({video:vidC(N.camId)}).catch(()=>null)}
+ if(!s)return;await swapTrack(s.getVideoTracks()[0],old);$('#nWait').hidden=true;attachPrev();saveN();listDevs()}
+async function setMic(id){if(!N.stream||!id)return;const old=N.stream.getAudioTracks()[0];if(old&&old.getSettings().deviceId===id)return;let s=null;
+ try{s=await navigator.mediaDevices.getUserMedia({audio:audC(id)});N.micId=id}catch(e){toast('Could not switch to that microphone');return}
+ if(old)old.stop();await swapTrack(s.getAudioTracks()[0],old);listenMic(N.stream);saveN();listDevs()}
+function flip(){if(N.cams.length<2){toast('This nursery device has only one camera');return}const vt=N.stream&&N.stream.getVideoTracks()[0],cur=vt&&vt.getSettings().deviceId,i=N.cams.findIndex(c=>c.deviceId===cur);setCam(N.cams[(i+1)%N.cams.length].deviceId)}
+if(navigator.mediaDevices&&navigator.mediaDevices.addEventListener)navigator.mediaDevices.addEventListener('devicechange',()=>{if(N.stream)listDevs()});
 function listenMic(s){const a=ac();if(!a)return;try{N.src&&N.src.disconnect()}catch(e){}N.src=a.createMediaStreamSource(new MediaStream(s.getAudioTracks()));N.an=a.createAnalyser();N.an.fftSize=2048;const z=a.createGain();z.gain.value=0;N.src.connect(N.an);N.an.connect(z);z.connect(a.destination)}
 const td=new Float32Array(2048),fd=new Uint8Array(1024);
 function measure(){if(!N.an)return[0,0];N.an.getFloatTimeDomainData(td);let s=0;for(let i=0;i<td.length;i++)s+=td[i]*td[i];const v=clamp((20*Math.log10(Math.sqrt(s/td.length)+1e-9)+60)/50);N.an.getByteFrequencyData(fd);const hz=AC.sampleRate/2/fd.length;let tot=0,band=0;for(let i=1;i<fd.length;i++){const e=fd[i]*fd[i],f=i*hz;tot+=e;if(f>=250&&f<=4000)band+=e}return[v,tot?band/tot:0]}
 const base=()=>.6-N.sens/100*.35;
 const cryT=()=>clamp(N.floor+base()+(N.play?.08:0),0,.98),stirT=()=>clamp(N.floor+base()*.45+(N.play?.06:0),0,.95);
 function broadcast(m){for(const p of N.parents.values()){if(p.conn.open){try{p.conn.send(m)}catch(e){}}}}
-const info=()=>({t:'info',play:N.play?{kind:N.play.kind,k:N.play.k,auto:N.play.auto,end:N.play.end}:null,light:N.light,sens:N.sens,auto:N.auto,timer:N.timer,vol:N.vol,parents:N.parents.size,facing:N.facing});
+const info=()=>({t:'info',play:N.play?{kind:N.play.kind,k:N.play.k,auto:N.play.auto,end:N.play.end}:null,light:N.light,sens:N.sens,auto:N.auto,timer:N.timer,vol:N.vol,parents:N.parents.size,cams:N.cams.length,video:!!(N.stream&&N.stream.getVideoTracks().length)});
 function setSt(st){if(N.st===st)return;const t=Date.now();N.st=st;N.since=t;N.events.push({t,st});if(N.events.length>300)N.events.shift();broadcast({t:'st',st,since:t});renderN()}
 function renderN(){const s=$('#nState');s.textContent=WORD[N.st];s.classList.toggle('cry',N.st==='cry');const n=N.parents.size,phones=n+(n>1?' phones':' phone');$('#nPar').textContent=n?phones+' watching':'No phones yet';$('#nctlP').textContent=n?'Watching now: '+[...N.parents.values()].map(p=>p.name).join(', '):'No phones connected yet.';$('#nstat').textContent=`Lullo is watching · ${n?phones+' connected':'no phones connected'} · tap for controls`}
 function applyGlow(){document.documentElement.style.setProperty('--lc',LIGHTS[N.light.c]||LIGHTS.peach);$('#glow').style.opacity=(N.light.b/100*.9).toFixed(2);setRange($('#nbright'),N.light.b);$('#nbrV').textContent=N.light.b?N.light.b+'%':'Off';$$('[data-nl]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.nl===N.light.c))}
-/* sounds on the iPad speaker */
+/* sounds on the nursery speaker */
 function stopPlay(fast){if(!N.play)return;const p=N.play;N.play=null;clearTimeout(p.to);clearInterval(p.iv);p.out.gain.setTargetAtTime(0,AC.currentTime,fast?.05:.8);setTimeout(()=>{p.stops.forEach(x=>{try{x.stop()}catch(e){}});try{p.out.disconnect()}catch(e){}},fast?300:3000);broadcast(info())}
 function newOut(auto){const a=ac();stopPlay(true);master.gain.value=N.vol/100;const out=a.createGain();out.gain.value=0;out.connect(master);out.gain.setTargetAtTime(1,a.currentTime,auto?1.5:.3);return out}
 function startSound(k,auto){if(!itemOf('sound',k)||!ac())return;const a=AC,out=newOut(auto),p={kind:'sound',k,auto:!!auto,out,stops:[],end:N.timer?Date.now()+N.timer*MIN:0};
@@ -431,11 +455,6 @@ function cmd(d,conn){const p=N.parents.get(conn.peer);if(!p||!d||typeof d!=='obj
   case 'sens':N.sens=clamp(+d.v||60,10,100);break;case 'auto':N.auto=!!d.v;break;
   case 'flip':flip();return;case 'talk':N.muteUntil=d.on?Infinity:Date.now()+3000;return;default:return}
  saveN();broadcast(info())}
-async function flip(to){const f=to||(N.facing==='user'?'environment':'user');if(f===N.facing||!N.stream)return;const old=N.stream.getVideoTracks()[0];if(old)old.stop();let s=null;
- try{s=await navigator.mediaDevices.getUserMedia({video:vidC(f)});N.facing=f}catch(e){toast('Could not switch camera');s=await navigator.mediaDevices.getUserMedia({video:vidC(N.facing)}).catch(()=>null)}
- if(!s)return;const nt=s.getVideoTracks()[0];if(old)N.stream.removeTrack(old);N.stream.addTrack(nt);
- for(const p of N.parents.values()){const pc=p.call&&p.call.peerConnection;const sd=pc&&pc.getSenders().find(x=>x.track&&x.track.kind==='video');if(sd){try{await sd.replaceTrack(nt)}catch(e){}}}
- attachPrev();saveN();broadcast(info())}
 function renderCode(){$('#ncode').textContent=pretty(N.code);N.link=location.origin+location.pathname+'?room='+N.code+extra();try{const q=qrcode(0,'M');q.addData(N.link);q.make();$('#qr').innerHTML=q.createSvgTag(4,2)}catch(e){$('#qr').textContent='Type the code on the phone'}}
 /* listening loop: 10 readings a second, decisions once a second */
 let nTick=0;
@@ -453,10 +472,12 @@ function nSecond(){const t=Date.now(),avg=N.lv.reduce((a,b)=>a+b,0)/N.lv.length,
 /* nursery controls */
 $('#nlights').innerHTML=Object.entries(LIGHTS).map(([k,c])=>`<button class="sw8" data-nl="${k}" style="background:${c}" aria-label="${k} night light"></button>`).join('');
 async function startNursery(){ac();store.set('role','nursery');show('nursery');$('#role').textContent='Nursery';N.code=store.get('code',null)||genCode();store.set('code',N.code);renderCode();renderN();applyGlow();
- try{await getCam()}catch(e){camErr(e);return}
+ $('#tips').innerHTML=TIPS.map(([a,b])=>`<li><b>${esc(a)}</b> ${esc(b)}</li>`).join('');
+ try{await getCam()}catch(e){if(e&&(e.name==='NotFoundError'||e.name==='OverconstrainedError')){try{await audioOnly()}catch(x){camErr(x);return}}else{camErr(e);return}}
  if(!N.running){N.running=true;setInterval(nLoop,100)}startPeer()}
 $('#goN').onclick=startNursery;
-$$('[data-face]').forEach(b=>b.onclick=()=>{if(N.stream)flip(b.dataset.face)});
+$('#camSel').onchange=e=>setCam(e.target.value);
+$('#micSel').onchange=e=>setMic(e.target.value);
 $('#copyL').onclick=async()=>{try{await navigator.clipboard.writeText(N.link);toast('Link copied. Send it to the other parent.')}catch(e){toast(N.link)}};
 $('#newC').onclick=()=>{for(const id of[...N.parents.keys()])dropParent(id);N.code=genCode();store.set('code',N.code);renderCode();startPeer();toast('New code made. Every paired phone was disconnected.')};
 let ctlT;const showCtl=()=>{$('#nctl').hidden=false;$('#nstat').style.opacity=0;clearTimeout(ctlT);ctlT=setTimeout(hideCtl,20000)},hideCtl=()=>{$('#nctl').hidden=true;$('#nstat').style.opacity=1};
@@ -471,13 +492,13 @@ $('#nbright').onchange=()=>broadcast(info());
 
 /* ================= PARENT (phone) ================= */
 const C={peer:null,conn:null,code:'',last:0,ever:false,st:'quiet',since:Date.now(),events:[],info:null,mic:null,tcall:null,talking:false,lost:false,alarmAt:0,alert:store.get('alert',true),listen:true,boost:false,lastTry:0,rt:0,retries:0,c:.6,s:.3,tick:0,loop:0};
-const devName=()=>{const u=navigator.userAgent;return /iPhone/.test(u)?'iPhone':/Android/.test(u)?'Android phone':/iPad|Macintosh/.test(u)&&navigator.maxTouchPoints>1?'iPad':'Browser'};
+const devName=()=>{const u=UA;return /iPhone/.test(u)?'iPhone':/Android/.test(u)?(/Mobile/.test(u)?'Android phone':'Android tablet'):IOS?'iPad':/Windows/.test(u)?'Windows PC':/Macintosh/.test(u)?'Mac':/CrOS/.test(u)?'Chromebook':'Computer'};
 function send(m,quiet){if(C.conn&&C.conn.open){try{C.conn.send(m);return true}catch(e){}}if(!quiet)toast('Not connected to the nursery right now');return false}
 function waitMsg(t){$('#pwaitT').textContent=t;$('#pwait').hidden=false}
 function openPeer(){clearTimeout(C.rt);C.lastTry=Date.now();if(typeof Peer==='undefined'){setLink('Offline','bad');return}try{C.peer&&C.peer.destroy()}catch(e){}const pr=new Peer(peerCfg());C.peer=pr;if(!C.ever)setLink('Connecting','wait');
  pr.on('open',()=>{if(C.peer!==pr)return;const conn=pr.connect(NID(C.code),{reliable:true});C.conn=conn;conn.on('open',()=>{conn.send({t:'hi',name:devName()});C.last=Date.now()});conn.on('data',onData);conn.on('close',()=>{if(C.conn===conn&&C.ever)lost()})});
- pr.on('call',call=>{if(call.peer!==NID(C.code)){call.close();return}call.answer();call.on('stream',s=>{const v=$('#pv');v.srcObject=s;v.onplaying=()=>{v.classList.add('live');$('#pwait').hidden=true};v.muted=!C.listen||C.talking;v.play().then(()=>{$('#tapA').hidden=true}).catch(()=>{v.muted=true;v.play().catch(()=>{});$('#tapA').hidden=!C.listen})})});
- pr.on('error',e=>{if(C.peer!==pr)return;if(e.type==='peer-unavailable'){if(!C.ever){setLink('Nursery not found','bad');waitMsg('Can’t reach the iPad yet. Check that Lullo is open there in nursery mode and the code matches. Retrying…')}else lost()}retry()});
+ pr.on('call',call=>{if(call.peer!==NID(C.code)){call.close();return}call.answer();call.on('stream',s=>{const v=$('#pv');v.srcObject=s;const hasV=s.getVideoTracks().length>0;if(!hasV)waitMsg('Sound only: the nursery device has no camera.');v.onplaying=()=>{if(hasV){v.classList.add('live');$('#pwait').hidden=true}};v.muted=!C.listen||C.talking;v.play().then(()=>{$('#tapA').hidden=true}).catch(()=>{v.muted=true;v.play().catch(()=>{});$('#tapA').hidden=!C.listen})})});
+ pr.on('error',e=>{if(C.peer!==pr)return;if(e.type==='peer-unavailable'){if(!C.ever){setLink('Nursery not found','bad');waitMsg('Can’t reach the nursery yet. Check that Lullo is open there in nursery mode and the code matches. Retrying…')}else lost()}retry()});
  pr.on('disconnected',()=>{if(C.peer===pr&&!pr.destroyed)setTimeout(()=>{try{if(C.peer===pr&&pr.disconnected&&!pr.destroyed)pr.reconnect()}catch(e){}},2000)})}
 function retry(){clearTimeout(C.rt);C.rt=setTimeout(openPeer,Math.min(15000,4000+C.retries++*2000))}
 function lost(){if(C.lost)return;C.lost=true;$('#lostB').hidden=false;setLink('Connection lost','bad');alarm('lost');retry()}
@@ -496,12 +517,13 @@ function renderHist(){const ep=episodes(),cries=ep.filter(e=>e.cry),cryMs=cries.
 function renderInfo(){const i=C.info||{},pl=i.play;
  $$('[data-item]').forEach(b=>{const[kind,k]=b.dataset.item.split(':');b.setAttribute('aria-pressed',!!(pl&&pl.kind===kind&&pl.k===k))});
  const it=pl?itemOf(pl.kind,pl.k):null;$('#now').classList.toggle('on',!!it);$('#stopB').hidden=!it;
- $('#playS').innerHTML=it?`${esc(it.n)}<span>${pl.auto?'Started by auto-soothe · ':''}${pl.end?'Fades out at '+esc(fmt(pl.end)):'Plays until stopped'}</span>`:'Nothing playing<span>Tap a sound to play it on the iPad</span>';
+ $('#playS').innerHTML=it?`${esc(it.n)}<span>${pl.auto?'Started by auto-soothe · ':''}${pl.end?'Fades out at '+esc(fmt(pl.end)):'Plays until stopped'}</span>`:'Nothing playing<span>Tap a sound to play it in the nursery</span>';
  $$('[data-tm]').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.tm===i.timer));
  if(i.vol!=null){setRange($('#vol'),i.vol);$('#volV').textContent=$('#vol').value+'%'}
  $('#autoSw').setAttribute('aria-checked',!!i.auto);
  if(i.light){$$('[data-pl]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.pl===i.light.c));setRange($('#bright'),i.light.b);$('#brV').textContent=+$('#bright').value?$('#bright').value+'%':'Off'}
- if(i.sens){setRange($('#sens'),i.sens);sensLabel()}}
+ if(i.sens){setRange($('#sens'),i.sens);sensLabel()}
+ $('#flipB').hidden=(i.cams||0)<2;$('#snapB').hidden=i.video===false;$('#boostB').hidden=i.video===false;$('#fullB').hidden=i.video===false}
 const sensLabel=()=>{const v=+$('#sens').value;$('#sensV').textContent=v<40?'Low':v<75?'Medium':'High'};
 /* parent controls */
 const tb=(id,icon,label)=>{$(id).innerHTML=ic(icon)+'<span>'+label+'</span>'};
@@ -512,7 +534,7 @@ $('#lights').innerHTML=Object.entries(LIGHTS).map(([k,c])=>`<button class="sw8" 
 function startParent(code){store.set('role','parent');show('parent');$('#role').textContent='Parent';if(code)$('#pcode').value=pretty(code)}
 $('#goP').onclick=()=>startParent(store.get('pcode',''));
 function connect(code){C.code=code;store.set('pcode',code);store.set('role','parent');ac();keepAwake();show('parent');$('#role').textContent='Parent';$('#pjoin').hidden=true;$('#pmain').hidden=false;$('#pcodeV').textContent=pretty(code);waitMsg('Connecting to the nursery…');try{history.replaceState(null,'',location.pathname+'?room='+code+extra())}catch(e){}openPeer();if(!C.loop)C.loop=setInterval(pSecond,1000)}
-$('#pform').onsubmit=e=>{e.preventDefault();const code=clean($('#pcode').value);if(code.length!==12){$('#pmsg').textContent='The code has 12 letters and numbers. You’ll find it on the iPad under “Pair a phone”.';return}connect(code)};
+$('#pform').onsubmit=e=>{e.preventDefault();const code=clean($('#pcode').value);if(code.length!==12){$('#pmsg').textContent='The code has 12 letters and numbers. You’ll find it on the nursery screen under “Pair a phone”.';return}connect(code)};
 function pSecond(){const t=Date.now();C.tick++;$('#pclock').textContent=new Date(t).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'});if(!C.code)return;
  if(C.tick%3===0)send({t:'ping'},true);
  if(C.ever&&!C.lost&&t-C.last>8000)lost();
@@ -536,7 +558,7 @@ tk.addEventListener('keydown',e=>{if((e.key===' '||e.key==='Enter')&&!e.repeat){
 tk.addEventListener('keyup',e=>{if(e.key===' '||e.key==='Enter')talk(false)});
 $('#snapB').onclick=()=>{const v=$('#pv');if(!v.videoWidth){toast('No video yet');return}const c=document.createElement('canvas');c.width=v.videoWidth;c.height=v.videoHeight;c.getContext('2d').drawImage(v,0,0);c.toBlob(b=>{const a=document.createElement('a'),d=new Date();a.href=URL.createObjectURL(b);a.download=`lullo-${d.toISOString().slice(0,16).replace(/[:T]/g,'-')}.png`;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000);toast('Photo saved')},'image/png')};
 $('#fullB').onclick=()=>{const v=$('#pv'),w=$('#pwrap');try{if(w.requestFullscreen)w.requestFullscreen();else if(w.webkitRequestFullscreen)w.webkitRequestFullscreen();else v.webkitEnterFullscreen()}catch(e){try{v.webkitEnterFullscreen()}catch(x){}}};
-$('#flipB').onclick=()=>{if(send({t:'flip'}))toast('Switching the iPad camera…')};
+$('#flipB').onclick=()=>{if(send({t:'flip'}))toast('Switching the nursery camera…')};
 $('#sounds').onclick=e=>{const b=e.target.closest('[data-item]');if(!b)return;const[kind,k]=b.dataset.item.split(':'),pl=(C.info||{}).play;send(pl&&pl.kind===kind&&pl.k===k?{t:'stop'}:{t:kind==='song'?'song':'snd',k})};
 $('#stopB').onclick=()=>send({t:'stop'});
 $('#timers').onclick=e=>{const b=e.target.closest('[data-tm]');if(b)send({t:'timer',v:+b.dataset.tm})};
@@ -555,7 +577,7 @@ $('#discB').onclick=()=>{clearTimeout(C.rt);try{C.peer&&C.peer.destroy()}catch(e
 $('#homeB').onclick=()=>{if(N.running||C.code){toast('Reload the page to switch devices');return}show('home');$('#role').textContent=''};
 
 /* ---------- updates: compare this copy with the one on the server ---------- */
-const VER='2026.12.02-3';
+const VER='2026.12.02-4';
 $('#verH').textContent='Version '+VER;$('#verS').textContent='Version '+VER+'.';
 async function checkUpdate(){try{const r=await fetch(location.pathname+'?check='+Date.now(),{cache:'no-store'});if(!r.ok)return;const m=(await r.text()).match(/const VER='([^']+)'/);if(m&&m[1]!==VER)$('#upd').hidden=false}catch(e){}}
 $('#upd').onclick=()=>{const q=new URLSearchParams(location.search);q.set('v',Date.now());location.replace(location.pathname+'?'+q.toString())};
@@ -566,7 +588,7 @@ document.addEventListener('visibilitychange',()=>{if(document.visibilityState===
 renderHist();
 const room=clean(P.get('room')),role=store.get('role',''),saved=store.get('pcode','');
 if(room)startParent(room);
-else if(role==='nursery'&&store.get('code',null)){$('#resume').hidden=false;$('#resumeT').textContent='Resume nursery on this iPad';$('#resumeS').textContent='Code '+pretty(store.get('code',''));$('#resume').onclick=startNursery}
+else if(role==='nursery'&&store.get('code',null)){$('#resume').hidden=false;$('#resumeT').textContent='Resume nursery on this '+(IOS?'iPad':'device');$('#resumeS').textContent='Code '+pretty(store.get('code',''));$('#resume').onclick=startNursery}
 else if(role==='parent'&&saved.length===12){$('#resume').hidden=false;$('#resumeT').textContent='Watch the nursery';$('#resumeS').textContent='Paired with '+pretty(saved);$('#resume').onclick=()=>connect(saved)}
 }
 </script>
