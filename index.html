@@ -168,6 +168,8 @@ input[type=range]::-moz-range-thumb{width:20px;height:20px;border-radius:50%;bac
 .list li:first-child{border-top:0}
 .tm{font-family:"Young Serif",serif;font-size:17px;white-space:nowrap}
 .tag{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:8px}
+#upd{position:fixed;left:50%;top:calc(var(--top) + 8px);transform:translateX(-50%);z-index:35;min-height:44px;padding:0 18px;border-radius:999px;border:0;background:var(--glow);color:#2a160b;font-weight:800;font-size:14px;white-space:nowrap;max-width:calc(100% - 32px);overflow:hidden;text-overflow:ellipsis;cursor:pointer;box-shadow:0 6px 24px rgba(0,0,0,.4)}
+.ver{margin-top:28px;color:#6d6177;font-size:13px}
 #toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom,0px));transform:translate(-50%,24px);opacity:0;z-index:40;max-width:min(520px,calc(100% - 32px));padding:12px 18px;border-radius:16px;background:var(--ink);color:var(--bg);font-weight:700;font-size:15px;transition:transform .3s var(--ease),opacity .3s;pointer-events:none}
 #toast.show{transform:translate(-50%,0);opacity:1}
 @media(max-width:899px){.nset,#pmain{grid-template-columns:minmax(0,1fr)}.watch{top:var(--top);margin:0 calc(-1*max(16px,4vw));padding:0 max(16px,4vw) 10px;background:var(--bg)}}
@@ -204,6 +206,7 @@ input[type=range]::-moz-range-thumb{width:20px;height:20px;border-radius:50%;bac
   <li><b>Scan the code with your phone</b>The phone opens Lullo already paired. A second parent can scan too.</li>
   <li><b>Watch, listen, soothe</b>Cry alerts, hold-to-talk, white noise, lullabies and a night light on the iPad.</li>
  </ol>
+ <p class="ver" id="verH"></p>
 </section>
 
 <!-- NURSERY SETUP (iPad) -->
@@ -288,7 +291,7 @@ input[type=range]::-moz-range-thumb{width:20px;height:20px;border-radius:50%;bac
      <div class="set"><div><b>Alert sound</b><p class="sub">Chime when crying starts or the connection drops</p></div><button class="sw" id="sndSw" role="switch" aria-checked="true" aria-label="Alert sound"></button></div>
      <div class="set"><div><b>Paired nursery</b><p class="sub" id="pcodeV"></p></div><button class="btn" id="discB">Disconnect</button></div>
     </div>
-    <p class="small">Lullo is not a medical device and does not monitor breathing.</p>
+    <p class="small">Lullo is not a medical device and does not monitor breathing. <span id="verS"></span></p>
    </div>
   </div>
  </div>
@@ -309,6 +312,7 @@ input[type=range]::-moz-range-thumb{width:20px;height:20px;border-radius:50%;bac
  </div>
 </div>
 <audio id="talkA" playsinline autoplay></audio>
+<button id="upd" hidden>A new version of Lullo is ready · Tap to update</button>
 <div id="toast" role="status" aria-live="polite"></div>
 
 <script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.5/dist/peerjs.min.js"></script>
@@ -549,6 +553,14 @@ $('#sndSw').onclick=()=>{C.alert=!C.alert;store.set('alert',C.alert);$('#sndSw')
 $$('.tabs [data-tab]').forEach(b=>b.onclick=()=>{$$('.tabs [data-tab]').forEach(x=>x.setAttribute('aria-selected',x===b));$$('.panel').forEach(p=>p.classList.toggle('on',p.id==='tab-'+b.dataset.tab));if(b.dataset.tab==='night')renderHist()});
 $('#discB').onclick=()=>{clearTimeout(C.rt);try{C.peer&&C.peer.destroy()}catch(e){}if(C.mic)C.mic.getTracks().forEach(t=>t.stop());Object.assign(C,{peer:null,conn:null,code:'',ever:false,lost:false,mic:null,tcall:null,talking:false});$('#pv').classList.remove('live');$('#lostB').hidden=true;$('#pmain').hidden=true;$('#pjoin').hidden=false;$('#link').hidden=true;try{history.replaceState(null,'',location.pathname+(P.get('peer')?'?'+extra().slice(1):''))}catch(e){}};
 $('#homeB').onclick=()=>{if(N.running||C.code){toast('Reload the page to switch devices');return}show('home');$('#role').textContent=''};
+
+/* ---------- updates: compare this copy with the one on the server ---------- */
+const VER='2026.12.02-3';
+$('#verH').textContent='Version '+VER;$('#verS').textContent='Version '+VER+'.';
+async function checkUpdate(){try{const r=await fetch(location.pathname+'?check='+Date.now(),{cache:'no-store'});if(!r.ok)return;const m=(await r.text()).match(/const VER='([^']+)'/);if(m&&m[1]!==VER)$('#upd').hidden=false}catch(e){}}
+$('#upd').onclick=()=>{const q=new URLSearchParams(location.search);q.set('v',Date.now());location.replace(location.pathname+'?'+q.toString())};
+checkUpdate();setInterval(checkUpdate,30*MIN);
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')checkUpdate()});
 
 /* ---------- start ---------- */
 renderHist();
