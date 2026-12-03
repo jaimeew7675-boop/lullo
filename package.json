@@ -1,0 +1,13 @@
+{
+  "name": "lullo",
+  "private": true,
+  "description": "Two-device browser baby monitor. The app is index.html; these packages are only for local testing.",
+  "scripts": {
+    "test": "bash tests/run.sh"
+  },
+  "devDependencies": {
+    "peer": "1.0.2",
+    "peerjs": "1.5.5",
+    "qrcode-generator": "1.4.4"
+  }
+}

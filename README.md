@@ -10,3 +10,17 @@ Video and audio go peer to peer over WebRTC (encrypted). PeerJS's free public se
 Keep the iPad plugged in with Auto-Lock set to Never, and keep the Lullo page open on the phone. iPhones pause web audio when the screen locks.
 
 Lullo is not a medical device and does not monitor breathing.
+
+## Developing
+
+The whole app is `index.html`. Pushing to `main` publishes it through GitHub Pages; bump `VER` in `index.html` on every change so devices update themselves.
+
+Tests run a nursery and a phone in two browser windows with a fake camera and mic:
+
+```bash
+npm install
+pip install playwright && python -m playwright install chromium
+npm test
+```
+
+`CLAUDE.md` has the full technical notes (architecture, message protocol, cry detection, update rules, design tokens).

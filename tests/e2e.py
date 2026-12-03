@@ -1,0 +1,256 @@
+"""End-to-end tests for Lullo.
+
+Drives a nursery and a parent phone in separate browser contexts using Chrome's
+fake camera and microphone. Run through tests/run.sh, which starts a local
+PeerJS server (127.0.0.1:9000) and a static server (127.0.0.1:8080).
+
+Usage: python3 tests/e2e.py [pairing|camera|update ...]   (default: all)
+"""
+import asyncio
+import os
+import re
+import sys
+from pathlib import Path
+
+from playwright.async_api import async_playwright
+
+ROOT = Path(__file__).resolve().parent.parent
+OUT = ROOT / "tests" / "out"
+NM = ROOT / "node_modules"
+BASE = os.environ.get("LULLO_URL", "http://127.0.0.1:8080/")
+PEER = os.environ.get("LULLO_PEER", "127.0.0.1:9000")
+ARGS = ["--use-fake-device-for-media-stream", "--use-fake-ui-for-media-stream",
+        "--autoplay-policy=no-user-gesture-required"]
+SRC = (ROOT / "index.html").read_text()
+VER = re.search(r"const VER='([^']+)'", SRC).group(1)
+NEWER = "9999.99.99-test"
+
+failures = []
+
+
+def check(name, ok, detail=""):
+    print(("PASS  " if ok else "FAIL  ") + name + (f"  [{detail}]" if detail else ""))
+    if not ok:
+        failures.append(name)
+
+
+def url(extra=""):
+    return f"{BASE}?peer={PEER}{extra}"
+
+
+async def context(browser, w=1280, h=800, gum_patch=None, newer=None):
+    """A browser context with CDN libraries served from node_modules.
+
+    gum_patch: JS run inside a getUserMedia wrapper (argument `c`), to simulate failures.
+    newer: dict {'on': bool}; when on, update checks see a newer VER on the server.
+    """
+    ctx = await browser.new_context(viewport={"width": w, "height": h},
+                                    permissions=["camera", "microphone"])
+
+    async def cdn(route):
+        u = route.request.url
+        if "peerjs" in u:
+            await route.fulfill(path=str(NM / "peerjs/dist/peerjs.min.js"), content_type="application/javascript")
+        elif "qrcode-generator" in u:
+            await route.fulfill(path=str(NM / "qrcode-generator/qrcode.js"), content_type="application/javascript")
+        else:
+            await route.abort()  # fonts etc.: not needed offline
+    await ctx.route("https://**/*", cdn)
+
+    if newer is not None:
+        async def update_check(route):
+            body = SRC.replace(f"const VER='{VER}'", f"const VER='{NEWER}'") if newer["on"] else SRC
+            await route.fulfill(body=body, content_type="text/html")
+        await ctx.route("**/*check=*", update_check)
+
+    if gum_patch:
+        await ctx.add_init_script(
+            "(()=>{const g=navigator.mediaDevices.getUserMedia.bind(navigator.mediaDevices);"
+            "navigator.mediaDevices.getUserMedia=async c=>{" + gum_patch + ";return g(c)}})()")
+    return ctx
+
+
+def watch_errors(page, tag, sink):
+    page.on("pageerror", lambda e: sink.append(f"{tag}: {e}"))
+    page.on("console", lambda m: sink.append(f"{tag} console: {m.text}")
+            if m.type == "error" and "ERR_FAILED" not in m.text else None)
+
+
+async def start_nursery(page):
+    await page.goto(url())
+    await page.click("#goN")
+    await page.wait_for_timeout(3500)
+    return (await page.text_content("#ncode")).replace("-", "")
+
+
+async def connect_phone(page, code):
+    await page.goto(url(f"&room={code}"))
+    await page.click("#pform button")
+    await page.wait_for_timeout(6000)
+
+
+async def test_pairing(browser):
+    print("\n== Pairing, controls and connection loss ==")
+    errors = []
+    nctx = await context(browser)
+    pctx = await context(browser, 390, 844)
+    n, p = await nctx.new_page(), await pctx.new_page()
+    watch_errors(n, "nursery", errors)
+    watch_errors(p, "phone", errors)
+
+    code = await start_nursery(n)
+    check("nursery makes a 12-character code", len(code) == 12, code)
+    check("QR code is drawn", await n.evaluate("!!document.querySelector('#qr svg')"))
+    check("nursery is ready to pair", await n.text_content("#linkT") == "Ready to pair")
+    check("camera picker lists a camera", await n.evaluate("document.querySelectorAll('#camSel option').length") >= 1)
+    await n.screenshot(path=str(OUT / "nursery-setup.png"))
+
+    await connect_phone(p, code)
+    check("phone connects", await p.text_content("#linkT") == "Connected")
+    check("phone receives video", await p.evaluate("document.querySelector('#pv').videoWidth") > 0)
+    check("nursery sees the phone", "1 phone" in await n.text_content("#nPar"))
+
+    await p.click('[data-item="sound:white"]')
+    await p.wait_for_timeout(1500)
+    check("phone starts white noise on the nursery", "White noise" in await p.text_content("#playS"))
+    await p.click("#stopB")
+    await p.wait_for_timeout(1500)
+    check("phone stops the sound", "Nothing playing" in await p.text_content("#playS"))
+
+    await p.click("[data-pl=lilac]")
+    await p.wait_for_timeout(1000)
+    lc = (await n.evaluate("getComputedStyle(document.documentElement).getPropertyValue('--lc')")).strip()
+    check("night light colour reaches the nursery", lc == "#c9a8ff", lc)
+
+    # Hold to talk: the first press only asks for the microphone; the next hold talks.
+    await p.click("#talkB")
+    await p.wait_for_timeout(1200)
+    box = await p.locator("#talkB").bounding_box()
+    await p.mouse.move(box["x"] + 20, box["y"] + 20)
+    await p.mouse.down()
+    await p.wait_for_timeout(3000)
+    check("hold-to-talk audio reaches the nursery", await n.evaluate("!!document.querySelector('#talkA').srcObject"))
+    check("talking overlay shows while holding", await p.is_visible("#talkO"))
+    await p.mouse.up()
+    await p.wait_for_timeout(500)
+    check("talking stops on release", not await p.is_visible("#talkO"))
+
+    for tab in ("night", "set", "soothe"):
+        await p.click(f"[data-tab={tab}]")
+        await p.wait_for_timeout(300)
+        check(f"tab '{tab}' opens", await p.is_visible(f"#tab-{tab}"))
+    await p.screenshot(path=str(OUT / "phone-watching.png"))
+
+    await n.click("#startN")
+    await n.wait_for_timeout(800)
+    check("night screen opens", await n.is_visible("#nmon"))
+    await n.mouse.click(400, 300)
+    await n.wait_for_timeout(500)
+    check("tapping the night screen shows controls", await n.is_visible("#nctl"))
+
+    await n.close()
+    await p.wait_for_timeout(11000)
+    check("phone raises the lost-connection banner", await p.is_visible("#lostB"))
+    check("phone status says connection lost", await p.text_content("#linkT") == "Connection lost")
+    check("no script errors", not errors, "; ".join(errors[:3]))
+    await nctx.close()
+    await pctx.close()
+
+
+CAMERA_CASES = {
+    "blocked camera": ("if(c.video){const e=new Error('Requested device not found');e.name='NotFoundError';throw e}",
+                       "sound-only"),
+    "webcam rejects strict settings": ("if(c.video&&typeof c.video==='object'){const e=new Error('x');e.name='OverconstrainedError';throw e}",
+                                       "video"),
+    "no microphone": ("if(c.audio){const e=new Error('Requested device not found');e.name='NotFoundError';throw e}",
+                      "video, no mic"),
+    "permission refused": ("{const e=new Error('Permission denied');e.name='NotAllowedError';throw e}",
+                           "error"),
+}
+
+
+async def test_camera(browser):
+    print("\n== Camera failure modes ==")
+    for name, (patch, expect) in CAMERA_CASES.items():
+        errors = []
+        nctx = await context(browser, gum_patch=patch)
+        n = await nctx.new_page()
+        watch_errors(n, "nursery", errors)
+        code = await start_nursery(n)
+        wait_hidden = await n.evaluate("document.querySelector('#nWait').hidden")
+        wait_text = await n.evaluate("document.querySelector('#nWait').innerText")
+        if expect == "sound-only":
+            pctx = await context(browser, 390, 844)
+            p = await pctx.new_page()
+            await connect_phone(p, code)
+            check(f"{name}: nursery explains and keeps sound", "No camera available" in wait_text and "Try again" in wait_text)
+            check(f"{name}: phone says sound only", "Sound only" in await p.text_content("#pwaitT"))
+            await pctx.close()
+        elif expect == "video":
+            check(f"{name}: falls back to a plain request and shows video", wait_hidden)
+        elif expect == "video, no mic":
+            check(f"{name}: video still works", wait_hidden)
+            check(f"{name}: warns that cry detection is off", "No microphone" in await n.text_content("#nMsg"))
+        else:
+            check(f"{name}: explains and offers Try again", "permission was refused" in wait_text and "Try again" in wait_text)
+        check(f"{name}: no script errors", not errors, "; ".join(errors[:3]))
+        await n.screenshot(path=str(OUT / f"camera-{name.replace(' ', '-')}.png"))
+        await nctx.close()
+
+
+async def test_update(browser):
+    print("\n== Auto-update ==")
+    newer = {"on": True}
+    ctx = await context(browser, newer=newer)
+    pg = await ctx.new_page()
+    await pg.goto(url("&room=ABCDABCDABCD"))
+    await pg.wait_for_timeout(4000)
+    check("idle device reloads into the newer version", f"v={NEWER}" in pg.url, pg.url)
+    check("pairing code survives the update", await pg.input_value("#pcode") == "ABCD-ABCD-ABCD")
+    await ctx.close()
+
+    newer["on"] = False
+    nctx = await context(browser, newer=newer)
+    n = await nctx.new_page()
+    code = await start_nursery(n)
+    newer["on"] = True
+    await n.evaluate("document.dispatchEvent(new Event('visibilitychange'))")
+    await n.wait_for_timeout(2500)
+    check("monitoring nursery does not reload", "v=" not in n.url)
+    check("monitoring nursery shows the update banner", await n.is_visible("#upd"))
+
+    newer["on"] = False
+    pctx = await context(browser, 390, 844, newer=newer)
+    p = await pctx.new_page()
+    await connect_phone(p, code)
+    newer["on"] = True
+    await p.evaluate("document.dispatchEvent(new Event('visibilitychange'))")
+    await p.wait_for_timeout(2500)
+    check("watching phone keeps its video", await p.evaluate("document.querySelector('#pv').videoWidth") > 0)
+    check("watching phone shows the update banner", await p.is_visible("#upd"))
+    await p.click("[data-tab=set]")
+    await p.click("#discB")
+    await p.wait_for_timeout(2500)
+    check("phone updates after Disconnect", f"v={NEWER}" in p.url, p.url)
+    await nctx.close()
+    await pctx.close()
+
+
+TESTS = {"pairing": test_pairing, "camera": test_camera, "update": test_update}
+
+
+async def main(selected):
+    OUT.mkdir(parents=True, exist_ok=True)
+    async with async_playwright() as pw:
+        browser = await pw.chromium.launch(executable_path=os.environ.get("CHROME") or None, args=ARGS)
+        for name in selected:
+            await TESTS[name](browser)
+        await browser.close()
+    print(f"\n{'All tests passed' if not failures else str(len(failures)) + ' failed: ' + ', '.join(failures)}"
+          f"  (index.html version {VER})")
+    return 1 if failures else 0
+
+
+if __name__ == "__main__":
+    picked = [a for a in sys.argv[1:] if a in TESTS] or list(TESTS)
+    sys.exit(asyncio.run(main(picked)))
