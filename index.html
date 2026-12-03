@@ -386,15 +386,27 @@ function chime(kind){const a=ac();if(!a)return;const t=a.currentTime+.03;(kind==
 /* ================= NURSERY (iPad, tablet or computer) ================= */
 const N=Object.assign({sens:60,vol:50,timer:30,light:{c:'peach',b:0},auto:false,camId:null,micId:null},store.get('n',{}),{cams:[],code:null,peer:null,stream:null,an:null,parents:new Map(),st:'quiet',since:Date.now(),events:[],floor:.15,lv:[],vr:[],hi:0,mid:0,low:0,muteUntil:0,play:null,running:false,link:''});
 const saveN=()=>store.set('n',{sens:N.sens,vol:N.vol,timer:N.timer,light:N.light,auto:N.auto,camId:N.camId,micId:N.micId});
-const vidC=id=>Object.assign(id?{deviceId:{exact:id}}:{facingMode:'user'},{width:{ideal:1280},height:{ideal:720},frameRate:{ideal:24,max:30}});
+const vidC=id=>Object.assign(id?{deviceId:{exact:id}}:{facingMode:'user'},{width:{ideal:1280},height:{ideal:720},frameRate:{ideal:24}});
 const audC=id=>Object.assign(id?{deviceId:{exact:id}}:{},{echoCancellation:true,noiseSuppression:true,autoGainControl:false});
 const nStatus=t=>{$('#nMsg').textContent=t};
-function camErr(e){const n=e&&e.name;const msg=n==='NotAllowedError'?(IOS?'Camera or microphone permission was refused. On iPad: Settings › Apps › Safari › Camera and Microphone › Allow, then reload.':'Camera or microphone permission was refused. Click the camera icon in the address bar, allow both, then reload. On a Mac, also check System Settings › Privacy & Security › Camera and Microphone.'):n==='NotReadableError'?'Another app is using the camera or microphone. Close it (for example a video call) and reload.':!window.isSecureContext?'The camera needs an https:// address.':'Could not start the camera or microphone ('+(n||'unknown error')+').';$('#nWait').hidden=false;$('#nWait').innerHTML='<p>'+esc(msg)+'</p>'}
-async function getCam(){const want=(v,a)=>navigator.mediaDevices.getUserMedia({video:vidC(v),audio:audC(a)});
- try{N.stream=await want(N.camId,N.micId)}
- catch(e){if(N.camId||N.micId){N.camId=N.micId=null;N.stream=await want(null,null)}else throw e}
- attachPrev();listenMic(N.stream);$('#nWait').hidden=true;await listDevs()}
-async function audioOnly(){N.stream=await navigator.mediaDevices.getUserMedia({audio:audC(N.micId)}).catch(()=>navigator.mediaDevices.getUserMedia({audio:audC(null)}));listenMic(N.stream);$('#nWait').hidden=false;$('#nWait').innerHTML='<p>No camera found. Lullo will send sound only. Plug in a webcam and reload to add video.</p>';await listDevs()}
+const OSFIX=IOS?'On iPad: Settings › Apps › Safari › Camera and Microphone › Allow, then reload.':/Macintosh/.test(UA)?'On a Mac: System Settings › Privacy & Security › Camera (and Microphone), switch on your browser, then quit and reopen the browser.':/Windows/.test(UA)?'On Windows: Settings › Privacy & security › Camera, switch on Camera access and “Let desktop apps access your camera”. Close any video-call apps that might be using it.':'Check that the camera is connected and allowed in the system settings.';
+async function seen(){try{const d=await navigator.mediaDevices.enumerateDevices();return[d.filter(x=>x.kind==='videoinput').length,d.filter(x=>x.kind==='audioinput').length]}catch(e){return null}}
+function retryBtn(){const b=$('#retryCam');if(b)b.onclick=async()=>{const w=$('#nWait');w.innerHTML='<div class="moon"></div><p>Looking for a camera…</p>';try{await setupMedia();if(!N.peer)startPeer()}catch(x){camErr(x)}}}
+async function camErr(e){const n=e&&e.name||'',c=await seen();const why=n==='NotAllowedError'?(/system/i.test(e.message||'')?'Your computer’s privacy settings are blocking the browser from the camera.':'Camera permission was refused.'):n==='NotReadableError'?'Another app is using the camera or microphone.':!window.isSecureContext?'The camera needs an https:// address.':'Lullo couldn’t start a camera or microphone.';
+ const w=$('#nWait');w.hidden=false;w.innerHTML=`<p><b>${esc(why)}</b>${n?' ('+esc(n)+')':''}<br>${esc(OSFIX)} In the browser, click the camera icon in the address bar and choose Allow.${c?'<br><span class="small">This browser can see '+c[0]+' camera'+(c[0]===1?'':'s')+' and '+c[1]+' microphone'+(c[1]===1?'':'s')+'.</span>':''}</p><button class="btn" id="retryCam">Try again</button>`;retryBtn()}
+async function showNoCam(e){const n=e&&e.name||'',c=await seen();const w=$('#nWait');w.hidden=false;w.innerHTML=`<p><b>No camera available${n?' ('+esc(n)+')':''}.</b> Sound is still being sent to your phone.<br>${esc(OSFIX)}${c?'<br><span class="small">This browser can see '+c[0]+' camera'+(c[0]===1?'':'s')+'.</span>':''}</p><button class="btn" id="retryCam">Try again</button>`;retryBtn()}
+/* ask for camera + mic, then step down: default devices, plain request, camera alone, mic alone */
+async function setupMedia(){const gum=c=>navigator.mediaDevices.getUserMedia(c);let s=null,vErr=null;
+ const steps=[...(N.camId||N.micId?[()=>gum({video:vidC(N.camId),audio:audC(N.micId)})]:[]),()=>gum({video:vidC(null),audio:audC(null)}),()=>gum({video:true,audio:true}),()=>gum({video:true})];
+ for(const st of steps){try{s=await st();break}catch(e){vErr=vErr||e;if(e&&e.name==='NotAllowedError')break}}
+ if(!s){try{s=await gum({audio:audC(null)})}catch(e){throw vErr||e}}
+ if(N.stream&&N.stream!==s)N.stream.getTracks().forEach(t=>t.stop());N.stream=s;
+ const hasV=s.getVideoTracks().length>0,hasA=s.getAudioTracks().length>0;
+ attachPrev();if(hasA)listenMic(s);else N.an=null;
+ if(hasV)$('#nWait').hidden=true;else await showNoCam(vErr);
+ N.micMsg=hasA?'':'No microphone found, so cry detection is off and your phone gets video only.';nStatus(N.micMsg);
+ for(const[id,p]of N.parents){try{p.call&&p.call.close()}catch(e){}p.call=N.peer.call(id,s)}
+ await listDevs()}
 function attachPrev(){$$('.nprev').forEach(v=>{v.srcObject=N.stream;v.onplaying=()=>v.classList.add('live');v.play().catch(()=>{})})}
 async function listDevs(){try{const ds=await navigator.mediaDevices.enumerateDevices(),vt=N.stream.getVideoTracks()[0],at=N.stream.getAudioTracks()[0],cv=vt&&vt.getSettings().deviceId,cm=at&&at.getSettings().deviceId;
  N.cams=ds.filter(d=>d.kind==='videoinput'&&d.deviceId);const mics=ds.filter(d=>d.kind==='audioinput'&&d.deviceId);
@@ -402,7 +414,7 @@ async function listDevs(){try{const ds=await navigator.mediaDevices.enumerateDev
  const cs=$('#camSel'),ms=$('#micSel');cs.innerHTML=N.cams.length?opts(N.cams,cv,'Camera'):'<option value="">No camera found</option>';cs.disabled=N.cams.length<2&&!!vt;
  ms.innerHTML=mics.length?opts(mics,cm,'Microphone'):'<option value="">No microphone found</option>';ms.disabled=mics.length<2;
  $('#nflip').hidden=N.cams.length<2;broadcast(info())}catch(e){}}
-async function swapTrack(nt,old){if(old)N.stream.removeTrack(old);N.stream.addTrack(nt);for(const p of N.parents.values()){const pc=p.call&&p.call.peerConnection,sd=pc&&pc.getSenders().find(x=>x.track&&x.track.kind===nt.kind);if(sd){try{await sd.replaceTrack(nt)}catch(e){}}}}
+async function swapTrack(nt,old){if(old)N.stream.removeTrack(old);N.stream.addTrack(nt);for(const[id,p]of N.parents){const pc=p.call&&p.call.peerConnection,sd=pc&&pc.getSenders().find(x=>x.track&&x.track.kind===nt.kind);if(sd){try{await sd.replaceTrack(nt)}catch(e){}}else{try{p.call&&p.call.close()}catch(e){}p.call=N.peer.call(id,N.stream)}}}
 async function setCam(id){if(!N.stream||!id)return;const old=N.stream.getVideoTracks()[0];if(old&&old.getSettings().deviceId===id)return;if(old)old.stop();let s=null;
  try{s=await navigator.mediaDevices.getUserMedia({video:vidC(id)});N.camId=id}catch(e){toast('Could not switch to that camera');s=await navigator.mediaDevices.getUserMedia({video:vidC(N.camId)}).catch(()=>null)}
  if(!s)return;await swapTrack(s.getVideoTracks()[0],old);$('#nWait').hidden=true;attachPrev();saveN();listDevs()}
@@ -438,7 +450,7 @@ function startSong(k,auto){if(!itemOf('song',k)||!ac())return;const a=AC,out=new
  const go=()=>{if(N.play!==p)return;const notes=k==='drift'?drift():MEL[k],beat=60/64;let t=a.currentTime+.1;for(let i=0;i<notes.length;i+=2){note(notes[i],t,notes[i+1]*beat,out);t+=notes[i+1]*beat}p.to=setTimeout(go,(t-a.currentTime+1.2)*1000)};go();broadcast(info())}
 /* pairing and streaming */
 function startPeer(){if(N.peer){try{N.peer.destroy()}catch(e){}}if(typeof Peer==='undefined'){nStatus('Connection library missing. Reload when online.');return}const pr=new Peer(NID(N.code),peerCfg());N.peer=pr;setLink('Connecting','wait');
- pr.on('open',()=>{if(N.peer!==pr)return;nStatus('');setLink('Ready to pair','ok')});
+ pr.on('open',()=>{if(N.peer!==pr)return;nStatus(N.micMsg||'');setLink('Ready to pair','ok')});
  pr.on('connection',conn=>{if(N.peer===pr)onParent(conn)});
  pr.on('call',call=>{if(!N.parents.has(call.peer)){call.close();return}call.answer();call.on('stream',s=>{const a=$('#talkA');a.srcObject=s;a.play().catch(()=>{})});call.on('close',()=>{N.muteUntil=Date.now()+2000})});
  pr.on('disconnected',()=>{if(N.peer!==pr||pr.destroyed)return;setLink('Reconnecting','wait');setTimeout(()=>{if(N.peer===pr&&!pr.destroyed&&pr.disconnected){try{pr.reconnect()}catch(e){}}},3000)});
@@ -473,7 +485,7 @@ function nSecond(){const t=Date.now(),avg=N.lv.reduce((a,b)=>a+b,0)/N.lv.length,
 $('#nlights').innerHTML=Object.entries(LIGHTS).map(([k,c])=>`<button class="sw8" data-nl="${k}" style="background:${c}" aria-label="${k} night light"></button>`).join('');
 async function startNursery(){ac();store.set('role','nursery');show('nursery');$('#role').textContent='Nursery';N.code=store.get('code',null)||genCode();store.set('code',N.code);renderCode();renderN();applyGlow();
  $('#tips').innerHTML=TIPS.map(([a,b])=>`<li><b>${esc(a)}</b> ${esc(b)}</li>`).join('');
- try{await getCam()}catch(e){if(e&&(e.name==='NotFoundError'||e.name==='OverconstrainedError')){try{await audioOnly()}catch(x){camErr(x);return}}else{camErr(e);return}}
+ try{await setupMedia()}catch(e){camErr(e);return}
  if(!N.running){N.running=true;setInterval(nLoop,100)}startPeer()}
 $('#goN').onclick=startNursery;
 $('#camSel').onchange=e=>setCam(e.target.value);
@@ -577,7 +589,7 @@ $('#discB').onclick=()=>{clearTimeout(C.rt);try{C.peer&&C.peer.destroy()}catch(e
 $('#homeB').onclick=()=>{if(N.running||C.code){toast('Reload the page to switch devices');return}show('home');$('#role').textContent=''};
 
 /* ---------- updates: compare this copy with the one on the server ---------- */
-const VER='2026.12.02-4';
+const VER='2026.12.02-5';
 $('#verH').textContent='Version '+VER;$('#verS').textContent='Version '+VER+'.';
 async function checkUpdate(){try{const r=await fetch(location.pathname+'?check='+Date.now(),{cache:'no-store'});if(!r.ok)return;const m=(await r.text()).match(/const VER='([^']+)'/);if(m&&m[1]!==VER)$('#upd').hidden=false}catch(e){}}
 $('#upd').onclick=()=>{const q=new URLSearchParams(location.search);q.set('v',Date.now());location.replace(location.pathname+'?'+q.toString())};
