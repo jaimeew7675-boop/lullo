@@ -12,7 +12,7 @@ Lullo is a two-device baby monitor that runs in the browser. One device (iPad, t
 ## Architecture
 
 - **Libraries (CDN, pinned):** `peerjs@1.5.5` and `qrcode-generator@1.4.4` from jsDelivr. Fonts: Young Serif + Nunito Sans from Google Fonts.
-- **Connection:** WebRTC through PeerJS. The free PeerJS cloud server is used only for signalling; video and audio go peer to peer (DTLS-SRTP), with PeerJS's default STUN/TURN. Add `?peer=host:port` (and `&ps=1` for TLS) to point at another PeerJS server; the tests use this.
+- **Connection:** WebRTC through PeerJS. The free PeerJS cloud server is used only for signalling; video and audio go peer to peer (DTLS-SRTP), with PeerJS's default STUN/TURN. Add `?peer=host:port` (and `&ps=1` for TLS) to point at another PeerJS server; the tests use this. It only works when the page itself is on `localhost`/`127.0.0.1`, so a crafted link can't send a nursery's code to someone else's server.
 - **Pairing:** the nursery makes a 12-character code (alphabet without 0/O/1/I/L), stored in `localStorage` as `lullo-code`. The nursery's peer id is `lullo-<code lowercase>`. The QR encodes `?room=<CODE>`. "New code" drops every paired phone. A refreshed nursery can hit `unavailable-id` for up to about a minute while the server releases the old id; it retries every 8 s.
 - **Media direction:** the phone opens a data connection, then the **nursery calls the phone** with its camera/mic stream (the phone answers receive-only). Talk-back is a second call from phone to nursery with the phone's mic.
 - **Data messages** (JSON over the data connection):
@@ -20,11 +20,19 @@ Lullo is a two-device baby monitor that runs in the browser. One device (iPad, t
   - phone → nursery: `hi {name}`, `ping` (every 3 s), `snd {k}`, `song {k}`, `stop`, `vol {v}`, `timer {v}`, `light {c,b}`, `sens {v}`, `auto {v}`, `flip`, `talk {on}`
 - **Watchdogs:** the nursery drops a phone after 15 s without a message. The phone declares the connection lost after 8 s without data, chimes every 15 s while lost, and rebuilds the connection every 12 s.
 
+## Security
+
+- **Integrity hashes:** both CDN scripts carry `integrity` (sha384) and `crossorigin="anonymous"`. If you change a library version, recompute the hash (`curl -s <url> | openssl dgst -sha384 -binary | openssl base64 -A`), or the app will refuse to load it.
+- **Content-Security-Policy** (meta tag): scripts only from the page and jsDelivr, styles/fonts from Google Fonts, network only to the page, `0.peerjs.com` and localhost (tests). Adding a new outside service means editing the policy.
+- **`referrer` is `no-referrer`**, so the `?room=` code never leaks to the CDN or font servers.
+- **The pairing code is the key.** Anyone with it can watch, so it is 12 characters from `crypto.getRandomValues` (about 59 bits). The PeerJS cloud does not list peers (`/peerjs/peers` is 404), so codes can't be discovered there. "New code" revokes every phone.
+- **Validate every data message** on the receiving side: the nursery checks kinds, ranges and own-property keys (`own()`), and only answers calls from paired phones; the phone only accepts calls from the nursery's id.
+
 ## Nursery (state `N`)
 
 - **Media setup (`setupMedia`)** steps down so a camera is found whenever possible: saved device ids → default camera+mic → plain `{video:true,audio:true}` → camera alone (cry detection off) → mic alone (sound-only mode). It stops early on `NotAllowedError` so the user isn't prompted repeatedly. Never add hard constraints (`max`, `exact` except saved device ids); some webcams reject them.
 - **Device pickers** list the cameras and mics the browser actually sees (`enumerateDevices`). There is deliberately no front/back switch; the phone's Camera button cycles cameras and hides when there is only one.
-- **Cry detection** (10 Hz loop, decisions once a second): level is RMS in dB mapped 0–1 (−60 dB → 0, −10 dB → 1). An adaptive noise floor follows the quiet room. Thresholds: `base = 0.6 − sens/100 × 0.35`; cry = floor + base, fuss = floor + 0.45 × base, both raised slightly while the nursery is playing a sound. **Cry** needs 3 s above the cry line with ≥45% of energy in 250–4000 Hz. Fuss after 3 s above the fuss line; quiet after 20 s below. Detection pauses while a parent talks, plus 3 s after.
+- **Cry detection** (10 Hz loop, decisions once a second): level is RMS in dB mapped 0–1 (−60 dB → 0, −10 dB → 1). An adaptive noise floor follows the quiet room. Thresholds: `base = 0.6 − sens/100 × 0.35`; cry = floor + base, fuss = floor + 0.45 × base, both raised slightly while the nursery is playing a sound. **Cry** needs 3 s above the cry line with ≥45% of energy in 250–4000 Hz. Fuss after 3 s above the fuss line; quiet after 20 s below. Detection pauses while a parent talks, plus 3 s after; this is tracked per phone, so a phone that drops mid-talk can't leave detection off.
 - **Sounds** are generated with Web Audio: shush, white, rain (pink), deep hum (brown), ocean, heartbeat, plus 3 public-domain lullabies (Twinkle Twinkle, Frère Jacques, Au clair de la lune) and "Moon drift", a generated original. Fade-out timer 15/30/60 min or never. Auto-soothe plays shush after 5 s of crying and stops after 2 min of quiet.
 - **Night screen** ("Start monitoring") is black on purpose, so the screen doesn't light the room; streaming continues. Tapping shows controls for 20 s. The night light is a coloured glow on that screen, controllable from the phone.
 - Wake Lock keeps the screen on while the page is visible.
@@ -49,6 +57,9 @@ npm test                            # = bash tests/run.sh
 - pairing, video, sounds, night light, hold-to-talk, tabs, and the lost-connection alarm
 - camera failure modes (blocked camera, strict-constraint webcam, no microphone, permission refused), simulated by patching `getUserMedia`
 - auto-update when idle, waiting while monitoring, and updating after the phone disconnects
+- security and recovery: "Try again" after a refused camera starts cry detection, a tampered CDN script is blocked, and `?peer=` is ignored off localhost
+
+`python3 tests/e2e.py live` (not in `npm test`; needs internet) pairs two browsers through the real jsDelivr scripts (checking the integrity hashes) and the real PeerJS cloud. It tests the local copy by default; `LULLO_LIVE=https://jaimeew7675-boop.github.io/lullo/` tests the live site. The cloud environment must allow `cdn.jsdelivr.net`, `0.peerjs.com` and `jaimeew7675-boop.github.io`.
 
 Set `CHROME=/path/to/chrome` to use a system Chrome instead of Playwright's Chromium. Screenshots go to `tests/out/` (git-ignored). Run the tests before every push to `main`. Real iPad/iPhone behaviour (Safari autoplay, screen lock, camera permissions) can't be covered here, so say so when a change depends on it.
 

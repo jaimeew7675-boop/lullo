@@ -4,7 +4,9 @@ Drives a nursery and a parent phone in separate browser contexts using Chrome's
 fake camera and microphone. Run through tests/run.sh, which starts a local
 PeerJS server (127.0.0.1:9000) and a static server (127.0.0.1:8080).
 
-Usage: python3 tests/e2e.py [pairing|camera|update ...]   (default: all)
+Usage: python3 tests/e2e.py [pairing|camera|update|security ...]   (default: all)
+       python3 tests/e2e.py live   (real CDN and PeerJS cloud; needs internet.
+                                   LULLO_LIVE=<url> picks the page, default the local server)
 """
 import asyncio
 import os
@@ -47,12 +49,14 @@ async def context(browser, w=1280, h=800, gum_patch=None, newer=None):
     ctx = await browser.new_context(viewport={"width": w, "height": h},
                                     permissions=["camera", "microphone"])
 
+    cors = {"Access-Control-Allow-Origin": "*"}  # the scripts load with crossorigin + integrity, like jsDelivr
+
     async def cdn(route):
         u = route.request.url
         if "peerjs" in u:
-            await route.fulfill(path=str(NM / "peerjs/dist/peerjs.min.js"), content_type="application/javascript")
+            await route.fulfill(path=str(NM / "peerjs/dist/peerjs.min.js"), content_type="application/javascript", headers=cors)
         elif "qrcode-generator" in u:
-            await route.fulfill(path=str(NM / "qrcode-generator/qrcode.js"), content_type="application/javascript")
+            await route.fulfill(path=str(NM / "qrcode-generator/qrcode.js"), content_type="application/javascript", headers=cors)
         else:
             await route.abort()  # fonts etc.: not needed offline
     await ctx.route("https://**/*", cdn)
@@ -236,7 +240,113 @@ async def test_update(browser):
     await pctx.close()
 
 
-TESTS = {"pairing": test_pairing, "camera": test_camera, "update": test_update}
+async def test_security(browser):
+    print("\n== Security and recovery ==")
+    # Try again after a refused permission must start everything, including cry detection.
+    errors = []
+    nctx = await context(browser, gum_patch="if(!window.__camOK){const e=new Error('Permission denied');e.name='NotAllowedError';throw e}")
+    n = await nctx.new_page()
+    watch_errors(n, "nursery", errors)
+    await start_nursery(n)
+    await n.evaluate("window.__camOK=true")
+    await n.click("#retryCam")
+    await n.wait_for_timeout(4000)
+    check("Try again after refusal: nursery becomes ready to pair", await n.text_content("#linkT") == "Ready to pair")
+    p_ctx = await context(browser, 390, 844)
+    p = await p_ctx.new_page()
+    watch_errors(p, "phone", errors)
+    await connect_phone(p, (await n.text_content("#ncode")).replace("-", ""))
+    check("Try again after refusal: phone gets video", await p.evaluate("document.querySelector('#pv').videoWidth") > 0)
+    lv = await p.evaluate("new Promise(r=>{const c=document.querySelector('#pwave'),a=c.toDataURL();setTimeout(()=>r(c.toDataURL()!==a),1500)})")
+    check("Try again after refusal: sound levels reach the phone (cry detection running)", lv)
+    check("Try again after refusal: no script errors", not errors, "; ".join(errors[:3]))
+    await p_ctx.close()
+    await nctx.close()
+
+    # Libraries carry integrity hashes; a tampered copy must be refused.
+    ctx = await browser.new_context(permissions=["camera", "microphone"])
+
+    async def bad_cdn(route):
+        await route.fulfill(body="window.Peer=function(){};window.qrcode=function(){}", content_type="application/javascript",
+                            headers={"Access-Control-Allow-Origin": "*"})
+    await ctx.route("https://**/*", bad_cdn)
+    pg = await ctx.new_page()
+    await pg.goto(url())
+    check("tampered CDN library is blocked", await pg.is_visible("#nolib"))
+    await ctx.close()
+
+    # On the real site, ?peer= must not redirect signalling to another server.
+    ctx = await browser.new_context(permissions=["camera", "microphone"])
+    seen = []
+
+    async def fake_site(route):
+        u = route.request.url
+        seen.append(u)
+        if u.startswith("https://lullo.test/"):
+            await route.fulfill(body=SRC, content_type="text/html")
+        elif "peerjs@" in u:
+            await route.fulfill(path=str(NM / "peerjs/dist/peerjs.min.js"), content_type="application/javascript",
+                                headers={"Access-Control-Allow-Origin": "*"})
+        elif "qrcode-generator" in u:
+            await route.fulfill(path=str(NM / "qrcode-generator/qrcode.js"), content_type="application/javascript",
+                                headers={"Access-Control-Allow-Origin": "*"})
+        else:
+            await route.abort()
+    await ctx.route("**/*", fake_site)
+    pg = await ctx.new_page()
+    pg.on("websocket", lambda ws: seen.append(ws.url))
+    await pg.goto(f"https://lullo.test/?peer={PEER}")
+    await pg.click("#goN")
+    await pg.wait_for_timeout(3000)
+    check("?peer= in a link is ignored outside a local test page",
+          not any(u.split("/")[2] == PEER for u in seen) and any("0.peerjs.com" in u for u in seen))
+    check("pairing QR link carries no ?peer=", "peer=" not in await pg.evaluate("document.querySelector('#qr').innerHTML") and
+          await pg.evaluate("location.search") == f"?peer={PEER}")
+    await ctx.close()
+
+
+async def test_live(browser):
+    """Real CDN libraries (integrity-checked) and the PeerJS cloud server, no ?peer=."""
+    live = os.environ.get("LULLO_LIVE", BASE)
+    print(f"\n== Live services: {live} ==")
+    errors = []
+    nctx = await browser.new_context(viewport={"width": 1280, "height": 800}, permissions=["camera", "microphone"])
+    pctx = await browser.new_context(viewport={"width": 390, "height": 844}, permissions=["camera", "microphone"])
+    n, p = await nctx.new_page(), await pctx.new_page()
+    for pg, tag in ((n, "nursery"), (p, "phone")):
+        pg.on("pageerror", lambda e, t=tag: errors.append(f"{t}: {e}"))
+        pg.on("console", lambda m, t=tag: errors.append(f"{t} console: {m.text}")
+              if m.type == "error" and "fonts.g" not in m.text and "ERR_TUNNEL" not in m.text else None)
+    await n.goto(live)
+    ver = await n.evaluate("(document.querySelector('#verH')||{}).textContent")
+    check("live: libraries load from the CDN", not await n.is_visible("#nolib"), ver)
+    await n.click("#goN")
+    for _ in range(30):
+        if await n.text_content("#linkT") == "Ready to pair":
+            break
+        await n.wait_for_timeout(1000)
+    check("live: nursery registers with the PeerJS cloud", await n.text_content("#linkT") == "Ready to pair")
+    code = (await n.text_content("#ncode")).replace("-", "")
+    await p.goto(live.split("?")[0] + "?room=" + code)
+    await p.click("#pform button")
+    for _ in range(30):
+        if await p.evaluate("document.querySelector('#pv').videoWidth") > 0:
+            break
+        await p.wait_for_timeout(1000)
+    check("live: phone connects", await p.text_content("#linkT") == "Connected")
+    check("live: phone receives video", await p.evaluate("document.querySelector('#pv').videoWidth") > 0)
+    await p.click('[data-item="sound:rain"]')
+    await p.wait_for_timeout(2000)
+    check("live: phone starts a sound on the nursery", "Soft rain" in await p.text_content("#playS"))
+    await p.click("#stopB")
+    await p.screenshot(path=str(OUT / "live-phone.png"))
+    check("live: no script or security-policy errors", not errors, "; ".join(errors[:3]))
+    await nctx.close()
+    await pctx.close()
+
+
+TESTS = {"pairing": test_pairing, "camera": test_camera, "update": test_update, "security": test_security}
+EXTRA = {"live": test_live}
 
 
 async def main(selected):
@@ -244,7 +354,7 @@ async def main(selected):
     async with async_playwright() as pw:
         browser = await pw.chromium.launch(executable_path=os.environ.get("CHROME") or None, args=ARGS)
         for name in selected:
-            await TESTS[name](browser)
+            await {**TESTS, **EXTRA}[name](browser)
         await browser.close()
     print(f"\n{'All tests passed' if not failures else str(len(failures)) + ' failed: ' + ', '.join(failures)}"
           f"  (index.html version {VER})")
@@ -252,5 +362,5 @@ async def main(selected):
 
 
 if __name__ == "__main__":
-    picked = [a for a in sys.argv[1:] if a in TESTS] or list(TESTS)
+    picked = [a for a in sys.argv[1:] if a in TESTS or a in EXTRA] or list(TESTS)
     sys.exit(asyncio.run(main(picked)))
