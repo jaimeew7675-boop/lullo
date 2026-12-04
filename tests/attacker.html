@@ -1,32 +1,66 @@
 <!DOCTYPE html>
 <meta charset="utf-8">
 <title>Lullo test attacker (local tests only)</title>
-<!-- A raw PeerJS client used by tests/e2e.py to act like a modified or malicious Lullo client. -->
+<!-- A raw PeerJS client used by tests/e2e.py to act like a modified or malicious Lullo client,
+     or like a fake nursery. It speaks Lullo's protocol with its own key, so the tests can check
+     what the real app accepts. Used only against the local test servers. -->
 <script src="../vendor/peerjs.min.js"></script>
 <script>
+const te = new TextEncoder();
+const b64u = b => { let x = ''; new Uint8Array(b).forEach(c => x += String.fromCharCode(c)); return btoa(x).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); };
+const unb64u = v => { const x = atob(v.replace(/-/g, '+').replace(/_/g, '/')); return Uint8Array.from(x, c => c.charCodeAt(0)); };
+const fpOf = sdp => { const m = /a=fingerprint:(\S+) ([0-9A-Fa-f:]+)/.exec(sdp || ''); return m ? m[1].toLowerCase() + ' ' + m[2].toUpperCase() : ''; };
+const ECP = {name: 'ECDSA', namedCurve: 'P-256'}, SIG = {name: 'ECDSA', hash: 'SHA-256'};
 window.atk = {
-  log: [], calls: 0, streams: 0, peer: null, conn: null,
+  log: [], calls: 0, streams: 0, peer: null, conn: null, conns: [], kp: null, pub: '',
+  async key() {
+    this.kp = await crypto.subtle.generateKey(ECP, false, ['sign', 'verify']);
+    this.pub = b64u(await crypto.subtle.exportKey('raw', this.kp.publicKey));
+    return this.pub;
+  },
+  async sign(m) { return b64u(await crypto.subtle.sign(SIG, this.kp.privateKey, te.encode(m))); },
+  async hmac(secret, m) {
+    const k = await crypto.subtle.importKey('raw', te.encode(secret), {name: 'HMAC', hash: 'SHA-256'}, false, ['sign']);
+    return b64u(await crypto.subtle.sign('HMAC', k, te.encode(m)));
+  },
+  async devId(pk) { return b64u(new Uint8Array(await crypto.subtle.digest('SHA-256', unb64u(pk))).slice(0, 12)); },
+  fps(c) { const pc = (c || this.conn).peerConnection; return [fpOf(pc.localDescription.sdp), fpOf(pc.remoteDescription.sdp)]; },
   open(host, port, id) {
     return new Promise((ok, bad) => {
       const p = new Peer(id || undefined, {host, port, path: '/', debug: 0});
       this.peer = p;
       p.on('open', () => ok(p.id));
       p.on('error', e => { this.log.push({t: 'peer-error', type: e.type}); bad(e.type); });
-      p.on('connection', c => { this.conn = c; c.on('data', d => this.log.push(d)); });
+      p.on('connection', c => { this.conn = c; c.on('data', d => this.log.push(d)); c.on('open', () => this.log.push({t: 'incoming'})); });
       p.on('call', call => { this.calls++; call.answer(); call.on('stream', () => this.streams++); });
     });
   },
-  connect(id) {
+  connect(id, serialization) {
     return new Promise(ok => {
-      const c = this.peer.connect(id, {reliable: true});
-      this.conn = c;
+      const c = this.peer.connect(id, {reliable: true, serialization: serialization || 'json'});
+      this.conn = c; this.conns.push(c);
       c.on('open', () => ok(true));
       c.on('data', d => this.log.push(d));
-      c.on('close', () => this.log.push({t: 'closed'}));
+      c.on('close', () => { c.closedAt = Date.now(); this.log.push({t: 'closed'}); });
       setTimeout(() => ok(false), 8000);
     });
   },
+  isOpen(i) { const c = i == null ? this.conn : this.conns[i]; return !!(c && c.open && !c.closedAt); },
   send(m) { try { this.conn.send(m); return true } catch (e) { return false } },
-  types() { return this.log.map(x => x && x.t) },
+  types() { return this.log.map(x => x && x.t); },
+  last(t) { return [...this.log].reverse().find(x => x && x.t === t) || null; },
+  async waitFor(t, ms = 6000) { const end = Date.now() + ms; while (Date.now() < end) { const x = this.last(t); if (x) return x; await new Promise(r => setTimeout(r, 100)); } return null; },
+  /* answer the nursery's challenge like a phone. opts: room, inv (invite secret), badFp (sign over the wrong session), name */
+  async auth(opts) {
+    const ch = await this.waitFor('chal'); if (!ch) return null;
+    if (!this.kp) await this.key();
+    let [mine, theirs] = this.fps();
+    if (opts.badFp) [mine, theirs] = [theirs, mine];
+    const n = b64u(crypto.getRandomValues(new Uint8Array(16)));
+    const T = ['lullo-auth-1', opts.room, ch.n, n, ch.pk, this.pub, theirs, mine].join('|');
+    const m = {t: 'auth', v: 1, n, pk: opts.pk || this.pub, sig: await this.sign('P|' + T), name: opts.name || 'Visitor'};
+    if (opts.inv) m.inv = await this.hmac(opts.inv, 'INV|' + T);
+    this.lastAuth = m; this.send(m); return m;
+  },
 };
 </script>

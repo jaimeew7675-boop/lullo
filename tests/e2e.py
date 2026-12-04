@@ -92,10 +92,40 @@ async def start_nursery(page):
     return (await page.text_content("#ncode")).replace("-", "")
 
 
-async def connect_phone(page, code):
-    await page.goto(url(f"&room={code}"))
-    await page.click("#pform button")
-    await page.wait_for_timeout(6000)
+async def invite_link(n, role=None):
+    """The nursery's current invite link (a fresh one if needed or if a role is given)."""
+    if role:
+        await n.select_option("#invRole", role)  # makes a new invite for that role
+        await n.wait_for_timeout(300)
+    link = await n.evaluate("document.querySelector('#qr').dataset.link||''")
+    if not link:
+        await n.click("#newInv")
+        await n.wait_for_timeout(300)
+        link = await n.evaluate("document.querySelector('#qr').dataset.link||''")
+    return link
+
+
+async def wait_for(page, js, ms=10000):
+    for _ in range(ms // 250):
+        if await page.evaluate(js):
+            return True
+        await page.wait_for_timeout(250)
+    return False
+
+
+async def connect_phone(page, n, role=None, approve=True):
+    """Pair a phone the way a parent does: open the invite link, then Accept on the nursery."""
+    await page.goto(await invite_link(n, role))
+    asked = await wait_for(n, "!!document.querySelector('#pendL [data-acc]')")
+    if asked and approve:
+        await n.click("#pendL [data-acc]")
+        ok = await wait_for(page, "document.querySelector('#pv').videoWidth>0||/Sound only/.test(document.querySelector('#pwaitT').textContent)")
+        await page.wait_for_timeout(500)
+        if not ok:
+            print("      (phone did not connect: " + await page.text_content("#linkT") + " / " + await page.text_content("#pwaitT") + ")")
+    elif not asked:
+        print("      (nursery never showed the request; phone: " + await page.text_content("#pwaitT") + ")")
+    return asked
 
 
 async def test_pairing(browser):
@@ -115,8 +145,17 @@ async def test_pairing(browser):
     check("computer shows the camera and microphone pickers", await n.is_visible(".devs"))
     await n.screenshot(path=str(OUT / "nursery-setup.png"))
 
-    await connect_phone(p, code)
-    check("phone connects", await p.text_content("#linkT") == "Connected")
+    link = await invite_link(n)
+    check("invite link keeps the secret in the fragment", "#r=" + code in link and "&i=" in link and "room=" not in link, link[-60:])
+    await p.goto(link)
+    check("invite secret is removed from the address bar", "#" not in p.url and "i=" not in p.url, p.url)
+    asked = await wait_for(n, "!!document.querySelector('#pendL [data-acc]')")
+    check("nursery asks before a new phone can watch", asked)
+    check("phone waits for approval and has no video", await p.text_content("#linkT") == "Waiting for approval" and
+          await p.evaluate("document.querySelector('#pv').videoWidth") == 0, await p.text_content("#linkT"))
+    await n.click("#pendL [data-acc]")
+    await wait_for(p, "document.querySelector('#pv').videoWidth>0")
+    check("phone connects", await p.text_content("#linkT") == "Connected", await p.text_content("#linkT"))
     check("phone receives video", await p.evaluate("document.querySelector('#pv').videoWidth") > 0)
     check("nursery sees the phone", "1 phone" in await n.text_content("#nPar"))
 
@@ -161,7 +200,7 @@ async def test_pairing(browser):
     await n.close()
     await p.wait_for_timeout(11000)
     check("phone raises the lost-connection banner", await p.is_visible("#lostB"))
-    check("phone status says connection lost", await p.text_content("#linkT") == "Connection lost")
+    check("phone status says it is reconnecting", await p.text_content("#linkT") == "Reconnecting")
     check("no script errors", not errors, "; ".join(errors[:3]))
     await nctx.close()
     await pctx.close()
@@ -192,7 +231,7 @@ async def test_camera(browser):
         if expect == "sound-only":
             pctx = await context(browser, 390, 844)
             p = await pctx.new_page()
-            await connect_phone(p, code)
+            await connect_phone(p, n)
             check(f"{name}: nursery explains and keeps sound", "No camera available" in wait_text and "Try again" in wait_text)
             check(f"{name}: phone says sound only", "Sound only" in await p.text_content("#pwaitT"))
             await pctx.close()
@@ -213,10 +252,9 @@ async def test_update(browser):
     newer = {"on": True}
     ctx = await context(browser, newer=newer)
     pg = await ctx.new_page()
-    await pg.goto(url("&room=ABCDABCDABCD"))
+    await pg.goto(url())
     await pg.wait_for_timeout(4000)
     check("idle device reloads into the newer version", f"v={NEWER}" in pg.url, pg.url)
-    check("pairing code survives the update", await pg.input_value("#pcode") == "ABCD-ABCD-ABCD")
     await ctx.close()
 
     newer["on"] = False
@@ -232,7 +270,7 @@ async def test_update(browser):
     newer["on"] = False
     pctx = await context(browser, 390, 844, newer=newer)
     p = await pctx.new_page()
-    await connect_phone(p, code)
+    await connect_phone(p, n)
     newer["on"] = True
     await p.evaluate("document.dispatchEvent(new Event('visibilitychange'))")
     await p.wait_for_timeout(2500)
@@ -261,7 +299,7 @@ async def test_security(browser):
     p_ctx = await context(browser, 390, 844)
     p = await p_ctx.new_page()
     watch_errors(p, "phone", errors)
-    await connect_phone(p, (await n.text_content("#ncode")).replace("-", ""))
+    await connect_phone(p, n)
     check("Try again after refusal: phone gets video", await p.evaluate("document.querySelector('#pv').videoWidth") > 0)
     lv = await p.evaluate("new Promise(r=>{const c=document.querySelector('#pwave'),a=c.toDataURL();setTimeout(()=>r(c.toDataURL()!==a),1500)})")
     check("Try again after refusal: sound levels reach the phone (cry detection running)", lv)
@@ -306,8 +344,8 @@ async def test_security(browser):
     await pg.wait_for_timeout(3000)
     check("?peer= in a link is ignored outside a local test page",
           not any(u.split("/")[2] == PEER for u in seen) and any("0.peerjs.com" in u for u in seen))
-    check("pairing QR link carries no ?peer=", "peer=" not in await pg.evaluate("document.querySelector('#qr').innerHTML") and
-          await pg.evaluate("location.search") == f"?peer={PEER}")
+    link = await pg.evaluate("document.querySelector('#qr').dataset.link||''")
+    check("pairing QR link carries no ?peer=", link.startswith("https://lullo.test/#r=") and "peer=" not in link, link[:40])
     await ctx.close()
 
 
@@ -332,9 +370,10 @@ async def test_live(browser):
             break
         await n.wait_for_timeout(1000)
     check("live: nursery registers with the PeerJS cloud", await n.text_content("#linkT") == "Ready to pair")
-    code = (await n.text_content("#ncode")).replace("-", "")
-    await p.goto(live.split("?")[0] + "?room=" + code)
-    await p.click("#pform button")
+    await wait_for(n, "!!document.querySelector('#qr').dataset.link")
+    await p.goto(await n.evaluate("document.querySelector('#qr').dataset.link"))
+    check("live: nursery asks to accept the phone", await wait_for(n, "!!document.querySelector('#pendL [data-acc]')", 30000))
+    await n.click("#pendL [data-acc]")
     for _ in range(30):
         if await p.evaluate("document.querySelector('#pv').videoWidth") > 0:
             break
@@ -399,11 +438,11 @@ async def test_extras(browser):
     check("Home Screen manifest and icons are served", man == "Lullo" and icons, man)
     check("computer does not show the Add to Home Screen hint", not await n.is_visible("#a2hs"))
 
-    await connect_phone(a, code)
+    await connect_phone(a, n)
     await a.click("[data-tab=set]")
     await a.fill("#pname", "Sam")
     await a.dispatch_event("#pname", "change")
-    await connect_phone(b, code)
+    await connect_phone(b, n, "parent")
     check("two phones connected", "2 phones" in await n.text_content("#nPar"))
 
     # Movement: Chrome's fake camera shows a moving shape.
@@ -470,7 +509,7 @@ async def test_extras(browser):
     check("night screen shows a clear hint at first", await n.evaluate("document.querySelector('#nstat').classList.contains('fresh')"))
 
     # Relay server on B, used on the next connection
-    await b.click("summary")
+    await b.click("#tab-set summary:has-text('Relay')")
     await b.fill("#tU", "turn:relay.example.com:3478")
     await b.fill("#tN", "user")
     await b.fill("#tP", "secret")
@@ -487,8 +526,336 @@ async def test_extras(browser):
         await c.close()
 
 
+LN = "window.__lullo.N"
+
+
+async def new_attacker(ctx):
+    pg = await ctx.new_page()
+    await pg.goto(BASE + "tests/attacker.html")
+    host, port = PEER.split(":")
+    await pg.evaluate(f"atk.open('{host}',{port})")
+    return pg
+
+
+async def fresh(a, nid, ser="json"):
+    """New connection from the attacker page, with an empty log."""
+    await a.evaluate("atk.log=[]")
+    ok = await a.evaluate(f"atk.connect('{nid}','{ser}')")
+    await a.wait_for_timeout(300)
+    return ok
+
+
+async def deny_of(a):
+    d = await a.evaluate("atk.waitFor('deny')")
+    await a.wait_for_timeout(700)  # the nursery closes the connection after a denial
+    return (d or {}).get("why")
+
+
+async def test_attacks(browser):
+    print("\n== Security regression: pairing, identity, permissions, validation, media binding ==")
+    errors = []
+    nctx = await context(browser)
+    n = await nctx.new_page()
+    n.on("dialog", lambda d: asyncio.ensure_future(d.accept()))
+    watch_errors(n, "nursery", errors)
+    code = await start_nursery(n)
+    nid = "lullo-" + code.lower()
+    light0 = await n.evaluate(f"JSON.stringify({LN}.light)")
+    actx = await browser.new_context()
+    a = await new_attacker(actx)
+
+    # Knowing the room code is not enough
+    await fresh(a, nid)
+    await a.wait_for_timeout(1200)
+    t = await a.evaluate("atk.types()")
+    check("room code alone gets only a challenge: no history, status, levels or info",
+          t[:1] == ["chal"] and not set(t) & {"hello", "info", "lv", "st", "hb", "mv", "logs"}, str(t))
+    await a.evaluate("atk.send({t:'light',c:'rose',b:100})")
+    await a.wait_for_timeout(1200)
+    check("a command before authentication is refused and the connection closed",
+          await n.evaluate(f"JSON.stringify({LN}.light)") == light0 and not await a.evaluate("atk.isOpen()"))
+    check("no media call is made to an unauthenticated device", await a.evaluate("atk.calls") == 0)
+
+    await fresh(a, nid)
+    await a.evaluate(f"atk.auth({{room:'{code}'}})")
+    check("an unknown device without an invite is denied", await deny_of(a) == "unknown")
+
+    await fresh(a, nid)
+    await a.evaluate(f"atk.auth({{room:'{code}',inv:'ABCDEFGH'}})")
+    check("a wrong invite code is denied", await deny_of(a) == "invite")
+
+    await fresh(a, nid, "binary")
+    await a.wait_for_timeout(1000)
+    check("connections that don't use the JSON protocol are closed", not await a.evaluate("atk.isOpen()"))
+
+    inv = await n.evaluate(f"{LN}.invites.filter(x=>!x.used).pop().short")
+    await fresh(a, nid)
+    await a.evaluate(f"atk.auth({{room:'{code}',inv:'{inv}',badFp:true}})")
+    check("a signature bound to another session (relay/man-in-the-middle) is rejected", await deny_of(a) == "signature")
+    check("a failed attempt does not use up the invite", await n.evaluate(f"{LN}.invites.some(x=>x.short==='{inv}'&&!x.used)"))
+
+    # A valid invite only gets the device into the waiting list
+    await fresh(a, nid)
+    await a.evaluate(f"atk.auth({{room:'{code}',inv:'{inv}',name:'Stranger'}})")
+    w = await a.evaluate("atk.waitFor('wait')")
+    await a.wait_for_timeout(1500)
+    t = await a.evaluate("atk.types()")
+    check("a valid invite still needs approval: no media or history while waiting",
+          bool(w) and not set(t) & {"hello", "info", "lv", "ok"} and await a.evaluate("atk.calls") == 0, str(t))
+    check("the nursery shows who is asking", "Stranger" in await n.text_content("#pendL"))
+    captured = await a.evaluate("JSON.stringify(atk.lastAuth)")
+    await n.click("#pendL [data-rej]")
+    check("rejecting a request denies the device", await deny_of(a) == "rejected")
+    await fresh(a, nid)
+    await a.evaluate(f"atk.send({captured})")
+    check("a replayed authentication message is rejected", await deny_of(a) == "signature")
+    await fresh(a, nid)
+    await a.evaluate(f"atk.auth({{room:'{code}',inv:'{inv}'}})")
+    check("an invite works only once", await deny_of(a) == "invite")
+
+    # Owner phone, then identity spoofing
+    actx2 = await context(browser, 390, 844)
+    pa = await actx2.new_page()
+    watch_errors(pa, "owner phone", errors)
+    pa.on("dialog", lambda d: asyncio.ensure_future(d.accept()))
+    await connect_phone(pa, n, "owner")
+    a_id = await n.evaluate(f"Object.keys({LN}.devs)[0]")
+    a_pk = await n.evaluate(f"{LN}.devs['{a_id}'].pk")
+    check("first phone is paired as owner", await n.evaluate(f"{LN}.devs['{a_id}'].role") == "owner")
+    await fresh(a, nid)
+    await a.evaluate(f"atk.auth({{room:'{code}',pk:'{a_pk}'}})")
+    check("claiming a paired phone's public key without its private key fails", await deny_of(a) == "signature")
+
+    # Viewer: watch and listen only
+    await n.evaluate("window.__lullo.setSt('fuss')")
+    await n.wait_for_timeout(300)
+    await n.evaluate("window.__lullo.setSt('quiet')")
+    vctx = await context(browser, 390, 844)
+    pv = await vctx.new_page()
+    watch_errors(pv, "viewer", errors)
+    await connect_phone(pv, n, "viewer")
+    v_id = await n.evaluate(f"Object.entries({LN}.devs).find(([k,d])=>d.role==='viewer')[0]")
+    check("viewer gets video", await pv.evaluate("document.querySelector('#pv').videoWidth") > 0)
+    check("viewer gets no history", await pv.evaluate("window.__lullo.C.events.length") == 0 and
+          await pa.evaluate("window.__lullo.C.events.length") > 0)
+    check("viewer has no talk or soothe controls", not await pv.is_visible("#talkB") and not await pv.is_visible("[data-tab=soothe]"))
+    await pv.evaluate("window.__lullo.C.conn.send({t:'light',c:'rose',b:100})")
+    await pv.evaluate("window.__lullo.C.conn.send({t:'push',topic:'lullo-aaaaaaaaaaaaaaaaaaaaaaaaaa'})")
+    await pv.evaluate("window.__lullo.C.conn.send({t:'revoke',id:'" + a_id + "'})")
+    await pv.wait_for_timeout(1000)
+    check("viewer cannot change the nursery, register alerts or remove phones",
+          await n.evaluate(f"JSON.stringify({LN}.light)") == light0 and
+          not await n.evaluate(f"Object.prototype.hasOwnProperty.call({LN}.push,'{v_id}')") and
+          await n.evaluate(f"!!{LN}.devs['{a_id}']"))
+    await pv.evaluate(f"navigator.mediaDevices.getUserMedia({{audio:true}}).then(s=>window.__tc=window.__lullo.C.peer.call('{nid}',s))")
+    await pv.wait_for_timeout(2000)
+    check("viewer's talk-back call is refused", await n.evaluate(
+        f"window.__lullo.authed().filter(p=>p.id==='{v_id}').every(p=>!p.tcall)") and
+        await n.evaluate("document.querySelector('#talkA').muted||!document.querySelector('#talkA').srcObject"))
+
+    # Malformed messages from an authenticated phone
+    vol0 = await n.evaluate(f"{LN}.vol")
+    await pa.evaluate("""(()=>{const c=window.__lullo.C.conn;
+      for(const m of [{t:'vol',v:'100'},{t:'vol',v:1e9},{t:'vol',v:NaN},{t:'light',c:'red',b:50},{t:'vol',v:30,x:1},{t:'snd',k:'x'.repeat(5000)},
+        JSON.parse('{"t":"sens","v":50,"__proto__":{"polluted":1}}'),{t:'constructor'},{t:'__proto__'},[1,2],'hello',null])c.send(m)})()""")
+    await pa.wait_for_timeout(1200)
+    check("malformed, oversized and unknown messages are ignored", await n.evaluate(f"{LN}.vol") == vol0 and
+          await n.evaluate(f"JSON.stringify({LN}.light)") == light0)
+    check("prototype pollution through a message has no effect", await n.evaluate("({}).polluted===undefined&&Object.prototype.polluted===undefined"))
+    check("a phone sending a few bad messages stays connected", await pa.evaluate("window.__lullo.C.auth"))
+
+    # Rate limits
+    await pa.wait_for_timeout(3000)
+    await pa.evaluate("(()=>{const c=window.__lullo.C.conn;for(let i=1;i<=40;i++)c.send({t:'vol',v:i})})()")
+    await pa.wait_for_timeout(1000)
+    vol = await n.evaluate(f"{LN}.vol")
+    check("bursts of commands are rate-limited", vol < 15, f"volume after 40 commands: {vol}")
+    await pv.evaluate("(()=>{const c=window.__lullo.C.conn;for(let i=0;i<400;i++)c.send({t:'ping'})})()")
+    await pv.wait_for_timeout(1500)
+    check("a flooding phone is disconnected", await n.evaluate(f"{LN}.secLog.some(x=>x.what==='flood')"))
+    lv0 = await pa.evaluate("document.querySelector('#pwave').toDataURL()")
+    await pa.wait_for_timeout(1200)
+    check("other phones keep monitoring during a flood", await pa.evaluate("window.__lullo.C.auth") and
+          await pa.evaluate("document.querySelector('#pwave').toDataURL()") != lv0)
+
+    # Media binding: a call whose fingerprints don't match the authenticated session is dropped
+    await n.evaluate(f"(()=>{{const p=window.__lullo.authed().find(p=>p.id==='{a_id}');p.conn.send({{t:'mfp',id:p.call.connectionId,l:'sha-256 AA:BB',r:'sha-256 CC:DD'}})}})()")
+    await wait_for(pa, "/didn’t come from your nursery/.test(document.querySelector('#pwaitT').textContent)", 4000)
+    check("phone drops a video call that doesn't match the authenticated nursery", "didn’t come from your nursery" in await pa.text_content("#pwaitT"),
+          await pa.text_content("#pwaitT"))
+    back = await wait_for(pa, "window.__lullo.C.auth&&document.querySelector('#pv').videoWidth>0", 25000)
+    check("phone reconnects and re-authenticates afterwards", back)
+
+    # Talk-back: bound to the session, stops at 60 s
+    await pa.dispatch_event("#talkB", "pointerdown")
+    await pa.wait_for_timeout(2500)
+    await pa.dispatch_event("#talkB", "pointerup")
+    await pa.dispatch_event("#talkB", "pointerdown")
+    await pa.wait_for_timeout(2000)
+    talking = await n.evaluate("!document.querySelector('#talkA').muted")
+    check("owner's talk-back plays in the nursery", talking)
+    await n.evaluate(f"window.__lullo.authed().find(p=>p.id==='{a_id}').talkAt=Date.now()-61000")
+    await n.wait_for_timeout(2200)
+    check("talk-back stops after 60 s even if the button is held", await n.evaluate("document.querySelector('#talkA').muted") and
+          not await pa.evaluate("window.__lullo.C.talking"))
+    await pa.dispatch_event("#talkB", "pointerup")
+    await pa.dispatch_event("#talkB", "pointerdown")
+    await pa.wait_for_timeout(1200)
+    await pa.evaluate("window.__lullo.C.conn.send({t:'mfp',id:window.__lullo.C.tcall.connectionId,l:'sha-256 AA:BB',r:'sha-256 CC:DD'})")
+    await pa.wait_for_timeout(1000)
+    check("a talk-back call that doesn't match the session is dropped", await n.evaluate(
+        f"(()=>{{const p=window.__lullo.authed().find(p=>p.id==='{a_id}');return !p.tcall}})()"))
+    await pa.dispatch_event("#talkB", "pointerup")
+
+    # Owner phone manages access remotely
+    await pa.click("[data-tab=set]")
+    await pa.wait_for_timeout(500)
+    check("owner phone lists paired phones", await pa.is_visible("#ownCard") and "Viewer" in await pa.text_content("#pdevL"))
+    await pa.select_option("#pinvRole", "parent")
+    await pa.click("#pmkInv")
+    await pa.wait_for_timeout(1000)
+    out = await pa.text_content("#pinvOut")
+    inv2 = re.search(r"Invite ([A-Z0-9]{4}-[A-Z0-9]{4})", out)
+    check("owner phone can create an invite", bool(inv2), out[:80])
+    if inv2:
+        await fresh(a, nid)
+        await a.evaluate(f"atk.auth({{room:'{code}',inv:'{inv2.group(1).replace('-', '')}',name:'Unknown'}})")
+        await a.evaluate("atk.waitFor('wait')")
+        await pa.wait_for_timeout(1500)
+        await pa.click("#pdevL [data-rej]")
+        check("owner phone can reject a request", await deny_of(a) == "rejected")
+
+    # Removal cuts a phone off immediately, with its alerts
+    await n.click(f"#devL [data-rm='{v_id}']")
+    await pv.wait_for_timeout(1500)
+    check("removed phone is cut off at once", "removed" in await pv.text_content("#pwaitT") and
+          not await n.evaluate(f"!!{LN}.devs['{v_id}']"), await pv.text_content("#pwaitT"))
+    check("removed phone's video stops", await wait_for(pv, "!window.__lullo.C.auth", 3000))
+
+    # Temporary access ends on time
+    tctx = await context(browser, 390, 844)
+    pt = await tctx.new_page()
+    await connect_phone(pt, n, "temp")
+    t_id = await n.evaluate(f"Object.entries({LN}.devs).find(([k,d])=>d.exp)[0]")
+    hrs = await n.evaluate(f"({LN}.devs['{t_id}'].exp-Date.now())/3600000")
+    check("babysitter access is time-limited", 11.9 < hrs <= 12, f"{hrs:.2f} h")
+    await n.evaluate(f"{LN}.devs['{t_id}'].exp=Date.now()+1000")
+    await n.wait_for_timeout(2500)
+    check("temporary access is removed when it expires", not await n.evaluate(f"!!{LN}.devs['{t_id}']") and
+          "removed" in await pt.text_content("#pwaitT"))
+
+    # Too many failed attempts: lockout
+    for _ in range(9):
+        await fresh(a, nid)
+        await a.evaluate(f"atk.auth({{room:'{code}',inv:'ZZZZZZZZ'}})")
+        why = await deny_of(a)
+        if why == "busy":
+            break
+    check("repeated bad invites lock pairing for a minute", why == "busy")
+
+    # Unauthenticated connections: limited and timed out
+    pages = [await new_attacker(actx) for _ in range(5)]
+    for pg in pages:
+        await pg.evaluate(f"atk.connect('{nid}')")
+    await pages[0].wait_for_timeout(1500)
+    open_now = [await pg.evaluate("atk.isOpen()") for pg in pages]
+    check("at most 4 unauthenticated connections at a time", sum(open_now) <= 4, str(open_now))
+    await pages[0].wait_for_timeout(10000)
+    check("silent unauthenticated connections are closed after 10 s",
+          not any([await pg.evaluate("atk.isOpen()") for pg in pages]))
+
+    # Remove all: every phone off, new room code
+    await n.click("#revAll")
+    await n.wait_for_timeout(2500)
+    code2 = (await n.text_content("#ncode")).replace("-", "")
+    check("Remove all phones forgets every phone and changes the room code",
+          code2 != code and await n.evaluate(f"Object.keys({LN}.devs).length") == 0 and
+          await wait_for(pa, "!window.__lullo.C.auth", 4000))
+    check("no script errors", not errors, "; ".join(errors[:3]))
+    for c in (nctx, actx, actx2, vctx, tctx):
+        await c.close()
+
+
+async def test_fake_nursery(browser):
+    print("\n== Security regression: a fake nursery ==")
+    nctx = await context(browser)
+    n = await nctx.new_page()
+    code = await start_nursery(n)
+    nid = "lullo-" + code.lower()
+    pctx = await context(browser, 390, 844)
+    p = await pctx.new_page()
+    await connect_phone(p, n)
+    await p.click("[data-tab=set]")
+    await p.click("#pushSw")
+    await p.wait_for_timeout(800)
+    nk = await p.evaluate("JSON.parse(localStorage.getItem('lullo-pair')).nk")
+    await nctx.close()  # the real nursery goes away; an impostor takes its id
+
+    actx = await browser.new_context()
+    f = await actx.new_page()
+    await f.goto(BASE + "tests/attacker.html")
+    host, port = PEER.split(":")
+    for _ in range(20):
+        try:
+            await f.evaluate(f"atk.open('{host}',{port},'{nid}')")
+            break
+        except Exception:
+            await f.wait_for_timeout(1000)
+    # Variant 1: replay the real nursery's public key, but it can't sign
+    got = await wait_for(f, "atk.log.some(x=>x&&x.t==='incoming')", 30000)
+    await f.evaluate(f"atk.conn.send({{t:'chal',v:1,n:'AAAAAAAAAAAAAAAAAAAAAA',pk:'{nk}'}})")
+    await f.wait_for_timeout(1500)
+    await f.evaluate("atk.conn.send({t:'ok',sig:'A'.repeat(86),role:'owner',exp:0,id:'AAAAAAAAAAAAAAAA'})")
+    await f.wait_for_timeout(1500)
+    sent = await f.evaluate("atk.types()")
+    check("phone reconnects to whoever has the nursery's id", got)
+    check("phone refuses a nursery that can't prove its key", "couldn’t prove" in await p.text_content("#pwaitT"),
+          await p.text_content("#pwaitT"))
+    check("phone sends no name, alert topic or settings to a fake nursery",
+          not set(sent) & {"push", "name", "q", "devs", "ping"}, str(sent))
+    check("phone does not show a fake nursery's status as connected", await p.text_content("#linkT") != "Connected")
+
+    # Variant 2: a different key altogether
+    await p.reload()
+    await p.click("#resume")
+    await f.evaluate("atk.log=[]")
+    got = await wait_for(f, "atk.log.some(x=>x&&x.t==='incoming')", 30000)
+    await f.evaluate("atk.key().then(pk=>atk.conn.send({t:'chal',v:1,n:'AAAAAAAAAAAAAAAAAAAAAA',pk}))")
+    await f.wait_for_timeout(1500)
+    check("phone refuses a nursery with a different key and sends nothing",
+          "isn’t the nursery" in await p.text_content("#pwaitT") and await f.evaluate("atk.types()") == ["incoming"],
+          await f.evaluate("JSON.stringify(atk.types())"))
+    await pctx.close()
+    await actx.close()
+
+
+async def test_health(browser):
+    print("\n== Monitoring health: microphone, camera, frozen video ==")
+    nctx = await context(browser)
+    n = await nctx.new_page()
+    await start_nursery(n)
+    pctx = await context(browser, 390, 844)
+    p = await pctx.new_page()
+    await connect_phone(p, n)
+    check("healthy nursery shows no warning", not await p.is_visible("#healthB") and await p.text_content("#linkT") == "Connected")
+    await n.evaluate("window.__lullo.N.stream.getAudioTracks().forEach(t=>t.stop())")
+    ok = await wait_for(p, "document.querySelector('#pH').textContent==='Sound unavailable'", 6000)
+    check("a stopped microphone shows Sound unavailable, not Quiet", ok, await p.text_content("#pH"))
+    check("the phone explains crying can't be detected", "can’t be detected" in await p.text_content("#healthB"))
+    check("the phone status shows Degraded", await p.text_content("#linkT") == "Degraded")
+    await n.evaluate("window.__lullo.authed().forEach(p=>p.call.peerConnection.getSenders().forEach(s=>s.track&&s.track.kind==='video'&&s.replaceTrack(null)))")
+    ok = await wait_for(p, "/Video frozen/.test(document.querySelector('#healthB').textContent)", 15000)
+    check("frozen video is detected and the picture is marked", ok and await p.is_visible("#staleO"))
+    await n.evaluate("window.__lullo.N.stream.getVideoTracks().forEach(t=>t.stop())")
+    ok = await wait_for(p, "/Camera unavailable/.test(document.querySelector('#healthB').textContent)", 6000)
+    check("a stopped camera is reported", ok)
+    await p.screenshot(path=str(OUT / "phone-health.png"))
+    await nctx.close()
+    await pctx.close()
+
+
 TESTS = {"ipad": test_ipad, "pairing": test_pairing, "camera": test_camera, "update": test_update, "security": test_security,
-         "extras": test_extras}
+         "extras": test_extras, "attacks": test_attacks, "fake": test_fake_nursery, "health": test_health}
 EXTRA = {"live": test_live}
 
 
