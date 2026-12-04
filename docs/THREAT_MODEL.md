@@ -153,3 +153,62 @@ Severity scale: **Critical** (an outsider can watch, listen to or control the nu
 ## Out of scope
 
 Physical access to an unlocked, paired device; compromise of the operating system or browser; attacks on Apple/Google push services; legal interception.
+
+## Findings from the adversarial re-review (pass 15)
+
+### F18. An unverified "deny" could stop a watching phone and silence its alarm — High, Confirmed, Fixed
+
+- **Found:** during re-review. A fake nursery (room code known, real nursery offline) could answer a reconnecting phone with `deny`. The phone stopped retrying, the lost-connection chime stopped (`pSecond` skipped halted phones), and it forgot its pairing.
+- **Fix:** refusals from a nursery that hasn't proved its key (`deny`, wrong key, bad signature) never clear the pairing. A phone that was watching stays in the lost state, keeps chiming and keeps trying. Only an authenticated `deny` ends access.
+- **Verification:** `fake` tests "an impostor can't silence the lost-connection alarm…" and "a deny from an unverified nursery keeps the alarm and the pairing".
+
+### F19. Junk data-channel input crashed the connection library's JSON parser — Low, Confirmed, Fixed
+
+- A bare `null` message made PeerJS 1.5.5 throw inside its message handler (uncaught error; the message was dropped).
+- **Fix:** each connection's handler is wrapped (`guardConn`) and such messages are dropped quietly. **Verification:** `attacks` test sends `null`, arrays and strings; no script errors.
+
+### F20. Someone who knows the room code can deny service — Low, Confirmed (by design), Open (accepted)
+
+- Holding the 4 unauthenticated slots, or failing invites to trigger the 1-minute pairing pause, can delay new pairings or reconnections. While the nursery is offline, they can also take its PeerJS id so phones can't reach it (phones refuse it and keep alarming). None of this exposes media, history or controls.
+- **Mitigation:** slots time out in 10 s; the pause applies only to invite pairing, not known phones; **Remove all phones** changes the room code. Full protection needs a signalling server Lullo controls.
+
+### F21. A fake nursery could try to brute-force a typed (8-character) invite offline — Low, Hypothetical, Open (accepted)
+
+- Applies only to typed invites, only while the real nursery is offline or the signalling server is hostile, and only within the 2-minute waiting window. About 8.5 × 10¹¹ HMAC guesses would be needed. QR invites pin the nursery's key and are not affected.
+- **Mitigation:** prefer the QR code (the UI leads with it); invites expire in 10 minutes and work once.
+
+### F22. The app page itself is not integrity-checked — Medium, Hypothetical, Open (infrastructure)
+
+- SRI protects the libraries, but `index.html` is trusted as served. Whoever controls the GitHub account or Pages could change the app. **Mitigation (owner):** 2FA, branch protection, review of changes to `main`.
+
+### F23. `style-src 'unsafe-inline'` remains — Low, Open (accepted)
+
+- Inline styles are used throughout. Script injection is blocked by the hash-based `script-src`, which carries the real risk.
+
+## Status after the security passes (version 2026.12.04-2)
+
+| Finding | Severity | Status | Evidence |
+|---|---|---|---|
+| F1 Pairing code was the only credential; media before any check | Critical | **Fixed** | `attacks`: room code alone gets only `chal`; no media call; invite + approval required; replay, expired and reused invites rejected |
+| F2 Any connected device could control the nursery | Critical | **Fixed** | `attacks`: commands before auth refused; viewer can't control, register alerts or remove phones; rate limits |
+| F3 Self-asserted identity let a device take over alerts | High | **Fixed** | `attacks`: spoofed public key fails; ids derived from keys; `data`/`extras`: topics never sent to other phones |
+| F4 Phones didn't authenticate the nursery | High | **Fixed** | `fake`: phone sends nothing to a fake nursery, refuses forged `ok`, keeps alarming |
+| F5 Stopped mic read as Quiet; frozen video looked live | High | **Fixed** (automated); real devices not verified | `health`: Sound unavailable, Camera unavailable, Video frozen, Not live |
+| F6 Talk-back from any device, unlimited | Medium | **Fixed** | `attacks`: viewer call refused, 60 s cap, mismatched call dropped; `health`: stops on disconnect |
+| F7 Calls not bound to the session | Medium | **Fixed** | `attacks`: forged fingerprints drop video and talk-back calls |
+| F8 No validation, rate or connection limits | Medium | **Fixed** | `attacks`: malformed, oversized, prototype pollution, flood, burst, connection cap, unauth timeout |
+| F9 Secret in the URL | Medium | **Fixed** | `pairing`/`data`: fragment only, removed from the address bar, not stored, hostile links ignored |
+| F10 Inline script allowed; third-party hosts | Low | **Fixed** (style-src inline remains, F23) | `security`: injected script blocked, no third-party requests, tampered library blocked |
+| F11 Clickjacking | Low | **Mitigated** (script check; headers impossible on Pages) | `security`: refuses to run in a frame |
+| F12 Alert topics leaked / bearer topics | Medium | **Fixed** (topics remain bearer secrets by ntfy's design) | `data`: 129-bit topics, rotation, removal; `extras`: not shared |
+| F13 No clear-down; unbounded retention | Low | **Fixed** | `data`: clear history, delete all, migration |
+| F14 No volume/light limits | Low | **Mitigated** | Gain cap 0.7, default 40%, light rate limit; real loudness not verified |
+| F15 `main` unprotected | Medium | **Open** (owner decision) | Branch protection not enabled; CI workflow and Dependabot config added on the branch |
+| F16 Metadata to infrastructure | Info | **Accepted**, documented in PRIVACY.md | |
+| F17 Storage not encrypted by Lullo | Info | **Accepted**, documented; private keys non-extractable | `data`: key non-extractable |
+| F18 Unverified deny silenced alarm | High | **Fixed** | `fake` |
+| F19 Library parser crash on junk | Low | **Fixed** | `attacks` |
+| F20 Denial of service with the room code | Low | **Open** (accepted) | |
+| F21 Offline guessing of typed invites by a fake nursery | Low | **Open** (accepted) | |
+| F22 Page integrity depends on the GitHub account | Medium | **Open** (infrastructure) | |
+| F23 `style-src 'unsafe-inline'` | Low | **Open** (accepted) | |

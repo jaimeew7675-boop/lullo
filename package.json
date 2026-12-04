@@ -1,7 +1,9 @@
 {
   "name": "lullo",
+  "version": "0.0.0",
   "private": true,
   "description": "Two-device browser baby monitor. The app is index.html; these packages are only for local testing.",
+  "license": "UNLICENSED",
   "scripts": {
     "test": "bash tests/run.sh"
   },

@@ -1,0 +1,12 @@
+# Weekly update proposals for the test tools and the pinned GitHub Actions.
+# The app's own libraries are vendored in vendor/; update those by hand (see docs/RELEASE_CHECKLIST.md).
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly

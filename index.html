@@ -12,7 +12,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%2315111b'/%3E%3Cpath d='M40 12a22 22 0 1 0 14 34A18 18 0 0 1 40 12z' fill='%23ffb385'/%3E%3C/svg%3E">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-R0J3/algabj0ztm4lyCJoGhQzLO6ikYNzr4vQdl1PBI='; style-src 'self' 'unsafe-inline'; font-src 'self'; frame-src 'none'; worker-src 'none'; manifest-src 'self'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self' https://0.peerjs.com wss://0.peerjs.com https://ntfy.sh http://127.0.0.1:* ws://127.0.0.1:* http://localhost:* ws://localhost:*; object-src 'none'; base-uri 'none'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-zMfxfdCrtMSj6WPoX4pP/yyI7I8zH2Pk8tGtGRjbPd4='; style-src 'self' 'unsafe-inline'; font-src 'self'; frame-src 'none'; worker-src 'none'; manifest-src 'self'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self' https://0.peerjs.com wss://0.peerjs.com https://ntfy.sh http://127.0.0.1:* ws://127.0.0.1:* http://localhost:* ws://localhost:*; object-src 'none'; base-uri 'none'; form-action 'self'">
 <title>Lullo Baby Monitor</title>
 <style>
 /* Hidden until the script confirms Lullo is not inside another site's frame (clickjacking) */
@@ -805,7 +805,7 @@ $('#nbright').onchange=()=>broadcastInfo();
 /* ================= PARENT (phone) ================= */
 const C={auth:false,role:'',me:'',inv:'',fpin:'',nk:'',T:'',pend:false,halt:false,vcall:null,vstream:null,vok:false,hb:null,hbAt:0,fr:{n:-1,at:0},frozen:false,micW:false,peer:null,conn:null,code:'',last:0,ever:false,st:'quiet',since:Date.now(),events:[],info:null,mic:null,tcall:null,talking:false,lost:false,alarmAt:0,alert:store.get('alert',true),listen:true,boost:false,lastTry:0,rt:0,retries:0,c:.6,s:.3,tick:0,loop:0};
 const PH={q:store.get('q','high'),mvA:store.get('mvA',true),topic:RE.topic.test(store.get('ntfy',''))?store.get('ntfy',''):'',moves:[],logs:[],on:0,mvT:0};
-const pname=()=>String(store.get('pname','')||devName()).slice(0,24);
+const pname=()=>String(store.get('pname','')||devName()).replace(/[<>\u0000-\u001f\u007f]/g,'').slice(0,24)||devName();
 const cleanLogs=a=>Array.isArray(a)?a.filter(x=>x&&typeof x.t==='number'&&own(LOGK,x.k)&&typeof x.id==='string'&&/^[A-Z0-9]{1,16}$/.test(x.id)):[];
 const offDuty=()=>{const d=C.info&&C.info.duty;return!!d&&d!==C.me};
 const pcan=cap=>own(CAN,C.role)&&CAN[C.role].includes(cap);
@@ -842,12 +842,16 @@ function showVideo(){const st=C.vstream;if(!st||!C.vok)return;const v=$('#pv');i
  v.onplaying=()=>{if(hasV){v.classList.add('live');$('#pwait').hidden=true}};v.muted=!C.listen||C.talking;v.play().then(()=>{$('#tapA').hidden=true}).catch(()=>{v.muted=true;v.play().catch(()=>{});$('#tapA').hidden=!C.listen});staleV()}
 const DENY={rejected:'The nursery didn’t accept this phone.',removed:'This phone was removed from the nursery. Ask for a new invite.',invite:'That invite didn’t work. It may have expired or been used already. Make a new one on the nursery.',
  unknown:'This phone isn’t paired with that nursery. Scan a new invite on the nursery screen.',busy:'The nursery is busy. Trying again in a minute…',signature:'Pairing failed. Make a new invite on the nursery.',session:'Pairing failed. Trying again…'};
+/* a refusal from a nursery that hasn't proved who it is: if this phone was watching, keep the lost-connection alarm
+   going and keep trying (the real nursery may come back), so an impostor can't silence the alarm */
+function refuse(msg){if(C.ever){waitMsg(msg);if(!C.lost)lost();try{C.conn&&C.conn.close()}catch(e){}return}halt(msg)}
 function halt(msg){C.halt=true;clearTimeout(C.rt);try{C.peer&&C.peer.destroy()}catch(e){}C.auth=false;setLink('Not connected','bad');waitMsg(msg);$('#pmsg').textContent=msg}
 async function onData(d,conn){if(!isObj(d)||typeof d.t!=='string'||!own(FROM_N,d.t)||!valid(d,FROM_N[d.t]))return;
  if(!C.auth){if(d.t==='chal')return pChal(d,conn);if(d.t==='wait'){C.pend=true;C.last=Date.now();setLink('Waiting for approval','wait');waitMsg('Waiting for the nursery to accept this phone. On the nursery screen, check the device number '+devTag()+' and tap Accept.');return}
-  if(d.t==='deny'){const why=d.why;if(why==='removed'||why==='unknown'){store.set('pair',null)}if(why==='busy'||why==='session'){waitMsg(DENY[why]);setTimeout(()=>{if(!C.auth)retry()},why==='busy'?60000:4000);try{conn.close()}catch(e){}return}halt(DENY[why]||'The nursery refused this phone.');return}
+  if(d.t==='deny'){const why=d.why;/* not authenticated yet, so this could come from an impostor: never forget the pairing here */
+   if(why==='busy'||why==='session'){waitMsg(DENY[why]);setTimeout(()=>{if(!C.auth)retry()},why==='busy'?60000:4000);try{conn.close()}catch(e){}return}refuse(DENY[why]||'The nursery refused this phone.');return}
   if(d.t==='ok')return pOk(d,conn);return}
- if(d.t==='deny'){const why=d.why;store.set('pair',null);C.ever=false;C.lost=false;$('#lostB').hidden=true;if(C.talking)talk(false);try{C.vcall&&C.vcall.close()}catch(e){}$('#pv').classList.remove('live');halt(DENY[why]||'The nursery ended this phone’s access.');return}
+ if(d.t==='deny'){const why=d.why;store.set('pair',null);if(C.ever)alarm('lost');C.ever=false;C.lost=false;$('#lostB').hidden=true;if(C.talking)talk(false);try{C.vcall&&C.vcall.close()}catch(e){}$('#pv').classList.remove('live');halt(DENY[why]||'The nursery ended this phone’s access.');return}
  C.last=Date.now();
  if(d.t==='hello'){C.st=d.st;C.since=d.since;C.events=cleanEv(d.events);PH.moves=d.moves.filter(x=>vT(x)).slice(-300);PH.logs=cleanLogs(d.logs);PH.on=+d.on||0;renderP();renderHist()}
  else if(d.t==='mv'){PH.moves.push(d.at);PH.moves=PH.moves.slice(-300);$('#mvB').hidden=false;clearTimeout(PH.mvT);PH.mvT=setTimeout(()=>{$('#mvB').hidden=true},10000);if(PH.mvA&&!offDuty())alarm('move');renderHist()}
@@ -865,15 +869,15 @@ async function onData(d,conn){if(!isObj(d)||typeof d.t!=='string'||!own(FROM_N,d
  else if(d.t==='inv'){C.invLink=d.link;$('#pinvOut').innerHTML=`Invite for ${esc(d.role==='temp'?'a babysitter (12 hours)':ROLES[d.role]||'')}, works once until ${esc(fmt(d.exp))}.<br>Room <b class="kc">${esc(pretty(d.room))}</b> · Invite <b class="kc">${esc(pretty(d.short))}</b><br><button class="btn" id="pcpInv" style="margin-top:6px">Copy invite link</button>`}}
 const devTag=()=>C.me?C.me.slice(0,4)+'-'+C.me.slice(4,8):'';
 async function pChal(d,conn){if(C.chal)return;C.chal=true;const pair=store.get('pair',null);
- if(pair&&pair.room===C.code&&!C.inv){if(!same(d.pk,pair.nk)){halt('This isn’t the nursery this phone paired with. Ask for a new invite.');return}}
+ if(pair&&pair.room===C.code&&!C.inv){if(!same(d.pk,pair.nk)){refuse('This isn’t the nursery this phone paired with, so nothing was sent to it.');return}}
  else if(C.fpin){if(!same(await devId(d.pk),C.fpin)){halt('This invite doesn’t match the nursery that answered. Scan the QR code again.');return}}
  else if(!C.inv){halt('This phone isn’t paired with that nursery. Scan a new invite on the nursery screen.');return}
- const[fP,fN]=fps(conn.peerConnection);if(!fP||!fN){halt(DENY.session);return}
+ const[fP,fN]=fps(conn.peerConnection);if(!fP||!fN){refuse(DENY.session);return}
  const k=await myKey();C.me=k.id;const nP=b64u(rnd(16)),T=transcript(C.code,d.n,nP,d.pk,k.pub,fN,fP);C.T=T;C.nk=d.pk;
  const m={t:'auth',v:1,n:nP,pk:k.pub,sig:await sign('P|'+T),name:pname()};if(C.inv)m.inv=await hmac(C.inv,'INV|'+T);
  if(C.conn===conn)try{conn.send(m)}catch(e){}}
 async function pOk(d,conn){
- if(!await verify(C.nk,d.sig,'N|'+C.T)){halt('The nursery couldn’t prove who it is, so this phone stopped. Ask for a new invite.');return}
+ if(!await verify(C.nk,d.sig,'N|'+C.T)){refuse('The nursery couldn’t prove who it is, so this phone stopped talking to it.');return}
  if(C.inv&&!C.fpin){if(!d.pv||!same(d.pv,await hmac(C.inv,'NINV|'+C.T))){halt('The nursery couldn’t prove it made this invite. Ask for a new invite.');return}}
  if(d.id!==C.me||C.conn!==conn)return;
  C.auth=true;C.pend=false;C.role=d.role;C.inv='';C.fpin='';store.set('pair',{room:C.code,nk:C.nk,role:d.role,exp:d.exp});C.last=Date.now();
@@ -904,7 +908,7 @@ async function frameCheck(){const pc=C.vcall&&C.vcall.peerConnection;if(!pc||!C.
  try{let n=-1;(await pc.getStats()).forEach(r=>{if(r.type==='inbound-rtp'&&r.kind==='video')n=r.framesDecoded||0});if(n<0)return;const t=Date.now();
   if(n!==C.fr.n){C.fr={n,at:t};if(C.frozen){C.frozen=false;health()}}else if(t-C.fr.at>6000&&!C.frozen){C.frozen=true;health()}}catch(e){}}
 function episodes(){const out=[];let cur=null;for(const e of C.events){if(e.st!=='quiet'){if(!cur)cur={s:e.t,cry:false};if(e.st==='cry')cur.cry=true}else if(cur){cur.e=e.t;out.push(cur);cur=null}}if(cur)out.push(cur);return out.reverse()}
-function renderP(){const t=Date.now(),w=!micOk()&&C.st==='quiet'?'Sound unavailable':WORD[C.st]||'Quiet';$('#pst').className='strip st-'+C.st;$('#pH').textContent=w;const b=$('#pbadge');b.textContent=w;b.classList.toggle('cry',C.st==='cry');
+function renderP(){const t=Date.now(),w=!micOk()?'Sound unavailable':WORD[C.st]||'Quiet';$('#pst').className='strip st-'+(micOk()?C.st:'quiet');$('#pH').textContent=w;const b=$('#pbadge');b.textContent=w;b.classList.toggle('cry',C.st==='cry');
  const last=episodes().find(e=>e.e);const du=C.info&&C.info.duty;$('#pS').textContent='for '+dur(t-C.since)+(C.st==='quiet'&&last?' · last fuss '+fmt(last.s):'')+(du?du===C.me?' · you’re on duty':' · '+(C.info.dutyName||'other phone')+' on duty':'')}
 function renderHist(){const now=Date.now(),t0=now-12*HOUR,ws=Math.max(t0,PH.on||t0),X=t=>clamp((t-t0)/(now-t0),0,1)*100;
  const ep=episodes().filter(e=>(e.e||now)>t0),cries=ep.filter(e=>e.cry),cryMs=cries.reduce((a,e)=>a+((e.e||now)-Math.max(e.s,t0)),0);
@@ -952,7 +956,7 @@ function pSecond(){const t=Date.now();C.tick++;$('#pclock').textContent=new Date
  if(C.ever&&!C.lost&&t-C.last>8000)lost();
  if(C.lost&&t-C.alarmAt>15000)alarm('lost');
  if(C.lost&&t-C.lastTry>12000)openPeer();
- if(!C.lost&&C.st==='cry'&&t-C.alarmAt>12000&&(!offDuty()||t-C.since>180000))alarm('cry');
+ if(!C.lost&&micOk()&&C.st==='cry'&&t-C.alarmAt>12000&&(!offDuty()||t-C.since>180000))alarm('cry');
  if(C.tick%5===0){renderP();if(C.st!=='quiet'||C.tick%30===0)renderHist()}}
 $('#tapA').onclick=()=>{const v=$('#pv');ac();v.muted=false;v.play().then(()=>{$('#tapA').hidden=true}).catch(()=>{})};
 $('#listenB').onclick=()=>{C.listen=!C.listen;const v=$('#pv');v.muted=!C.listen||C.talking;if(C.listen)v.play().catch(()=>{$('#tapA').hidden=false});$('#listenB').setAttribute('aria-pressed',C.listen);tb('#listenB',C.listen?'ear':'mute',C.listen?'Listening':'Muted')};
@@ -999,7 +1003,7 @@ $('#wipeP').onclick=()=>{if(confirm('Delete all Lullo data on this phone? You’
 const swSet=(id,v)=>$(id).setAttribute('aria-checked',!!v);
 swSet('#mvSw',PH.mvA);$('#mvSw').onclick=()=>{PH.mvA=!PH.mvA;store.set('mvA',PH.mvA);swSet('#mvSw',PH.mvA)};
 swSet('#qSw',PH.q==='low');$('#qSw').onclick=()=>{PH.q=PH.q==='low'?'high':'low';store.set('q',PH.q);swSet('#qSw',PH.q==='low');send({t:'q',v:PH.q},true);toast(PH.q==='low'?'Data saver on: lower video quality':'Data saver off: full video quality')};
-$('#pname').value=pname();$('#pname').onchange=e=>{const v=e.target.value.trim().slice(0,24);store.set('pname',v);e.target.value=pname();send({t:'name',name:pname()},true)};
+$('#pname').value=pname();$('#pname').onchange=e=>{const v=e.target.value.replace(/[<>\u0000-\u001f\u007f]/g,'').trim().slice(0,24);store.set('pname',v);e.target.value=pname();send({t:'name',name:pname()},true)};
 /* locked-phone alerts (ntfy) */
 function renderPush(){const on=store.get('ntfyOn',false);swSet('#pushSw',on);$('#pushBox').hidden=!on;$('#topic').textContent=PH.topic;renderPushStat()}
 /* the nursery can only say ntfy accepted an alert, not that it reached the phone */

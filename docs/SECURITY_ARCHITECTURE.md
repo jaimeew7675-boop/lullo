@@ -1,0 +1,136 @@
+# Lullo security architecture
+
+This describes how Lullo protects the nursery, as built in version `2026.12.04-2`. It is written to match the code in `index.html`. If they differ, the code is right and this file needs fixing.
+
+Lullo is not a medical device and does not monitor breathing.
+
+## Components
+
+| Part | Where it runs | Trust |
+|---|---|---|
+| Nursery | The browser on the iPad, tablet or computer in the nursery | Trusted. Whoever can touch it can manage everything. |
+| Phones | Caregivers' browsers | Trusted only after they prove a key that the nursery has accepted, and only for their role. |
+| PeerJS cloud (`0.peerjs.com`) | Third party | Not trusted. Used only to find the other device and pass connection set-up messages. It can see who connects to whom and when, and could try to swap connection details (a man-in-the-middle). The authentication below defeats that. |
+| STUN / TURN relays | Third party (Google STUN, PeerJS TURN, or the parent's own relay) | Not trusted. A relay forwards encrypted media it cannot read. |
+| ntfy.sh | Third party, opt-in | Not trusted with anything but the text "Crying in the nursery" and a random topic. |
+| GitHub Pages | Serves the app | Trusted to serve the code. Libraries are integrity-checked; the page itself is not (see limitations). |
+
+## Identities and keys
+
+- Every device makes an **ECDSA P-256 key pair** with WebCrypto the first time it is used. The private key is created **non-extractable** and kept in IndexedDB (`lullo` database, `keys` store). Page script can use it to sign, but cannot read or export it. In private browsing, where IndexedDB refuses, the key lasts only for that visit.
+- A device's **id** is the first 96 bits of SHA-256 of its public key, written in base64url (16 characters). Ids are never taken from what a device says about itself.
+- The nursery keeps a list of accepted devices (`lullo-devs`): public key, name, role, expiry, date added, last seen.
+- A phone keeps the nursery's public key, pinned when it paired (`lullo-pair`: room code, nursery key, role, expiry).
+
+No custom cryptography: only WebCrypto ECDSA P-256 with SHA-256, HMAC-SHA-256 and SHA-256, and `crypto.getRandomValues`.
+
+## Room code and invitations
+
+- The **room code** (12 characters from a 31-symbol alphabet, about 59 bits) is only an address: the nursery's PeerJS id is `lullo-<code>`. Knowing it lets someone knock on the door, not come in.
+- An **invitation** is made on the nursery (or by an owner's phone). It has:
+  - a long secret (26 characters, about 129 bits), carried in the QR code and invite link;
+  - a short code (8 characters, about 40 bits) to type by hand;
+  - a role, an expiry (10 minutes), and a single use.
+- The invite link is `https://…/lullo/#r=<room>&i=<secret>&f=<nursery id>`. The part after `#` is never sent to any server. The phone removes it from the address bar as soon as the page opens.
+- Random codes use rejection sampling (bytes 248–255 are discarded), so every symbol is equally likely.
+
+## Pairing and reconnection handshake
+
+Every connection, first pairing or reconnection, runs the same handshake over the PeerJS data channel (JSON serialization only):
+
+1. **Nursery → phone:** `chal {v:1, n: 16 random bytes, pk: nursery public key}`.
+2. The phone checks the nursery key:
+   - paired before: it must equal the pinned key;
+   - QR invite: its id must equal `f` from the link;
+   - typed invite: accepted for now, but the nursery must prove it knows the invite in step 4.
+   If the check fails, the phone sends nothing at all.
+3. **Phone → nursery:** `auth {v:1, n: phone nonce, pk, sig, name, inv?}` where
+   `T = "lullo-auth-1|" + room | nursery nonce | phone nonce | nursery key | phone key | nursery DTLS fingerprint | phone DTLS fingerprint`,
+   `sig = ECDSA(phone key, "P|" + T)` and, when pairing, `inv = HMAC(invite secret, "INV|" + T)`.
+4. The nursery recomputes `T` from its own view of the connection and verifies the signature. Then:
+   - **known device, not expired:** admitted;
+   - **new device with a valid, unused, unexpired invite:** the invite is used up and the device waits for **Accept** on the nursery (or an owner's phone). At most 3 can wait, each for up to 2 minutes;
+   - anything else: `deny` and the connection is closed.
+   On admission the nursery sends `ok {sig: ECDSA(nursery key, "N|" + T), role, exp, id, pv?}`, with `pv = HMAC(invite secret, "NINV|" + T)` after an invite.
+5. The phone verifies the nursery's signature (and `pv` for a typed invite) before it trusts anything. Only then does it send its settings, ntfy topic or name changes, or accept media.
+
+Why this resists the attacks in the threat model:
+
+- **Replay:** both nonces are fresh, so an old `auth` or `ok` doesn't verify.
+- **Relay / man-in-the-middle through the signalling server:** `T` includes both DTLS certificate fingerprints of this data channel. A man-in-the-middle has different fingerprints on each side, so the signatures don't verify.
+- **Spoofing a caregiver:** the id comes from the key, and the key must sign. Copying a public key is useless.
+- **Fake nursery:** it can't sign with the pinned key, so the phone sends nothing beyond its own signed `auth` (which reveals no secret) and keeps the lost-connection alarm going.
+
+Before authentication the nursery sends only `chal`, `wait` and `deny`. Any other message from an unauthenticated device closes the connection. An unauthenticated connection gets one `auth` attempt and 10 seconds.
+
+## Media binding
+
+Video and talk-back are separate WebRTC connections (PeerJS calls). After a call connects, the side that placed it sends `mfp {id, l, r}` (its own and the other side's DTLS fingerprint for that call) over the authenticated data channel. The receiver compares them with what it sees:
+
+- the phone shows the nursery's video only after a match, and drops the call otherwise;
+- the nursery plays talk-back only after a match, only from a device with talk permission, only while that device holds Talk, and for at most 60 seconds at a time.
+
+The nursery only places a video call to an authenticated phone. It answers calls only from authenticated phones with talk permission. The phone answers calls only from the nursery's id and only after authentication.
+
+## Roles
+
+Permissions are checked on the nursery for every message. Hiding buttons on the phone is only a convenience.
+
+| Capability | Owner | Parent | Babysitter (Parent for 12 h) | Viewer |
+|---|---|---|---|---|
+| Video, sound, status, sound level, movement | yes | yes | yes | yes |
+| History and care log | yes | yes | yes | no |
+| Talk-back | yes | yes | yes | no |
+| Sounds, volume, timer, night light, sensitivity, auto-soothe, camera switch | yes | yes | yes | no |
+| Log entries, on duty, locked-phone alerts | yes | yes | yes | no |
+| Accept, reject and remove phones, make invites, clear care history | yes | no | no | no |
+
+Temporary access ends at its expiry: the nursery removes the device and cuts the session. The nursery device itself always has full control.
+
+## Message validation and limits
+
+- Messages must be plain JSON objects with a known `t`, only known keys, typed and bounded values (`valid()` and the `TO_N` / `FROM_N` schemas). Unknown keys, extra keys, wrong types, non-finite numbers and messages over 1200 characters are dropped.
+- Objects with another prototype, arrays and primitives are dropped. `__proto__` from `JSON.parse` stays an ordinary key and is rejected as unknown.
+- Rate limits per connection: 20-message burst, 8 per second; controls 6-burst, 2 per second; night-light changes at most every 1.5 s. More than 100 dropped messages disconnects the device; more than 20 invalid ones too.
+- Connection limits: 12 connections, 4 unauthenticated, 3 waiting for approval.
+- Failed invite or signature attempts: after 8 in 10 minutes, invite pairing pauses for 1 minute. Known devices can still reconnect.
+- History messages stay under the 16 KB JSON limit of the connection library (100 events, 100 movements, 120 log entries).
+
+## Revocation
+
+- **Remove** (nursery or owner phone): the device is forgotten, its ntfy topic and duty are removed, and its open session is closed at once.
+- **Remove all phones**: forgets every device, every topic and every invite, **changes the room code** and restarts the nursery's connection, so old links point nowhere.
+- **Expiry**: temporary devices are removed when their time ends.
+- A removed device's key is no longer accepted, so it cannot come back without a new invite and approval.
+
+## Browser hardening
+
+- **Content-Security-Policy** (meta tag): `script-src 'self' 'sha256-…'`, so only the page's own inline script (by hash) and same-origin files run. Injected inline scripts and event-handler attributes are blocked. `tools/csp-hash.py` updates the hash and `tests/run.sh` refuses to run with a stale one. Styles still allow `'unsafe-inline'` (style attributes are used throughout). That carries far less risk than inline script, and it is recorded as a remaining limitation.
+- **Libraries are vendored** in `vendor/` (byte-identical to the npm packages) and loaded with SRI `integrity` hashes. **Fonts are self-hosted** in `fonts/` (SIL Open Font License). The app contacts no CDN or font service.
+- **Clickjacking:** the page refuses to run inside another site's frame (body stays hidden and the page is cleared). GitHub Pages can't send `X-Frame-Options` or `frame-ancestors` headers, so this script check is the protection.
+- **Referrer:** `no-referrer`.
+- **Secrets out of URLs:** invite secrets travel in the fragment and are removed at once; the old `?room=` links are stripped and no longer pair.
+- **Test hooks** (`window.__lullo`, `?peer=`) exist only on `localhost` / `127.0.0.1` pages.
+
+GitHub Pages can't set response headers, so these are **not available**: `Permissions-Policy`, `frame-ancestors`, `X-Content-Type-Options`, HSTS preload choices, COOP/COEP. To get them, Lullo would have to be served from a host that can set headers (for example Cloudflare Pages or Netlify in front of the same files). That is an owner decision.
+
+## Health and reliability
+
+- The nursery sends `hb {cam, mic, vis, bat, chg}` every 2 seconds. The phone shows **Sound unavailable** instead of "Quiet" when the microphone has stopped, warns when the camera stops, when the nursery page isn't on screen, and when the nursery battery is low (where the browser reports it). It chimes when monitoring becomes degraded.
+- The phone watches its decoded frame count: no new frames for 6 seconds shows **Video frozen** and greys the picture with a "Not live" label. The same label shows while reconnecting, so a still image is never presented as live.
+- Connection states on the phone: Connecting, Authenticating, Waiting for approval, Connected, Degraded, Reconnecting, Not connected.
+- Updates never reload a device that is monitoring or watching.
+
+## Locked-phone alerts (ntfy)
+
+- Topics are `lullo-` + 26 random characters (about 129 bits), made on the phone. **New topic** replaces it.
+- Only authenticated devices with alert permission can register a topic. A device's topic is deleted when it is removed or expires. Topics are never sent to other phones.
+- Alerts are rate-limited (once a minute while crying). The text is fixed: "Crying in the nursery".
+- The phone shows whether the nursery could **hand the alert to ntfy**. It says plainly that delivery to the phone can't be confirmed.
+
+## Physical safety
+
+- Volume: 100% in the app is 70% of full output gain, and new nurseries start at 40%. This does not guarantee a safe sound level; the speaker and device volume matter.
+- Sounds fade in. Sound commands are rate-limited. Night-light brightness fades over 1.5 s, and phones can change the light at most once every 1.5 s, so it can't be made to flash quickly (colour changes themselves are not faded).
+- Talk-back stops on release, when the phone disconnects, when the phone leaves the page, and after 60 seconds. The phone releases its microphone 30 seconds after the last talk.
+- Safe placement: keep the nursery device and its cables at least 1 m (3 ft) from the crib and out of reach.

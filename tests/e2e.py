@@ -200,6 +200,8 @@ async def test_pairing(browser):
     await n.close()
     await p.wait_for_timeout(11000)
     check("phone raises the lost-connection banner", await p.is_visible("#lostB"))
+    check("the last picture is marked Not live, not shown as live", await p.is_visible("#staleO") and
+          "Not live" in await p.text_content("#staleO"))
     check("phone status says it is reconnecting", await p.text_content("#linkT") == "Reconnecting")
     check("no script errors", not errors, "; ".join(errors[:3]))
     await nctx.close()
@@ -370,6 +372,7 @@ async def test_security(browser):
     await pg.goto(f"https://lullo.test/?peer={PEER}")
     await pg.click("#goN")
     await pg.wait_for_timeout(3000)
+    check("test hooks are absent on the real site", await pg.evaluate("window.__lullo===undefined"))
     check("?peer= in a link is ignored outside a local test page",
           not any(u.split("/")[2] == PEER for u in seen) and any("0.peerjs.com" in u for u in seen))
     link = await pg.evaluate("document.querySelector('#qr').dataset.link||''")
@@ -514,6 +517,9 @@ async def test_extras(browser):
     await a.click("#testT")
     await a.wait_for_timeout(800)
     check("Send a test posts to ntfy", any(topic in x and "Test alert" in x for x in NTFY_POSTS))
+    await b.wait_for_timeout(1000)
+    check("one phone's alert topic is never sent to another phone",
+          topic not in await b.evaluate("JSON.stringify([window.__lullo.C.info,localStorage])"))
     await n.evaluate("window.__lullo.setSt('cry')")
     await n.wait_for_timeout(1000)
     check("crying sends a locked-phone alert to the phone on duty",
@@ -641,6 +647,27 @@ async def test_attacks(browser):
     await a.evaluate(f"atk.auth({{room:'{code}',inv:'{inv}'}})")
     check("an invite works only once", await deny_of(a) == "invite")
 
+    # Expired invitation
+    await n.click("#newInv")
+    await n.wait_for_timeout(300)
+    old = await n.evaluate(f"(()=>{{const x={LN}.invites.filter(x=>!x.used).pop();x.exp=Date.now()-1000;return x.short}})()")
+    await fresh(a, nid)
+    await a.evaluate(f"atk.auth({{room:'{code}',inv:'{old}'}})")
+    check("an expired invitation is rejected", await deny_of(a) == "invite")
+
+    # HTML in a device name never reaches the page as markup
+    await n.click("#newInv")
+    await n.wait_for_timeout(300)
+    inv3 = await n.evaluate(f"{LN}.invites.filter(x=>!x.used&&x.exp>Date.now()).pop().short")
+    await fresh(a, nid)
+    await a.evaluate(f"atk.auth({{room:'{code}',inv:'{inv3}',name:'<img src=x onerror=window.__x=1>'}})")
+    await a.wait_for_timeout(1500)
+    check("a device name containing HTML is refused and never rendered",
+          await n.evaluate("window.__x===undefined&&!document.querySelector('#pendL img')") and
+          not await a.evaluate("atk.isOpen()"))
+    await n.click("#newInv")
+    await n.wait_for_timeout(300)
+
     # Owner phone, then identity spoofing
     actx2 = await context(browser, 390, 844)
     pa = await actx2.new_page()
@@ -661,11 +688,13 @@ async def test_attacks(browser):
     vctx = await context(browser, 390, 844)
     pv = await vctx.new_page()
     watch_errors(pv, "viewer", errors)
+    t_join = await n.evaluate("Date.now()")
     await connect_phone(pv, n, "viewer")
     v_id = await n.evaluate(f"Object.entries({LN}.devs).find(([k,d])=>d.role==='viewer')[0]")
     check("viewer gets video", await pv.evaluate("document.querySelector('#pv').videoWidth") > 0)
-    check("viewer gets no history", await pv.evaluate("window.__lullo.C.events.length") == 0 and
-          await pa.evaluate("window.__lullo.C.events.length") > 0)
+    check("viewer gets no history (only live status from when it joined)",
+          await pv.evaluate(f"window.__lullo.C.events.every(e=>e.t>={t_join})") and
+          await pa.evaluate(f"window.__lullo.C.events.some(e=>e.t<{t_join})"))
     check("viewer has no talk or soothe controls", not await pv.is_visible("#talkB") and not await pv.is_visible("[data-tab=soothe]"))
     await pv.evaluate("window.__lullo.C.conn.send({t:'light',c:'rose',b:100})")
     await pv.evaluate("window.__lullo.C.conn.send({t:'push',topic:'lullo-aaaaaaaaaaaaaaaaaaaaaaaaaa'})")
@@ -754,11 +783,18 @@ async def test_attacks(browser):
         check("owner phone can reject a request", await deny_of(a) == "rejected")
 
     # Removal cuts a phone off immediately, with its alerts
+    kept_pair = await pv.evaluate("localStorage.getItem('lullo-pair')")
     await n.click(f"#devL [data-rm='{v_id}']")
     await pv.wait_for_timeout(1500)
     check("removed phone is cut off at once", "removed" in await pv.text_content("#pwaitT") and
           not await n.evaluate(f"!!{LN}.devs['{v_id}']"), await pv.text_content("#pwaitT"))
     check("removed phone's video stops", await wait_for(pv, "!window.__lullo.C.auth", 3000))
+    await pv.evaluate("p=>localStorage.setItem('lullo-pair',p)", kept_pair)  # as if the phone kept its pairing
+    await pv.reload()
+    await pv.click("#resume")
+    await pv.wait_for_timeout(5000)
+    check("a removed phone cannot reconnect with its old key", not await pv.evaluate("window.__lullo.C.auth") and
+          not await n.evaluate(f"!!{LN}.devs['{v_id}']"), await pv.text_content("#pwaitT"))
 
     # Temporary access ends on time
     tctx = await context(browser, 390, 844)
@@ -842,6 +878,14 @@ async def test_fake_nursery(browser):
     check("phone sends no name, alert topic or settings to a fake nursery",
           not set(sent) & {"push", "name", "q", "devs", "ping"}, str(sent))
     check("phone does not show a fake nursery's status as connected", await p.text_content("#linkT") != "Connected")
+    check("an impostor can't silence the lost-connection alarm or make the phone forget its pairing",
+          await p.evaluate("window.__lullo.C.lost&&!window.__lullo.C.halt") and await p.is_visible("#lostB") and
+          await p.evaluate("!!localStorage.getItem('lullo-pair')&&localStorage.getItem('lullo-pair')!=='null'"))
+    await f.evaluate("atk.conn.send({t:'deny',why:'removed'})")
+    await f.wait_for_timeout(1000)
+    check("a deny from an unverified nursery keeps the alarm and the pairing",
+          await p.evaluate("window.__lullo.C.lost&&!window.__lullo.C.halt") and
+          await p.evaluate("localStorage.getItem('lullo-pair')!=='null'"))
 
     # Variant 2: a different key altogether
     await p.reload()
@@ -869,11 +913,25 @@ async def test_data(browser):
     p = await pctx.new_page()
     p.on("dialog", lambda d: asyncio.ensure_future(d.accept()))
     watch_errors(p, "phone", errors)
+    logs = []
+    for pg in (n, p):
+        pg.on("console", lambda m: logs.append(m.text))
+    # Hostile links: markup and junk in the room, invite and fragment are not run or used
+    for bad in ["&room=%3Cimg%20src%3Dx%20onerror%3Dwindow.__x%3D1%3E", "#r=%3Cscript%3Ewindow.__x=1%3C/script%3E&i=AAAA&f=x",
+                "#r=ABCDABCDABCD&i=%22onmouseover%3D&f=%3Csvg%20onload%3Dwindow.__x%3D1%3E", "&room=" + "A" * 5000]:
+        await p.goto(url(bad))
+        await p.wait_for_timeout(600)
+        safe = await p.evaluate("window.__x===undefined&&!document.querySelector('#pjoin img,#pjoin svg')&&!window.__lullo.C.code")
+        check("a hostile link is ignored: " + bad[:28], safe)
     await p.goto(url())
-    await p.evaluate("localStorage.setItem('lullo-pcode','\"ABCDABCDABCD\"');localStorage.setItem('lullo-pid','\"ABCDEFGHJKMN\"')")
+    await p.evaluate("""(()=>{const J=JSON.stringify,S=(k,v)=>localStorage.setItem('lullo-'+k,J(v));
+      S('sv',1);S('pcode','ABCDABCDABCD');S('pid','ABCDEFGHJKMN');S('pname','Sam');S('alert',false);S('q','low')})()""")
     await p.reload()
     check("old bearer pairing code and phone id are removed on upgrade",
           await p.evaluate("localStorage.getItem('lullo-pcode')===null&&localStorage.getItem('lullo-pid')===null"))
+    check("upgrade keeps the phone's own settings (name, alert sound, data saver)",
+          await p.evaluate("""(()=>{const G=k=>JSON.parse(localStorage.getItem('lullo-'+k));return G('pname')==='Sam'&&G('alert')===false&&G('q')==='low'})()"""))
+    await p.evaluate("localStorage.removeItem('lullo-q');localStorage.removeItem('lullo-alert')")
     await start_nursery(n)
     check("new nursery volume starts low (40%)", await n.evaluate("window.__lullo.N.vol") == 40)
     link = await invite_link(n)
@@ -913,11 +971,17 @@ async def test_data(browser):
     await p.click("[data-tab=night]")
     await p.click("[data-log=feed]")
     await p.wait_for_timeout(800)
+    t_clear = await n.evaluate("Date.now()")
     await n.click("#clrLog")
     await p.wait_for_timeout(1000)
     check("Clear care history empties the log and history on nursery and phone",
-          await n.evaluate("window.__lullo.N.log.length+window.__lullo.N.events.length") == 0 and
-          "Feed" not in await p.text_content("#hist"))
+          await n.evaluate(f"window.__lullo.N.log.length===0&&window.__lullo.N.events.every(e=>e.t>={t_clear})") and
+          await p.evaluate(f"window.__lullo.C.events.every(e=>e.t>={t_clear})") and "Feed" not in await p.text_content("#hist"))
+
+    joined = "\n".join(logs)
+    check("no pairing code, invite secret or alert topic is written to the console",
+          secret not in joined and t1 not in joined and t2 not in joined and
+          (await n.evaluate("window.__lullo.N.code")) not in joined, str(len(logs)) + " console messages")
 
     # Delete all data (phone, then nursery)
     await p.click("[data-tab=set]")
@@ -946,9 +1010,22 @@ async def test_health(browser):
     p = await pctx.new_page()
     await connect_phone(p, n)
     check("healthy nursery shows no warning", not await p.is_visible("#healthB") and await p.text_content("#linkT") == "Connected")
+    t2ctx = await context(browser, 390, 844)
+    p2 = await t2ctx.new_page()
+    await connect_phone(p2, n, "parent")
+    await p2.dispatch_event("#talkB", "pointerdown")
+    await p2.wait_for_timeout(2500)
+    await p2.dispatch_event("#talkB", "pointerup")
+    await p2.dispatch_event("#talkB", "pointerdown")
+    await p2.wait_for_timeout(2000)
+    was = await n.evaluate("!document.querySelector('#talkA').muted")
+    await t2ctx.close()
+    await n.wait_for_timeout(2500)
+    check("talk-back stops when the talking phone disconnects", was and await n.evaluate("document.querySelector('#talkA').muted"))
+    await n.evaluate("window.__lullo.setSt('fuss')")  # the last state before the mic stops must not stay on screen
     await n.evaluate("window.__lullo.N.stream.getAudioTracks().forEach(t=>t.stop())")
     ok = await wait_for(p, "document.querySelector('#pH').textContent==='Sound unavailable'", 6000)
-    check("a stopped microphone shows Sound unavailable, not Quiet", ok, await p.text_content("#pH"))
+    check("a stopped microphone shows Sound unavailable, not Quiet or a stale state", ok, await p.text_content("#pH"))
     check("the phone explains crying can't be detected", "can’t be detected" in await p.text_content("#healthB"))
     check("the phone status shows Degraded", await p.text_content("#linkT") == "Degraded")
     await n.evaluate("window.__lullo.authed().forEach(p=>p.call.peerConnection.getSenders().forEach(s=>s.track&&s.track.kind==='video'&&s.replaceTrack(null)))")
