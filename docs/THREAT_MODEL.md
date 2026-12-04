@@ -1,0 +1,155 @@
+# Lullo threat model
+
+Lullo turns a browser device into a nursery camera and streams it to caregivers' phones over WebRTC. This document lists what can go wrong, how likely it is, and what was done about it. Each finding is marked **Confirmed** (reproduced against the code) or **Hypothetical** (a plausible risk that was not reproduced), and has a verification method. Status values are kept up to date at the end of each security pass.
+
+Baseline audited: `main` at `f0ca3a3` (version `2026.12.04-1`), 4 December 2026.
+
+## Assets
+
+1. Live nursery video and audio.
+2. The ability to act inside the nursery: talk-back audio, sounds, volume, night light, camera switching.
+3. Alerts reaching the right caregiver (crying, connection loss). Suppressing or redirecting alerts is a safety harm, not only a privacy one.
+4. Care history: cry/fuss timeline, movement times, feeds, diapers, sleep, caregiver names.
+5. Credentials on devices: pairing secrets, device keys, ntfy topics, TURN passwords.
+6. The integrity of the app itself (the code served from GitHub Pages and the libraries it loads).
+
+## Actors
+
+- **Owner household:** the nursery device and the caregivers it has approved.
+- **Ex-caregiver:** someone who was once given access (babysitter, relative) and still has an old link, QR photo or device.
+- **Opportunist:** someone who sees a QR code or link (photo, screenshot, shared chat, browser history, shoulder surfing).
+- **Remote attacker:** knows the public source code and the public PeerJS signalling server, can run a modified browser client, but has no secret.
+- **Infrastructure operator or attacker:** controls or compromises the PeerJS signalling server, a TURN relay, ntfy.sh, jsDelivr, Google Fonts or the GitHub account.
+
+## Trust boundaries and data flows
+
+| Flow | Who can see it |
+|---|---|
+| Video and audio (WebRTC, DTLS-SRTP) | Only the two endpoints. A TURN relay forwards encrypted packets and sees IP addresses, timing and volume. |
+| Signalling (PeerJS cloud `0.peerjs.com`, WebSocket over TLS) | The PeerJS operator sees peer ids, IP addresses, connection times, and SDP offers/answers (which contain the DTLS certificate fingerprints and ICE candidates, i.e. local and public IPs). It does not see media. A malicious operator can try to swap fingerprints (man-in-the-middle) unless the application authenticates the peers. |
+| STUN (`stun.l.google.com`) and PeerJS TURN | Public IP addresses. |
+| Locked-phone alerts (ntfy.sh) | ntfy.sh sees the topic, the alert text and the nursery's IP. Anyone who knows a topic can read and publish to it. |
+| App code | GitHub Pages serves `index.html`; libraries come from jsDelivr (before this work) with SRI; fonts from Google Fonts (IP exposure). |
+| Device storage | `localStorage` / IndexedDB on each device, readable by anyone with access to the unlocked device or browser profile. Not encrypted by Lullo. |
+
+## Findings
+
+Severity scale: **Critical** (an outsider can watch, listen to or control the nursery, or silently stop alerts), **High**, **Medium**, **Low**, **Informational**.
+
+### F1. The pairing code is the only credential, and media is sent before any check — Critical, Confirmed
+
+- **Component:** nursery `onParent` / `callParent` (`index.html`, baseline lines 532–533).
+- **Conditions:** the attacker knows the 12-character code. It is printed on the nursery screen, encoded in the QR code, in the shared link (`?room=`), in the phone's address bar and browser history, and known to every past caregiver.
+- **Consequences:** live video and audio of the nursery, immediately, with no approval and no notice beyond a "1 phone watching" counter. Revoking one person is impossible; "New code" disconnects everyone.
+- **Evidence:** a raw PeerJS client given only the code received `hello` (care history), `info`, level readings and a media call with 2 streams (baseline attack script, F1).
+- **Remediation:** separate the routing id from authentication. Per-device key pairs; short-lived, single-use invitations; nursery-side approval of new devices; no media or history until authentication succeeds; individual revocation.
+- **Verification:** automated test "unauthorized device gets no media, history or controls".
+
+### F2. Any connected device can control the nursery — Critical (with F1), Confirmed
+
+- **Component:** nursery `cmd()` (baseline lines 535–548).
+- **Conditions:** as F1, or a legitimate but limited caregiver using a modified client.
+- **Consequences:** play sounds at any volume, change the night light, switch cameras, change cry sensitivity, turn auto-soothe on or off, add or delete care-log entries, change who is on duty, register ntfy topics, start talk-back.
+- **Evidence:** attacker set the night light to rose at 100% (baseline F2).
+- **Remediation:** authenticate first; enforce per-device permissions on the nursery (owner, parent, viewer, temporary); rate-limit commands.
+- **Verification:** tests for unauthorized control, viewer bypass attempts, and command flooding.
+
+### F3. Caregiver identity is self-asserted, so a device can take over another's alerts — High, Confirmed
+
+- **Component:** `hi {id}` handling (baseline line 536) and `info.duty` broadcast (line 503).
+- **Conditions:** any connected device. The on-duty phone's id is broadcast to every phone in `info.duty`.
+- **Consequences:** the attacker claims the on-duty phone's id and replaces its ntfy topic, so crying alerts for the on-duty parent go to the attacker instead (alert suppression), or turns duty off for them.
+- **Evidence:** attacker read the duty id from `info` and replaced the duty phone's topic with its own (baseline F3).
+- **Remediation:** device identity = a public key proven by signature over a fresh challenge; never accept ids from message bodies; do not broadcast device credentials.
+- **Verification:** test "caregiver identity spoofing is rejected".
+
+### F4. Phones do not authenticate the nursery — High, Confirmed
+
+- **Component:** phone `openPeer` (baseline lines 607–611) and `helloNursery` (line 603).
+- **Conditions:** the attacker knows the code and the nursery is offline (or the attacker controls the signalling server).
+- **Consequences:** the phone connects to the fake nursery, shows the attacker's video and "Quiet" status (a parent is falsely reassured), sends its device id, name and ntfy topic, and would send talk-back audio.
+- **Evidence:** a fake nursery registered under the nursery's peer id received `hi` and the phone's ntfy topic (baseline F4).
+- **Remediation:** pin the nursery's public key at pairing; phone verifies a nursery signature bound to the DTLS fingerprints before trusting anything; no secrets are sent before that.
+- **Verification:** test "fake nursery gets nothing and the phone refuses it".
+
+### F5. A stopped microphone reads as a quiet nursery; frozen video looks live — High, Confirmed
+
+- **Component:** `measure()` / `nSecond()` (baseline lines 498, 564) and the phone video element.
+- **Conditions:** microphone unplugged, permission revoked, the OS takes the mic, or the browser suspends the page; video track ends or freezes.
+- **Consequences:** the phone keeps showing "Quiet" and a still image while nothing is being monitored.
+- **Evidence:** after stopping the nursery's audio track the phone still showed "Quiet" with no warning (baseline F5).
+- **Remediation:** nursery reports track health in a heartbeat; phone shows "Sound unavailable", "Camera unavailable" or "Video frozen" and alarms; detect frozen video from frame counters.
+- **Verification:** tests for mic loss, camera loss and frozen video.
+
+### F6. Talk-back is accepted from any connected device and has no time limit — Medium, Confirmed (code review)
+
+- **Component:** nursery `pr.on('call')` (baseline line 529).
+- **Consequences:** a connected device can play audio into the nursery without the talk button, for as long as it wants; detection is not paused for it.
+- **Remediation:** accept talk-back only from authenticated devices with talk permission, bind the call to the authenticated session, play it only while that device reports talking, cap a talk at 60 s.
+- **Verification:** tests for unsolicited talk-back calls and talk-back stopping on disconnect.
+
+### F7. Media calls are not bound to the authenticated session — Medium, Hypothetical (needs a malicious signalling server)
+
+- **Component:** WebRTC calls are separate peer connections; only the PeerJS peer id is checked.
+- **Conditions:** control of the signalling server (operator or compromise).
+- **Consequences:** a man-in-the-middle could substitute video or capture talk-back even if the data channel were authenticated.
+- **Remediation:** after each call connects, both sides compare the DTLS fingerprints of that call over the authenticated data channel and drop the call on mismatch.
+- **Verification:** test that a call whose fingerprints don't match the authenticated channel is dropped.
+
+### F8. No message validation limits, rate limits or connection limits — Medium, Confirmed (code review)
+
+- **Component:** `cmd()`; phone `onData()`.
+- **Consequences:** command floods (sound restarts, rapid night-light changes that could flash), log spam up to 500 stored entries, unbounded `C.events` growth on phones, many open connections.
+- **Remediation:** strict per-type schemas with size limits; per-connection token buckets; cap pending/unauthenticated connections; drop and close abusive peers without stopping monitoring.
+- **Verification:** tests for malformed, oversized and flooded messages, and prototype-pollution keys.
+
+### F9. Pairing secret in the URL and on screen — Medium, Confirmed
+
+- **Component:** `?room=<CODE>` in the QR link and the phone's address bar (`connect()` writes it back).
+- **Consequences:** leaks through browser history, screenshots, shared tabs, and sync.
+- **Remediation:** invitations travel in the URL fragment (`#`, never sent to servers), are removed from the address bar immediately, expire in 10 minutes and work once.
+- **Verification:** test that the address bar holds no secret after pairing.
+
+### F10. Inline script allowed by CSP; third-party script and font hosts — Low, Confirmed
+
+- **Component:** CSP `script-src 'unsafe-inline' https://cdn.jsdelivr.net`; Google Fonts.
+- **Consequences:** any future HTML-injection bug becomes script execution; jsDelivr and Google learn device IPs; jsDelivr outage breaks the app (SRI prevents tampering).
+- **Remediation:** hash-based CSP for the one inline script; self-host libraries with SRI; system fonts or self-hosted fonts.
+- **Verification:** tests for injected inline scripts being blocked and tampered libraries being refused.
+
+### F11. No clickjacking protection — Low, Hypothetical
+
+- GitHub Pages cannot send `X-Frame-Options` or CSP `frame-ancestors` (meta CSP cannot set it). A hostile page could frame Lullo and trick clicks.
+- **Remediation:** refuse to run when framed (JavaScript check), document the header limitation.
+
+### F12. Alerts and duty state leak to other devices; ntfy topics are bearer secrets — Medium, Confirmed
+
+- ntfy topics are public-by-knowledge: anyone with a topic can read or publish alerts. Topics were sent to whoever answered as the nursery (F4) and stored on the nursery forever, even for phones never seen again.
+- **Remediation:** only authenticated devices with alert permission can register topics; topics removed when a device is revoked or expires; topic rotation; 128+ bit topics; alert text stays generic.
+
+### F13. Local data has no clear-down controls; retention partly unbounded — Low, Confirmed
+
+- Nursery keeps 24 h of events, 7 days of log; phones keep pairing code, topic, TURN password, name. No "delete everything" control; old duty/push entries never expire.
+- **Remediation:** delete-all on each device, clear care history (owner), retention limits, migration that drops the obsolete bearer code from phones.
+
+### F14. Volume and light have no software safety limits — Low, Confirmed
+
+- Volume 100% sets master gain 1.0; repeated commands restart sounds; no limit on light changes.
+- **Remediation:** cap gain, rate-limit sound and light commands, keep fades. Software percentages do not guarantee a safe decibel level.
+
+### F15. Deployment: `main` is unprotected; anyone with push access deploys instantly — Medium, Confirmed
+
+- GitHub API: `main` has no branch protection or rulesets. Secret scanning and push protection are enabled; Dependabot security updates are disabled. Pages and Actions settings could not be read from this environment.
+- **Remediation (owner decision):** protect `main` (pull request + passing checks), enable Dependabot alerts, use 2FA. A CI workflow is added in this branch.
+
+### F16. Metadata exposure to infrastructure — Informational
+
+- PeerJS, STUN/TURN and ntfy operators see IP addresses and timing. This cannot be removed without running own infrastructure. Documented in PRIVACY.md.
+
+### F17. Device storage is not encrypted by Lullo — Informational
+
+- `localStorage` and IndexedDB are protected only by the device's own lock and the browser profile. Lullo does not claim otherwise. Private keys are created non-extractable where the browser supports storing them.
+
+## Out of scope
+
+Physical access to an unlocked, paired device; compromise of the operating system or browser; attacks on Apple/Google push services; legal interception.

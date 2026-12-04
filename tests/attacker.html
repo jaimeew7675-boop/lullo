@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<meta charset="utf-8">
+<title>Lullo test attacker (local tests only)</title>
+<!-- A raw PeerJS client used by tests/e2e.py to act like a modified or malicious Lullo client. -->
+<script src="../vendor/peerjs.min.js"></script>
+<script>
+window.atk = {
+  log: [], calls: 0, streams: 0, peer: null, conn: null,
+  open(host, port, id) {
+    return new Promise((ok, bad) => {
+      const p = new Peer(id || undefined, {host, port, path: '/', debug: 0});
+      this.peer = p;
+      p.on('open', () => ok(p.id));
+      p.on('error', e => { this.log.push({t: 'peer-error', type: e.type}); bad(e.type); });
+      p.on('connection', c => { this.conn = c; c.on('data', d => this.log.push(d)); });
+      p.on('call', call => { this.calls++; call.answer(); call.on('stream', () => this.streams++); });
+    });
+  },
+  connect(id) {
+    return new Promise(ok => {
+      const c = this.peer.connect(id, {reliable: true});
+      this.conn = c;
+      c.on('open', () => ok(true));
+      c.on('data', d => this.log.push(d));
+      c.on('close', () => this.log.push({t: 'closed'}));
+      setTimeout(() => ok(false), 8000);
+    });
+  },
+  send(m) { try { this.conn.send(m); return true } catch (e) { return false } },
+  types() { return this.log.map(x => x && x.t) },
+};
+</script>
