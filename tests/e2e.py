@@ -28,6 +28,7 @@ VER = re.search(r"const VER='([^']+)'", SRC).group(1)
 NEWER = "9999.99.99-test"
 
 failures = []
+NTFY_POSTS = []  # bodies the app sent to ntfy.sh (mocked)
 
 
 def check(name, ok, detail=""):
@@ -57,6 +58,10 @@ async def context(browser, w=1280, h=800, gum_patch=None, newer=None, ua=None):
             await route.fulfill(path=str(NM / "peerjs/dist/peerjs.min.js"), content_type="application/javascript", headers=cors)
         elif "qrcode-generator" in u:
             await route.fulfill(path=str(NM / "qrcode-generator/qrcode.js"), content_type="application/javascript", headers=cors)
+        elif u.startswith("https://ntfy.sh/"):
+            if route.request.method == "POST":
+                NTFY_POSTS.append(route.request.post_data or "")
+            await route.fulfill(body="{}", content_type="application/json", headers=cors)
         else:
             await route.abort()  # fonts etc.: not needed offline
     await ctx.route("https://**/*", cdn)
@@ -356,6 +361,8 @@ async def test_ipad(browser):
     nctx = await context(browser, 1024, 768, ua=IPAD_UA)
     n = await nctx.new_page()
     watch_errors(n, "ipad", errors)
+    await n.goto(url())
+    check("iPad home suggests Add to Home Screen", await n.is_visible("#a2hs"))
     code = await start_nursery(n)
     check("iPad hides the camera and microphone pickers", not await n.is_visible(".devs"))
     check("iPad nursery still shows video", await n.evaluate("document.querySelector('#nWait').hidden"))
@@ -365,7 +372,123 @@ async def test_ipad(browser):
     await nctx.close()
 
 
-TESTS = {"ipad": test_ipad, "pairing": test_pairing, "camera": test_camera, "update": test_update, "security": test_security}
+ICE_SPY = ("(()=>{window.__ice=[];window.__pcs=[];const R=window.RTCPeerConnection;window.RTCPeerConnection=function(c,...a){"
+           "window.__ice.push(JSON.stringify(c||{}));const pc=new R(c,...a);window.__pcs.push(pc);return pc};"
+           "window.RTCPeerConnection.prototype=R.prototype})()")
+# Incoming video over 3 s on the phone: frames per second and kbit/s.
+VIDEO_RATE = """(async()=>{const read=async()=>{let f=0,b=0;for(const pc of window.__pcs){if(pc.connectionState!=='connected')continue;
+ (await pc.getStats()).forEach(r=>{if(r.type==='inbound-rtp'&&r.kind==='video'){f+=r.framesDecoded||0;b+=r.bytesReceived||0}})}return[f,b]};
+ const a=await read();await new Promise(r=>setTimeout(r,3000));const z=await read();return[(z[0]-a[0])/3,(z[1]-a[1])*8/3000]})()"""
+
+
+async def test_extras(browser):
+    print("\n== Home Screen, movement, duty, care log, summary, alerts, data saver, relay ==")
+    errors = []
+    NTFY_POSTS.clear()
+    nctx = await context(browser)
+    actx = await context(browser, 390, 844)
+    bctx = await context(browser, 390, 844)
+    await bctx.add_init_script(ICE_SPY)
+    n, a, b = await nctx.new_page(), await actx.new_page(), await bctx.new_page()
+    for pg, tag in ((n, "nursery"), (a, "phone A"), (b, "phone B")):
+        watch_errors(pg, tag, errors)
+
+    code = await start_nursery(n)
+    man = await n.evaluate("fetch('manifest.webmanifest').then(r=>r.json()).then(j=>j.short_name)")
+    icons = await n.evaluate("Promise.all(['icon-180.png','icon-192.png','icon-512.png'].map(f=>fetch(f).then(r=>r.ok&&r.headers.get('content-type').includes('png')))).then(x=>x.every(Boolean))")
+    check("Home Screen manifest and icons are served", man == "Lullo" and icons, man)
+    check("computer does not show the Add to Home Screen hint", not await n.is_visible("#a2hs"))
+
+    await connect_phone(a, code)
+    await a.click("[data-tab=set]")
+    await a.fill("#pname", "Sam")
+    await a.dispatch_event("#pname", "change")
+    await connect_phone(b, code)
+    check("two phones connected", "2 phones" in await n.text_content("#nPar"))
+
+    # Movement: Chrome's fake camera shows a moving shape.
+    seen_mv = False
+    for _ in range(12):
+        if "Moved" in await b.text_content("#hist"):
+            seen_mv = True
+            break
+        await b.wait_for_timeout(500)
+    check("movement reaches the phones", seen_mv)
+
+    # Parent on duty
+    await a.click("#dutySw")
+    await a.wait_for_timeout(1200)
+    check("phone A shows it is on duty", await a.get_attribute("#dutySw", "aria-checked") == "true")
+    check("phone B sees Sam on duty", "Sam on duty" in await b.text_content("#pS"), await b.text_content("#pS"))
+
+    # Care log and summary
+    await a.click("[data-tab=night]")
+    await a.click("[data-log=feed]")
+    await a.wait_for_timeout(1200)
+    await b.click("[data-tab=night]")
+    hist = await b.text_content("#hist")
+    check("feed logged on A shows on B with who logged it", "Feed" in hist and "Sam" in hist, hist[:60])
+    check("summary counts the feed", "Feeds1" in (await b.text_content("#stats")).replace(" ", ""))
+    check("summary timeline marks the feed", await b.evaluate("document.querySelectorAll('#tbar .lg').length") == 1)
+    check("summary timeline marks movement", await b.evaluate("document.querySelectorAll('#tbar .mv').length") >= 1)
+    await b.set_viewport_size({"width": 390, "height": 1500})
+    await b.screenshot(path=str(OUT / "phone-tonight.png"))
+    await b.set_viewport_size({"width": 390, "height": 844})
+    await b.click("[data-unlog]")
+    await a.wait_for_timeout(1200)
+    check("removing a log entry removes it for everyone", "Feed" not in await a.text_content("#hist"))
+
+    # Locked-phone alerts through ntfy (mocked)
+    await a.click("[data-tab=set]")
+    await a.click("#pushSw")
+    await a.wait_for_timeout(800)
+    topic = await a.text_content("#topic")
+    check("locked-phone alerts show a private topic", await a.is_visible("#pushBox") and topic.startswith("lullo-"), topic)
+    await a.click("#testT")
+    await a.wait_for_timeout(800)
+    check("Send a test posts to ntfy", any(topic in x and "Test alert" in x for x in NTFY_POSTS))
+    await n.evaluate("window.__lullo.setSt('cry')")
+    await n.wait_for_timeout(1000)
+    check("crying sends a locked-phone alert to the phone on duty",
+          any(topic in x and "Crying in the nursery" in x for x in NTFY_POSTS))
+    await n.evaluate("window.__lullo.setSt('quiet')")
+    await a.locator("#tab-set").screenshot(path=str(OUT / "phone-settings.png"))
+
+    # Data saver on B: caps frame rate at 15 and bitrate at 250 kbit/s for this phone only
+    fps0, kb0 = await b.evaluate(VIDEO_RATE)
+    await b.click("[data-tab=set]")
+    await b.click("#qSw")
+    await b.wait_for_timeout(2500)
+    fps1, kb1 = await b.evaluate(VIDEO_RATE)
+    check("data saver lowers frame rate and data use", fps1 <= 16.5 and kb1 <= 320 and fps1 < fps0,
+          f"{fps0:.0f} fps {kb0:.0f} kbit/s -> {fps1:.0f} fps {kb1:.0f} kbit/s")
+    check("video keeps playing with data saver on", await b.evaluate("document.querySelector('#pv').videoWidth") > 0)
+
+    # Night screen hint
+    await n.click("#startN")
+    await n.wait_for_timeout(300)
+    check("night screen shows a clear hint at first", await n.evaluate("document.querySelector('#nstat').classList.contains('fresh')"))
+
+    # Relay server on B, used on the next connection
+    await b.click("summary")
+    await b.fill("#tU", "turn:relay.example.com:3478")
+    await b.fill("#tN", "user")
+    await b.fill("#tP", "secret")
+    await b.click("#tS")
+    await b.click("#discB")
+    await b.wait_for_timeout(800)
+    await b.click("#pform button")
+    await b.wait_for_timeout(6000)
+    check("relay server is added to the connection settings", any("relay.example.com" in x for x in await b.evaluate("window.__ice")))
+    check("phone still connects with a relay configured", await b.evaluate("document.querySelector('#pv').videoWidth") > 0)
+
+    check("no script errors", not errors, "; ".join(errors[:3]))
+    for c in (nctx, actx, bctx):
+        await c.close()
+
+
+TESTS = {"ipad": test_ipad, "pairing": test_pairing, "camera": test_camera, "update": test_update, "security": test_security,
+         "extras": test_extras}
 EXTRA = {"live": test_live}
 
 

@@ -9,8 +9,10 @@
 <meta name="apple-mobile-web-app-title" content="Lullo">
 <meta name="theme-color" content="#15111b">
 <meta name="referrer" content="no-referrer">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%2315111b'/%3E%3Cpath d='M40 12a22 22 0 1 0 14 34A18 18 0 0 1 40 12z' fill='%23ffb385'/%3E%3C/svg%3E">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self' https://0.peerjs.com wss://0.peerjs.com http://127.0.0.1:* ws://127.0.0.1:* http://localhost:* ws://localhost:*; object-src 'none'; base-uri 'none'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self' https://0.peerjs.com wss://0.peerjs.com https://ntfy.sh http://127.0.0.1:* ws://127.0.0.1:* http://localhost:* ws://localhost:*; object-src 'none'; base-uri 'none'; form-action 'self'">
 <title>Lullo Baby Monitor</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -122,7 +124,8 @@ select:disabled{opacity:.75}
 .tips b{color:var(--ink)}
 #nmon{position:fixed;inset:0;z-index:30;background:#000;cursor:pointer}
 #glow{position:absolute;inset:0;background:radial-gradient(circle at 50% 55%,var(--lc) 0,color-mix(in srgb,var(--lc) 35%,#000) 75%);opacity:0;transition:opacity 1.5s,background 1.5s}
-#nstat{position:absolute;left:0;right:0;bottom:calc(24px + env(safe-area-inset-bottom,0px));text-align:center;color:#5a4f63;font-size:15px;padding:0 20px;transition:opacity .4s}
+#nstat{position:absolute;left:0;right:0;bottom:calc(24px + env(safe-area-inset-bottom,0px));text-align:center;color:#5a4f63;font-size:15px;padding:0 20px;transition:opacity .4s,color 3s}
+#nstat.fresh{color:var(--mute);transition:opacity .4s,color .3s}
 #nctl{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(540px,calc(100% - 32px));max-height:calc(100% - 32px);overflow:auto;cursor:default;animation:rise .3s var(--ease)}
 #nctl .cam{aspect-ratio:16/9;margin-bottom:12px}
 /* parent */
@@ -166,7 +169,28 @@ select:disabled{opacity:.75}
 .snd span{color:var(--mute);font-size:13px}
 .snd[aria-pressed=true]{background:var(--glow);color:#2a160b;border-color:transparent}
 .snd[aria-pressed=true] span{color:#5a3520}
-.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.tbar{position:relative;height:34px;margin:12px 0 6px;border-radius:10px;background:var(--p2);overflow:hidden}
+.tbar i{position:absolute;top:0;bottom:0;min-width:2px}
+.tbar .sl{background:color-mix(in srgb,var(--deep) 45%,transparent)}
+.tbar .fu{background:var(--glow)}
+.tbar .cr{background:var(--rose)}
+.tbar .lg{width:2px;min-width:2px;top:5px;bottom:5px;background:var(--ink)}
+.tbar .mv{width:2px;top:auto;height:7px;background:var(--mute)}
+.tlx{display:flex;justify-content:space-between;color:var(--mute);font-size:12px}
+.legend{display:flex;flex-wrap:wrap;gap:4px 14px;margin-top:8px}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+.logb{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-top:10px}
+.logb .chip{padding:0 4px;min-height:44px}
+.list .x{float:right;width:44px;height:44px;margin:-10px -6px -10px 8px;border-radius:50%;border:0;background:none;color:var(--mute);font-size:20px;cursor:pointer}
+input.txt,.adv input{width:100%;min-height:44px;padding:0 12px;border-radius:12px;border:1px solid var(--line);background:var(--bg);font-size:16px;font-weight:600;letter-spacing:0;text-transform:none}
+.adv summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;align-items:center}
+.adv .ncol{gap:8px;margin-top:8px}
+.topic{font-family:ui-monospace,Menlo,monospace;font-size:14px;word-break:break-all;background:var(--bg);padding:8px 10px;border-radius:10px;margin:6px 0}
+.steps{margin:8px 0;padding-left:20px;color:var(--mute);font-size:15px}
+.steps li{margin:4px 0}
+.a2hs{margin-top:22px;display:flex;gap:14px;align-items:center}
+.a2hs p{flex:1}
 .stat{background:var(--p2);border-radius:14px;padding:10px 12px}
 .stat p{font-family:"Young Serif",serif;font-size:22px;white-space:nowrap}
 .timers{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-top:6px}
@@ -181,7 +205,7 @@ select:disabled{opacity:.75}
 #toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom,0px));transform:translate(-50%,24px);opacity:0;z-index:40;max-width:min(520px,calc(100% - 32px));padding:12px 18px;border-radius:16px;background:var(--ink);color:var(--bg);font-weight:700;font-size:15px;transition:transform .3s var(--ease),opacity .3s;pointer-events:none}
 #toast.show{transform:translate(-50%,0);opacity:1}
 @media(max-width:899px){.nset,#pmain{grid-template-columns:minmax(0,1fr)}.watch{top:var(--top);margin:0 calc(-1*max(16px,4vw));padding:0 max(16px,4vw) 10px;background:var(--bg)}}
-@media(max-width:640px){.roles,.how,.devs{grid-template-columns:minmax(0,1fr)}.who{display:none}.pair{grid-template-columns:118px minmax(0,1fr)}.cam{border-radius:18px}#pwrap{aspect-ratio:16/9}.tb{font-size:11px;min-height:54px}}
+@media(max-width:640px){.roles,.how,.devs{grid-template-columns:minmax(0,1fr)}.stats{grid-template-columns:repeat(2,minmax(0,1fr))}.who{display:none}.pair{grid-template-columns:118px minmax(0,1fr)}.cam{border-radius:18px}#pwrap{aspect-ratio:16/9}.tb{font-size:11px;min-height:54px}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -214,6 +238,7 @@ select:disabled{opacity:.75}
   <li><b>Scan the code with your phone</b>The phone opens Lullo already paired. A second parent can scan too.</li>
   <li><b>Watch, listen, soothe</b>Cry alerts, hold-to-talk, white noise, lullabies and a night light in the nursery.</li>
  </ol>
+ <div class="card a2hs" id="a2hs" hidden><img src="icon-180.png" width="52" height="52" alt="" style="border-radius:12px"><p class="sub" id="a2hsT"></p><button class="btn" id="a2hsX">Got it</button></div>
  <p class="ver" id="verH"></p>
 </section>
 
@@ -245,7 +270,7 @@ select:disabled{opacity:.75}
   <h2>Watch the nursery</h2>
   <p class="sub" style="margin-top:8px">Type the code shown on the nursery screen, or scan its QR code with your phone camera.</p>
   <form id="pform"><input type="text" id="pcode" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="XXXX-XXXX-XXXX" aria-label="Pairing code"><button class="btn main big" type="submit">Connect</button></form>
-  <p class="small" id="pmsg" style="margin-top:12px">Keep this page open while you watch. iPhones pause web audio when the screen locks, so leave the phone unlocked on a stand.</p>
+  <p class="small" id="pmsg" style="margin-top:12px">Keep this page open while you watch. iPhones pause web audio when the screen locks, so leave the phone unlocked on a stand, or turn on Locked-phone alerts in Settings once connected.</p>
  </div>
  <div id="pmain" hidden>
   <div class="watch">
@@ -257,6 +282,7 @@ select:disabled{opacity:.75}
     <span class="talking" id="talkO" hidden>Talking to the nursery</span>
     <span class="ov tl"><span class="rec"></span><span id="pclock"></span></span>
     <span class="ov bl" id="pbadge">Quiet</span>
+    <span class="ov br" id="mvB" hidden>Movement</span>
    </div>
    <div class="tools">
     <button class="tb" id="talkB" aria-pressed="false"></button>
@@ -286,15 +312,39 @@ select:disabled{opacity:.75}
     </div>
    </div>
    <div class="panel" id="tab-night">
+    <div class="card">
+     <div class="lbl"><b>Last 12 hours</b><span class="sub" id="sumR"></span></div>
+     <div class="tbar" id="tbar"></div>
+     <div class="tlx"><span id="tl0"></span><span id="tl1"></span><span>Now</span></div>
+     <div class="legend small"><span><i style="background:var(--rose)"></i>Crying</span><span><i style="background:var(--glow)"></i>Fussing</span><span><i style="background:color-mix(in srgb,var(--deep) 45%,transparent)"></i>Asleep (from the log)</span><span><i style="background:var(--ink);width:3px"></i>Feed or diaper</span></div>
+    </div>
     <div class="stats" id="stats"></div>
+    <div class="card"><b>Log it</b><p class="sub">Tap to note it now. Everyone paired with the nursery sees the log.</p><div class="logb" id="logb"></div></div>
     <div class="card"><ul class="list" id="hist"></ul></div>
    </div>
    <div class="panel" id="tab-set">
     <div class="card">
      <div class="set" style="display:block"><div class="lbl"><b>Cry sensitivity</b><span class="sub" id="sensV">Medium</span></div><input type="range" id="sens" min="10" max="100" value="60" aria-label="Cry sensitivity"><p class="small">Higher catches quieter fussing. The dashed line on the meter moves with it.</p></div>
      <div class="set"><div><b>Alert sound</b><p class="sub">Chime when crying starts or the connection drops</p></div><button class="sw" id="sndSw" role="switch" aria-checked="true" aria-label="Alert sound"></button></div>
+     <div class="set"><div><b>On duty</b><p class="sub" id="dutyS">Only the phone on duty chimes for crying. The others stay quiet unless it goes on for 3 minutes.</p></div><button class="sw" id="dutySw" role="switch" aria-checked="false" aria-label="On duty"></button></div>
+     <div class="set"><div><b>Movement alerts</b><p class="sub">Soft chime when the camera sees the baby start moving. Not a breathing monitor.</p></div><button class="sw" id="mvSw" role="switch" aria-checked="true" aria-label="Movement alerts"></button></div>
+     <div class="set"><div><b>Data saver</b><p class="sub">Lower video quality on this phone. Uses much less mobile data.</p></div><button class="sw" id="qSw" role="switch" aria-checked="false" aria-label="Data saver"></button></div>
+     <div class="set"><div style="flex:1"><b>Your name</b><p class="sub">Shown to the other parent and in the log</p></div><input class="txt" id="pname" maxlength="24" autocomplete="off" style="max-width:170px" aria-label="Your name"></div>
      <div class="set"><div><b>Paired nursery</b><p class="sub" id="pcodeV"></p></div><button class="btn" id="discB">Disconnect</button></div>
     </div>
+    <div class="card">
+     <div class="set" style="padding-bottom:0"><div><b>Locked-phone alerts</b><p class="sub">Get a notification for crying even when this phone is locked, through the free ntfy app.</p></div><button class="sw" id="pushSw" role="switch" aria-checked="false" aria-label="Locked-phone alerts"></button></div>
+     <div id="pushBox" hidden>
+      <ol class="steps"><li>Install <b>ntfy</b> from the App Store or Google Play.</li><li>In ntfy, tap <b>+</b> and subscribe to this topic:</li></ol>
+      <p class="topic" id="topic"></p>
+      <div class="row"><button class="btn" id="copyT">Copy topic</button><button class="btn" id="testT">Send a test</button></div>
+      <p class="small" style="margin-top:8px">The nursery sends “Crying in the nursery” to ntfy.sh, which passes it to your phone. ntfy never sees video or sound. Keep the topic private: anyone with it can read the alerts.</p>
+     </div>
+    </div>
+    <div class="card"><details class="adv"><summary>Relay server (advanced)</summary>
+     <p class="sub">Only needed if video won't connect on some networks, such as certain mobile carriers or hotel Wi-Fi. Enter a TURN server from a relay provider. It is saved on this phone and used from the next connection.</p>
+     <div class="ncol"><input id="tU" type="text" class="txt" placeholder="turn:relay.example.com:3478" autocomplete="off" spellcheck="false" aria-label="Relay address"><input id="tN" type="text" class="txt" placeholder="Username" autocomplete="off" aria-label="Relay username"><input id="tP" type="password" placeholder="Password" autocomplete="off" aria-label="Relay password"><div class="row"><button class="btn" id="tS">Save relay</button><button class="btn" id="tX">Remove</button></div></div>
+    </details></div>
     <p class="small">Lullo is not a medical device and does not monitor breathing. <span id="verS"></span></p>
    </div>
   </div>
@@ -340,12 +390,20 @@ const genCode=()=>{const a=new Uint32Array(12);crypto.getRandomValues(a);return[
 const store={get(k,d){try{const v=localStorage.getItem('lullo-'+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem('lullo-'+k,JSON.stringify(v))}catch(e){}}};
 /* ?peer= (another signalling server) is honoured only on a local test page, so a crafted link can't send the nursery's code elsewhere */
 const LOCAL=['localhost','127.0.0.1'].includes(location.hostname),PEER=LOCAL?P.get('peer'):null;
-const peerCfg=()=>{const s=PEER;if(!s)return{debug:1};const[h,p]=s.split(':');return{host:h,port:+p||9000,path:'/',secure:P.get('ps')==='1',debug:1}};
+/* optional own relay (TURN), saved on this device; added to PeerJS's default STUN/TURN list */
+const iceCfg=()=>{const t=store.get('turn',null);if(!t||typeof t.u!=='string'||!/^turns?:\S+$/.test(t.u))return null;const base=(window.peerjs&&peerjs.util&&peerjs.util.defaultConfig&&peerjs.util.defaultConfig.iceServers)||[];return{iceServers:[...base,{urls:t.u,username:String(t.n||''),credential:String(t.p||'')}],sdpSemantics:'unified-plan'}};
+const peerCfg=()=>{const o={debug:1},ic=iceCfg();if(ic)o.config=ic;if(PEER){const[h,p]=PEER.split(':');Object.assign(o,{host:h,port:+p||9000,path:'/',secure:P.get('ps')==='1'})}return o};
 const extra=()=>PEER?'&peer='+encodeURIComponent(PEER)+(P.get('ps')?'&ps='+encodeURIComponent(P.get('ps')):''):'';
 const UA=navigator.userAgent,IOS=/iPad|iPhone|iPod/.test(UA)||(/Macintosh/.test(UA)&&navigator.maxTouchPoints>1),ANDROID=/Android/.test(UA),MOBILE=IOS||ANDROID;
 const TIPS=MOBILE?[['Plug the '+(IOS?'iPad':'tablet')+' in.','Streaming video empties the battery in a few hours.'],['Stop the screen locking:',IOS?'Settings › Display & Brightness › Auto-Lock › Never, or use Guided Access.':'set Screen timeout to the longest option in Settings › Display.'],['Mount it at least 1 m (3 ft) from the crib,','with every cable out of reach.'],['Leave the browser on this page.','Switching apps pauses the camera.']]
  :[['Plug the computer in and keep the lid open.','Closing a laptop puts it to sleep and stops the camera.'],['Stop it sleeping:','on a Mac, System Settings › Lock Screen › Turn display off when inactive › Never. On Windows, Settings › System › Power › Screen and sleep › Never.'],['Keep Lullo on screen.','Start monitoring darkens it for the night. Other apps on top, or a hidden tab, can slow cry detection.'],['Place the camera at least 1 m (3 ft) from the crib,','with every cable out of reach. A USB webcam works too: pick it under Camera.']];
 const own=(o,k)=>Object.prototype.hasOwnProperty.call(o,k);
+const HOUR=3600000,DAY=24*HOUR,NTFY='https://ntfy.sh/';
+const recent=(a,ms)=>Array.isArray(a)?a.filter(x=>x&&typeof x.t==='number'&&Date.now()-x.t<ms):[];
+const LOGK={feed:'Feed',diaper:'Diaper',sleep:'Asleep',wake:'Awake'};
+/* a stable id for this phone, so "on duty" and locked-phone alerts survive reconnects */
+const PID=(()=>{let v=store.get('pid','');if(!/^[A-Z0-9]{12}$/.test(v)){v=genCode();store.set('pid',v)}return v})();
+const STANDALONE=navigator.standalone===true||(window.matchMedia&&matchMedia('(display-mode: standalone)').matches);
 const LIGHTS={peach:'#ffb385',candle:'#ffd59a',rose:'#ff9fb0',lilac:'#c9a8ff',sea:'#8fd0ff'};
 const ITEMS=[{kind:'sound',k:'shush',n:'Shush',d:'Rhythmic shh'},{kind:'sound',k:'white',n:'White noise',d:'Masks the house'},{kind:'sound',k:'rain',n:'Soft rain',d:'Gentle pink noise'},{kind:'sound',k:'brown',n:'Deep hum',d:'Like a car ride'},{kind:'sound',k:'ocean',n:'Ocean',d:'Slow swells'},{kind:'sound',k:'heart',n:'Heartbeat',d:'70 bpm'},{kind:'song',k:'twinkle',n:'Twinkle, Twinkle',d:'Lullaby'},{kind:'song',k:'jacques',n:'Frère Jacques',d:'Lullaby'},{kind:'song',k:'lune',n:'Au clair de la lune',d:'Lullaby'},{kind:'song',k:'drift',n:'Moon drift',d:'Lullo original'}];
 const itemOf=(kind,k)=>ITEMS.find(i=>i.kind===kind&&i.k===k);
@@ -387,11 +445,13 @@ const FJ=[[72,1,74,1,76,1,72,1],[76,1,77,1,79,2],[79,.5,81,.5,79,.5,77,.5,76,1,7
 const LU=[[72,1,72,1,72,1,74,1,76,2,74,2,72,1,76,1,74,1,74,1,72,4],[74,1,74,1,74,1,74,1,69,2,69,2,74,1,72,1,71,1,69,1,67,4]];
 const MEL={twinkle:[TW[0],TW[1],TW[2],TW[2],TW[0],TW[1]].flat(),jacques:[FJ[0],FJ[0],FJ[1],FJ[1],FJ[2],FJ[2],FJ[3],FJ[3]].flat(),lune:[LU[0],LU[0],LU[1],LU[0]].flat()};
 function drift(){const S=[60,62,64,67,69,72,74,76,79],o=[];let i=4;for(let j=0;j<40;j++){i=clamp(i+[-2,-1,-1,1,1,2][Math.floor(Math.random()*6)],0,S.length-1);o.push(S[i],Math.random()<.3?2:1)}o.push(60,4);return o}
-function chime(kind){const a=ac();if(!a)return;const t=a.currentTime+.03;(kind==='lost'?[[79,0],[74,.25],[67,.5]]:[[76,0],[83,.2],[76,.6],[83,.8]]).forEach(([m,o])=>note(m,t+o,.6,master,.45))}
+function chime(kind){const a=ac();if(!a)return;const t=a.currentTime+.03;(kind==='lost'?[[79,0],[74,.25],[67,.5]]:kind==='move'?[[72,0],[79,.3]]:[[76,0],[83,.2],[76,.6],[83,.8]]).forEach(([m,o])=>note(m,t+o,.6,master,kind==='move'?.25:.45))}
 
 /* ================= NURSERY (iPad, tablet or computer) ================= */
-const N=Object.assign({sens:60,vol:50,timer:30,light:{c:'peach',b:0},auto:false,camId:null,micId:null},store.get('n',{}),{cams:[],code:null,peer:null,stream:null,an:null,parents:new Map(),st:'quiet',since:Date.now(),events:[],floor:.15,lv:[],vr:[],hi:0,mid:0,low:0,muteUntil:0,play:null,running:false,link:''});
-const saveN=()=>store.set('n',{sens:N.sens,vol:N.vol,timer:N.timer,light:N.light,auto:N.auto,camId:N.camId,micId:N.micId});
+const N=Object.assign({sens:60,vol:50,timer:30,light:{c:'peach',b:0},auto:false,camId:null,micId:null,duty:null,dutyName:'',push:{}},store.get('n',{}),{cams:[],code:null,peer:null,stream:null,an:null,parents:new Map(),st:'quiet',since:Date.now(),started:Date.now(),events:recent(store.get('ev',[]),DAY).slice(-300),log:recent(store.get('log',[]),7*DAY).filter(x=>own(LOGK,x.k)),moves:recent(store.get('mv',[]),DAY),lastPush:0,cryAll:false,floor:.15,lv:[],vr:[],hi:0,mid:0,low:0,muteUntil:0,play:null,running:false,link:''});
+if(!N.push||typeof N.push!=='object'||Array.isArray(N.push))N.push={};
+if(N.events.length&&N.events[N.events.length-1].st!=='quiet')N.events.push({t:Date.now(),st:'quiet'});
+const saveN=()=>store.set('n',{sens:N.sens,vol:N.vol,timer:N.timer,light:N.light,auto:N.auto,camId:N.camId,micId:N.micId,duty:N.duty,dutyName:N.dutyName,push:N.push});
 const vidC=id=>Object.assign(id?{deviceId:{exact:id}}:{facingMode:'user'},{width:{ideal:1280},height:{ideal:720},frameRate:{ideal:24}});
 const audC=id=>Object.assign(id?{deviceId:{exact:id}}:{},{echoCancellation:true,noiseSuppression:true,autoGainControl:false});
 const nStatus=t=>{$('#nMsg').textContent=t};
@@ -411,7 +471,7 @@ async function setupMedia(){const gum=c=>navigator.mediaDevices.getUserMedia(c);
  attachPrev();if(hasA)listenMic(s);else N.an=null;
  if(hasV)$('#nWait').hidden=true;else await showNoCam(vErr);
  N.micMsg=hasA?'':'No microphone found, so cry detection is off and your phone gets video only.';nStatus(N.micMsg);
- for(const[id,p]of N.parents){try{p.call&&p.call.close()}catch(e){}p.call=N.peer.call(id,s)}
+ for(const[id,p]of N.parents){try{p.call&&p.call.close()}catch(e){}callParent(id,p)}
  await listDevs()}
 function attachPrev(){$$('.nprev').forEach(v=>{v.srcObject=N.stream;v.onplaying=()=>v.classList.add('live');v.play().catch(()=>{})})}
 async function listDevs(){try{const ds=await navigator.mediaDevices.enumerateDevices(),vt=N.stream.getVideoTracks()[0],at=N.stream.getAudioTracks()[0],cv=vt&&vt.getSettings().deviceId,cm=at&&at.getSettings().deviceId;
@@ -420,8 +480,12 @@ async function listDevs(){try{const ds=await navigator.mediaDevices.enumerateDev
  const cs=$('#camSel'),ms=$('#micSel');cs.innerHTML=N.cams.length?opts(N.cams,cv,'Camera'):'<option value="">No camera found</option>';cs.disabled=N.cams.length<2&&!!vt;
  ms.innerHTML=mics.length?opts(mics,cm,'Microphone'):'<option value="">No microphone found</option>';ms.disabled=mics.length<2;
  $('#nflip').hidden=N.cams.length<2;broadcast(info())}catch(e){}}
-async function swapTrack(nt,old){if(old)N.stream.removeTrack(old);N.stream.addTrack(nt);for(const[id,p]of N.parents){const pc=p.call&&p.call.peerConnection,sd=pc&&pc.getSenders().find(x=>x.track&&x.track.kind===nt.kind);if(sd){try{await sd.replaceTrack(nt)}catch(e){}}else{try{p.call&&p.call.close()}catch(e){}p.call=N.peer.call(id,N.stream)}}}
-async function setCam(id){if(!N.stream||!id)return;const old=N.stream.getVideoTracks()[0];if(old&&old.getSettings().deviceId===id)return;if(old)old.stop();let s=null;
+function callParent(id,p){p.call=N.peer.call(id,N.stream);if(p.q==='low')applyQ(p)}
+/* data saver: lower resolution, frame rate and bitrate for one phone */
+async function applyQ(p,tries=0){const again=()=>{if(tries<15)setTimeout(()=>applyQ(p,tries+1),1000)};const pc=p.call&&p.call.peerConnection,sd=pc&&pc.getSenders().find(x=>x.track&&x.track.kind==='video');if(!sd)return again();
+ try{const pr=sd.getParameters();if(!pr.encodings||!pr.encodings.length)return again();const e=pr.encodings[0];if(p.q==='low'){e.maxBitrate=250000;e.scaleResolutionDownBy=2;e.maxFramerate=15}else{delete e.maxBitrate;e.scaleResolutionDownBy=1;delete e.maxFramerate}await sd.setParameters(pr)}catch(x){again()}}
+async function swapTrack(nt,old){if(old)N.stream.removeTrack(old);N.stream.addTrack(nt);for(const[id,p]of N.parents){const pc=p.call&&p.call.peerConnection,sd=pc&&pc.getSenders().find(x=>x.track&&x.track.kind===nt.kind);if(sd){try{await sd.replaceTrack(nt)}catch(e){}}else{try{p.call&&p.call.close()}catch(e){}callParent(id,p)}}}
+async function setCam(id){if(!N.stream||!id)return;MV.mute=Date.now()+4000;const old=N.stream.getVideoTracks()[0];if(old&&old.getSettings().deviceId===id)return;if(old)old.stop();let s=null;
  try{s=await navigator.mediaDevices.getUserMedia({video:vidC(id)});N.camId=id}catch(e){toast('Could not switch to that camera');s=await navigator.mediaDevices.getUserMedia({video:vidC(N.camId)}).catch(()=>null)}
  if(!s)return;await swapTrack(s.getVideoTracks()[0],old);$('#nWait').hidden=true;attachPrev();saveN();listDevs()}
 async function setMic(id){if(!N.stream||!id)return;const old=N.stream.getAudioTracks()[0];if(old&&old.getSettings().deviceId===id)return;let s=null;
@@ -435,10 +499,14 @@ function measure(){if(!N.an)return[0,0];N.an.getFloatTimeDomainData(td);let s=0;
 const base=()=>.6-N.sens/100*.35;
 const cryT=()=>clamp(N.floor+base()+(N.play?.08:0),0,.98),stirT=()=>clamp(N.floor+base()*.45+(N.play?.06:0),0,.95);
 function broadcast(m){for(const p of N.parents.values()){if(p.conn.open){try{p.conn.send(m)}catch(e){}}}}
-const info=()=>({t:'info',play:N.play?{kind:N.play.kind,k:N.play.k,auto:N.play.auto,end:N.play.end}:null,light:N.light,sens:N.sens,auto:N.auto,timer:N.timer,vol:N.vol,parents:N.parents.size,cams:N.cams.length,video:!!(N.stream&&N.stream.getVideoTracks().length)});
-function setSt(st){if(N.st===st)return;const t=Date.now();N.st=st;N.since=t;N.events.push({t,st});if(N.events.length>300)N.events.shift();broadcast({t:'st',st,since:t});renderN()}
-function renderN(){const s=$('#nState');s.textContent=WORD[N.st];s.classList.toggle('cry',N.st==='cry');const n=N.parents.size,phones=n+(n>1?' phones':' phone');$('#nPar').textContent=n?phones+' watching':'No phones yet';$('#nctlP').textContent=n?'Watching now: '+[...N.parents.values()].map(p=>p.name).join(', '):'No phones connected yet.';$('#nstat').textContent=`Lullo is watching · ${n?phones+' connected':'no phones connected'} · tap for controls`}
-function applyGlow(){document.documentElement.style.setProperty('--lc',own(LIGHTS,N.light.c)?LIGHTS[N.light.c]:LIGHTS.peach);$('#glow').style.opacity=(N.light.b/100*.9).toFixed(2);setRange($('#nbright'),N.light.b);$('#nbrV').textContent=N.light.b?N.light.b+'%':'Off';$$('[data-nl]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.nl===N.light.c))}
+function dutyEff(){if(!N.duty)return null;return[...N.parents.values()].some(p=>p.id===N.duty)||N.push[N.duty]?N.duty:null}
+const info=()=>({t:'info',duty:dutyEff(),dutyName:N.dutyName,play:N.play?{kind:N.play.kind,k:N.play.k,auto:N.play.auto,end:N.play.end}:null,light:N.light,sens:N.sens,auto:N.auto,timer:N.timer,vol:N.vol,parents:N.parents.size,cams:N.cams.length,video:!!(N.stream&&N.stream.getVideoTracks().length)});
+/* locked-phone alerts through ntfy.sh: the phone on duty only, or every phone that turned them on */
+function sendPush(msg,all){const t=Date.now();if(!all&&t-N.lastPush<60000)return;N.lastPush=t;const d=dutyEff(),ids=!all&&d?[d]:Object.keys(N.push);
+ for(const id of ids){const topic=N.push[id];if(typeof topic!=='string')continue;try{fetch(NTFY,{method:'POST',body:JSON.stringify({topic,title:'Lullo',message:msg,priority:5,tags:['baby']})}).catch(()=>{})}catch(e){}}}
+function setSt(st){if(N.st===st)return;const t=Date.now();N.st=st;N.since=t;N.events.push({t,st});if(N.events.length>300)N.events.shift();store.set('ev',N.events);if(st==='cry'){N.cryAll=false;sendPush('Crying in the nursery',false)}broadcast({t:'st',st,since:t});renderN()}
+function renderN(){const s=$('#nState');s.textContent=WORD[N.st];s.classList.toggle('cry',N.st==='cry');const n=N.parents.size,phones=n+(n>1?' phones':' phone');$('#nPar').textContent=n?phones+' watching':'No phones yet';$('#nctlP').textContent=n?'Watching now: '+[...N.parents.values()].map(p=>p.name).join(', '):'No phones connected yet.';$('#nstat').textContent=`Still watching · ${n?phones+' connected':'no phones connected'} · tap for controls`}
+function applyGlow(){MV.mute=Date.now()+3000;document.documentElement.style.setProperty('--lc',own(LIGHTS,N.light.c)?LIGHTS[N.light.c]:LIGHTS.peach);$('#glow').style.opacity=(N.light.b/100*.9).toFixed(2);setRange($('#nbright'),N.light.b);$('#nbrV').textContent=N.light.b?N.light.b+'%':'Off';$$('[data-nl]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.nl===N.light.c))}
 /* sounds on the nursery speaker */
 function stopPlay(fast){if(!N.play)return;const p=N.play;N.play=null;clearTimeout(p.to);clearInterval(p.iv);p.out.gain.setTargetAtTime(0,AC.currentTime,fast?.05:.8);setTimeout(()=>{p.stops.forEach(x=>{try{x.stop()}catch(e){}});try{p.out.disconnect()}catch(e){}},fast?300:3000);broadcast(info())}
 function newOut(auto){const a=ac();stopPlay(true);master.gain.value=N.vol/100;const out=a.createGain();out.gain.value=0;out.connect(master);out.gain.setTargetAtTime(1,a.currentTime,auto?1.5:.3);return out}
@@ -461,11 +529,16 @@ function startPeer(){if(N.peer){try{N.peer.destroy()}catch(e){}}if(typeof Peer==
  pr.on('call',call=>{if(!N.parents.has(call.peer)){call.close();return}call.answer();call.on('stream',s=>{const a=$('#talkA');a.srcObject=s;a.play().catch(()=>{})});call.on('close',()=>{N.muteUntil=Date.now()+2000})});
  pr.on('disconnected',()=>{if(N.peer!==pr||pr.destroyed)return;setLink('Reconnecting','wait');setTimeout(()=>{if(N.peer===pr&&!pr.destroyed&&pr.disconnected){try{pr.reconnect()}catch(e){}}},3000)});
  pr.on('error',e=>{if(N.peer!==pr||e.type==='peer-unavailable')return;if(e.type==='unavailable-id'){nStatus('Waiting for an earlier session to release this code…');setLink('Waiting','wait');setTimeout(()=>{if(N.peer===pr)startPeer()},8000)}else if(['network','server-error','socket-error','socket-closed','disconnected'].includes(e.type)){nStatus('Offline. Retrying…');setLink('Offline','bad');setTimeout(()=>{if(N.peer===pr)startPeer()},5000)}})}
-function onParent(conn){conn.on('open',()=>{const p={conn,call:null,name:'Phone',seen:Date.now()};N.parents.set(conn.peer,p);conn.send({t:'hello',st:N.st,since:N.since,events:N.events.slice(-120)});conn.send(info());p.call=N.peer.call(conn.peer,N.stream);renderN();broadcast(info())});
+function onParent(conn){conn.on('open',()=>{const p={conn,call:null,name:'Phone',seen:Date.now()};N.parents.set(conn.peer,p);conn.send({t:'hello',st:N.st,since:N.since,on:N.started,events:N.events.slice(-120),moves:N.moves.slice(-100).map(x=>x.t),logs:N.log.slice(-200)});conn.send(info());callParent(conn.peer,p);renderN();broadcast(info())});
  conn.on('data',d=>cmd(d,conn));const bye=()=>dropParent(conn.peer,conn);conn.on('close',bye);conn.on('error',bye)}
 function dropParent(id,conn){const p=N.parents.get(id);if(!p||(conn&&p.conn!==conn))return;if(p.talk)N.muteUntil=Date.now()+3000;N.parents.delete(id);try{p.call&&p.call.close()}catch(e){}try{p.conn.close()}catch(e){}renderN();broadcast(info())}
 function cmd(d,conn){const p=N.parents.get(conn.peer);if(!p||!d||typeof d!=='object')return;p.seen=Date.now();
- switch(d.t){case 'ping':return;case 'hi':p.name=String(d.name||'Phone').slice(0,24);renderN();return;
+ switch(d.t){case 'ping':return;case 'hi':p.name=String(d.name||'Phone').slice(0,24)||'Phone';if(typeof d.id==='string'&&/^[A-Z0-9]{12}$/.test(d.id))p.id=d.id;if(p.id&&p.id===N.duty)N.dutyName=p.name;renderN();break;
+  case 'q':p.q=d.v==='low'?'low':'high';applyQ(p);return;
+  case 'duty':if(!p.id)return;if(d.on){N.duty=p.id;N.dutyName=p.name}else if(N.duty===p.id){N.duty=null;N.dutyName=''}break;
+  case 'push':if(!p.id)return;if(typeof d.topic==='string'&&/^[A-Za-z0-9_-]{16,64}$/.test(d.topic))N.push[p.id]=d.topic;else delete N.push[p.id];break;
+  case 'log':if(!own(LOGK,d.k))return;N.log.push({id:genCode().slice(0,8),t:Date.now(),k:d.k,by:p.name});N.log=recent(N.log,7*DAY).slice(-500);store.set('log',N.log);broadcast({t:'logs',items:N.log.slice(-200)});return;
+  case 'unlog':N.log=N.log.filter(x=>x.id!==String(d.id));store.set('log',N.log);broadcast({t:'logs',items:N.log.slice(-200)});return;
   case 'snd':startSound(d.k);break;case 'song':startSong(d.k);break;case 'stop':stopPlay();break;
   case 'vol':N.vol=clamp(+d.v||0,0,100);if(master)master.gain.value=N.vol/100;break;
   case 'timer':N.timer=[0,15,30,60].includes(+d.v)?+d.v:30;if(N.play)N.play.end=N.timer?Date.now()+N.timer*MIN:0;break;
@@ -474,6 +547,14 @@ function cmd(d,conn){const p=N.parents.get(conn.peer);if(!p||!d||typeof d!=='obj
   case 'flip':flip();return;case 'talk':p.talk=!!d.on;if(!d.on)N.muteUntil=Date.now()+3000;return;default:return}
  saveN();broadcast(info())}
 function renderCode(){$('#ncode').textContent=pretty(N.code);N.link=location.origin+location.pathname+'?room='+N.code+extra();try{const q=qrcode(0,'M');q.addData(N.link);q.make();$('#qr').innerHTML=q.createSvgTag(4,2)}catch(e){$('#qr').textContent='Type the code on the phone'}}
+/* movement: compare small greyscale frames twice a second; a global brightness change (night light, exposure) is ignored */
+const MV={on:false,last:0,hits:0,prev:null,c:null,mute:0};
+function mvTick(){const v=$('.nprev'),vt=N.stream&&N.stream.getVideoTracks()[0];if(!vt||vt.readyState!=='live'||!v||v.readyState<2)return;
+ if(!MV.c){const cv=document.createElement('canvas');cv.width=48;cv.height=27;MV.c=cv.getContext('2d',{willReadFrequently:true})}
+ let d;try{MV.c.drawImage(v,0,0,48,27);d=MV.c.getImageData(0,0,48,27).data}catch(e){return}const n=48*27,g=new Float32Array(n);let m=0;for(let i=0;i<n;i++){g[i]=d[i*4]*.3+d[i*4+1]*.59+d[i*4+2]*.11;m+=g[i]}m/=n;
+ const pr=MV.prev,t=Date.now();MV.prev={g,m};if(!pr||t<MV.mute)return;let k=0;for(let i=0;i<n;i++)if(Math.abs((g[i]-m)-(pr.g[i]-pr.m))>22)k++;
+ if(k/n>.025){if(++MV.hits>=2){MV.last=t;if(!MV.on){MV.on=true;N.moves.push({t});N.moves=recent(N.moves,DAY).slice(-200);store.set('mv',N.moves);broadcast({t:'mv',at:t})}}}
+ else{MV.hits=0;if(MV.on&&t-MV.last>30000)MV.on=false}}
 /* listening loop: 10 readings a second, decisions once a second */
 let nTick=0;
 function nLoop(){const[v,r]=measure();N.lv.push(v);N.vr.push(r);if(N.lv.length>10){N.lv.shift();N.vr.shift()}
@@ -483,6 +564,7 @@ function nLoop(){const[v,r]=measure();N.lv.push(v);N.vr.push(r);if(N.lv.length>1
 function nSecond(){const t=Date.now(),avg=N.lv.reduce((a,b)=>a+b,0)/N.lv.length,vr=N.vr.reduce((a,b)=>a+b,0)/N.vr.length;$('#nLvl').textContent=avg>cryT()?'Crying level':avg>stirT()?'Some noise':'Quiet';
  if(t>N.muteUntil&&![...N.parents.values()].some(p=>p.talk)){const cry=avg>cryT()&&vr>.45,fuss=avg>stirT();if(cry){N.hi++;N.mid++;N.low=0}else if(fuss){N.mid++;N.hi=0;N.low=0}else{N.low++;N.hi=0;N.mid=0}
   if(N.hi>=3)setSt('cry');else if(N.st==='cry'&&N.hi===0&&N.mid>=10)setSt('fuss');else if(N.mid>=3&&N.st==='quiet')setSt('fuss');if(N.low>=20&&N.st!=='quiet')setSt('quiet')}
+ if(N.st==='cry'&&!N.cryAll&&t-N.since>180000){N.cryAll=true;sendPush('Still crying after 3 minutes',true)}
  if(N.auto&&N.st==='cry'&&t-N.since>5000&&!N.play)startSound('shush',true);
  if(N.play&&N.play.auto&&N.st==='quiet'&&t-N.since>120000)stopPlay();
  if(N.play&&N.play.end&&t>N.play.end)stopPlay();
@@ -493,8 +575,9 @@ async function startNursery(){ac();store.set('role','nursery');show('nursery');$
  $('#tips').innerHTML=TIPS.map(([a,b])=>`<li><b>${esc(a)}</b> ${esc(b)}</li>`).join('');
  try{await setupMedia()}catch(e){camErr(e);return}
  goLive()}
-function goLive(){if(!N.running){N.running=true;setInterval(nLoop,100)}if(!N.peer)startPeer()}
+function goLive(){if(!N.running){N.running=true;setInterval(nLoop,100);setInterval(mvTick,500)}if(!N.peer)startPeer()}
 $('#goN').onclick=startNursery;
+if(LOCAL)window.__lullo={setSt};
 /* camera and mic pickers: computers only (USB webcams). On an iPad or phone the parent's Camera button switches cameras. */
 if(MOBILE)$('.devs').hidden=true;
 $('#camSel').onchange=e=>setCam(e.target.value);
@@ -502,7 +585,7 @@ $('#micSel').onchange=e=>setMic(e.target.value);
 $('#copyL').onclick=async()=>{try{await navigator.clipboard.writeText(N.link);toast('Link copied. Send it to the other parent.')}catch(e){toast(N.link)}};
 $('#newC').onclick=()=>{for(const id of[...N.parents.keys()])dropParent(id);N.code=genCode();store.set('code',N.code);renderCode();startPeer();toast('New code made. Every paired phone was disconnected.')};
 let ctlT;const showCtl=()=>{$('#nctl').hidden=false;$('#nstat').style.opacity=0;clearTimeout(ctlT);ctlT=setTimeout(hideCtl,20000)},hideCtl=()=>{$('#nctl').hidden=true;$('#nstat').style.opacity=1};
-$('#startN').onclick=()=>{ac();keepAwake();$('#talkA').play().catch(()=>{});$('#nmon').hidden=false;hideCtl();applyGlow();const el=document.documentElement;try{(el.requestFullscreen||el.webkitRequestFullscreen).call(el)}catch(e){}};
+$('#startN').onclick=()=>{ac();keepAwake();const ns=$('#nstat');ns.classList.add('fresh');clearTimeout(N.freshT);N.freshT=setTimeout(()=>ns.classList.remove('fresh'),8000);$('#talkA').play().catch(()=>{});$('#nmon').hidden=false;hideCtl();applyGlow();const el=document.documentElement;try{(el.requestFullscreen||el.webkitRequestFullscreen).call(el)}catch(e){}};
 $('#nmon').onclick=e=>{if(!e.target.closest('#nctl'))showCtl()};
 $('#nhide').onclick=hideCtl;
 $('#nexit').onclick=()=>{$('#nmon').hidden=true;try{document.fullscreenElement&&document.exitFullscreen()}catch(e){}};
@@ -513,28 +596,45 @@ $('#nbright').onchange=()=>broadcast(info());
 
 /* ================= PARENT (phone) ================= */
 const C={peer:null,conn:null,code:'',last:0,ever:false,st:'quiet',since:Date.now(),events:[],info:null,mic:null,tcall:null,talking:false,lost:false,alarmAt:0,alert:store.get('alert',true),listen:true,boost:false,lastTry:0,rt:0,retries:0,c:.6,s:.3,tick:0,loop:0};
+const PH={q:store.get('q','high'),mvA:store.get('mvA',true),topic:store.get('ntfy',''),moves:[],logs:[],on:0,mvT:0};
+const pname=()=>String(store.get('pname','')||devName()).slice(0,24);
+const cleanLogs=a=>Array.isArray(a)?a.filter(x=>x&&typeof x.t==='number'&&own(LOGK,x.k)&&typeof x.id==='string'&&/^[A-Z0-9]{1,16}$/.test(x.id)):[];
+const offDuty=()=>{const d=C.info&&C.info.duty;return!!d&&d!==PID};
+function helloNursery(conn){conn.send({t:'hi',name:pname(),id:PID});if(PH.q==='low')conn.send({t:'q',v:'low'});if(store.get('ntfyOn',false)&&PH.topic)conn.send({t:'push',topic:PH.topic})}
 const devName=()=>{const u=UA;return /iPhone/.test(u)?'iPhone':/Android/.test(u)?(/Mobile/.test(u)?'Android phone':'Android tablet'):IOS?'iPad':/Windows/.test(u)?'Windows PC':/Macintosh/.test(u)?'Mac':/CrOS/.test(u)?'Chromebook':'Computer'};
 function send(m,quiet){if(C.conn&&C.conn.open){try{C.conn.send(m);return true}catch(e){}}if(!quiet)toast('Not connected to the nursery right now');return false}
 function waitMsg(t){$('#pwaitT').textContent=t;$('#pwait').hidden=false}
 function openPeer(){clearTimeout(C.rt);C.lastTry=Date.now();if(typeof Peer==='undefined'){setLink('Offline','bad');return}try{C.peer&&C.peer.destroy()}catch(e){}const pr=new Peer(peerCfg());C.peer=pr;if(!C.ever)setLink('Connecting','wait');
- pr.on('open',()=>{if(C.peer!==pr)return;const conn=pr.connect(NID(C.code),{reliable:true});C.conn=conn;conn.on('open',()=>{conn.send({t:'hi',name:devName()});C.last=Date.now()});conn.on('data',onData);conn.on('close',()=>{if(C.conn===conn&&C.ever)lost()})});
+ pr.on('open',()=>{if(C.peer!==pr)return;const conn=pr.connect(NID(C.code),{reliable:true});C.conn=conn;conn.on('open',()=>{helloNursery(conn);C.last=Date.now()});conn.on('data',onData);conn.on('close',()=>{if(C.conn===conn&&C.ever)lost()})});
  pr.on('call',call=>{if(call.peer!==NID(C.code)){call.close();return}call.answer();call.on('stream',s=>{const v=$('#pv');v.srcObject=s;const hasV=s.getVideoTracks().length>0;if(!hasV)waitMsg('Sound only: the nursery device has no camera.');v.onplaying=()=>{if(hasV){v.classList.add('live');$('#pwait').hidden=true}};v.muted=!C.listen||C.talking;v.play().then(()=>{$('#tapA').hidden=true}).catch(()=>{v.muted=true;v.play().catch(()=>{});$('#tapA').hidden=!C.listen})})});
  pr.on('error',e=>{if(C.peer!==pr)return;if(e.type==='peer-unavailable'){if(!C.ever){setLink('Nursery not found','bad');waitMsg('Can’t reach the nursery yet. Check that Lullo is open there in nursery mode and the code matches. Retrying…')}else lost()}retry()});
  pr.on('disconnected',()=>{if(C.peer===pr&&!pr.destroyed)setTimeout(()=>{try{if(C.peer===pr&&pr.disconnected&&!pr.destroyed)pr.reconnect()}catch(e){}},2000)})}
 function retry(){clearTimeout(C.rt);C.rt=setTimeout(openPeer,Math.min(15000,4000+C.retries++*2000))}
 function lost(){if(C.lost)return;C.lost=true;$('#lostB').hidden=false;setLink('Connection lost','bad');alarm('lost');retry()}
-function alarm(kind){C.alarmAt=Date.now();if(C.alert)chime(kind);try{navigator.vibrate&&navigator.vibrate([200,100,200])}catch(e){}}
+function alarm(kind){if(kind==='move'){if(C.alert)chime('move');return}C.alarmAt=Date.now();if(C.alert)chime(kind);try{navigator.vibrate&&navigator.vibrate([200,100,200])}catch(e){}}
 function onData(d){if(!d||typeof d!=='object')return;C.last=Date.now();if(!C.ever){C.ever=true;C.retries=0}if(C.lost){C.lost=false;$('#lostB').hidden=true;toast('Reconnected to the nursery')}setLink('Connected','ok');
- if(d.t==='hello'){C.st=d.st;C.since=d.since;C.events=Array.isArray(d.events)?d.events:[];renderP();renderHist()}
+ if(d.t==='hello'){C.st=d.st;C.since=d.since;C.events=Array.isArray(d.events)?d.events:[];PH.moves=Array.isArray(d.moves)?d.moves.filter(Number.isFinite):[];PH.logs=cleanLogs(d.logs);PH.on=+d.on||0;renderP();renderHist()}
+ else if(d.t==='mv'){PH.moves.push(+d.at||Date.now());$('#mvB').hidden=false;clearTimeout(PH.mvT);PH.mvT=setTimeout(()=>{$('#mvB').hidden=true},10000);if(PH.mvA&&!offDuty())alarm('move');renderHist()}
+ else if(d.t==='logs'){PH.logs=cleanLogs(d.items);renderHist()}
  else if(d.t==='lv'){C.c=+d.c||.6;C.s=+d.s||.3;pMeter.set(+d.v||0,C.c,C.s)}
- else if(d.t==='st'){C.st=d.st;C.since=d.since;C.events.push({t:d.since,st:d.st});if(d.st==='cry')alarm('cry');renderP();renderHist()}
- else if(d.t==='info'){C.info=d;renderInfo()}}
+ else if(d.t==='st'){C.st=d.st;C.since=d.since;C.events.push({t:d.since,st:d.st});if(d.st==='cry'&&!offDuty())alarm('cry');renderP();renderHist()}
+ else if(d.t==='info'){C.info=d;renderInfo();renderP()}}
 function episodes(){const out=[];let cur=null;for(const e of C.events){if(e.st!=='quiet'){if(!cur)cur={s:e.t,cry:false};if(e.st==='cry')cur.cry=true}else if(cur){cur.e=e.t;out.push(cur);cur=null}}if(cur)out.push(cur);return out.reverse()}
 function renderP(){const t=Date.now(),w=WORD[C.st]||'Quiet';$('#pst').className='strip st-'+C.st;$('#pH').textContent=w;const b=$('#pbadge');b.textContent=w;b.classList.toggle('cry',C.st==='cry');
- const last=episodes().find(e=>e.e);$('#pS').textContent=(C.st==='quiet'?'for ':'for ')+dur(t-C.since)+(C.st==='quiet'&&last?' · last fuss '+fmt(last.s):'')}
-function renderHist(){const ep=episodes(),cries=ep.filter(e=>e.cry),cryMs=cries.reduce((a,e)=>a+((e.e||Date.now())-e.s),0);
- $('#stats').innerHTML=[['Cries',cries.length],['Crying time',cries.length?dur(cryMs):'0 min'],['Fusses',ep.length-cries.length]].map(([a,b])=>`<div class="stat"><span class="small">${a}</span><p>${b}</p></div>`).join('');
- $('#hist').innerHTML=ep.length?ep.slice(0,40).map(e=>`<li><span class="tm">${fmt(e.s)}</span><span><span class="tag" style="background:${e.cry?'var(--rose)':'var(--glow)'}"></span>${e.cry?'Cried':'Fussed'} ${e.e?'for '+dur(e.e-e.s):'(now)'}</span></li>`).join(''):'<li><span></span><span class="sub">No crying or fussing yet. Each episode will be listed here.</span></li>'}
+ const last=episodes().find(e=>e.e);const du=C.info&&C.info.duty;$('#pS').textContent='for '+dur(t-C.since)+(C.st==='quiet'&&last?' · last fuss '+fmt(last.s):'')+(du?du===PID?' · you’re on duty':' · '+(C.info.dutyName||'other phone')+' on duty':'')}
+function renderHist(){const now=Date.now(),t0=now-12*HOUR,ws=Math.max(t0,PH.on||t0),X=t=>clamp((t-t0)/(now-t0),0,1)*100;
+ const ep=episodes().filter(e=>(e.e||now)>t0),cries=ep.filter(e=>e.cry),cryMs=cries.reduce((a,e)=>a+((e.e||now)-Math.max(e.s,t0)),0);
+ const logs=PH.logs.filter(x=>x.t>t0).sort((a,b)=>a.t-b.t),moves=PH.moves.filter(t=>t>t0);
+ let gap=0,cur=ws;for(const e of[...ep].sort((a,b)=>a.s-b.s)){gap=Math.max(gap,e.s-cur);cur=Math.max(cur,e.e||now)}gap=Math.max(gap,now-cur);
+ const sleeps=[];let sl=null;for(const x of logs){if(x.k==='sleep'&&sl==null)sl=x.t;else if(x.k==='wake'&&sl!=null){sleeps.push([sl,x.t]);sl=null}}if(sl!=null)sleeps.push([sl,now]);
+ const seg=(a,b,c)=>`<i class="${c}" style="left:${X(a).toFixed(2)}%;width:${Math.max(0,X(b)-X(a)).toFixed(2)}%"></i>`;
+ $('#tbar').innerHTML=sleeps.map(([a,b])=>seg(a,b,'sl')).join('')+ep.map(e=>seg(e.s,e.e||now,e.cry?'cr':'fu')).join('')+moves.map(t=>`<i class="mv" style="left:${X(t).toFixed(2)}%"></i>`).join('')+logs.filter(x=>x.k==='feed'||x.k==='diaper').map(x=>`<i class="lg" style="left:${X(x.t).toFixed(2)}%"></i>`).join('');
+ $('#tl0').textContent=fmt(t0);$('#tl1').textContent=fmt(t0+6*HOUR);$('#sumR').textContent=PH.on&&PH.on>t0?'Nursery on since '+fmt(PH.on):'';
+ $('#stats').innerHTML=[['Cries',cries.length],['Crying time',cries.length?dur(cryMs):'0 min'],['Longest quiet',dur(gap)],['Feeds',logs.filter(x=>x.k==='feed').length]].map(([a,b])=>`<div class="stat"><span class="small">${a}</span><p>${esc(b)}</p></div>`).join('');
+ const rows=[...ep.map(e=>({t:e.s,h:`<span class="tag" style="background:${e.cry?'var(--rose)':'var(--glow)'}"></span>${e.cry?'Cried':'Fussed'} ${e.e?'for '+dur(e.e-e.s):'(now)'}`})),
+  ...moves.map(t=>({t,h:'<span class="tag" style="background:var(--mute)"></span>Moved'})),
+  ...logs.map(x=>({t:x.t,h:`<button class="x" data-unlog="${esc(x.id)}" aria-label="Remove ${esc(LOGK[x.k])}">×</button><span class="tag" style="background:var(--deep)"></span>${esc(LOGK[x.k])}${x.by?' <span class="sub">· '+esc(x.by)+'</span>':''}`}))].sort((a,b)=>b.t-a.t).slice(0,60);
+ $('#hist').innerHTML=rows.length?rows.map(r=>`<li><span class="tm">${fmt(r.t)}</span><span>${r.h}</span></li>`).join(''):'<li><span></span><span class="sub">Nothing yet. Crying, fussing, movement and anything you log will be listed here.</span></li>'}
 function renderInfo(){const i=C.info||{},pl=i.play;
  $$('[data-item]').forEach(b=>{const[kind,k]=b.dataset.item.split(':');b.setAttribute('aria-pressed',!!(pl&&pl.kind===kind&&pl.k===k))});
  const it=pl?itemOf(pl.kind,pl.k):null;$('#now').classList.toggle('on',!!it);$('#stopB').hidden=!it;
@@ -544,6 +644,7 @@ function renderInfo(){const i=C.info||{},pl=i.play;
  $('#autoSw').setAttribute('aria-checked',!!i.auto);
  if(i.light){$$('[data-pl]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.pl===i.light.c));setRange($('#bright'),i.light.b);$('#brV').textContent=+$('#bright').value?$('#bright').value+'%':'Off'}
  if(i.sens){setRange($('#sens'),i.sens);sensLabel()}
+ $('#dutySw').setAttribute('aria-checked',i.duty===PID);$('#dutyS').textContent=i.duty&&i.duty!==PID?(i.dutyName||'Another phone')+' is on duty, so this phone stays quiet unless crying goes on for 3 minutes.':'Only the phone on duty chimes for crying. The others stay quiet unless it goes on for 3 minutes.';
  $('#flipB').hidden=(i.cams||0)<2;$('#snapB').hidden=i.video===false;$('#boostB').hidden=i.video===false;$('#fullB').hidden=i.video===false}
 const sensLabel=()=>{const v=+$('#sens').value;$('#sensV').textContent=v<40?'Low':v<75?'Medium':'High'};
 /* parent controls */
@@ -561,8 +662,8 @@ function pSecond(){const t=Date.now();C.tick++;$('#pclock').textContent=new Date
  if(C.ever&&!C.lost&&t-C.last>8000)lost();
  if(C.lost&&t-C.alarmAt>15000)alarm('lost');
  if(C.lost&&t-C.lastTry>12000)openPeer();
- if(!C.lost&&C.st==='cry'&&t-C.alarmAt>12000)alarm('cry');
- if(C.tick%5===0){renderP();if(C.st!=='quiet')renderHist()}}
+ if(!C.lost&&C.st==='cry'&&t-C.alarmAt>12000&&(!offDuty()||t-C.since>180000))alarm('cry');
+ if(C.tick%5===0){renderP();if(C.st!=='quiet'||C.tick%30===0)renderHist()}}
 $('#tapA').onclick=()=>{const v=$('#pv');ac();v.muted=false;v.play().then(()=>{$('#tapA').hidden=true}).catch(()=>{})};
 $('#listenB').onclick=()=>{C.listen=!C.listen;const v=$('#pv');v.muted=!C.listen||C.talking;if(C.listen)v.play().catch(()=>{$('#tapA').hidden=false});$('#listenB').setAttribute('aria-pressed',C.listen);tb('#listenB',C.listen?'ear':'mute',C.listen?'Listening':'Muted')};
 $('#boostB').onclick=()=>{C.boost=!C.boost;$('#pwrap').classList.toggle('boost',C.boost);$('#boostB').setAttribute('aria-pressed',C.boost)};
@@ -592,6 +693,24 @@ $('#bright').onchange=e=>{const cur=(C.info&&C.info.light)||{c:'peach'};send({t:
 $('#sens').oninput=sensLabel;
 $('#sens').onchange=e=>send({t:'sens',v:+e.target.value});
 $('#sndSw').setAttribute('aria-checked',C.alert);
+$('#logb').innerHTML=Object.entries(LOGK).map(([k,n])=>`<button class="chip" data-log="${k}">${n}</button>`).join('');
+$('#logb').onclick=e=>{const b=e.target.closest('[data-log]');if(b&&send({t:'log',k:b.dataset.log}))toast(LOGK[b.dataset.log]+' logged')};
+$('#hist').onclick=e=>{const b=e.target.closest('[data-unlog]');if(b)send({t:'unlog',id:b.dataset.unlog})};
+$('#dutySw').onclick=()=>send({t:'duty',on:!(C.info&&C.info.duty===PID)});
+const swSet=(id,v)=>$(id).setAttribute('aria-checked',!!v);
+swSet('#mvSw',PH.mvA);$('#mvSw').onclick=()=>{PH.mvA=!PH.mvA;store.set('mvA',PH.mvA);swSet('#mvSw',PH.mvA)};
+swSet('#qSw',PH.q==='low');$('#qSw').onclick=()=>{PH.q=PH.q==='low'?'high':'low';store.set('q',PH.q);swSet('#qSw',PH.q==='low');send({t:'q',v:PH.q},true);toast(PH.q==='low'?'Data saver on: lower video quality':'Data saver off: full video quality')};
+$('#pname').value=pname();$('#pname').onchange=e=>{const v=e.target.value.trim().slice(0,24);store.set('pname',v);e.target.value=pname();if(C.conn&&C.conn.open)send({t:'hi',name:pname(),id:PID},true)};
+/* locked-phone alerts (ntfy) */
+function renderPush(){const on=store.get('ntfyOn',false);swSet('#pushSw',on);$('#pushBox').hidden=!on;$('#topic').textContent=PH.topic}
+$('#pushSw').onclick=()=>{const on=!store.get('ntfyOn',false);store.set('ntfyOn',on);if(on&&!/^[A-Za-z0-9_-]{16,64}$/.test(PH.topic)){PH.topic='lullo-'+(genCode()+genCode()).toLowerCase();store.set('ntfy',PH.topic)}send({t:'push',topic:on?PH.topic:null},true);renderPush()};
+$('#copyT').onclick=async()=>{try{await navigator.clipboard.writeText(PH.topic);toast('Topic copied. Paste it in ntfy.')}catch(e){toast(PH.topic)}};
+$('#testT').onclick=()=>{fetch(NTFY,{method:'POST',body:JSON.stringify({topic:PH.topic,title:'Lullo',message:'Test alert: locked-phone alerts are working.',priority:4,tags:['baby']})}).then(r=>toast(r.ok?'Test sent. It should appear in ntfy.':'ntfy didn’t accept the test. Try again later.')).catch(()=>toast('Couldn’t reach ntfy. Check the internet connection.'))};
+renderPush();
+/* own relay server */
+{const t=store.get('turn',null)||{};$('#tU').value=t.u||'';$('#tN').value=t.n||'';$('#tP').value=t.p||''}
+$('#tS').onclick=()=>{const u=$('#tU').value.trim(),n=$('#tN').value.trim().slice(0,200),pw=$('#tP').value.slice(0,200);if(!/^turns?:\S+$/.test(u)){toast('The address starts with turn: or turns:');return}if(!n||!pw){toast('Add the username and password too');return}store.set('turn',{u:u.slice(0,300),n,p:pw});toast('Relay saved. Lullo uses it from the next connection.')};
+$('#tX').onclick=()=>{store.set('turn',null);$('#tU').value=$('#tN').value=$('#tP').value='';toast('Relay removed')};
 $('#sndSw').onclick=()=>{C.alert=!C.alert;store.set('alert',C.alert);$('#sndSw').setAttribute('aria-checked',C.alert);if(C.alert)chime('cry')};
 $$('.tabs [data-tab]').forEach(b=>b.onclick=()=>{$$('.tabs [data-tab]').forEach(x=>x.setAttribute('aria-selected',x===b));$$('.panel').forEach(p=>p.classList.toggle('on',p.id==='tab-'+b.dataset.tab));if(b.dataset.tab==='night')renderHist()});
 $('#discB').onclick=()=>{clearTimeout(C.rt);try{C.peer&&C.peer.destroy()}catch(e){}if(C.mic)C.mic.getTracks().forEach(t=>t.stop());Object.assign(C,{peer:null,conn:null,code:'',ever:false,lost:false,mic:null,tcall:null,talking:false});$('#pv').classList.remove('live');$('#lostB').hidden=true;$('#pmain').hidden=true;$('#pjoin').hidden=false;$('#link').hidden=true;try{history.replaceState(null,'',location.pathname+(PEER?'?'+extra().slice(1):''))}catch(e){}window.lulloAfterSession&&window.lulloAfterSession()};
@@ -601,7 +720,7 @@ $('#homeB').onclick=()=>{if(N.running||C.code){toast('Reload the page to switch 
    On open, on return to the app and every 10 min, compare with the server.
    Idle: reload into the new version straight away.
    Monitoring or watching: never cut the stream; update the moment the session ends, or on tap. */
-const VER='2026.12.03-2';
+const VER='2026.12.04-1';
 $('#verH').textContent='Version '+VER;$('#verS').textContent='Version '+VER+'.';
 let pendingVer=null;
 const busy=()=>N.running||!!C.code;
@@ -615,6 +734,9 @@ checkUpdate();setInterval(checkUpdate,10*MIN);
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')checkUpdate()});
 window.addEventListener('pageshow',e=>{if(e.persisted)checkUpdate()});
 
+/* add to Home Screen hint (phones and tablets in the browser) */
+if(MOBILE&&!STANDALONE&&!store.get('a2hs',false)){$('#a2hs').hidden=false;$('#a2hsT').textContent=IOS?'Add Lullo to your Home Screen: in Safari tap Share, then “Add to Home Screen”. It opens full screen like an app. You’ll pair once more inside it.':'Add Lullo to your Home Screen: open the browser menu and choose “Add to Home screen” or “Install app”.'}
+$('#a2hsX').onclick=()=>{store.set('a2hs',true);$('#a2hs').hidden=true};
 /* ---------- start ---------- */
 renderHist();
 const room=clean(P.get('room')),role=store.get('role',''),saved=store.get('pcode','');
