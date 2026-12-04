@@ -167,25 +167,25 @@ Physical access to an unlocked, paired device; compromise of the operating syste
 - A bare `null` message made PeerJS 1.5.5 throw inside its message handler (uncaught error; the message was dropped).
 - **Fix:** each connection's handler is wrapped (`guardConn`) and such messages are dropped quietly. **Verification:** `attacks` test sends `null`, arrays and strings; no script errors.
 
-### F20. Someone who knows the room code can deny service — Low, Confirmed (by design), Open (accepted)
+### F20. Someone who knows the room code can deny service — Low, Confirmed (by design), Mitigated
 
 - Holding the 4 unauthenticated slots, or failing invites to trigger the 1-minute pairing pause, can delay new pairings or reconnections. While the nursery is offline, they can also take its PeerJS id so phones can't reach it (phones refuse it and keep alarming). None of this exposes media, history or controls.
-- **Mitigation:** slots time out in 10 s; the pause applies only to invite pairing, not known phones; **Remove all phones** changes the room code. Full protection needs a signalling server Lullo controls.
+- **Mitigation:** when the 4 unauthenticated slots are full, the **oldest unauthenticated connection is dropped** to let a newcomer in (2026.12.04-3), so junk connections can no longer keep a paired phone out; slots also time out in 10 s; the pause applies only to invite pairing, not known phones; **Remove all phones** changes the room code. Remaining: taking the nursery's PeerJS id while it is offline needs a signalling server Lullo controls. **Verification:** `attacks`: "a newcomer still gets in while junk connections fill the slots".
 
-### F21. A fake nursery could try to brute-force a typed (8-character) invite offline — Low, Hypothetical, Open (accepted)
+### F21. A fake nursery could try to brute-force a typed invite offline — Low, Hypothetical, Mitigated
 
 - Applies only to typed invites, only while the real nursery is offline or the signalling server is hostile, and only within the 2-minute waiting window. About 8.5 × 10¹¹ HMAC guesses would be needed. QR invites pin the nursery's key and are not affected.
-- **Mitigation:** prefer the QR code (the UI leads with it); invites expire in 10 minutes and work once.
+- **Mitigation (2026.12.04-3):** typed codes are now **10 characters (about 49.5 bits, about 8.2 × 10¹⁴ guesses)**, about 1,000 times harder; the phone itself **stops waiting for approval after 2.5 minutes**, so a fake nursery can't hold it open longer; prefer the QR code (the UI leads with it); invites expire in 10 minutes and work once. **Verification:** `extras` (typed pairing, 10 characters), `fake` (phone stops waiting).
 
 ### F22. The app page itself is not integrity-checked — Medium, Hypothetical, Open (infrastructure)
 
 - SRI protects the libraries, but `index.html` is trusted as served. Whoever controls the GitHub account or Pages could change the app. **Mitigation (owner):** 2FA, branch protection, review of changes to `main`.
 
-### F23. `style-src 'unsafe-inline'` remains — Low, Open (accepted)
+### F23. `style-src 'unsafe-inline'` remained — Low, Fixed
 
-- Inline styles are used throughout. Script injection is blocked by the hash-based `script-src`, which carries the real risk.
+- **Fix (2026.12.04-3):** every `style="…"` attribute was replaced by CSS classes or set from script through the CSSOM (allowed by CSP). The policy is now `style-src 'self' 'sha256-…'`: only the page's own `<style>` block applies. **Verification:** `security`: injected style attributes and `<style>` elements are blocked; the page's own styles still apply.
 
-## Status after the security passes (version 2026.12.04-2)
+## Status after the security passes (version 2026.12.04-3)
 
 | Finding | Severity | Status | Evidence |
 |---|---|---|---|
@@ -198,17 +198,17 @@ Physical access to an unlocked, paired device; compromise of the operating syste
 | F7 Calls not bound to the session | Medium | **Fixed** | `attacks`: forged fingerprints drop video and talk-back calls |
 | F8 No validation, rate or connection limits | Medium | **Fixed** | `attacks`: malformed, oversized, prototype pollution, flood, burst, connection cap, unauth timeout |
 | F9 Secret in the URL | Medium | **Fixed** | `pairing`/`data`: fragment only, removed from the address bar, not stored, hostile links ignored |
-| F10 Inline script allowed; third-party hosts | Low | **Fixed** (style-src inline remains, F23) | `security`: injected script blocked, no third-party requests, tampered library blocked |
+| F10 Inline script allowed; third-party hosts | Low | **Fixed** | `security`: injected script blocked, no third-party requests, tampered library blocked |
 | F11 Clickjacking | Low | **Mitigated** (script check; headers impossible on Pages) | `security`: refuses to run in a frame |
 | F12 Alert topics leaked / bearer topics | Medium | **Fixed** (topics remain bearer secrets by ntfy's design) | `data`: 129-bit topics, rotation, removal; `extras`: not shared |
 | F13 No clear-down; unbounded retention | Low | **Fixed** | `data`: clear history, delete all, migration |
 | F14 No volume/light limits | Low | **Mitigated** | Gain cap 0.7, default 40%, light rate limit; real loudness not verified |
-| F15 `main` unprotected | Medium | **Open** (owner decision) | Branch protection not enabled; CI workflow and Dependabot config added on the branch |
+| F15 `main` unprotected | Medium | **Open** (owner decision) | Branch protection not enabled; changing repository settings from this session was refused, so the owner must do it in GitHub settings; CI workflow and Dependabot config added on the branch |
 | F16 Metadata to infrastructure | Info | **Accepted**, documented in PRIVACY.md | |
 | F17 Storage not encrypted by Lullo | Info | **Accepted**, documented; private keys non-extractable | `data`: key non-extractable |
 | F18 Unverified deny silenced alarm | High | **Fixed** | `fake` |
 | F19 Library parser crash on junk | Low | **Fixed** | `attacks` |
-| F20 Denial of service with the room code | Low | **Open** (accepted) | |
-| F21 Offline guessing of typed invites by a fake nursery | Low | **Open** (accepted) | |
+| F20 Denial of service with the room code | Low | **Mitigated** (oldest unauthenticated connection evicted; id squatting needs own signalling) | `attacks`: newcomer still gets in |
+| F21 Offline guessing of typed invites by a fake nursery | Low | **Mitigated** (10-character codes, 2.5 min wait limit) | `extras`, `fake` |
 | F22 Page integrity depends on the GitHub account | Medium | **Open** (infrastructure) | |
-| F23 `style-src 'unsafe-inline'` | Low | **Open** (accepted) | |
+| F23 `style-src 'unsafe-inline'` | Low | **Fixed** | `security`: injected styles blocked |

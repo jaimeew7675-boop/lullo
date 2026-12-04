@@ -12,7 +12,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%2315111b'/%3E%3Cpath d='M40 12a22 22 0 1 0 14 34A18 18 0 0 1 40 12z' fill='%23ffb385'/%3E%3C/svg%3E">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-zMfxfdCrtMSj6WPoX4pP/yyI7I8zH2Pk8tGtGRjbPd4='; style-src 'self' 'unsafe-inline'; font-src 'self'; frame-src 'none'; worker-src 'none'; manifest-src 'self'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self' https://0.peerjs.com wss://0.peerjs.com https://ntfy.sh http://127.0.0.1:* ws://127.0.0.1:* http://localhost:* ws://localhost:*; object-src 'none'; base-uri 'none'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-ANAzv1t64bS+JtkKoQRubga8IqP6aQyMVhMcmtns8A0='; style-src 'self' 'sha256-bN27KbmbgimLvhGTpHnRsLdVS+zzvirdEXXISNSCIxw='; font-src 'self'; frame-src 'none'; worker-src 'none'; manifest-src 'self'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self' https://0.peerjs.com wss://0.peerjs.com https://ntfy.sh http://127.0.0.1:* ws://127.0.0.1:* http://localhost:* ws://localhost:*; object-src 'none'; base-uri 'none'; form-action 'self'">
 <title>Lullo Baby Monitor</title>
 <style>
 /* Hidden until the script confirms Lullo is not inside another site's frame (clickjacking) */
@@ -27,6 +27,12 @@ body{visibility:hidden}
 :root{color-scheme:dark;--bg:#15111b;--p1:#1e1826;--p2:#2a2233;--line:#3c3248;--ink:#f6efe6;--mute:#c3b6c6;--glow:#ffb385;--rose:#ff7d8c;--deep:#7f8aec;--ok:#7fe0a8;--lc:#ffb385;--top:calc(54px + env(safe-area-inset-top,0px));--ease:cubic-bezier(.2,.7,.2,1)}
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
+/* spacing and colour utilities: the CSP blocks style attributes, so one-off styles live here */
+.mt6{margin-top:6px!important}.mt8{margin-top:8px!important}.mt10{margin-top:10px!important}.mt12{margin-top:12px!important}.mt14{margin-top:14px!important}
+.pb0{padding-bottom:0!important}.mw170{max-width:170px!important}.my124{margin:12px 0 4px!important}.my104{margin:10px 0 4px!important}
+.f1{flex:1!important}.f200{flex:1 1 200px!important}.db{display:block!important}.r12{border-radius:12px!important}
+.bg-rose{background:var(--rose)!important}.bg-glow{background:var(--glow)!important}.bg-mute{background:var(--mute)!important}.bg-deep{background:var(--deep)!important}
+.bg-ink{background:var(--ink)!important}.w3{width:3px!important}.bg-sleep{background:color-mix(in srgb,var(--deep) 45%,transparent)!important}
 html,body{height:100%}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Nunito Sans",system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent;-webkit-font-smoothing:antialiased}
 h1,h2,h3{font-family:"Young Serif",Georgia,serif;font-weight:400;line-height:1.08;letter-spacing:-.01em;margin:0;text-wrap:balance}
@@ -248,7 +254,7 @@ input.txt,.adv input{width:100%;min-height:44px;padding:0 12px;border-radius:12p
   <li><b>Scan the code with your phone</b>The phone opens Lullo already paired. A second parent can scan too.</li>
   <li><b>Watch, listen, soothe</b>Cry alerts, hold-to-talk, white noise, lullabies and a night light in the nursery.</li>
  </ol>
- <div class="card a2hs" id="a2hs" hidden><img src="icon-180.png" width="52" height="52" alt="" style="border-radius:12px"><p class="sub" id="a2hsT"></p><button class="btn" id="a2hsX">Got it</button></div>
+ <div class="card a2hs" id="a2hs" hidden><img class="r12" src="icon-180.png" width="52" height="52" alt=""><p class="sub" id="a2hsT"></p><button class="btn" id="a2hsX">Got it</button></div>
  <p class="ver" id="verH"></p>
 </section>
 
@@ -266,20 +272,20 @@ input.txt,.adv input{width:100%;min-height:44px;padding:0 12px;border-radius:12p
    <div class="card">
     <h3>Pair a phone</h3>
     <p class="sub">Scan this invite with the phone's camera. It works once, for 10 minutes, and you accept the phone here before it can see anything.</p>
-    <div class="pair" style="margin-top:12px"><div id="qr">QR code</div><div class="ncol">
+    <div class="mt12 pair"><div id="qr">QR code</div><div class="ncol">
      <p class="small">Or type in Lullo on the phone:</p>
      <p class="small">Room <b class="kc" id="ncode">…</b><br>Invite <b class="kc" id="ninv">…</b></p>
      <p class="small" id="invT"></p>
     </div></div>
-    <div class="row" style="margin-top:12px"><label class="dsel" style="flex:1 1 200px"><span class="small">Access for the next phone</span><select id="invRole"><option value="owner">Owner: can accept and remove phones</option><option value="parent" selected>Parent</option><option value="viewer">Viewer: watch and listen only</option><option value="temp">Babysitter: parent for 12 hours</option></select></label></div>
-    <div class="row" style="margin-top:8px"><button class="btn" id="newInv">New invite</button><button class="btn" id="copyL">Copy invite link</button></div>
+    <div class="mt12 row"><label class="f200 dsel"><span class="small">Access for the next phone</span><select id="invRole"><option value="owner">Owner: can accept and remove phones</option><option value="parent" selected>Parent</option><option value="viewer">Viewer: watch and listen only</option><option value="temp">Babysitter: parent for 12 hours</option></select></label></div>
+    <div class="mt8 row"><button class="btn" id="newInv">New invite</button><button class="btn" id="copyL">Copy invite link</button></div>
    </div>
    <button class="btn main big" id="startN">Start monitoring</button>
    <div class="card"><h3>Before you leave the room</h3><ul class="tips" id="tips"></ul></div>
    <div class="card"><h3>Paired phones</h3><ul class="list" id="devL"></ul>
-    <div class="row" style="margin-top:12px"><button class="btn" id="revAll">Remove all phones</button><button class="btn" id="clrLog">Clear care history</button><button class="btn" id="offN">Turn off nursery</button></div>
-    <p class="small" style="margin-top:8px">Remove all phones also changes the room code, so old links stop working.</p>
-    <details class="adv" style="margin-top:6px"><summary>Delete data</summary><p class="sub">Deletes this device's pairing, phones list, care history, settings and keys. Phones will need new invites.</p><button class="btn" id="wipeN" style="margin-top:8px">Delete all Lullo data on this device</button></details>
+    <div class="mt12 row"><button class="btn" id="revAll">Remove all phones</button><button class="btn" id="clrLog">Clear care history</button><button class="btn" id="offN">Turn off nursery</button></div>
+    <p class="mt8 small">Remove all phones also changes the room code, so old links stop working.</p>
+    <details class="mt6 adv"><summary>Delete data</summary><p class="sub">Deletes this device's pairing, phones list, care history, settings and keys. Phones will need new invites.</p><button class="mt8 btn" id="wipeN">Delete all Lullo data on this device</button></details>
    </div>
   </div>
  </div>
@@ -289,9 +295,9 @@ input.txt,.adv input{width:100%;min-height:44px;padding:0 12px;border-radius:12p
 <section class="screen" id="parent">
  <div class="card joinbox" id="pjoin">
   <h2>Watch the nursery</h2>
-  <p class="sub" style="margin-top:8px">Scan the invite QR code on the nursery screen with your phone camera, or type the room and invite codes shown under it.</p>
-  <form id="pform"><input type="text" id="pcode" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="Room XXXX-XXXX-XXXX" aria-label="Room code"><input type="text" id="pinv" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="Invite XXXX-XXXX" aria-label="Invite code"><button class="btn main big" type="submit">Connect</button></form>
-  <p class="small" id="pmsg" style="margin-top:12px">Keep this page open while you watch. iPhones pause web audio when the screen locks, so leave the phone unlocked on a stand, or turn on Locked-phone alerts in Settings once connected.</p>
+  <p class="mt8 sub">Scan the invite QR code on the nursery screen with your phone camera, or type the room and invite codes shown under it.</p>
+  <form id="pform"><input type="text" id="pcode" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="Room XXXX-XXXX-XXXX" aria-label="Room code"><input type="text" id="pinv" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="Invite XXXX-XXXX-XX" aria-label="Invite code"><button class="btn main big" type="submit">Connect</button></form>
+  <p class="mt12 small" id="pmsg">Keep this page open while you watch. iPhones pause web audio when the screen locks, so leave the phone unlocked on a stand, or turn on Locked-phone alerts in Settings once connected.</p>
  </div>
  <div id="pmain" hidden>
   <div class="watch">
@@ -324,13 +330,13 @@ input.txt,.adv input{width:100%;min-height:44px;padding:0 12px;border-radius:12p
     <div class="grid" id="sounds"></div>
     <div class="card">
      <div class="lbl"><b>Nursery volume</b><span class="sub" id="volV">50%</span></div><input type="range" id="vol" min="0" max="100" value="50" aria-label="Nursery volume">
-     <div class="lbl" style="margin-top:8px"><b>Fade out after</b></div><div class="timers" id="timers"></div>
-     <div class="set" style="margin-top:14px;padding-bottom:0"><div><b>Auto-soothe</b><p class="sub">Play shush in the nursery after 5 s of crying</p></div><button class="sw" id="autoSw" role="switch" aria-checked="false" aria-label="Auto-soothe"></button></div>
+     <div class="mt8 lbl"><b>Fade out after</b></div><div class="timers" id="timers"></div>
+     <div class="mt14 pb0 set"><div><b>Auto-soothe</b><p class="sub">Play shush in the nursery after 5 s of crying</p></div><button class="sw" id="autoSw" role="switch" aria-checked="false" aria-label="Auto-soothe"></button></div>
     </div>
     <div class="card">
      <div class="lbl"><b>Night light</b><span class="sub" id="brV">Off</span></div>
      <p class="sub">The nursery screen glows softly in the dark.</p>
-     <div class="row" id="lights" style="margin:12px 0 4px"></div>
+     <div class="my124 row" id="lights"></div>
      <input type="range" id="bright" min="0" max="100" value="0" aria-label="Night light brightness">
     </div>
    </div>
@@ -339,7 +345,7 @@ input.txt,.adv input{width:100%;min-height:44px;padding:0 12px;border-radius:12p
      <div class="lbl"><b>Last 12 hours</b><span class="sub" id="sumR"></span></div>
      <div class="tbar" id="tbar"></div>
      <div class="tlx"><span id="tl0"></span><span id="tl1"></span><span>Now</span></div>
-     <div class="legend small"><span><i style="background:var(--rose)"></i>Crying</span><span><i style="background:var(--glow)"></i>Fussing</span><span><i style="background:color-mix(in srgb,var(--deep) 45%,transparent)"></i>Asleep (from the log)</span><span><i style="background:var(--ink);width:3px"></i>Feed or diaper</span></div>
+     <div class="legend small"><span><i class="bg-rose"></i>Crying</span><span><i class="bg-glow"></i>Fussing</span><span><i class="bg-sleep"></i>Asleep (from the log)</span><span><i class="bg-ink w3"></i>Feed or diaper</span></div>
     </div>
     <div class="stats" id="stats"></div>
     <div class="card"><b>Log it</b><p class="sub">Tap to note it now. Everyone paired with the nursery sees the log.</p><div class="logb" id="logb"></div></div>
@@ -347,36 +353,36 @@ input.txt,.adv input{width:100%;min-height:44px;padding:0 12px;border-radius:12p
    </div>
    <div class="panel" id="tab-set">
     <div class="card">
-     <div class="set" style="display:block"><div class="lbl"><b>Cry sensitivity</b><span class="sub" id="sensV">Medium</span></div><input type="range" id="sens" min="10" max="100" value="60" aria-label="Cry sensitivity"><p class="small">Higher catches quieter fussing. The dashed line on the meter moves with it.</p></div>
+     <div class="db set"><div class="lbl"><b>Cry sensitivity</b><span class="sub" id="sensV">Medium</span></div><input type="range" id="sens" min="10" max="100" value="60" aria-label="Cry sensitivity"><p class="small">Higher catches quieter fussing. The dashed line on the meter moves with it.</p></div>
      <div class="set"><div><b>Alert sound</b><p class="sub">Chime when crying starts or the connection drops</p></div><button class="sw" id="sndSw" role="switch" aria-checked="true" aria-label="Alert sound"></button></div>
      <div class="set"><div><b>On duty</b><p class="sub" id="dutyS">Only the phone on duty chimes for crying. The others stay quiet unless it goes on for 3 minutes.</p></div><button class="sw" id="dutySw" role="switch" aria-checked="false" aria-label="On duty"></button></div>
      <div class="set"><div><b>Movement alerts</b><p class="sub">Soft chime when the camera sees the baby start moving. Not a breathing monitor.</p></div><button class="sw" id="mvSw" role="switch" aria-checked="true" aria-label="Movement alerts"></button></div>
      <div class="set"><div><b>Data saver</b><p class="sub">Lower video quality on this phone. Uses much less mobile data.</p></div><button class="sw" id="qSw" role="switch" aria-checked="false" aria-label="Data saver"></button></div>
-     <div class="set"><div style="flex:1"><b>Your name</b><p class="sub">Shown to the other parent and in the log</p></div><input class="txt" id="pname" maxlength="24" autocomplete="off" style="max-width:170px" aria-label="Your name"></div>
+     <div class="set"><div class="f1"><b>Your name</b><p class="sub">Shown to the other parent and in the log</p></div><input class="mw170 txt" id="pname" maxlength="24" autocomplete="off" aria-label="Your name"></div>
      <div class="set"><div><b>Paired nursery</b><p class="sub" id="pcodeV"></p></div><button class="btn" id="discB">Disconnect</button></div>
     </div>
     <div class="card" id="ownCard" hidden>
      <b>Phones and access</b><p class="sub">You're an owner: you can accept, remove and invite phones. Removing a phone cuts it off at once.</p>
-     <ul class="list" id="pdevL" style="margin-top:8px"></ul>
-     <label class="dsel" style="margin-top:10px"><span class="small">Invite someone with access</span><select id="pinvRole"><option value="parent">Parent</option><option value="viewer">Viewer: watch and listen only</option><option value="temp">Babysitter: parent for 12 hours</option><option value="owner">Owner</option></select></label>
-     <div class="row" style="margin-top:8px"><button class="btn" id="pmkInv">Create invite link</button></div>
-     <p class="small" id="pinvOut" style="margin-top:8px"></p>
+     <ul class="mt8 list" id="pdevL"></ul>
+     <label class="mt10 dsel"><span class="small">Invite someone with access</span><select id="pinvRole"><option value="parent">Parent</option><option value="viewer">Viewer: watch and listen only</option><option value="temp">Babysitter: parent for 12 hours</option><option value="owner">Owner</option></select></label>
+     <div class="mt8 row"><button class="btn" id="pmkInv">Create invite link</button></div>
+     <p class="mt8 small" id="pinvOut"></p>
     </div>
     <div class="card">
-     <div class="set" style="padding-bottom:0"><div><b>Locked-phone alerts</b><p class="sub">Get a notification for crying even when this phone is locked, through the free ntfy app.</p></div><button class="sw" id="pushSw" role="switch" aria-checked="false" aria-label="Locked-phone alerts"></button></div>
+     <div class="pb0 set"><div><b>Locked-phone alerts</b><p class="sub">Get a notification for crying even when this phone is locked, through the free ntfy app.</p></div><button class="sw" id="pushSw" role="switch" aria-checked="false" aria-label="Locked-phone alerts"></button></div>
      <div id="pushBox" hidden>
       <ol class="steps"><li>Install <b>ntfy</b> from the App Store or Google Play.</li><li>In ntfy, tap <b>+</b> and subscribe to this topic:</li></ol>
       <p class="topic" id="topic"></p>
       <div class="row"><button class="btn" id="copyT">Copy topic</button><button class="btn" id="testT">Send a test</button><button class="btn" id="newT">New topic</button></div>
-      <p class="small" id="pushStat" style="margin-top:8px"></p>
-      <p class="small" style="margin-top:8px">The nursery sends “Crying in the nursery” to ntfy.sh, which passes it to your phone. ntfy never sees video or sound. Keep the topic private: anyone with it can read the alerts.</p>
+      <p class="mt8 small" id="pushStat"></p>
+      <p class="mt8 small">The nursery sends “Crying in the nursery” to ntfy.sh, which passes it to your phone. ntfy never sees video or sound. Keep the topic private: anyone with it can read the alerts.</p>
      </div>
     </div>
     <div class="card"><details class="adv"><summary>Relay server (advanced)</summary>
      <p class="sub">Only needed if video won't connect on some networks, such as certain mobile carriers or hotel Wi-Fi. Enter a TURN server from a relay provider. It is saved on this phone and used from the next connection.</p>
      <div class="ncol"><input id="tU" type="text" class="txt" placeholder="turn:relay.example.com:3478" autocomplete="off" spellcheck="false" aria-label="Relay address"><input id="tN" type="text" class="txt" placeholder="Username" autocomplete="off" aria-label="Relay username"><input id="tP" type="password" placeholder="Password" autocomplete="off" aria-label="Relay password"><div class="row"><button class="btn" id="tS">Save relay</button><button class="btn" id="tX">Remove</button></div></div>
     </details></div>
-    <div class="card"><details class="adv"><summary>Delete data</summary><p class="sub">Deletes this phone's pairing, key, settings, name, alert topic and relay details. The nursery keeps its own list until an owner removes this phone.</p><button class="btn" id="wipeP" style="margin-top:8px">Delete all Lullo data on this phone</button></details></div>
+    <div class="card"><details class="adv"><summary>Delete data</summary><p class="sub">Deletes this phone's pairing, key, settings, name, alert topic and relay details. The nursery keeps its own list until an owner removes this phone.</p><button class="mt8 btn" id="wipeP">Delete all Lullo data on this phone</button></details></div>
     <p class="small">Lullo is not a medical device and does not monitor breathing. <span id="verS"></span></p>
    </div>
   </div>
@@ -391,10 +397,10 @@ input.txt,.adv input{width:100%;min-height:44px;padding:0 12px;border-radius:12p
  <div class="card" id="nctl" hidden>
   <div class="cam"><video class="nprev" muted playsinline autoplay></video></div>
   <p id="nctlP" class="sub"></p>
-  <div class="lbl" style="margin-top:14px"><b>Night light</b><span class="sub" id="nbrV">Off</span></div>
-  <div class="row" id="nlights" style="margin:10px 0 4px"></div>
+  <div class="mt14 lbl"><b>Night light</b><span class="sub" id="nbrV">Off</span></div>
+  <div class="my104 row" id="nlights"></div>
   <input type="range" id="nbright" min="0" max="100" aria-label="Night light brightness">
-  <div class="row" style="margin-top:12px"><button class="btn" id="nflip">Switch camera</button><button class="btn" id="nexit">Pairing code</button><button class="btn main" id="nhide">Dark screen</button></div>
+  <div class="mt12 row"><button class="btn" id="nflip">Switch camera</button><button class="btn" id="nexit">Pairing code</button><button class="btn main" id="nhide">Dark screen</button></div>
  </div>
 </div>
 <audio id="talkA" playsinline autoplay></audio>
@@ -411,6 +417,7 @@ let framed=true;try{framed=window.top!==window.self}catch(e){}
 if(framed){document.documentElement.innerHTML='';throw new Error('Lullo refuses to run inside a frame')}
 document.body.style.visibility='visible';
 /* ---------- helpers ---------- */
+const paint=(sel,key)=>$$(sel).forEach(b=>{b.style.background=LIGHTS[b.dataset[key]]});
 const $=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>[...r.querySelectorAll(s)];
 const MIN=60000,clamp=(v,a=0,b=1)=>Math.max(a,Math.min(b,v));
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -449,7 +456,7 @@ const unb64u=v=>{const x=atob(v.replace(/-/g,'+').replace(/_/g,'/'));const u=new
 const sha=async v=>new Uint8Array(await crypto.subtle.digest('SHA-256',typeof v==='string'?te.encode(v):v));
 const devId=async pk=>b64u((await sha(unb64u(pk))).slice(0,12));
 const ECP={name:'ECDSA',namedCurve:'P-256'},SIG={name:'ECDSA',hash:'SHA-256'};
-const RE={pk:/^[A-Za-z0-9_-]{87}$/,sig:/^[A-Za-z0-9_-]{86}$/,mac:/^[A-Za-z0-9_-]{43}$/,nonce:/^[A-Za-z0-9_-]{22}$/,id:/^[A-Za-z0-9_-]{16}$/,code:/^[A-Z0-9]{8}$/,topic:/^lullo-[a-z0-9]{26}$/,fp:/^[a-z0-9-]{1,16} [0-9A-F:]{1,200}$/};
+const RE={inv:/^[A-Z0-9]{10}$/,pk:/^[A-Za-z0-9_-]{87}$/,sig:/^[A-Za-z0-9_-]{86}$/,mac:/^[A-Za-z0-9_-]{43}$/,nonce:/^[A-Za-z0-9_-]{22}$/,id:/^[A-Za-z0-9_-]{16}$/,code:/^[A-Z0-9]{8}$/,topic:/^lullo-[a-z0-9]{26}$/,fp:/^[a-z0-9-]{1,16} [0-9A-F:]{1,200}$/};
 function idb(){return new Promise((ok,bad)=>{const r=indexedDB.open('lullo',1);r.onupgradeneeded=()=>r.result.createObjectStore('keys');r.onsuccess=()=>ok(r.result);r.onerror=()=>bad(r.error)})}
 async function idbDo(mode,fn){const db=await idb();return new Promise((ok,bad)=>{const q=fn(db.transaction('keys',mode).objectStore('keys'));q.onsuccess=()=>ok(q.result);q.onerror=()=>bad(q.error)})}
 let KEY=null;
@@ -640,9 +647,12 @@ function startPeer(){if(N.peer){try{N.peer.destroy()}catch(e){}}if(typeof Peer==
 /* talk-back plays only from an authenticated phone with talk permission, whose call matched the session, while it holds Talk (60 s at most) */
 function routeTalk(){const a=$('#talkA'),t=Date.now(),p=authed().find(q=>q.talk&&q.tok&&q.tstream&&can(q,'talk')&&t-q.talkAt<60000);if(p){if(a.srcObject!==p.tstream)a.srcObject=p.tstream;a.muted=false;a.play().catch(()=>{})}else{a.muted=true}}
 const MAXCONN=12,MAXUNAUTH=4,MAXPEND=3;
-function onConn(conn){const all=[...N.parents.values()];
- if(all.length>=MAXCONN||all.filter(p=>!p.dev).length>=MAXUNAUTH||conn.serialization!=='json'){conn.on('open',()=>{try{conn.close()}catch(e){}});return}
+function onConn(conn){if(conn.serialization!=='json'){conn.on('open',()=>{try{conn.close()}catch(e){}});return}
  guardConn(conn);conn.on('open',()=>{if(N.parents.has(conn.peer)){try{conn.close()}catch(e){}return}
+  /* when the slots for unauthenticated connections are full, the oldest gives way instead of the newcomer being refused,
+     so junk connections from someone who knows the room code can't keep a paired phone out */
+  const un=[...N.parents.values()].filter(q=>!q.dev&&!q.pend).sort((a,b)=>a.t0-b.t0);
+  if(un.length>=MAXUNAUTH||N.parents.size>=MAXCONN){if(un.length){secNote('evicted');dropParent(un[0].conn.peer,un[0].conn)}else{try{conn.close()}catch(e){}return}}
   const p={conn,dev:null,id:'',name:'',seen:Date.now(),t0:Date.now(),n:b64u(rnd(16)),rl:bucket(20,8),rc:bucket(6,2),drops:0,call:null,tcall:null,talk:false,talkAt:0};
   N.parents.set(conn.peer,p);myKey().then(k=>{try{conn.send({t:'chal',v:1,n:p.n,pk:k.pub})}catch(e){}})});
  conn.on('data',d=>{onMsg(d,conn).catch(()=>{})});const bye=()=>dropParent(conn.peer,conn);conn.on('close',bye);conn.on('error',bye)}
@@ -696,7 +706,7 @@ function removeDev(id){if(!own(N.devs,id))return;delete N.devs[id];delete N.push
 function revokeAll(){for(const id of Object.keys(N.devs))delete N.devs[id];N.push={};N.duty=null;N.dutyName='';N.invites=[];saveDevs();saveN();
  for(const q of[...N.parents.values()]){try{q.conn.send({t:'deny',why:'removed'})}catch(e){}dropParent(q.conn.peer,q.conn)}
  N.code=genCode();store.set('code',N.code);startPeer();newInvite();renderDevs();renderPending()}
-function makeInvite(role){const r=own(ROLES,role)?role:role==='temp'?'parent':'parent';const x={tok:rcode(26),short:rcode(8),role:r,hrs:role==='temp'?TEMP_H:0,exp:Date.now()+INV_MS,used:false};
+function makeInvite(role){const r=own(ROLES,role)?role:role==='temp'?'parent':'parent';const x={tok:rcode(26),short:rcode(10),role:r,hrs:role==='temp'?TEMP_H:0,exp:Date.now()+INV_MS,used:false};
  N.invites=N.invites.filter(y=>!y.used&&y.exp>Date.now()).slice(-4);N.invites.push(x);return x}
 const inviteLink=(x,f)=>location.origin+location.pathname+(PEER?'?'+extra().slice(1):'')+'#r='+N.code+'&i='+x.tok+'&f='+f;
 function devList(){return{t:'devs',list:Object.entries(N.devs).map(([id,d])=>({id,name:d.name,role:d.role,exp:d.exp||0,last:d.last||0,on:authed().some(p=>p.id===id)})),
@@ -767,7 +777,7 @@ function heartbeat(){const v=N.stream&&N.stream.getVideoTracks()[0],a=N.stream&&
  const m={t:'hb',cam:trackState(v),mic:trackState(a),vis:document.visibilityState==='visible',bat:BAT?Math.round(BAT.level*100):-1,chg:BAT?!!BAT.charging:true};
  N.health=m;broadcast(m,'view');const w=m.mic===2?'The microphone has stopped: crying can’t be detected.':m.cam===2?'The camera has stopped.':'';if(w)nStatus(w);else if(N.healthW)nStatus(N.micMsg||'');N.healthW=!!w}
 /* nursery controls */
-$('#nlights').innerHTML=Object.entries(LIGHTS).map(([k,c])=>`<button class="sw8" data-nl="${k}" style="background:${c}" aria-label="${k} night light"></button>`).join('');
+$('#nlights').innerHTML=Object.entries(LIGHTS).map(([k,c])=>`<button class="sw8" data-nl="${k}" aria-label="${k} night light"></button>`).join('');paint('#nlights [data-nl]','nl');
 async function startNursery(){ac();store.set('role','nursery');show('nursery');$('#role').textContent='Nursery';N.code=store.get('code',null)||genCode();store.set('code',N.code);await myKey();if(!N.invites.length){$('#invRole').value=Object.values(N.devs).some(d=>d.role==='owner')?'parent':'owner';newInvite()}renderInvite();renderN();renderDevs();applyGlow();
  $('#tips').innerHTML=TIPS.map(([a,b])=>`<li><b>${esc(a)}</b> ${esc(b)}</li>`).join('');
  try{await setupMedia()}catch(e){camErr(e);return}
@@ -820,7 +830,7 @@ const FROM_N={chal:{v:vIn([1]),n:vStr(22,RE.nonce),pk:vStr(87,RE.pk)},wait:{},de
  st:{st:vSt,since:vT},lv:{v:vNum(0,1),c:vNum(0,2),s:vNum(0,2)},mv:{at:vT},logs:{items:vArr(500)},cleared:{},talkoff:{},nope:{what:vStr(12)},
  mfp:{id:vStr(64,/^[\w-]+$/),l:vStr(220,RE.fp),r:vStr(220,RE.fp)},
  hb:{cam:vIn([0,1,2]),mic:vIn([0,1,2]),vis:vBool,bat:vNum(-1,100),chg:vBool},
- devs:{list:vArr(50),pend:vArr(10)},inv:{link:vStr(400),room:vStr(12,/^[A-Z0-9]{12}$/),short:vStr(8,RE.code),exp:vT,role:vStr(8)}};
+ devs:{list:vArr(50),pend:vArr(10)},inv:{link:vStr(400),room:vStr(12,/^[A-Z0-9]{12}$/),short:vStr(10,RE.inv),exp:vT,role:vStr(8)}};
 const cleanEv=a=>a.filter(e=>isObj(e)&&vT(e.t)&&vSt(e.st)).slice(-300);
 const devName=()=>{const u=UA;return /iPhone/.test(u)?'iPhone':/Android/.test(u)?(/Mobile/.test(u)?'Android phone':'Android tablet'):IOS?'iPad':/Windows/.test(u)?'Windows PC':/Macintosh/.test(u)?'Mac':/CrOS/.test(u)?'Chromebook':'Computer'};
 function send(m,quiet){if(C.auth&&C.conn&&C.conn.open){try{C.conn.send(m);return true}catch(e){}}if(!quiet)toast('Not connected to the nursery right now');return false}
@@ -847,7 +857,7 @@ const DENY={rejected:'The nursery didn’t accept this phone.',removed:'This pho
 function refuse(msg){if(C.ever){waitMsg(msg);if(!C.lost)lost();try{C.conn&&C.conn.close()}catch(e){}return}halt(msg)}
 function halt(msg){C.halt=true;clearTimeout(C.rt);try{C.peer&&C.peer.destroy()}catch(e){}C.auth=false;setLink('Not connected','bad');waitMsg(msg);$('#pmsg').textContent=msg}
 async function onData(d,conn){if(!isObj(d)||typeof d.t!=='string'||!own(FROM_N,d.t)||!valid(d,FROM_N[d.t]))return;
- if(!C.auth){if(d.t==='chal')return pChal(d,conn);if(d.t==='wait'){C.pend=true;C.last=Date.now();setLink('Waiting for approval','wait');waitMsg('Waiting for the nursery to accept this phone. On the nursery screen, check the device number '+devTag()+' and tap Accept.');return}
+ if(!C.auth){if(d.t==='chal')return pChal(d,conn);if(d.t==='wait'){if(!C.pend)C.pendAt=Date.now();C.pend=true;C.last=Date.now();setLink('Waiting for approval','wait');waitMsg('Waiting for the nursery to accept this phone. On the nursery screen, check the device number '+devTag()+' and tap Accept.');return}
   if(d.t==='deny'){const why=d.why;/* not authenticated yet, so this could come from an impostor: never forget the pairing here */
    if(why==='busy'||why==='session'){waitMsg(DENY[why]);setTimeout(()=>{if(!C.auth)retry()},why==='busy'?60000:4000);try{conn.close()}catch(e){}return}refuse(DENY[why]||'The nursery refused this phone.');return}
   if(d.t==='ok')return pOk(d,conn);return}
@@ -866,7 +876,7 @@ async function onData(d,conn){if(!isObj(d)||typeof d.t!=='string'||!own(FROM_N,d
  else if(d.t==='talkoff'){if(C.talking){talk(false);toast('Talk stops after 60 seconds. Hold again to keep talking.')}}
  else if(d.t==='nope')toast('This phone’s access doesn’t allow that.');
  else if(d.t==='devs')renderPdevs(d);
- else if(d.t==='inv'){C.invLink=d.link;$('#pinvOut').innerHTML=`Invite for ${esc(d.role==='temp'?'a babysitter (12 hours)':ROLES[d.role]||'')}, works once until ${esc(fmt(d.exp))}.<br>Room <b class="kc">${esc(pretty(d.room))}</b> · Invite <b class="kc">${esc(pretty(d.short))}</b><br><button class="btn" id="pcpInv" style="margin-top:6px">Copy invite link</button>`}}
+ else if(d.t==='inv'){C.invLink=d.link;$('#pinvOut').innerHTML=`Invite for ${esc(d.role==='temp'?'a babysitter (12 hours)':ROLES[d.role]||'')}, works once until ${esc(fmt(d.exp))}.<br>Room <b class="kc">${esc(pretty(d.room))}</b> · Invite <b class="kc">${esc(pretty(d.short))}</b><br><button class="btn mt6" id="pcpInv">Copy invite link</button>`}}
 const devTag=()=>C.me?C.me.slice(0,4)+'-'+C.me.slice(4,8):'';
 async function pChal(d,conn){if(C.chal)return;C.chal=true;const pair=store.get('pair',null);
  if(pair&&pair.room===C.code&&!C.inv){if(!same(d.pk,pair.nk)){refuse('This isn’t the nursery this phone paired with, so nothing was sent to it.');return}}
@@ -915,13 +925,13 @@ function renderHist(){const now=Date.now(),t0=now-12*HOUR,ws=Math.max(t0,PH.on||
  const logs=PH.logs.filter(x=>x.t>t0).sort((a,b)=>a.t-b.t),moves=PH.moves.filter(t=>t>t0);
  let gap=0,cur=ws;for(const e of[...ep].sort((a,b)=>a.s-b.s)){gap=Math.max(gap,e.s-cur);cur=Math.max(cur,e.e||now)}gap=Math.max(gap,now-cur);
  const sleeps=[];let sl=null;for(const x of logs){if(x.k==='sleep'&&sl==null)sl=x.t;else if(x.k==='wake'&&sl!=null){sleeps.push([sl,x.t]);sl=null}}if(sl!=null)sleeps.push([sl,now]);
- const seg=(a,b,c)=>`<i class="${c}" style="left:${X(a).toFixed(2)}%;width:${Math.max(0,X(b)-X(a)).toFixed(2)}%"></i>`;
- $('#tbar').innerHTML=sleeps.map(([a,b])=>seg(a,b,'sl')).join('')+ep.map(e=>seg(e.s,e.e||now,e.cry?'cr':'fu')).join('')+moves.map(t=>`<i class="mv" style="left:${X(t).toFixed(2)}%"></i>`).join('')+logs.filter(x=>x.k==='feed'||x.k==='diaper').map(x=>`<i class="lg" style="left:${X(x.t).toFixed(2)}%"></i>`).join('');
+ const seg=(a,b,c)=>`<i class="${c}" data-l="${X(a).toFixed(2)}" data-w="${Math.max(0,X(b)-X(a)).toFixed(2)}"></i>`;
+ $('#tbar').innerHTML=sleeps.map(([a,b])=>seg(a,b,'sl')).join('')+ep.map(e=>seg(e.s,e.e||now,e.cry?'cr':'fu')).join('')+moves.map(t=>`<i class="mv" data-l="${X(t).toFixed(2)}"></i>`).join('')+logs.filter(x=>x.k==='feed'||x.k==='diaper').map(x=>`<i class="lg" data-l="${X(x.t).toFixed(2)}"></i>`).join('');$$('#tbar i').forEach(i=>{i.style.left=i.dataset.l+'%';if(i.dataset.w)i.style.width=i.dataset.w+'%'});
  $('#tl0').textContent=fmt(t0);$('#tl1').textContent=fmt(t0+6*HOUR);$('#sumR').textContent=PH.on&&PH.on>t0?'Nursery on since '+fmt(PH.on):'';
  $('#stats').innerHTML=[['Cries',cries.length],['Crying time',cries.length?dur(cryMs):'0 min'],['Longest quiet',dur(gap)],['Feeds',logs.filter(x=>x.k==='feed').length]].map(([a,b])=>`<div class="stat"><span class="small">${a}</span><p>${esc(b)}</p></div>`).join('');
- const rows=[...ep.map(e=>({t:e.s,h:`<span class="tag" style="background:${e.cry?'var(--rose)':'var(--glow)'}"></span>${e.cry?'Cried':'Fussed'} ${e.e?'for '+dur(e.e-e.s):'(now)'}`})),
-  ...moves.map(t=>({t,h:'<span class="tag" style="background:var(--mute)"></span>Moved'})),
-  ...logs.map(x=>({t:x.t,h:`<button class="x" data-unlog="${esc(x.id)}" aria-label="Remove ${esc(LOGK[x.k])}">×</button><span class="tag" style="background:var(--deep)"></span>${esc(LOGK[x.k])}${x.by?' <span class="sub">· '+esc(x.by)+'</span>':''}`}))].sort((a,b)=>b.t-a.t).slice(0,60);
+ const rows=[...ep.map(e=>({t:e.s,h:`<span class="tag ${e.cry?'bg-rose':'bg-glow'}"></span>${e.cry?'Cried':'Fussed'} ${e.e?'for '+dur(e.e-e.s):'(now)'}`})),
+  ...moves.map(t=>({t,h:'<span class="tag bg-mute"></span>Moved'})),
+  ...logs.map(x=>({t:x.t,h:`<button class="x" data-unlog="${esc(x.id)}" aria-label="Remove ${esc(LOGK[x.k])}">×</button><span class="tag bg-deep"></span>${esc(LOGK[x.k])}${x.by?' <span class="sub">· '+esc(x.by)+'</span>':''}`}))].sort((a,b)=>b.t-a.t).slice(0,60);
  $('#hist').innerHTML=rows.length?rows.map(r=>`<li><span class="tm">${fmt(r.t)}</span><span>${r.h}</span></li>`).join(''):'<li><span></span><span class="sub">Nothing yet. Crying, fussing, movement and anything you log will be listed here.</span></li>'}
 function renderInfo(){const i=C.info||{},pl=i.play;
  $$('[data-item]').forEach(b=>{const[kind,k]=b.dataset.item.split(':');b.setAttribute('aria-pressed',!!(pl&&pl.kind===kind&&pl.k===k))});
@@ -940,7 +950,7 @@ const tb=(id,icon,label)=>{$(id).innerHTML=ic(icon)+'<span>'+label+'</span>'};
 tb('#talkB','mic','Talk');tb('#listenB','ear','Listening');tb('#boostB','sun','Brighten');tb('#snapB','snap','Photo');tb('#flipB','flip','Camera');tb('#fullB','full','Full');
 $('#sounds').innerHTML=ITEMS.map(s=>`<button class="snd" data-item="${s.kind}:${s.k}" aria-pressed="false"><b>${s.n}</b><span>${s.d}</span></button>`).join('');
 $('#timers').innerHTML=[15,30,60,0].map(m=>`<button class="chip" data-tm="${m}">${m?m+' min':'Never'}</button>`).join('');
-$('#lights').innerHTML=Object.entries(LIGHTS).map(([k,c])=>`<button class="sw8" data-pl="${k}" style="background:${c}" aria-label="${k} night light"></button>`).join('');
+$('#lights').innerHTML=Object.entries(LIGHTS).map(([k,c])=>`<button class="sw8" data-pl="${k}" aria-label="${k} night light"></button>`).join('');paint('#lights [data-pl]','pl');
 function startParent(code,msg){store.set('role','parent');show('parent');$('#role').textContent='Parent';const pr=store.get('pair',null);if(code||pr)$('#pcode').value=pretty(code||pr.room);if(msg)$('#pmsg').textContent=msg}
 $('#goP').onclick=()=>startParent('');
 /* inv: an invite secret (QR link or typed); fpin: the nursery key id carried by the QR link */
@@ -948,11 +958,13 @@ function connect(code,inv,fpin){Object.assign(C,{code,inv:inv||'',fpin:fpin||'',
  try{history.replaceState(null,'',location.pathname+(PEER?'?'+extra().slice(1):''))}catch(e){}myKey().then(k=>{C.me=k.id;openPeer()});if(!C.loop){C.loop=setInterval(pSecond,1000);setInterval(frameCheck,2000)}}
 $('#pform').onsubmit=e=>{e.preventDefault();const code=clean($('#pcode').value),inv=clean($('#pinv').value),pr=store.get('pair',null);
  if(code.length!==12){$('#pmsg').textContent='The room code has 12 letters and numbers. It’s on the nursery screen under “Pair a phone”.';return}
- if(inv.length!==8&&!(pr&&pr.room===code)){$('#pmsg').textContent='Add the 8-character invite code shown under the room code on the nursery screen.';return}
- connect(code,inv.length===8?inv:'')};
+ if(inv.length!==10&&!(pr&&pr.room===code)){$('#pmsg').textContent='Add the 10-character invite code shown under the room code on the nursery screen.';return}
+ connect(code,inv.length===10?inv:'')};
 function pSecond(){const t=Date.now();C.tick++;$('#pclock').textContent=new Date(t).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'});if(!C.code||C.halt)return;
  if(C.tick%3===0){if(C.auth)send({t:'ping'},true);else if(C.pend&&C.conn&&C.conn.open)try{C.conn.send({t:'ping'})}catch(e){}}
  if(C.auth&&C.hbAt&&t-C.hbAt>9000&&!C.lost){C.hb=null;C.hbAt=0}
+ /* don't wait for approval forever: a fake nursery could hold a waiting phone open to try guessing a typed invite */
+ if(!C.auth&&C.pend&&t-C.pendAt>150000){C.pend=false;try{C.conn&&C.conn.close()}catch(e){}refuse('No one accepted this phone in time. Make a new invite on the nursery and try again.')}
  if(C.ever&&!C.lost&&t-C.last>8000)lost();
  if(C.lost&&t-C.alarmAt>15000)alarm('lost');
  if(C.lost&&t-C.lastTry>12000)openPeer();
@@ -1028,7 +1040,7 @@ $('#homeB').onclick=()=>{if(N.running||C.code){toast('Reload the page to switch 
    On open, on return to the app and every 10 min, compare with the server.
    Idle: reload into the new version straight away.
    Monitoring or watching: never cut the stream; update the moment the session ends, or on tap. */
-const VER='2026.12.04-2';
+const VER='2026.12.04-3';
 $('#verH').textContent='Version '+VER;$('#verS').textContent='Version '+VER+'.';
 let pendingVer=null;
 const busy=()=>N.running||!!C.code;

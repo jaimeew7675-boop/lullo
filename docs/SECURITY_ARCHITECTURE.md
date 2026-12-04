@@ -1,6 +1,6 @@
 # Lullo security architecture
 
-This describes how Lullo protects the nursery, as built in version `2026.12.04-2`. It is written to match the code in `index.html`. If they differ, the code is right and this file needs fixing.
+This describes how Lullo protects the nursery, as built in version `2026.12.04-3`. It is written to match the code in `index.html`. If they differ, the code is right and this file needs fixing.
 
 Lullo is not a medical device and does not monitor breathing.
 
@@ -29,7 +29,7 @@ No custom cryptography: only WebCrypto ECDSA P-256 with SHA-256, HMAC-SHA-256 an
 - The **room code** (12 characters from a 31-symbol alphabet, about 59 bits) is only an address: the nursery's PeerJS id is `lullo-<code>`. Knowing it lets someone knock on the door, not come in.
 - An **invitation** is made on the nursery (or by an owner's phone). It has:
   - a long secret (26 characters, about 129 bits), carried in the QR code and invite link;
-  - a short code (8 characters, about 40 bits) to type by hand;
+  - a short code (10 characters, about 49.5 bits) to type by hand;
   - a role, an expiry (10 minutes), and a single use.
 - The invite link is `https://…/lullo/#r=<room>&i=<secret>&f=<nursery id>`. The part after `#` is never sent to any server. The phone removes it from the address bar as soon as the page opens.
 - Random codes use rejection sampling (bytes 248–255 are discarded), so every symbol is equally likely.
@@ -49,7 +49,7 @@ Every connection, first pairing or reconnection, runs the same handshake over th
    `sig = ECDSA(phone key, "P|" + T)` and, when pairing, `inv = HMAC(invite secret, "INV|" + T)`.
 4. The nursery recomputes `T` from its own view of the connection and verifies the signature. Then:
    - **known device, not expired:** admitted;
-   - **new device with a valid, unused, unexpired invite:** the invite is used up and the device waits for **Accept** on the nursery (or an owner's phone). At most 3 can wait, each for up to 2 minutes;
+   - **new device with a valid, unused, unexpired invite:** the invite is used up and the device waits for **Accept** on the nursery (or an owner's phone). At most 3 can wait, each for up to 2 minutes (the phone gives up on its own after 2.5 minutes, so a fake nursery can't keep it waiting);
    - anything else: `deny` and the connection is closed.
    On admission the nursery sends `ok {sig: ECDSA(nursery key, "N|" + T), role, exp, id, pv?}`, with `pv = HMAC(invite secret, "NINV|" + T)` after an invite.
 5. The phone verifies the nursery's signature (and `pv` for a typed invite) before it trusts anything. Only then does it send its settings, ntfy topic or name changes, or accept media.
@@ -61,7 +61,7 @@ Why this resists the attacks in the threat model:
 - **Spoofing a caregiver:** the id comes from the key, and the key must sign. Copying a public key is useless.
 - **Fake nursery:** it can't sign with the pinned key, so the phone sends nothing beyond its own signed `auth` (which reveals no secret) and keeps the lost-connection alarm going.
 
-Before authentication the nursery sends only `chal`, `wait` and `deny`. Any other message from an unauthenticated device closes the connection. An unauthenticated connection gets one `auth` attempt and 10 seconds.
+Before authentication the nursery sends only `chal`, `wait` and `deny`. Any other message from an unauthenticated device closes the connection. An unauthenticated connection gets one `auth` attempt and 10 seconds. At most 4 can be open; when they are full, the oldest is dropped so a newcomer (such as a paired phone reconnecting) still gets in.
 
 ## Media binding
 
@@ -105,7 +105,7 @@ Temporary access ends at its expiry: the nursery removes the device and cuts the
 
 ## Browser hardening
 
-- **Content-Security-Policy** (meta tag): `script-src 'self' 'sha256-…'`, so only the page's own inline script (by hash) and same-origin files run. Injected inline scripts and event-handler attributes are blocked. `tools/csp-hash.py` updates the hash and `tests/run.sh` refuses to run with a stale one. Styles still allow `'unsafe-inline'` (style attributes are used throughout). That carries far less risk than inline script, and it is recorded as a remaining limitation.
+- **Content-Security-Policy** (meta tag): `script-src 'self' 'sha256-…'`, so only the page's own inline script (by hash) and same-origin files run. Injected inline scripts and event-handler attributes are blocked. Styles work the same way: `style-src 'self' 'sha256-…'` allows only the page's own `<style>` block, so injected `style` attributes and `<style>` elements are ignored (the app sets dynamic styles through the CSSOM, which CSP allows). `tools/csp-hash.py` updates both hashes and `tests/run.sh` refuses to run with a stale one.
 - **Libraries are vendored** in `vendor/` (byte-identical to the npm packages) and loaded with SRI `integrity` hashes. **Fonts are self-hosted** in `fonts/` (SIL Open Font License). The app contacts no CDN or font service.
 - **Clickjacking:** the page refuses to run inside another site's frame (body stays hidden and the page is cleared). GitHub Pages can't send `X-Frame-Options` or `frame-ancestors` headers, so this script check is the protection.
 - **Referrer:** `no-referrer`.

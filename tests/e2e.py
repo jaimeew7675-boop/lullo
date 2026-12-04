@@ -128,6 +128,24 @@ async def connect_phone(page, n, role=None, approve=True):
     return asked
 
 
+async def connect_typed(page, n, role=None):
+    """Pair by typing the room and invite codes, as when a phone can't scan the QR code."""
+    await invite_link(n, role)
+    room = (await n.text_content("#ncode")).replace("-", "")
+    short = (await n.text_content("#ninv")).replace("-", "")
+    await page.goto(url())
+    await page.click("#goP")
+    await page.fill("#pcode", room)
+    await page.fill("#pinv", short)
+    await page.click("#pform button")
+    asked = await wait_for(n, "!!document.querySelector('#pendL [data-acc]')")
+    if asked:
+        await n.click("#pendL [data-acc]")
+        await wait_for(page, "document.querySelector('#pv').videoWidth>0")
+        await page.wait_for_timeout(500)
+    return short
+
+
 async def test_pairing(browser):
     print("\n== Pairing, controls and connection loss ==")
     errors = []
@@ -331,6 +349,10 @@ async def test_security(browser):
       const d=document.createElement('div');d.innerHTML='<img src=x onerror="window.__inj2=1">';document.body.appendChild(d);
       setTimeout(()=>r([window.__inj===undefined&&window.__inj2===undefined,v]),800)})""")
     check("injected inline scripts and event handlers are blocked by the CSP", ran[0] and ran[1], str(ran))
+    styled = await pg.evaluate("""(()=>{const d=document.createElement('div');d.innerHTML='<p id=__s style="display:none">x</p><style>#goN{display:none}</style>';
+      document.body.appendChild(d);return [getComputedStyle(document.getElementById('__s')).display!=='none',getComputedStyle(document.querySelector('#goN')).display!=='none']})()""")
+    check("injected inline styles and style elements are blocked by the CSP (no style-src 'unsafe-inline')", all(styled), str(styled))
+    check("the page's own styles still apply", await pg.evaluate("getComputedStyle(document.querySelector('.mt8')).marginTop==='8px'&&getComputedStyle(document.body).backgroundColor==='rgb(21, 17, 27)'"))
     await pg.click("#goN")
     await pg.wait_for_timeout(2500)
     check("the app loads nothing from third-party hosts (fonts and libraries are self-hosted)",
@@ -473,7 +495,9 @@ async def test_extras(browser):
     await a.click("[data-tab=set]")
     await a.fill("#pname", "Sam")
     await a.dispatch_event("#pname", "change")
-    await connect_phone(b, n, "parent")
+    short = await connect_typed(b, n, "parent")
+    check("typed invite code has 10 characters", len(short) == 10, short)
+    check("a phone pairs with the typed room and invite codes", await b.evaluate("document.querySelector('#pv').videoWidth") > 0)
     check("two phones connected", "2 phones" in await n.text_content("#nPar"))
 
     # Movement: Chrome's fake camera shows a moving shape.
@@ -572,7 +596,12 @@ async def new_attacker(ctx):
 
 
 async def fresh(a, nid, ser="json"):
-    """New connection from the attacker page, with an empty log."""
+    """New connection from the attacker page, with an empty log.
+
+    Waits for the previous connection to close first: the nursery ignores a second connection
+    from a peer id it still has open, which would make the next check depend on timing."""
+    await wait_for(a, "!atk.isOpen()", 3000)
+    await a.wait_for_timeout(200)
     await a.evaluate("atk.log=[]")
     ok = await a.evaluate(f"atk.connect('{nid}','{ser}')")
     await a.wait_for_timeout(300)
@@ -625,7 +654,8 @@ async def test_attacks(browser):
     inv = await n.evaluate(f"{LN}.invites.filter(x=>!x.used).pop().short")
     await fresh(a, nid)
     await a.evaluate(f"atk.auth({{room:'{code}',inv:'{inv}',badFp:true}})")
-    check("a signature bound to another session (relay/man-in-the-middle) is rejected", await deny_of(a) == "signature")
+    why_fp = await deny_of(a)
+    check("a signature bound to another session (relay/man-in-the-middle) is rejected", why_fp == "signature", str(why_fp))
     check("a failed attempt does not use up the invite", await n.evaluate(f"{LN}.invites.some(x=>x.short==='{inv}'&&!x.used)"))
 
     # A valid invite only gets the device into the waiting list
@@ -772,7 +802,7 @@ async def test_attacks(browser):
     await pa.click("#pmkInv")
     await pa.wait_for_timeout(1000)
     out = await pa.text_content("#pinvOut")
-    inv2 = re.search(r"Invite ([A-Z0-9]{4}-[A-Z0-9]{4})", out)
+    inv2 = re.search(r"Invite ([A-Z0-9]{4}-[A-Z0-9]{4}-[A-Z0-9]{2})", out)
     check("owner phone can create an invite", bool(inv2), out[:80])
     if inv2:
         await fresh(a, nid)
@@ -824,6 +854,9 @@ async def test_attacks(browser):
     await pages[0].wait_for_timeout(1500)
     open_now = [await pg.evaluate("atk.isOpen()") for pg in pages]
     check("at most 4 unauthenticated connections at a time", sum(open_now) <= 4, str(open_now))
+    await fresh(a, nid)
+    got_in = await a.evaluate("atk.waitFor('chal',3000)")
+    check("a newcomer still gets in while junk connections fill the slots (oldest is evicted)", bool(got_in))
     await pages[0].wait_for_timeout(10000)
     check("silent unauthenticated connections are closed after 10 s",
           not any([await pg.evaluate("atk.isOpen()") for pg in pages]))
@@ -897,6 +930,25 @@ async def test_fake_nursery(browser):
     check("phone refuses a nursery with a different key and sends nothing",
           "isn’t the nursery" in await p.text_content("#pwaitT") and await f.evaluate("atk.types()") == ["incoming"],
           await f.evaluate("JSON.stringify(atk.types())"))
+
+    # Variant 3: a new phone types an invite; the fake nursery keeps it waiting to buy guessing time
+    qctx = await context(browser, 390, 844)
+    q = await qctx.new_page()
+    await q.goto(url())
+    await q.click("#goP")
+    await q.fill("#pcode", code)
+    await q.fill("#pinv", "ABCDEFGHJK")
+    await f.evaluate("atk.log=[]")
+    await q.click("#pform button")
+    await wait_for(f, "atk.log.some(x=>x&&x.t==='incoming')", 30000)
+    await f.evaluate("atk.conn.send({t:'chal',v:1,n:'AAAAAAAAAAAAAAAAAAAAAA',pk:atk.pub})")
+    await wait_for(f, "atk.log.some(x=>x&&x.t==='auth')", 5000)
+    await f.evaluate("atk.conn.send({t:'wait'})")
+    await q.wait_for_timeout(800)
+    await q.evaluate("window.__lullo.C.pendAt=Date.now()-151000")
+    stopped = await wait_for(q, "/accepted this phone in time/.test(document.querySelector('#pwaitT').textContent)", 4000)
+    check("a phone stops waiting for approval after 2.5 minutes", stopped and not await q.evaluate("window.__lullo.C.pend"))
+    await qctx.close()
     await pctx.close()
     await actx.close()
 

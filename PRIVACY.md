@@ -53,4 +53,4 @@ Lullo is used by parents and caregivers. It has no accounts and collects no pers
 
 ## Changes
 
-This notice describes version `2026.12.04-2`. Changes are recorded in the repository history.
+This notice describes version `2026.12.04-3`. Changes are recorded in the repository history.

@@ -1,8 +1,8 @@
 # Security test results
 
-Automated results for version `2026.12.04-2` on the security branch, 4 December 2026. These are browser tests in Chromium on Linux with a fake camera and microphone, local PeerJS and static servers, and synthetic data. **They are not real-device tests**: see the manual checklist in `docs/RELEASE_CHECKLIST.md`, where every physical device is still NOT VERIFIED.
+Automated results for version `2026.12.04-3` on the security branch, 4 December 2026. These are browser tests in Chromium on Linux with a fake camera and microphone, local PeerJS and static servers, and synthetic data. **They are not real-device tests**: see the manual checklist in `docs/RELEASE_CHECKLIST.md`, where every physical device is still NOT VERIFIED.
 
-**Result: 159 of 159 checks passed, 0 failed.**
+**Result: 165 of 165 checks passed, 0 failed.**
 
 Run with `npm test` (or `CHROME=/opt/pw-browsers/chromium bash tests/run.sh`). Each group can be run alone: `python3 tests/e2e.py <group>` with the servers from `tests/run.sh` running.
 
@@ -23,7 +23,7 @@ Run with `npm test` (or `CHROME=/opt/pw-browsers/chromium bash tests/run.sh`). E
 | 11 | Excessive commands do not crash monitoring | attacks: bursts are rate-limited; a flooding phone is disconnected; other phones keep monitoring |
 | 12 | Replayed authentication messages are rejected | attacks: a replayed authentication message is rejected; signature bound to another session rejected |
 | 13 | Malicious URL parameters are rejected | data: hostile links ignored (4 cases); security: ?peer= ignored off localhost |
-| 14 | HTML injection is safely handled | attacks: a device name containing HTML is refused and never rendered; security: injected inline scripts and handlers blocked by the CSP |
+| 14 | HTML injection is safely handled | attacks: a device name containing HTML is refused and never rendered; security: injected inline scripts, handlers and styles blocked by the CSP |
 | 15 | Prototype pollution attempts are rejected | attacks: prototype pollution through a message has no effect |
 | 16 | Production test hooks remain disabled | security: test hooks are absent on the real site |
 | 17 | Tampered dependencies fail integrity verification | security: a tampered library is blocked by its integrity hash |
@@ -38,7 +38,7 @@ Run with `npm test` (or `CHROME=/opt/pw-browsers/chromium bash tests/run.sh`). E
 | 26 | Revocation immediately terminates active access | attacks: removed phone is cut off at once; its video stops |
 | 27 | Sensitive information is not written to console logs | data: no pairing code, invite secret or alert topic in the console |
 | 28 | Temporary caregiver access expires correctly | attacks: babysitter access is time-limited; removed when it expires |
-| 29 | Repeated connection failures are handled safely | attacks: repeated bad invites lock pairing for a minute; silent connections closed; connection cap |
+| 29 | Repeated connection failures are handled safely | attacks: repeated bad invites lock pairing for a minute; silent connections closed; connection cap; oldest unauthenticated connection evicted so a newcomer gets in |
 | 30 | Browser storage migration keeps settings, drops obsolete credentials | data: old bearer code and phone id removed; name, alert sound and data saver kept |
 
 ## Full results
@@ -103,7 +103,7 @@ Run with `npm test` (or `CHROME=/opt/pw-browsers/chromium bash tests/run.sh`). E
 - PASS: watching phone shows the update banner
 - PASS: phone updates after Disconnect
 
-### Security and recovery (11/11)
+### Security and recovery (13/13)
 
 - PASS: Try again after refusal: nursery becomes ready to pair
 - PASS: Try again after refusal: phone gets video
@@ -111,16 +111,20 @@ Run with `npm test` (or `CHROME=/opt/pw-browsers/chromium bash tests/run.sh`). E
 - PASS: Try again after refusal: no script errors
 - PASS: a tampered library is blocked by its integrity hash
 - PASS: injected inline scripts and event handlers are blocked by the CSP
+- PASS: injected inline styles and style elements are blocked by the CSP (no style-src 'unsafe-inline')
+- PASS: the page's own styles still apply
 - PASS: the app loads nothing from third-party hosts (fonts and libraries are self-hosted)
 - PASS: Lullo refuses to run inside another site's frame
 - PASS: test hooks are absent on the real site
 - PASS: ?peer= in a link is ignored outside a local test page
 - PASS: pairing QR link carries no ?peer=
 
-### Home Screen, movement, duty, care log, summary, alerts, data saver, relay (21/21)
+### Home Screen, movement, duty, care log, summary, alerts, data saver, relay (23/23)
 
 - PASS: Home Screen manifest and icons are served
 - PASS: computer does not show the Add to Home Screen hint
+- PASS: typed invite code has 10 characters
+- PASS: a phone pairs with the typed room and invite codes
 - PASS: two phones connected
 - PASS: movement reaches the phones
 - PASS: phone A shows it is on duty
@@ -141,7 +145,7 @@ Run with `npm test` (or `CHROME=/opt/pw-browsers/chromium bash tests/run.sh`). E
 - PASS: phone still connects with a relay configured
 - PASS: no script errors
 
-### Security regression: pairing, identity, permissions, validation, media binding (46/46)
+### Security regression: pairing, identity, permissions, validation, media binding (47/47)
 
 - PASS: room code alone gets only a challenge: no history, status, levels or info
 - PASS: a command before authentication is refused and the connection closed
@@ -186,11 +190,12 @@ Run with `npm test` (or `CHROME=/opt/pw-browsers/chromium bash tests/run.sh`). E
 - PASS: temporary access is removed when it expires
 - PASS: repeated bad invites lock pairing for a minute
 - PASS: at most 4 unauthenticated connections at a time
+- PASS: a newcomer still gets in while junk connections fill the slots (oldest is evicted)
 - PASS: silent unauthenticated connections are closed after 10 s
 - PASS: Remove all phones forgets every phone and changes the room code
 - PASS: no script errors
 
-### Security regression: a fake nursery (7/7)
+### Security regression: a fake nursery (8/8)
 
 - PASS: phone reconnects to whoever has the nursery's id
 - PASS: phone refuses a nursery that can't prove its key
@@ -199,6 +204,7 @@ Run with `npm test` (or `CHROME=/opt/pw-browsers/chromium bash tests/run.sh`). E
 - PASS: an impostor can't silence the lost-connection alarm or make the phone forget its pairing
 - PASS: a deny from an unverified nursery keeps the alarm and the pairing
 - PASS: phone refuses a nursery with a different key and sends nothing
+- PASS: a phone stops waiting for approval after 2.5 minutes
 
 ### Monitoring health: microphone, camera, frozen video (7/7)
 
