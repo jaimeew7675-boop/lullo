@@ -12,12 +12,16 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%2315111b'/%3E%3Cpath d='M40 12a22 22 0 1 0 14 34A18 18 0 0 1 40 12z' fill='%23ffb385'/%3E%3C/svg%3E">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self' https://0.peerjs.com wss://0.peerjs.com https://ntfy.sh http://127.0.0.1:* ws://127.0.0.1:* http://localhost:* ws://localhost:*; object-src 'none'; base-uri 'none'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-R0J3/algabj0ztm4lyCJoGhQzLO6ikYNzr4vQdl1PBI='; style-src 'self' 'unsafe-inline'; font-src 'self'; frame-src 'none'; worker-src 'none'; manifest-src 'self'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self' https://0.peerjs.com wss://0.peerjs.com https://ntfy.sh http://127.0.0.1:* ws://127.0.0.1:* http://localhost:* ws://localhost:*; object-src 'none'; base-uri 'none'; form-action 'self'">
 <title>Lullo Baby Monitor</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Young+Serif&family=Nunito+Sans:opsz,wght@6..12,400;6..12,600;6..12,800&display=swap" rel="stylesheet">
 <style>
+/* Hidden until the script confirms Lullo is not inside another site's frame (clickjacking) */
+body{visibility:hidden}
+/* Fonts are served with the app (SIL Open Font License, see fonts/), so no font service sees visitors */
+@font-face{font-family:'Young Serif';font-style:normal;font-weight:400;font-display:swap;src:url(fonts/young-serif-latin-ext.woff2) format('woff2');unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF}
+@font-face{font-family:'Young Serif';font-style:normal;font-weight:400;font-display:swap;src:url(fonts/young-serif-latin.woff2) format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:'Nunito Sans';font-style:normal;font-weight:400 800;font-display:swap;src:url(fonts/nunito-sans-latin-ext.woff2) format('woff2');unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF}
+@font-face{font-family:'Nunito Sans';font-style:normal;font-weight:400 800;font-display:swap;src:url(fonts/nunito-sans-latin.woff2) format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
 /* Lullo: plum night ground, moonlit ink, peach lamp glow; lavender = calm, coral = crying.
    Young Serif for headings, Nunito Sans for everything else. */
 :root{color-scheme:dark;--bg:#15111b;--p1:#1e1826;--p2:#2a2233;--line:#3c3248;--ink:#f6efe6;--mute:#c3b6c6;--glow:#ffb385;--rose:#ff7d8c;--deep:#7f8aec;--ok:#7fe0a8;--lc:#ffb385;--top:calc(54px + env(safe-area-inset-top,0px));--ease:cubic-bezier(.2,.7,.2,1)}
@@ -397,10 +401,15 @@ input.txt,.adv input{width:100%;min-height:44px;padding:0 12px;border-radius:12p
 <button id="upd" hidden>A new version of Lullo is ready · Tap to update</button>
 <div id="toast" role="status" aria-live="polite"></div>
 
-<script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.5/dist/peerjs.min.js" integrity="sha384-x0YgkOr/3UOZP2CRDxGW9e0Q+2Qjyr3uJrm4xU32Y7ZCNAo7Cc7bjhrZMi/dwczu" crossorigin="anonymous"></script>
-<script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js" integrity="sha384-8FWZA6BGMXhsfO+BLtrJK0We6gg5o1JyO8xQm6peWDEUs17ACA5ziE/NIAkl9z2k" crossorigin="anonymous"></script>
+<script src="vendor/peerjs.min.js" integrity="sha384-x0YgkOr/3UOZP2CRDxGW9e0Q+2Qjyr3uJrm4xU32Y7ZCNAo7Cc7bjhrZMi/dwczu"></script>
+<script src="vendor/qrcode.js" integrity="sha384-8FWZA6BGMXhsfO+BLtrJK0We6gg5o1JyO8xQm6peWDEUs17ACA5ziE/NIAkl9z2k"></script>
 <script>
 {
+/* refuse to run inside another site's frame: a hostile page could overlay it and trick taps (clickjacking).
+   GitHub Pages can't send frame-ancestors or X-Frame-Options headers, so this check is the protection. */
+let framed=true;try{framed=window.top!==window.self}catch(e){}
+if(framed){document.documentElement.innerHTML='';throw new Error('Lullo refuses to run inside a frame')}
+document.body.style.visibility='visible';
 /* ---------- helpers ---------- */
 const $=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>[...r.querySelectorAll(s)];
 const MIN=60000,clamp=(v,a=0,b=1)=>Math.max(a,Math.min(b,v));
@@ -531,7 +540,8 @@ if(!N.push||typeof N.push!=='object'||Array.isArray(N.push))N.push={};
 N.devs=(()=>{const d=store.get('devs',{}),o={};if(isObj(d))for(const[id,v]of Object.entries(d))if(RE.id.test(id)&&isObj(v)&&RE.pk.test(v.pk)&&own(ROLES,v.role))o[id]={pk:v.pk,name:String(v.name||'Phone').slice(0,24),role:v.role,exp:+v.exp||0,added:+v.added||0,last:+v.last||0};return o})();
 N.invites=[];N.fails=[];N.lockUntil=0;N.pushStat=null;
 /* version 2 storage: phones authenticate with keys, so ids and topics from the old bearer-code scheme are dropped */
-if(store.get('sv',0)<2){N.duty=null;N.dutyName='';N.push={};for(const k of['pcode','pid'])try{localStorage.removeItem('lullo-'+k)}catch(e){}store.set('sv',2)}
+if(store.get('sv',0)<2){N.duty=null;N.dutyName='';N.push={};store.set('sv',2)}
+for(const k of['pcode','pid'])try{localStorage.removeItem('lullo-'+k)}catch(e){}
 for(const id of Object.keys(N.push))if(!own(N.devs,id)||!RE.topic.test(N.push[id]))delete N.push[id];
 if(N.duty&&!own(N.devs,N.duty)){N.duty=null;N.dutyName=''}
 const saveDevs=()=>store.set('devs',N.devs);
@@ -709,7 +719,7 @@ function cmd(d,p){switch(d.t){case 'ping':return;
   case 'snd':startSound(d.k);break;case 'song':startSong(d.k);break;case 'stop':stopPlay();break;
   case 'vol':N.vol=d.v;if(master)master.gain.value=gainOf(N.vol);break;
   case 'timer':N.timer=d.v;if(N.play)N.play.end=N.timer?Date.now()+N.timer*MIN:0;break;
-  case 'light':N.light={c:d.c,b:d.b};applyGlow();break;
+  case 'light':{const t=Date.now();if(t-(N.lightAt||0)<1500)return;/* no faster than every 1.5 s, so the light can't be made to flash */N.lightAt=t;N.light={c:d.c,b:d.b};applyGlow();break}
   case 'sens':N.sens=d.v;break;case 'auto':N.auto=d.v;break;
   case 'flip':flip();return;case 'talk':p.talk=d.on;p.talkAt=Date.now();if(!d.on)N.muteUntil=Date.now()+3000;routeTalk();return;default:return}
  saveN();broadcastInfo()}
@@ -951,7 +961,10 @@ $('#boostB').onclick=()=>{C.boost=!C.boost;$('#pwrap').classList.toggle('boost',
 async function talk(on){if(on===C.talking)return;if(on){if(!C.conn||!C.conn.open){toast('Not connected to the nursery right now');return}
   if(!C.mic){try{C.mic=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true}});C.mic.getAudioTracks().forEach(t=>t.enabled=false);tcall();toast('Microphone ready. Hold the button to talk.')}catch(e){toast('Allow the microphone to talk to the nursery')}return}
   if(!C.tcall||!C.tcall.open)tcall()}
+ clearTimeout(C.micT);if(!on)C.micT=setTimeout(releaseMic,30000);
  C.talking=on;C.mic&&C.mic.getAudioTracks().forEach(t=>t.enabled=on);send({t:'talk',on},true);$('#pv').muted=!C.listen||on;$('#talkB').classList.toggle('on',on);$('#talkB').setAttribute('aria-pressed',on);$('#talkO').hidden=!on;tb('#talkB','mic',on?'Release':'Talk')}
+/* stop using the phone's microphone 30 s after the last talk, so it isn't held open */
+function releaseMic(){if(C.talking)return;try{C.tcall&&C.tcall.close()}catch(e){}C.tcall=null;if(C.mic)C.mic.getTracks().forEach(t=>t.stop());C.mic=null}
 function tcall(){if(!C.peer||!C.mic||!C.auth)return;const c=C.peer.call(NID(C.code),C.mic);C.tcall=c;bindCall(c,m=>{if(C.tcall===c)send(m,true)})}
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState!=='visible'&&C.talking)talk(false)});
 const tk=$('#talkB');
@@ -1004,7 +1017,7 @@ $('#tS').onclick=()=>{const u=$('#tU').value.trim(),n=$('#tN').value.trim().slic
 $('#tX').onclick=()=>{store.set('turn',null);$('#tU').value=$('#tN').value=$('#tP').value='';toast('Relay removed')};
 $('#sndSw').onclick=()=>{C.alert=!C.alert;store.set('alert',C.alert);$('#sndSw').setAttribute('aria-checked',C.alert);if(C.alert)chime('cry')};
 $$('.tabs [data-tab]').forEach(b=>b.onclick=()=>{$$('.tabs [data-tab]').forEach(x=>x.setAttribute('aria-selected',x===b));$$('.panel').forEach(p=>p.classList.toggle('on',p.id==='tab-'+b.dataset.tab));if(b.dataset.tab==='night')renderHist()});
-$('#discB').onclick=()=>{clearTimeout(C.rt);if(C.code)$('#pcode').value=pretty(C.code);try{C.peer&&C.peer.destroy()}catch(e){}if(C.mic)C.mic.getTracks().forEach(t=>t.stop());Object.assign(C,{peer:null,conn:null,code:'',ever:false,lost:false,mic:null,tcall:null,talking:false,auth:false,halt:false,vcall:null,vstream:null,vok:false,hb:null,frozen:false});$('#healthB').hidden=true;$('#staleO').hidden=true;$('#pwrap').classList.remove('stale');$('#pv').classList.remove('live');$('#lostB').hidden=true;$('#pmain').hidden=true;$('#pjoin').hidden=false;$('#link').hidden=true;try{history.replaceState(null,'',location.pathname+(PEER?'?'+extra().slice(1):''))}catch(e){}window.lulloAfterSession&&window.lulloAfterSession()};
+$('#discB').onclick=()=>{clearTimeout(C.rt);if(C.code)$('#pcode').value=pretty(C.code);try{C.peer&&C.peer.destroy()}catch(e){}if(C.mic)C.mic.getTracks().forEach(t=>t.stop());clearTimeout(C.micT);Object.assign(C,{peer:null,conn:null,code:'',ever:false,lost:false,mic:null,tcall:null,talking:false,auth:false,halt:false,vcall:null,vstream:null,vok:false,hb:null,frozen:false});$('#healthB').hidden=true;$('#staleO').hidden=true;$('#pwrap').classList.remove('stale');$('#pv').classList.remove('live');$('#lostB').hidden=true;$('#pmain').hidden=true;$('#pjoin').hidden=false;$('#link').hidden=true;try{history.replaceState(null,'',location.pathname+(PEER?'?'+extra().slice(1):''))}catch(e){}window.lulloAfterSession&&window.lulloAfterSession()};
 $('#homeB').onclick=()=>{if(N.running||C.code){toast('Reload the page to switch devices');return}show('home');$('#role').textContent=''};
 
 /* ---------- updates: always run the newest copy ----------

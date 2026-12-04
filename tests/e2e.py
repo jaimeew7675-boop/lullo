@@ -310,13 +310,43 @@ async def test_security(browser):
     # Libraries carry integrity hashes; a tampered copy must be refused.
     ctx = await browser.new_context(permissions=["camera", "microphone"])
 
-    async def bad_cdn(route):
-        await route.fulfill(body="window.Peer=function(){};window.qrcode=function(){}", content_type="application/javascript",
-                            headers={"Access-Control-Allow-Origin": "*"})
-    await ctx.route("https://**/*", bad_cdn)
+    async def bad_lib(route):
+        await route.fulfill(body="window.Peer=function(){};window.qrcode=function(){}", content_type="application/javascript")
+    await ctx.route("**/vendor/*.js", bad_lib)
     pg = await ctx.new_page()
     await pg.goto(url())
-    check("tampered CDN library is blocked", await pg.is_visible("#nolib"))
+    check("a tampered library is blocked by its integrity hash", await pg.is_visible("#nolib"))
+    await ctx.close()
+
+    # Only the page's own hashed script runs; injected inline script is blocked by the CSP.
+    ctx = await context(browser)
+    pg = await ctx.new_page()
+    hosts = set()
+    pg.on("request", lambda r: hosts.add(r.url.split("/")[2]))
+    await pg.goto(url())
+    ran = await pg.evaluate("""new Promise(r=>{let v=false;document.addEventListener('securitypolicyviolation',()=>{v=true},{once:true});
+      const s=document.createElement('script');s.textContent='window.__inj=1';document.body.appendChild(s);
+      const d=document.createElement('div');d.innerHTML='<img src=x onerror="window.__inj2=1">';document.body.appendChild(d);
+      setTimeout(()=>r([window.__inj===undefined&&window.__inj2===undefined,v]),800)})""")
+    check("injected inline scripts and event handlers are blocked by the CSP", ran[0] and ran[1], str(ran))
+    await pg.click("#goN")
+    await pg.wait_for_timeout(2500)
+    check("the app loads nothing from third-party hosts (fonts and libraries are self-hosted)",
+          hosts <= {"127.0.0.1:8080", "127.0.0.1:9000"}, str(sorted(hosts)))
+    await ctx.close()
+
+    # Refuses to run inside another site's frame (clickjacking).
+    ctx = await context(browser)
+    pg = await ctx.new_page()
+
+    async def evil(route):
+        await route.fulfill(body=f'<iframe id=f src="{url()}" width=800 height=600></iframe>', content_type="text/html")
+    await ctx.route("http://evil.test/", evil)
+    await pg.goto("http://evil.test/")
+    await pg.wait_for_timeout(2500)
+    fr = pg.frames[1] if len(pg.frames) > 1 else None
+    blank = fr is not None and await fr.evaluate("!document.querySelector('#goN')")
+    check("Lullo refuses to run inside another site's frame", blank)
     await ctx.close()
 
     # On the real site, ?peer= must not redirect signalling to another server.
@@ -326,14 +356,12 @@ async def test_security(browser):
     async def fake_site(route):
         u = route.request.url
         seen.append(u)
-        if u.startswith("https://lullo.test/"):
+        if u.startswith("https://lullo.test/vendor/"):
+            await route.fulfill(path=str(ROOT / "vendor" / u.split("/")[-1]), content_type="application/javascript")
+        elif u.startswith("https://lullo.test/fonts/"):
+            await route.fulfill(path=str(ROOT / "fonts" / u.split("/")[-1]), content_type="font/woff2")
+        elif u.startswith("https://lullo.test/"):
             await route.fulfill(body=SRC, content_type="text/html")
-        elif "peerjs@" in u:
-            await route.fulfill(path=str(NM / "peerjs/dist/peerjs.min.js"), content_type="application/javascript",
-                                headers={"Access-Control-Allow-Origin": "*"})
-        elif "qrcode-generator" in u:
-            await route.fulfill(path=str(NM / "qrcode-generator/qrcode.js"), content_type="application/javascript",
-                                headers={"Access-Control-Allow-Origin": "*"})
         else:
             await route.abort()
     await ctx.route("**/*", fake_site)
@@ -363,7 +391,7 @@ async def test_live(browser):
               if m.type == "error" and "fonts.g" not in m.text and "ERR_TUNNEL" not in m.text else None)
     await n.goto(live)
     ver = await n.evaluate("(document.querySelector('#verH')||{}).textContent")
-    check("live: libraries load from the CDN", not await n.is_visible("#nolib"), ver)
+    check("live: libraries load and pass their integrity check", not await n.is_visible("#nolib"), ver)
     await n.click("#goN")
     for _ in range(30):
         if await n.text_content("#linkT") == "Ready to pair":
@@ -829,6 +857,86 @@ async def test_fake_nursery(browser):
     await actx.close()
 
 
+async def test_data(browser):
+    print("\n== Stored data, alerts topics, clearing and deleting ==")
+    errors = []
+    NTFY_POSTS.clear()
+    nctx = await context(browser)
+    n = await nctx.new_page()
+    n.on("dialog", lambda d: asyncio.ensure_future(d.accept()))
+    watch_errors(n, "nursery", errors)
+    pctx = await context(browser, 390, 844)
+    p = await pctx.new_page()
+    p.on("dialog", lambda d: asyncio.ensure_future(d.accept()))
+    watch_errors(p, "phone", errors)
+    await p.goto(url())
+    await p.evaluate("localStorage.setItem('lullo-pcode','\"ABCDABCDABCD\"');localStorage.setItem('lullo-pid','\"ABCDEFGHJKMN\"')")
+    await p.reload()
+    check("old bearer pairing code and phone id are removed on upgrade",
+          await p.evaluate("localStorage.getItem('lullo-pcode')===null&&localStorage.getItem('lullo-pid')===null"))
+    await start_nursery(n)
+    check("new nursery volume starts low (40%)", await n.evaluate("window.__lullo.N.vol") == 40)
+    link = await invite_link(n)
+    secret = link.split("&i=")[1].split("&")[0]
+    await connect_phone(p, n)
+    stored = await p.evaluate("JSON.stringify(Object.fromEntries(Object.entries(localStorage)))")
+    check("the phone does not store the invite secret", secret not in stored and "lullo-pair" in stored)
+    hist = await p.evaluate("JSON.stringify([location.href,history.length])")
+    check("no pairing secret in the address bar", secret not in hist and "#" not in p.url)
+    key_ok = await p.evaluate("""new Promise(r=>{const q=indexedDB.open('lullo');q.onsuccess=()=>{const g=q.result.transaction('keys').objectStore('keys').get('device');
+      g.onsuccess=()=>r(!!g.result&&g.result.priv instanceof CryptoKey&&g.result.priv.extractable===false)}})""")
+    check("the phone's private key is stored non-extractable", key_ok)
+
+    # ntfy topic: long and random, rotatable; status distinguishes hand-off from delivery
+    await p.click("[data-tab=set]")
+    await p.click("#pushSw")
+    await p.wait_for_timeout(800)
+    t1 = await p.text_content("#topic")
+    check("alert topic has 26 random characters (about 129 bits)", re.fullmatch(r"lullo-[a-z0-9]{26}", t1) is not None, t1)
+    await p.click("#newT")
+    await p.wait_for_timeout(1000)
+    t2 = await p.text_content("#topic")
+    pid = await n.evaluate("Object.keys(window.__lullo.N.devs)[0]")
+    check("New topic replaces the old one on the nursery", t2 != t1 and await n.evaluate(f"window.__lullo.N.push['{pid}']") == t2)
+    await p.click("#dutySw")
+    await n.wait_for_timeout(500)
+    await n.evaluate("window.__lullo.setSt('cry')")
+    await p.wait_for_timeout(1500)
+    sent = [x for x in NTFY_POSTS if "Crying" in x]
+    check("crying alert goes to the new topic only, with generic text",
+          sent and all(t2 in x and t1 not in x for x in sent) and all("Crying in the nursery" in x for x in sent), str(sent)[:120])
+    check("phone says the alert was handed to ntfy, not that it was delivered",
+          "handed to ntfy" in await p.text_content("#pushStat") and "can’t confirm" in await p.text_content("#pushStat"))
+    await n.evaluate("window.__lullo.setSt('quiet')")
+
+    # Clear care history (nursery)
+    await p.click("[data-tab=night]")
+    await p.click("[data-log=feed]")
+    await p.wait_for_timeout(800)
+    await n.click("#clrLog")
+    await p.wait_for_timeout(1000)
+    check("Clear care history empties the log and history on nursery and phone",
+          await n.evaluate("window.__lullo.N.log.length+window.__lullo.N.events.length") == 0 and
+          "Feed" not in await p.text_content("#hist"))
+
+    # Delete all data (phone, then nursery)
+    await p.click("[data-tab=set]")
+    await p.click("#tab-set summary:has-text('Delete data')")
+    await p.click("#wipeP")
+    await p.wait_for_timeout(2000)
+    left = await p.evaluate("Object.keys(localStorage).filter(k=>k.startsWith('lullo-')).filter(k=>k!=='lullo-sv')")
+    dbs = await p.evaluate("indexedDB.databases().then(d=>d.map(x=>x.name))")
+    check("Delete all data on the phone removes its pairing, key and settings", not left and "lullo" not in dbs, str(left) + str(dbs))
+    await n.click("#nursery summary:has-text('Delete data')")
+    await n.click("#wipeN")
+    await n.wait_for_timeout(2000)
+    left = await n.evaluate("Object.keys(localStorage).filter(k=>k.startsWith('lullo-')).filter(k=>k!=='lullo-sv')")
+    check("Delete all data on the nursery removes phones, history and keys", not left, str(left))
+    check("no script errors", not errors, "; ".join(errors[:3]))
+    await nctx.close()
+    await pctx.close()
+
+
 async def test_health(browser):
     print("\n== Monitoring health: microphone, camera, frozen video ==")
     nctx = await context(browser)
@@ -855,7 +963,7 @@ async def test_health(browser):
 
 
 TESTS = {"ipad": test_ipad, "pairing": test_pairing, "camera": test_camera, "update": test_update, "security": test_security,
-         "extras": test_extras, "attacks": test_attacks, "fake": test_fake_nursery, "health": test_health}
+         "extras": test_extras, "attacks": test_attacks, "fake": test_fake_nursery, "health": test_health, "data": test_data}
 EXTRA = {"live": test_live}
 
 

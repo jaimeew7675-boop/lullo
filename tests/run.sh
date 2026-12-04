@@ -7,6 +7,9 @@ cd "$(dirname "$0")/.."
 
 [ -d node_modules/peer ] || npm install --no-audit --no-fund
 
+# The CSP allows the inline script only by its hash; a stale hash would stop the app from running.
+python3 tools/csp-hash.py --check
+
 npx peerjs --port 9000 --host 127.0.0.1 > /tmp/lullo-peer.log 2>&1 &
 PEER_PID=$!
 python3 -m http.server 8080 --bind 127.0.0.1 > /tmp/lullo-http.log 2>&1 &
