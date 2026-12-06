@@ -34,7 +34,7 @@ An earlier 3-phone measurement (nursery 10.3%) was discarded: it ran while anoth
 | Run | Code | Wall-clock duration | Phones | Result |
 |---|---|---|---|---|
 | 1 | `6305f65` (`2026.12.06-1`, before the independent-review fixes) | **60.1 minutes** | 2 | **PASS**, all 11 checks |
-| 2 | `84ff1af` (`2026.12.06-2`, release candidate) | see below | 2 | see below |
+| 2 | `84ff1af` (`2026.12.06-2`, release candidate; the final commit adds only the F27 first-connection retry) | **110.1 minutes** | 2 | **PASS**, all 11 checks |
 
 **Run 1 details (60.1 min):**
 
@@ -43,6 +43,15 @@ An earlier 3-phone measurement (nursery 10.3%) was discarded: it ran while anoth
 - Open peer connections on the nursery: 4 (2 per phone) throughout; 1 AudioContext; 5–6 interval timers; at most 1 pending timeout.
 - Nursery main-thread CPU 2.4% of one core averaged over the hour. Phone bitrate 610–774 kbit/s. Round trip 0–2 ms (same machine).
 - 95 state changes, 12 care-log entries; no script or console errors.
+
+**Run 2 details (110.1 min):**
+
+- Live at all 110 samples: both phones authenticated, video frames advancing; the reloading phone rejoined every 10 minutes (11 times).
+- Nursery heap 2.9–3.8 MB (3.41 MB after warm-up → 3.49 MB at the end); phone 1 heap 1.8–2.2 MB; phone 2 (reloads every 10 min) 2.55 → 3.07 MB, within the 1.5× limit; nursery DOM nodes 1,607–1,729, the same at warm-up and at the end.
+- Open peer connections on the nursery: 4 throughout; 1 AudioContext; 5–6 interval timers; at most 1 pending timeout.
+- Nursery main-thread CPU 2.3% of one core averaged over the run. Phone bitrate 643–778 kbit/s. Round trip 0–5 ms (same machine).
+- 171 state changes, 22 care-log entries; no script or console errors.
+- It ran at the same time as the final regression runs (machine heavily loaded for part of it).
 
 An earlier attempt at run 1 was stopped at 17 minutes and discarded: the script didn't tap Watch the nursery after reloading, so from minute 10 only one phone was really being tested. The script now does, and fails the run if a phone doesn't rejoin within 60 s.
 
@@ -73,7 +82,7 @@ python3 tests/endurance.py --minutes 480 --phones 3
   The two servers must keep running for the whole run; keep the computer awake. Results go to `tests/out/endurance-<minutes>m.json`.
 - A real overnight run on the iPad and iPhone is manual test 9 in `docs/MANUAL_DEVICE_TESTING.md`: it also covers heat, battery, iOS power management and screen lock, which this harness can't.
 
-Raw results: `docs/evidence/endurance-60m-6305f65.json`, `docs/evidence/perf-prod-2026.12.04-3.json`, `docs/evidence/perf-rc-2026.12.06-2.json`.
+Raw results: `docs/evidence/endurance-60m-6305f65.json`, `docs/evidence/endurance-110m-84ff1af.json`, `docs/evidence/perf-prod-2026.12.04-3.json`, `docs/evidence/perf-rc-2026.12.06-2.json`.
 
 ## How to repeat
 

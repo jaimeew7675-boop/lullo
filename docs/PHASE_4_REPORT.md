@@ -12,7 +12,7 @@ Lullo is not a medical device and does not monitor breathing. It does not preven
 - **Reliability:** clearer connection states, a Connection details panel, Video frozen when no verified video arrives, sessions survive signalling outages, calls re-placed when the server returns.
 - **Notifications:** test alerts go through the nursery like real ones; each phone sees only its own status (configured / handed to ntfy / failed / no alert yet / off); one retry; abuse limits.
 - **Accessibility and mobile:** axe-core WCAG 2.1 AA clean on every screen; 44 px targets; screen-reader announcements; iPhone landscape fixed.
-- **Testing:** new groups `a11y`, `mobile`, `outage`, `preview`, `stall`, `network`; a 60.1-minute real-time endurance run passed; performance compared with production; CI green, including network impairment with `tc netem`.
+- **Testing:** new groups `a11y`, `mobile`, `outage`, `preview`, `stall`, `network`; real-time endurance runs of 60.1 and 110.1 minutes passed; performance compared with production; CI green, including network impairment with `tc netem`.
 - **Not done (needs the owner):** physical-device tests, GitHub repository settings, approval to deploy a preview, approval to release.
 
 ## 2. Reconciliation (4A)
@@ -66,7 +66,7 @@ Settings › **Connection details** on the phone: link state, Direct or Relayed 
 
 ## 7. Endurance (4D)
 
-**PASS: 60.1 minutes real wall-clock time**, 2 phones, scripted night (sounds, light, cries, care log, background phone, reloading phone), no leaks, no errors, live at every sample. A {{E110_LABEL}}. **4-hour and 8-hour runs were not performed** (this environment stops jobs after 2 hours); commands to run them are in `docs/PERFORMANCE_REPORT.md`. No test was shortened and described as longer.
+**PASS: 60.1 minutes real wall-clock time**, 2 phones, scripted night (sounds, light, cries, care log, background phone, reloading phone), no leaks, no errors, live at every sample. A second run on the release-candidate code (`84ff1af`, `2026.12.06-2`; the only later change is the F27 first-connection retry) **also PASSED: 110.1 minutes real wall-clock time**, all 11 checks, live at all 110 samples, the second phone reloaded and rejoined 11 times, nursery heap 2.9–3.8 MB with no growth trend. **4-hour and 8-hour runs were not performed** (this environment stops jobs after 2 hours); commands to run them are in `docs/PERFORMANCE_REPORT.md`. No test was shortened and described as longer.
 
 ## 8. Mobile and Home Screen app (4E)
 
@@ -228,7 +228,7 @@ Branch `phase-4-rc`, version `2026.12.06-2`. Draft pull request: [jaimeew7675-bo
 - **Open findings:** F15 (`main` not protected; owner setting) and F22 (the page's integrity depends on the GitHub account; infrastructure).
 - **Third-party services:** the free PeerJS cloud (no availability promise; a hostile server could block but, after F25, not watch), ntfy.sh (delivery not guaranteed; topic is a bearer secret).
 - **Old phones during the upgrade** alarm "Not connected" until they update (R2): update the nursery and phones together.
-- **Endurance beyond 60 minutes** of real time not yet measured{{E110_RISK}}.
+- **Endurance beyond 110 minutes** of real time not yet measured (no 4-hour or 8-hour run; no real overnight run on the iPad and iPhone).
 
 ## 22. Owner actions
 
@@ -246,11 +246,11 @@ Branch `phase-4-rc`, version `2026.12.06-2`. Draft pull request: [jaimeew7675-bo
 | Authentication | **PASS** (automated) | Device keys, invites, approval, signed handshake, protocol 2; `attacks`, `fake` |
 | Authorization | **PASS** (automated) | Roles enforced on the nursery for every message, including `ptest`; `attacks` |
 | Privacy | **PASS** (automated) | Nothing new leaves the device; per-phone alert status; no analytics; preview data kept apart (by name on a shared origin) |
-| Monitoring reliability | **PARTIAL** | Outage, network impairment, frozen video and 60-minute endurance pass in browsers; real devices and longer runs NOT VERIFIED |
+| Monitoring reliability | **PARTIAL** | Outage, network impairment, frozen video and 60- and 110-minute endurance pass in browsers; real devices and longer runs NOT VERIFIED |
 | Notification reliability | **PARTIAL** | States, retry and limits tested with a mocked ntfy; real ntfy and push delivery NOT VERIFIED |
 | Browser compatibility | **PARTIAL** | Two Chromium builds pass; Safari, Firefox and Edge NOT VERIFIED |
 | Mobile compatibility | **NOT VERIFIED** | Emulated viewports pass; no physical phone or iPad tested |
-| Performance | **PASS** (automated) | ≈ 2–3% of one core, no leaks in 60 minutes; real-device battery and heat NOT VERIFIED |
+| Performance | **PASS** (automated) | ≈ 2–3% of one core, no leaks in 110 minutes; real-device battery and heat NOT VERIFIED |
 | Accessibility | **PARTIAL** | axe-core WCAG 2.1 AA clean, keyboard and announcements tested; real screen readers NOT VERIFIED |
 | Infrastructure | **PARTIAL** | Works on free services suitable for family use; no availability guarantees, no security headers on GitHub Pages |
 | Deployment | **PARTIAL** | CI green, post-release live check, rollback documented; `main` unprotected |
