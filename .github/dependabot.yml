@@ -6,6 +6,13 @@ updates:
     directory: /
     schedule:
       interval: weekly
+    # peerjs and qrcode-generator are only here so CI can compare them byte-for-byte with vendor/.
+    # A major version needs a hand update of vendor/, the integrity hashes and the SBOM, so it is not proposed automatically.
+    ignore:
+      - dependency-name: peerjs
+        update-types: ["version-update:semver-major"]
+      - dependency-name: qrcode-generator
+        update-types: ["version-update:semver-major"]
   - package-ecosystem: github-actions
     directory: /
     schedule:

@@ -1069,11 +1069,11 @@ async def test_health(browser):
     await p2.wait_for_timeout(2500)
     await p2.dispatch_event("#talkB", "pointerup")
     await p2.dispatch_event("#talkB", "pointerdown")
-    await p2.wait_for_timeout(2000)
-    was = await n.evaluate("!document.querySelector('#talkA').muted")
+    was = await wait_for(n, "!document.querySelector('#talkA').muted", 8000)
     await t2ctx.close()
-    await n.wait_for_timeout(2500)
-    check("talk-back stops when the talking phone disconnects", was and await n.evaluate("document.querySelector('#talkA').muted"))
+    # the phone may vanish without closing the connection (as when it loses Wi-Fi); the nursery must still stop within 5 s
+    stopped = await wait_for(n, "document.querySelector('#talkA').muted&&!window.__lullo.authed().some(p=>p.talk)", 5000)
+    check("talk-back stops within 5 s when the talking phone disconnects, and cry detection resumes", was and stopped, f"talk started={was}")
     await n.evaluate("window.__lullo.setSt('fuss')")  # the last state before the mic stops must not stay on screen
     await n.evaluate("window.__lullo.N.stream.getAudioTracks().forEach(t=>t.stop())")
     ok = await wait_for(p, "document.querySelector('#pH').textContent==='Sound unavailable'", 6000)
