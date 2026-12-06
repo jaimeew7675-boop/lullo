@@ -42,8 +42,10 @@ Send the filled-in tables back (a photo or copy-paste is fine). Nothing is marke
 | 2.8 | Tonight tab › log a **Feed** and a **Diaper** | Both appear in the history and on the timeline | | NOT VERIFIED | | |
 | 2.9 | Play a crying sound near the nursery for 5 s | Phone chimes and shows Crying | | NOT VERIFIED | | |
 | 2.10 | Settings › **Connection details** | Shows Direct or Relayed, video size and frames per second, round trip in ms, both versions; no IP addresses | | NOT VERIFIED | | |
-| 2.11 | Close Safari completely and reopen Lullo | Reconnects on its own (no new invite needed), video returns | | NOT VERIFIED | | |
+| 2.11 | Close Safari completely and reopen Lullo | Shows **Watch the nursery** (a tap is needed so iPhone allows sound); one tap reconnects without a new invite and video returns | | NOT VERIFIED | | |
 | 2.12 | Repeat 2.1–2.11 from the Home Screen app | Must pair again (separate storage); then same results | | NOT VERIFIED | | |
+| 2.13 | Turn the iPhone sideways while watching | Video, the Talk toolbar and the tabs are all reachable; nothing is cut off | | NOT VERIFIED | | |
+| 2.14 | Turn on VoiceOver (Settings › Accessibility) and swipe through the phone screen | Buttons are read with sensible names; a warning such as "Lost connection" is announced | | NOT VERIFIED | | |
 
 ## Test 3: Several caregivers
 
@@ -74,6 +76,8 @@ Send the filled-in tables back (a photo or copy-paste is fine). Nothing is marke
 | 5.3 | Lock the iPhone; play a crying sound near the nursery for 5 s | A "Crying in the nursery" notification arrives on the locked phone | | NOT VERIFIED | | |
 | 5.4 | Note how long it took | (write the delay in seconds) | | NOT VERIFIED | | |
 | 5.5 | Unlock the phone and open Lullo | Video recovers (it may show Reconnecting first) | | NOT VERIFIED | | |
+
+| 5.6 | Turn off the nursery's Wi-Fi, play a crying sound for 5 s, turn Wi-Fi back on after 1 minute, then look at the status under Locked-phone alerts | It says the last alert didn’t reach ntfy, even after a retry, and to keep the phone unlocked | | NOT VERIFIED | | |
 
 While the iPhone is locked, Lullo's own sound and chimes stop (iOS pauses web pages). Only the ntfy notification can reach you.
 
