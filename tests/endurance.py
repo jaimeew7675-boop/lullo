@@ -67,7 +67,6 @@ async def run(minutes, phones):
         n = await nctx.new_page()
         e2e.watch_errors(n, "nursery", errors)
         await e2e.start_nursery(n)
-        await n.click("#startN")
         ph, cdps = [], []
         for i in range(phones):
             pctx = await e2e.context(browser, 390, 844)
@@ -77,6 +76,7 @@ async def run(minutes, phones):
             await e2e.connect_phone(p, n, None if i == 0 else "parent")
             ph.append(p)
             cdps.append(await pctx.new_cdp_session(p))
+        await n.click("#startN")  # night screen on, as in a real night
         ncdp = await nctx.new_cdp_session(n)
         for c in [ncdp, *cdps]:
             await c.send("Performance.enable")

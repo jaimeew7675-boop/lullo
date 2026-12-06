@@ -12,7 +12,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%2315111b'/%3E%3Cpath d='M40 12a22 22 0 1 0 14 34A18 18 0 0 1 40 12z' fill='%23ffb385'/%3E%3C/svg%3E">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-q+5ruOCmqZwCzEuOHbKBqbFGzrEcGqsA5ygdw3iyXFg='; style-src 'self' 'sha256-KCb1cf0+IIL/OKAKMgEYVHgrSbA7E9GbxUTQoGZoujo='; font-src 'self'; frame-src 'none'; worker-src 'none'; manifest-src 'self'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self' https://0.peerjs.com wss://0.peerjs.com https://ntfy.sh http://127.0.0.1:* ws://127.0.0.1:* http://localhost:* ws://localhost:*; object-src 'none'; base-uri 'none'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-0aQk0J1xYzpBjDWEnBZOWq9Zfj/KeByy0xw+kOqrEWc='; style-src 'self' 'sha256-Z43pBul3mE7PurwcodpEDcrNKsVeL0rhcltXBRWIBxs='; font-src 'self'; frame-src 'none'; worker-src 'none'; manifest-src 'self'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self' https://0.peerjs.com wss://0.peerjs.com https://ntfy.sh http://127.0.0.1:* ws://127.0.0.1:* http://localhost:* ws://localhost:*; object-src 'none'; base-uri 'none'; form-action 'self'">
 <title>Lullo Baby Monitor</title>
 <style>
 /* Hidden until the script confirms Lullo is not inside another site's frame (clickjacking) */
@@ -46,7 +46,7 @@ button:active{transform:scale(.97)}
 .ic{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
 /* header */
 .top{position:sticky;top:0;z-index:10;height:var(--top);display:flex;align-items:center;gap:12px;padding:env(safe-area-inset-top,0px) max(16px,4vw,env(safe-area-inset-right,0px)) 0 max(16px,4vw,env(safe-area-inset-left,0px));background:color-mix(in srgb,var(--bg) 92%,transparent);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
-.brand{display:flex;align-items:center;gap:10px;font-family:"Young Serif",serif;font-size:23px;background:none;border:0;padding:0}
+.brand{display:flex;align-items:center;min-height:44px;gap:10px;font-family:"Young Serif",serif;font-size:23px;background:none;border:0;padding:0}
 .who{color:var(--mute);font-size:15px;white-space:nowrap}
 .pill{margin-left:auto;display:inline-flex;align-items:center;gap:8px;padding:6px 12px;border-radius:999px;background:var(--p2);font-size:14px;font-weight:600;white-space:nowrap}
 .dot{width:8px;height:8px;border-radius:50%;background:var(--mute);flex:none;transition:background-color .3s}
@@ -66,7 +66,7 @@ main{max-width:1180px;margin:0 auto;padding:8px max(16px,4vw,env(safe-area-inset
 .btn.main{background:var(--glow);color:#2a160b;border-color:transparent}
 .btn.big{min-height:58px;font-size:18px;width:100%;border-radius:18px}
 .row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
-.chip{min-height:40px;padding:0 14px;border-radius:999px;border:1px solid var(--line);background:none;cursor:pointer;font-weight:700;font-size:14px;white-space:nowrap}
+.chip{min-height:44px;padding:0 14px;border-radius:999px;border:1px solid var(--line);background:none;cursor:pointer;font-weight:700;font-size:14px;white-space:nowrap}
 .chip[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:transparent}
 input[type=text]{width:100%;min-height:56px;padding:0 16px;border-radius:16px;border:1px solid var(--line);background:var(--bg);font-size:20px;font-weight:700;letter-spacing:.08em;text-transform:uppercase}
 input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:36px;background:none;margin:0}
@@ -75,9 +75,10 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:26px;heigh
 input[type=range]::-moz-range-track{height:6px;border-radius:99px;background:var(--line)}
 input[type=range]::-moz-range-progress{height:6px;border-radius:99px;background:var(--glow)}
 input[type=range]::-moz-range-thumb{width:20px;height:20px;border-radius:50%;background:var(--ink);border:4px solid var(--glow)}
-.sw{position:relative;width:52px;height:30px;border-radius:999px;border:0;background:var(--line);cursor:pointer;flex:none}
-.sw::after{content:"";position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;background:var(--ink);transition:transform .25s var(--ease)}
-.sw[aria-checked=true]{background:var(--glow)}
+.sw{position:relative;width:52px;height:44px;border-radius:999px;border:0;background:none;cursor:pointer;flex:none}
+.sw::before{content:"";position:absolute;left:0;right:0;top:7px;height:30px;border-radius:999px;background:var(--line)}
+.sw::after{content:"";position:absolute;top:10px;left:3px;width:24px;height:24px;border-radius:50%;background:var(--ink);transition:transform .25s var(--ease)}
+.sw[aria-checked=true]::before{background:var(--glow)}
 .sw[aria-checked=true]::after{transform:translateX(22px);background:#2a160b}
 .set{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:14px 0;border-top:1px solid var(--line)}
 .set:first-child{border-top:0;padding-top:0}
@@ -118,7 +119,7 @@ input[type=range]::-moz-range-thumb{width:20px;height:20px;border-radius:50%;bac
 .bar{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:14px;align-items:center;background:var(--p1);border:1px solid var(--line);border-radius:18px;padding:8px 16px}
 .bar b{font-family:"Young Serif",serif;font-weight:400;font-size:20px;white-space:nowrap}
 .segs{display:inline-grid;grid-auto-flow:column;gap:4px;padding:4px;border-radius:999px;background:var(--p1);border:1px solid var(--line)}
-.segs button{min-height:38px;padding:0 16px;border-radius:999px;border:0;background:none;color:var(--mute);font-weight:700;cursor:pointer}
+.segs button{min-height:44px;padding:0 16px;border-radius:999px;border:0;background:none;color:var(--mute);font-weight:700;cursor:pointer}
 .segs button[aria-pressed=true],.segs button[aria-selected=true]{background:var(--p2);color:var(--ink)}
 .code{font-family:"Young Serif",serif;font-size:clamp(26px,3.2vw,34px);letter-spacing:.03em;white-space:nowrap;margin:4px 0 14px}
 .pair{display:grid;grid-template-columns:148px minmax(0,1fr);gap:16px;align-items:center}
@@ -219,11 +220,12 @@ input.txt,.adv input{width:100%;min-height:44px;padding:0 12px;border-radius:12p
 .tm{font-family:"Young Serif",serif;font-size:17px;white-space:nowrap}
 .tag{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:8px}
 #upd{position:fixed;left:50%;top:calc(var(--top) + 8px);transform:translateX(-50%);z-index:35;min-height:44px;padding:0 18px;border-radius:999px;border:0;background:var(--glow);color:#2a160b;font-weight:800;font-size:14px;white-space:nowrap;max-width:calc(100% - 32px);overflow:hidden;text-overflow:ellipsis;cursor:pointer;box-shadow:0 6px 24px rgba(0,0,0,.4)}
-.ver{margin-top:28px;color:#6d6177;font-size:13px}
+.ver{margin-top:28px;color:var(--mute);font-size:13px}
 #toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom,0px));transform:translate(-50%,24px);opacity:0;z-index:40;max-width:min(520px,calc(100% - 32px));padding:12px 18px;border-radius:16px;background:var(--ink);color:var(--bg);font-weight:700;font-size:15px;transition:transform .3s var(--ease),opacity .3s;pointer-events:none}
 #toast.show{transform:translate(-50%,0);opacity:1}
 @media(max-width:899px){.nset,#pmain{grid-template-columns:minmax(0,1fr)}.watch{top:var(--top);margin:0 calc(-1*max(16px,4vw));padding:0 max(16px,4vw) 10px;background:var(--bg)}}
 @media(max-width:640px){.roles,.how,.devs{grid-template-columns:minmax(0,1fr)}.stats{grid-template-columns:repeat(2,minmax(0,1fr))}.who{display:none}.pair{grid-template-columns:118px minmax(0,1fr)}.cam{border-radius:18px}#pwrap{aspect-ratio:16/9}.tb{font-size:11px;min-height:54px}}
+@media(orientation:landscape) and (max-height:520px){.watch{position:static}#pwrap{max-width:calc((100svh - 185px)*16/10);width:100%;margin-inline:auto}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -303,8 +305,8 @@ input.txt,.adv input{width:100%;min-height:44px;padding:0 12px;border-radius:12p
  </div>
  <div id="pmain" hidden>
   <div class="watch">
-   <p class="banner" id="lostB" hidden>Lost connection to the nursery. Trying again…</p>
-   <p class="banner" id="healthB" hidden></p>
+   <p class="banner" id="lostB" role="alert" hidden>Lost connection to the nursery. Trying again…</p>
+   <p class="banner" id="healthB" role="alert" hidden></p>
    <div class="cam" id="pwrap">
     <video id="pv" playsinline autoplay></video>
     <div class="waiting" id="pwait"><div class="moon"></div><p id="pwaitT">Connecting to the nursery…</p></div>
@@ -371,7 +373,7 @@ input.txt,.adv input{width:100%;min-height:44px;padding:0 12px;border-radius:12p
      <p class="mt8 small" id="pinvOut"></p>
     </div>
     <div class="card">
-     <div class="pb0 set"><div><b>Locked-phone alerts</b><p class="sub">Get a notification for crying even when this phone is locked, through the free ntfy app.</p></div><button class="sw" id="pushSw" role="switch" aria-checked="false" aria-label="Locked-phone alerts"></button></div>
+     <div class="pb0 set"><div><b>Locked-phone alerts</b><p class="sub" id="pushSub">Off. Turn on to get a notification for crying even when this phone is locked, through the free ntfy app.</p></div><button class="sw" id="pushSw" role="switch" aria-checked="false" aria-label="Locked-phone alerts"></button></div>
      <div id="pushBox" hidden>
       <ol class="steps"><li>Install <b>ntfy</b> from the App Store or Google Play.</li><li>In ntfy, tap <b>+</b> and subscribe to this topic:</li></ol>
       <p class="topic" id="topic"></p>
@@ -548,7 +550,7 @@ const N=Object.assign({sens:60,vol:40,timer:30,light:{c:'peach',b:0},auto:false,
 if(!N.push||typeof N.push!=='object'||Array.isArray(N.push))N.push={};
 /* paired devices, keyed by public-key id: {pk,name,role,exp,added,last} */
 N.devs=(()=>{const d=store.get('devs',{}),o={};if(isObj(d))for(const[id,v]of Object.entries(d))if(RE.id.test(id)&&isObj(v)&&RE.pk.test(v.pk)&&own(ROLES,v.role))o[id]={pk:v.pk,name:String(v.name||'Phone').slice(0,24),role:v.role,exp:+v.exp||0,added:+v.added||0,last:+v.last||0};return o})();
-N.invites=[];N.fails=[];N.lockUntil=0;N.pushStat=null;
+N.invites=[];N.fails=[];N.lockUntil=0;N.pushSt={};
 /* version 2 storage: phones authenticate with keys, so ids and topics from the old bearer-code scheme are dropped */
 if(store.get('sv',0)<2){N.duty=null;N.dutyName='';N.push={};store.set('sv',2)}
 for(const k of['pcode','pid'])try{localStorage.removeItem('lullo-'+k)}catch(e){}
@@ -619,11 +621,14 @@ function guardConn(conn){const h=conn._handleDataMessage;if(typeof h==='function
 function broadcast(m,cap){for(const p of authed()){if(cap&&!can(p,cap))continue;if(p.conn.open){try{p.conn.send(m)}catch(e){}}}}
 function broadcastInfo(){for(const p of authed()){if(p.conn.open){try{p.conn.send(info(p))}catch(e){}}}}
 function dutyEff(){if(!N.duty||!own(N.devs,N.duty))return null;return authed().some(p=>p.id===N.duty)||own(N.push,N.duty)?N.duty:null}
-const info=p=>({t:'info',duty:can(p,'hist')?dutyEff():null,dutyName:can(p,'hist')?N.dutyName:'',push:can(p,'push')&&own(N.push,p.id)&&N.pushStat?N.pushStat:null,play:N.play?{kind:N.play.kind,k:N.play.k,auto:N.play.auto,end:N.play.end}:null,light:N.light,sens:N.sens,auto:N.auto,timer:N.timer,vol:N.vol,parents:authed().length,cams:N.cams.length,video:!!(N.stream&&N.stream.getVideoTracks().length),ver:VER});
+const info=p=>({t:'info',duty:can(p,'hist')?dutyEff():null,dutyName:can(p,'hist')?N.dutyName:'',push:can(p,'push')?{on:own(N.push,p.id),...(own(N.pushSt,p.id)?N.pushSt[p.id]:{})}:null,play:N.play?{kind:N.play.kind,k:N.play.k,auto:N.play.auto,end:N.play.end}:null,light:N.light,sens:N.sens,auto:N.auto,timer:N.timer,vol:N.vol,parents:authed().length,cams:N.cams.length,video:!!(N.stream&&N.stream.getVideoTracks().length),ver:VER});
 /* locked-phone alerts through ntfy.sh: the phone on duty only, or every phone that turned them on */
-function sendPush(msg,all){const t=Date.now();if(!all&&t-N.lastPush<60000)return;N.lastPush=t;const d=dutyEff(),ids=!all&&d?[d]:Object.keys(N.push);
- for(const id of ids){if(!own(N.push,id))continue;const topic=N.push[id];if(!RE.topic.test(topic))continue;
-  try{fetch(NTFY,{method:'POST',body:JSON.stringify({topic,title:'Lullo',message:msg,priority:5,tags:['baby']})}).then(r=>{N.pushStat={at:Date.now(),ok:r.ok};broadcastInfo()}).catch(()=>{N.pushStat={at:Date.now(),ok:false};broadcastInfo()})}catch(e){}}}
+/* hand one alert to ntfy for one phone; ntfy accepting it doesn't mean it reached the phone. A failed alert is retried once after 15 s. */
+function ntfyPost(id,msg,prio,test,tries=0){if(!own(N.push,id))return;const topic=N.push[id];if(!RE.topic.test(topic))return;
+ const done=ok=>{N.pushSt[id]={at:Date.now(),ok,test:!!test};const p=authed().find(q=>q.id===id);if(p)try{p.conn.send(info(p))}catch(e){}
+  if(!ok&&!test&&tries<1)setTimeout(()=>{if(N.push[id]===topic)ntfyPost(id,msg,prio,test,tries+1)},15000)};
+ try{fetch(NTFY,{method:'POST',body:JSON.stringify({topic,title:'Lullo',message:msg,priority:prio,tags:['baby']})}).then(r=>done(r.ok)).catch(()=>done(false))}catch(e){done(false)}}
+function sendPush(msg,all){const t=Date.now();if(!all&&t-N.lastPush<60000)return;N.lastPush=t;const d=dutyEff(),ids=!all&&d?[d]:Object.keys(N.push);for(const id of ids)ntfyPost(id,msg,5,false)}
 function setSt(st){if(N.st===st)return;const t=Date.now();N.st=st;N.since=t;N.events.push({t,st});if(N.events.length>300)N.events.shift();store.set('ev',N.events);if(st==='cry'){N.cryAll=false;sendPush('Crying in the nursery',false)}broadcast({t:'st',st,since:t},'view');renderN()}
 function renderN(){const s=$('#nState');s.textContent=WORD[N.st];s.classList.toggle('cry',N.st==='cry');const A=authed(),n=A.length,phones=n+(n>1?' phones':' phone');$('#nPar').textContent=n?phones+' watching':'No phones yet';$('#nctlP').textContent=n?'Watching now: '+A.map(p=>p.name).join(', '):'No phones connected yet.';$('#nstat').textContent=`Still watching · ${n?phones+' connected':'no phones connected'} · tap for controls`}
 function applyGlow(){MV.mute=Date.now()+3000;document.documentElement.style.setProperty('--lc',own(LIGHTS,N.light.c)?LIGHTS[N.light.c]:LIGHTS.peach);$('#glow').style.opacity=(N.light.b/100*.9).toFixed(2);setRange($('#nbright'),N.light.b);$('#nbrV').textContent=N.light.b?N.light.b+'%':'Off';$$('[data-nl]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.nl===N.light.c))}
@@ -676,10 +681,10 @@ const TO_N={auth:{v:vIn([1,2]),n:vStr(22,RE.nonce),pk:vStr(87,RE.pk),sig:vStr(86
  ping:{},name:{name:vName},q:{v:vIn(['low','high'])},mfp:{id:vStr(64,/^[\w-]+$/),l:vStr(220,RE.fp),r:vStr(220,RE.fp)},
  snd:{k:vIn(SOUNDS)},song:{k:vIn(SONGS)},stop:{},vol:{v:vInt(0,100)},timer:{v:vIn([0,15,30,60])},light:{c:vIn(Object.keys(LIGHTS)),b:vInt(0,100)},
  sens:{v:vInt(10,100)},auto:{v:vBool},flip:{},talk:{on:vBool},duty:{on:vBool},push:{topic:v=>v===null||vStr(32,RE.topic)(v)},
- log:{k:vIn(Object.keys(LOGK))},unlog:{id:vStr(16,/^[A-Z0-9]{1,16}$/)},
+ ptest:{},log:{k:vIn(Object.keys(LOGK))},unlog:{id:vStr(16,/^[A-Z0-9]{1,16}$/)},
  devs:{},approve:{rid:vStr(8,RE.code)},reject:{rid:vStr(8,RE.code)},revoke:{id:vStr(16,RE.id)},mkinv:{role:vIn(['owner','parent','viewer','temp'])},clearlog:{}};
 const NEED={ping:'view',name:'view',q:'view',mfp:'view',snd:'ctl',song:'ctl',stop:'ctl',vol:'ctl',timer:'ctl',light:'ctl',sens:'ctl',auto:'ctl',flip:'ctl',
- talk:'talk',duty:'duty',push:'push',log:'log',unlog:'log',devs:'manage',approve:'manage',reject:'manage',revoke:'manage',mkinv:'manage',clearlog:'manage'};
+ talk:'talk',duty:'duty',push:'push',ptest:'push',log:'log',unlog:'log',devs:'manage',approve:'manage',reject:'manage',revoke:'manage',mkinv:'manage',clearlog:'manage'};
 function secNote(what){N.secLog=(N.secLog||[]).slice(-49);N.secLog.push({t:Date.now(),what})}
 async function onMsg(d,conn){const p=N.parents.get(conn.peer);if(!p||p.conn!==conn)return;
  if(!p.rl.take()){if(++p.drops>100){secNote('flood');dropParent(conn.peer,conn)}return}
@@ -714,7 +719,7 @@ function approveReq(rid){const p=[...N.parents.values()].find(q=>q.pend&&q.pend.
  N.devs[p.id]={pk:p.pk,name:p.name,role,exp:hrs?Date.now()+hrs*HOUR:0,added:Date.now(),last:Date.now()};saveDevs();admit(p,N.devs[p.id])}
 function rejectReq(rid){const p=[...N.parents.values()].find(q=>q.pend&&q.pend.rid===rid);if(!p)return;secNote('request rejected');try{p.conn.send({t:'deny',why:'rejected'})}catch(e){}setTimeout(()=>dropParent(p.conn.peer,p.conn),300)}
 /* revocation takes effect at once: the device is forgotten, its alerts and duty are removed and any open session is closed */
-function removeDev(id){if(!own(N.devs,id))return;delete N.devs[id];delete N.push[id];if(N.duty===id){N.duty=null;N.dutyName=''}saveDevs();saveN();
+function removeDev(id){if(!own(N.devs,id))return;delete N.devs[id];delete N.push[id];delete N.pushSt[id];if(N.duty===id){N.duty=null;N.dutyName=''}saveDevs();saveN();
  for(const q of[...N.parents.values()])if(q.id===id){try{q.conn.send({t:'deny',why:'removed'})}catch(e){}setTimeout(()=>dropParent(q.conn.peer,q.conn),300)}renderDevs();sendDevs()}
 function revokeAll(){for(const id of Object.keys(N.devs))delete N.devs[id];N.push={};N.duty=null;N.dutyName='';N.invites=[];saveDevs();saveN();
  for(const q of[...N.parents.values()]){try{q.conn.send({t:'deny',why:'removed'})}catch(e){}dropParent(q.conn.peer,q.conn)}
@@ -731,7 +736,8 @@ function cmd(d,p){switch(d.t){case 'ping':return;
    if(l&&r&&same(d.l,r)&&same(d.r,l)){if(c===p.tcall){if(!p.tok){p.tok=true;try{p.conn.send({t:'mfp',id:c.connectionId,l,r})}catch(e){}}routeTalk()}else if(!p.vok){p.vok=true;release(c.peerConnection,N.stream);if(p.q==='low')applyQ(p)}}else{secNote('call fingerprint mismatch');try{c.close()}catch(e){}}return}
   case 'q':p.q=d.v;applyQ(p);return;
   case 'duty':if(d.on){N.duty=p.id;N.dutyName=p.name}else if(N.duty===p.id){N.duty=null;N.dutyName=''}break;
-  case 'push':if(d.topic)N.push[p.id]=d.topic;else delete N.push[p.id];break;
+  case 'push':if(d.topic)N.push[p.id]=d.topic;else{delete N.push[p.id];delete N.pushSt[p.id]}break;
+  case 'ptest':{const t=Date.now();if(!own(N.push,p.id)||t-(p.ptAt||0)<30000)return;p.ptAt=t;ntfyPost(p.id,'Test alert from your nursery: locked-phone alerts are set up.',4,true);return}
   case 'log':N.log.push({id:rcode(8),t:Date.now(),k:d.k,by:p.name});N.log=recent(N.log,7*DAY).slice(-500);store.set('log',N.log);broadcast({t:'logs',items:N.log.slice(-120)},'hist');return;
   case 'unlog':N.log=N.log.filter(x=>x.id!==d.id);store.set('log',N.log);broadcast({t:'logs',items:N.log.slice(-120)},'hist');return;
   case 'clearlog':clearHistory();return;
@@ -1071,15 +1077,20 @@ swSet('#mvSw',PH.mvA);$('#mvSw').onclick=()=>{PH.mvA=!PH.mvA;store.set('mvA',PH.
 swSet('#qSw',PH.q==='low');$('#qSw').onclick=()=>{PH.q=PH.q==='low'?'high':'low';store.set('q',PH.q);swSet('#qSw',PH.q==='low');send({t:'q',v:PH.q},true);toast(PH.q==='low'?'Data saver on: lower video quality':'Data saver off: full video quality')};
 $('#pname').value=pname();$('#pname').onchange=e=>{const v=e.target.value.replace(/[<>\u0000-\u001f\u007f]/g,'').trim().slice(0,24);store.set('pname',v);e.target.value=pname();send({t:'name',name:pname()},true)};
 /* locked-phone alerts (ntfy) */
-function renderPush(){const on=store.get('ntfyOn',false);swSet('#pushSw',on);$('#pushBox').hidden=!on;$('#topic').textContent=PH.topic;renderPushStat()}
+function renderPush(){const on=store.get('ntfyOn',false);swSet('#pushSw',on);$('#pushBox').hidden=!on;$('#pushSub').textContent=on?'On. Crying alerts go to the topic below through the free ntfy app.':'Off. Turn on to get a notification for crying even when this phone is locked, through the free ntfy app.';$('#topic').textContent=PH.topic;renderPushStat()}
 /* the nursery can only say ntfy accepted an alert, not that it reached the phone */
-function renderPushStat(){const ps=C.info&&C.info.push;$('#pushStat').textContent=ps&&vT(ps.at)?(ps.ok?'Last alert handed to ntfy at '+fmt(ps.at)+'. ntfy can’t confirm it reached this phone.':'The last alert at '+fmt(ps.at)+' didn’t reach ntfy. Keep this phone unlocked for now.'):''}
+function renderPushStat(){const on=store.get('ntfyOn',false),ps=C.info&&C.info.push,el=$('#pushStat');
+ if(!on){el.textContent='';return}
+ if(!C.auth||!ps||ps.on!==true){el.textContent='Set up on this phone. The nursery confirms it has this topic when this phone is connected.';return}
+ if(!vT(ps.at)){el.textContent='Set up: the nursery sends crying alerts to this topic. No alert sent yet. Tap Send a test to check it reaches you.';return}
+ el.textContent=ps.ok?(ps.test?'Test':'Last alert')+' handed to ntfy at '+fmt(ps.at)+'. Lullo can’t confirm delivery: check that it appeared in the ntfy app.'
+  :(ps.test?'The test':'The last alert')+' at '+fmt(ps.at)+' didn’t reach ntfy'+(ps.test?'':', even after a retry')+'. Keep this phone unlocked until alerts work again.'}
 /* topics: "lullo-" + 26 random characters (about 129 bits) */
 const newTopic=()=>{PH.topic='lullo-'+rcode(26).toLowerCase();store.set('ntfy',PH.topic)};
 $('#pushSw').onclick=()=>{const on=!store.get('ntfyOn',false);store.set('ntfyOn',on);if(on&&!RE.topic.test(PH.topic))newTopic();send({t:'push',topic:on?PH.topic:null},true);renderPush()};
 $('#newT').onclick=()=>{if(!confirm('Make a new topic? Alerts stop going to the old one, so subscribe to the new one in ntfy.'))return;newTopic();send({t:'push',topic:PH.topic},true);renderPush();toast('New topic made. Subscribe to it in ntfy.')};
 $('#copyT').onclick=async()=>{try{await navigator.clipboard.writeText(PH.topic);toast('Topic copied. Paste it in ntfy.')}catch(e){toast(PH.topic)}};
-$('#testT').onclick=()=>{fetch(NTFY,{method:'POST',body:JSON.stringify({topic:PH.topic,title:'Lullo',message:'Test alert: locked-phone alerts are working.',priority:4,tags:['baby']})}).then(r=>toast(r.ok?'Test handed to ntfy. It should appear in the ntfy app.':'ntfy didn’t accept the test. Try again later.')).catch(()=>toast('Couldn’t reach ntfy. Check the internet connection.'))};
+$('#testT').onclick=()=>{if(!C.auth){toast('Connect to the nursery first. The test goes through the nursery, the same way real alerts do.');return}send({t:'ptest'});toast('Test sent through the nursery. Check that it appears in the ntfy app.')};
 renderPush();
 /* own relay server */
 {const t=store.get('turn',null)||{};$('#tU').value=t.u||'';$('#tN').value=t.n||'';$('#tP').value=t.p||''}

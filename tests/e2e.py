@@ -29,6 +29,7 @@ NEWER = "9999.99.99-test"
 
 failures = []
 NTFY_POSTS = []  # bodies the app sent to ntfy.sh (mocked)
+NTFY_FAIL = {"on": False}  # make the mocked ntfy.sh refuse alerts
 
 
 def check(name, ok, detail=""):
@@ -61,7 +62,7 @@ async def context(browser, w=1280, h=800, gum_patch=None, newer=None, ua=None):
         elif u.startswith("https://ntfy.sh/"):
             if route.request.method == "POST":
                 NTFY_POSTS.append(route.request.post_data or "")
-            await route.fulfill(body="{}", content_type="application/json", headers=cors)
+            await route.fulfill(body="{}", content_type="application/json", headers=cors, status=500 if NTFY_FAIL["on"] else 200)
         else:
             await route.abort()  # fonts etc.: not needed offline
     await ctx.route("https://**/*", cdn)
@@ -82,7 +83,12 @@ async def context(browser, w=1280, h=800, gum_patch=None, newer=None, ua=None):
 def watch_errors(page, tag, sink):
     page.on("pageerror", lambda e: sink.append(f"{tag}: {e}"))
     page.on("console", lambda m: sink.append(f"{tag} console: {m.text}")
-            if m.type == "error" and "ERR_FAILED" not in m.text else None)
+            if m.type == "error" and "ERR_FAILED" not in m.text and not mocked_ntfy_failure(m) else None)
+
+
+def mocked_ntfy_failure(m):
+    """Chrome logs the 500 that the ntfy mock returns while a test simulates an ntfy outage."""
+    return "status of 500" in m.text and (m.location or {}).get("url", "").startswith("https://ntfy.sh")
 
 
 async def start_nursery(page):
@@ -95,7 +101,10 @@ async def start_nursery(page):
 async def invite_link(n, role=None):
     """The nursery's current invite link (a fresh one if needed or if a role is given)."""
     if role:
-        await n.select_option("#invRole", role)  # makes a new invite for that role
+        if await n.evaluate("document.querySelector('#invRole').value") == role:
+            await n.click("#newInv")  # the same role again: invites are single use, so make a new one
+        else:
+            await n.select_option("#invRole", role)  # makes a new invite for that role
         await n.wait_for_timeout(300)
     link = await n.evaluate("document.querySelector('#qr').dataset.link||''")
     if not link:
@@ -541,11 +550,20 @@ async def test_extras(browser):
     topic = await a.text_content("#topic")
     check("locked-phone alerts show a private topic", await a.is_visible("#pushBox") and topic.startswith("lullo-"), topic)
     await a.click("#testT")
-    await a.wait_for_timeout(800)
-    check("Send a test posts to ntfy", any(topic in x and "Test alert" in x for x in NTFY_POSTS))
+    await a.wait_for_timeout(1200)
+    check("Send a test goes through the nursery to ntfy, like a real alert", any(topic in x and "Test alert from your nursery" in x for x in NTFY_POSTS))
+    check("the phone says the test was handed to ntfy and that delivery isn't confirmed",
+          (await a.text_content("#pushStat")).startswith("Test handed to ntfy") and "can’t confirm" in await a.text_content("#pushStat"),
+          await a.text_content("#pushStat"))
+    n_tests = sum("Test alert from your nursery" in x for x in NTFY_POSTS)
+    await a.click("#testT")
+    await a.wait_for_timeout(1000)
+    check("test alerts are rate-limited (one per 30 s per phone)", sum("Test alert from your nursery" in x for x in NTFY_POSTS) == n_tests)
     await b.wait_for_timeout(1000)
     check("one phone's alert topic is never sent to another phone",
           topic not in await b.evaluate("JSON.stringify([window.__lullo.C.info,localStorage])"))
+    check("one phone never sees another phone's alert status", await b.evaluate("!('at' in (window.__lullo.C.info.push||{}))"),
+          await b.evaluate("JSON.stringify(window.__lullo.C.info.push)"))
     await n.evaluate("window.__lullo.setSt('cry')")
     await n.wait_for_timeout(1000)
     check("crying sends a locked-phone alert to the phone on duty",
@@ -756,11 +774,14 @@ async def test_attacks(browser):
     await pv.evaluate("window.__lullo.C.conn.send({t:'light',c:'rose',b:100})")
     await pv.evaluate("window.__lullo.C.conn.send({t:'push',topic:'lullo-aaaaaaaaaaaaaaaaaaaaaaaaaa'})")
     await pv.evaluate("window.__lullo.C.conn.send({t:'revoke',id:'" + a_id + "'})")
+    tests_before = sum("Test alert" in x for x in NTFY_POSTS)
+    await pv.evaluate("window.__lullo.C.conn.send({t:'ptest'})")
     await pv.wait_for_timeout(1000)
     check("viewer cannot change the nursery, register alerts or remove phones",
           await n.evaluate(f"JSON.stringify({LN}.light)") == light0 and
           not await n.evaluate(f"Object.prototype.hasOwnProperty.call({LN}.push,'{v_id}')") and
           await n.evaluate(f"!!{LN}.devs['{a_id}']"))
+    check("viewer cannot trigger test alerts", sum("Test alert" in x for x in NTFY_POSTS) == tests_before)
     await pv.evaluate(f"navigator.mediaDevices.getUserMedia({{audio:true}}).then(s=>window.__tc=window.__lullo.C.peer.call('{nid}',s))")
     await pv.wait_for_timeout(2000)
     check("viewer's talk-back call is refused", await n.evaluate(
@@ -1072,6 +1093,17 @@ async def test_data(browser):
     check("phone says the alert was handed to ntfy, not that it was delivered",
           "handed to ntfy" in await p.text_content("#pushStat") and "can’t confirm" in await p.text_content("#pushStat"))
     await n.evaluate("window.__lullo.setSt('quiet')")
+    # ntfy refuses: the phone is told, and the nursery retries once
+    NTFY_FAIL["on"] = True
+    before = len([x for x in NTFY_POSTS if "Crying" in x])
+    await n.evaluate("window.__lullo.N.lastPush=0;window.__lullo.setSt('cry')")
+    shown = await wait_for(p, "/didn’t reach ntfy/.test(document.querySelector('#pushStat').textContent)", 5000)
+    await p.wait_for_timeout(16000)
+    retried = len([x for x in NTFY_POSTS if "Crying" in x]) - before
+    check("a failed alert is reported on the phone (Keep this phone unlocked) and retried once", shown and retried == 2,
+          f"{await p.text_content('#pushStat')} / posts={retried}")
+    NTFY_FAIL["on"] = False
+    await n.evaluate("window.__lullo.setSt('quiet')")
 
     # Clear care history (nursery)
     await p.click("[data-tab=night]")
@@ -1375,6 +1407,8 @@ async def test_mobile(browser):
             over.append(await p.evaluate(OVERFLOW))
             small += await p.evaluate(SMALL_TARGETS)
         await p.click("[data-tab=soothe]")
+        await p.evaluate("scrollTo(0,0)")
+        await p.wait_for_timeout(200)
         await p.screenshot(path=str(OUT / f"viewport-{name.replace(' ', '-').lower()}.png"))
         check(f"{name} {w}×{h}: no sideways scrolling", home_over <= 1 and max(over) <= 1, f"home {home_over}, phone {over}")
         check(f"{name}: touch targets at least 44 px", not small, str(small[:6]))
