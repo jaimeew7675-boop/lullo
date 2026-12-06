@@ -132,7 +132,7 @@ Use a spare device or the preview, never the monitor you rely on.
 |---|---|---|---|---|---|---|
 | 10.1 | Nursery volume at 100% in Lullo, white noise, standing 1 m away | Not uncomfortably loud at the device volume you normally use | | NOT VERIFIED | | |
 
-## Test 11: Phase 5 interface (`2026.12.06-5`)
+## Test 11: Phase 5 interface (`2026.12.06-6`)
 
 Use the preview copy (see `docs/DEPLOYMENT_GUIDE.md`) or a local copy; don't test on the live site until it is released.
 
@@ -150,3 +150,4 @@ Use the preview copy (see `docs/DEPLOYMENT_GUIDE.md`) or a local copy; don't tes
 | 11.10 | Care › Log earlier, then Edit and Delete the entry | Appears at the chosen time on every phone; Delete asks first | | NOT VERIFIED | | |
 | 11.11 | Android Chrome: repeat 11.3, 11.5 and 11.6 | Same results; Full screen works | | NOT VERIFIED | | |
 | 11.12 | Computer browser 1440 px wide | Sidebar on the left, picture in the middle, section on the right | | NOT VERIFIED | | |
+| 11.13 | iPhone SE or another small phone, with the iPad (two cameras) as the nursery: Home | Toolbar shows two rows (4 + 3 buttons, including Switch camera); nothing scrolls sideways; Talk is on screen | | NOT VERIFIED | | |

@@ -12,7 +12,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%2315111b'/%3E%3Cpath d='M40 12a22 22 0 1 0 14 34A18 18 0 0 1 40 12z' fill='%23ffb385'/%3E%3C/svg%3E">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-gHZcG+9y4YZGkdgwgD+cRIN5eqDqgB7kwTY1byxDSsM='; style-src 'self' 'sha256-XceLP88VMKtLTCv8Uia+Wu4lTYVDAPMOx9SNxEJ7few='; font-src 'self'; frame-src 'none'; worker-src 'none'; manifest-src 'self'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self' https://0.peerjs.com wss://0.peerjs.com https://ntfy.sh http://127.0.0.1:* ws://127.0.0.1:* http://localhost:* ws://localhost:*; object-src 'none'; base-uri 'none'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-/O/XpKGs5oJnsfgeJmwHsJTJ1HZ2XmEwYa8qAI/pI3o='; style-src 'self' 'sha256-i2vJHQ3npFyW6XcQ+Ic6nyQWZ3gogn2vh2Xcd9ZwO5Q='; font-src 'self'; frame-src 'none'; worker-src 'none'; manifest-src 'self'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self' https://0.peerjs.com wss://0.peerjs.com https://ntfy.sh http://127.0.0.1:* ws://127.0.0.1:* http://localhost:* ws://localhost:*; object-src 'none'; base-uri 'none'; form-action 'self'">
 <title>Lullo Baby Monitor</title>
 <meta name="description" content="A private baby monitor for the devices you already own: live video and sound, cry alerts, soothing sounds and a shared care log. No account, nothing recorded. Not a medical device.">
 <meta property="og:type" content="website">
@@ -264,7 +264,7 @@ input[type=range]::-moz-range-thumb{width:20px;height:20px;border-radius:50%;bac
 .faq summary{min-height:52px}
 .faq p{padding:0 0 14px;color:var(--mute);max-width:46em}
 .foot{margin-top:40px;padding-top:18px;border-top:1px solid var(--line);display:flex;flex-wrap:wrap;gap:8px 18px;align-items:center;color:var(--mute);font-size:.86rem}
-.foot a{color:var(--mute)}
+.foot a{color:var(--mute)}.foot a,.links a{display:inline-flex;align-items:center;min-height:44px}
 .safety{border-left:3px solid var(--glow);padding:4px 0 4px 14px;color:var(--mute);font-size:.92rem;max-width:46em}
 .safety b{color:var(--ink)}
 .a2hs{margin-top:18px;display:flex;gap:14px;align-items:center}
@@ -323,7 +323,7 @@ input[type=range]::-moz-range-thumb{width:20px;height:20px;border-radius:50%;bac
 .stage{display:grid;gap:10px;background:var(--bg)}
 .banner{display:flex;gap:10px;align-items:flex-start;background:var(--rose);color:var(--on-rose);padding:10px 14px;border-radius:var(--r2);font-weight:800;font-size:.94rem}
 #healthB{background:var(--glow);color:var(--on-glow)}
-.tools{display:flex;gap:6px}
+.tools{display:flex;flex-wrap:wrap;gap:6px}@media(max-width:409px){.tools:has(#flipB:not([hidden])) .tb{flex:1 1 calc(25% - 5px)}}
 .tools .tb{flex:1 1 0}
 .tb{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-height:58px;min-width:44px;padding:6px 2px;border-radius:16px;border:0;background:var(--p1);color:var(--mute);font-size:.74rem;font-weight:800;cursor:pointer;line-height:1.1}
 .tb .ic{width:22px;height:22px}
@@ -626,7 +626,7 @@ body.has-nav .testv{bottom:calc(var(--nav) + 6px + env(safe-area-inset-bottom))}
     <li>Nothing is recorded. Care history stays on the nursery device.</li>
     <li>Optional locked-phone alerts send only the words “Crying in the nursery” through ntfy.sh.</li>
    </ul>
-   <p class="mt8 small"><a href="https://github.com/jaimeew7675-boop/lullo/blob/main/PRIVACY.md" target="_blank" rel="noopener noreferrer">Privacy notice</a> · <a href="https://github.com/jaimeew7675-boop/lullo/blob/main/SECURITY.md" target="_blank" rel="noopener noreferrer">Security</a></p>
+   <p class="mt8 small links"><a href="https://github.com/jaimeew7675-boop/lullo/blob/main/PRIVACY.md" target="_blank" rel="noopener noreferrer">Privacy notice</a> · <a href="https://github.com/jaimeew7675-boop/lullo/blob/main/SECURITY.md" target="_blank" rel="noopener noreferrer">Security</a></p>
   </div>
  </section>
 
@@ -898,7 +898,7 @@ body.has-nav .testv{bottom:calc(var(--nav) + 6px + env(safe-area-inset-bottom))}
     <div class="sgrp" id="g-priv"><h3><svg class="ic" aria-hidden="true"><use href="#i-lock"/></svg>Privacy and security</h3>
      <div class="card">
       <ul class="tips"><li>Video and sound go directly between your devices, encrypted.</li><li>This phone keeps its own key, its name, its settings and, if you turn them on, its alert topic. Care history stays on the nursery.</li><li>Nothing is recorded.</li></ul>
-      <p class="mt8 small"><a href="https://github.com/jaimeew7675-boop/lullo/blob/main/PRIVACY.md" target="_blank" rel="noopener noreferrer">Privacy notice</a> · <a href="https://github.com/jaimeew7675-boop/lullo/blob/main/SECURITY.md" target="_blank" rel="noopener noreferrer">Security</a></p>
+      <p class="mt8 small links"><a href="https://github.com/jaimeew7675-boop/lullo/blob/main/PRIVACY.md" target="_blank" rel="noopener noreferrer">Privacy notice</a> · <a href="https://github.com/jaimeew7675-boop/lullo/blob/main/SECURITY.md" target="_blank" rel="noopener noreferrer">Security</a></p>
       <details class="mt8 adv"><summary>Delete data</summary><p class="sub">Deletes this phone's pairing, key, settings, name, alert topic and relay details. The nursery keeps its own list until an owner removes this phone.</p><button class="mt8 btn danger" id="wipeP">Delete all Lullo data on this phone</button></details>
      </div>
     </div>
@@ -1936,7 +1936,7 @@ document.addEventListener('focusin',e=>{const el=e.target,m=$('#pmain');if(m.hid
    On open, on return to the app and every 10 min, compare with the server.
    Idle: reload into the new version straight away.
    Monitoring or watching: never cut the stream; update the moment the session ends, or on tap. */
-const VER='2026.12.06-5';
+const VER='2026.12.06-6';
 if(PREVIEW){$('#testV').hidden=false;document.title='TEST · '+document.title}
 $('#verH').textContent='Version '+VER+(PREVIEW?' (test version)':'');$('#verS').textContent='Version '+VER+'.';
 let pendingVer=null;

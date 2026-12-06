@@ -13,7 +13,7 @@ Lullo is not a medical device and does not monitor breathing. No phase changes t
 | 2 | Expanded monitoring | Implemented; on production; not Verified |
 | 3 | Security overhaul | Implemented; on production since `2026.12.04-3` (6 Dec 2026); not Verified |
 | 4 | Release verification | Release candidate ready (`phase-4-rc`, `2026.12.06-2`); waiting for owner device tests and approval |
-| 5 | Complete UI/UX overhaul | Implemented on `phase-5-ui` (`2026.12.06-5`, draft PR, built on the Phase 4 candidate); waiting for Phase 4 release, owner device tests and approval |
+| 5 | Complete UI/UX overhaul | Implemented on `phase-5-ui` (`2026.12.06-6`, draft PR, built on the Phase 4 candidate); waiting for Phase 4 release, owner device tests and approval |
 | 6 | Advanced baby care | Planned |
 | 7 | Lullo Intelligence | Planned |
 | 8 | Advanced monitoring | Planned (some parts already exist) |

@@ -391,6 +391,7 @@ async def test_security(browser):
     check("injected inline styles and style elements are blocked by the CSP (no style-src 'unsafe-inline')", all(styled), str(styled))
     check("the page's own styles still apply", await pg.evaluate("getComputedStyle(document.querySelector('.mt8')).marginTop==='8px'&&['rgb(21, 17, 27)','rgb(246, 239, 230)'].includes(getComputedStyle(document.body).backgroundColor)"))
     await pg.click("#goN")
+    await pg.click("#allowCam")  # pairing starts here, so the check covers the nursery's real traffic
     await pg.wait_for_timeout(2500)
     check("the app loads nothing from third-party hosts (fonts and libraries are self-hosted)",
           hosts <= {"127.0.0.1:8080", "127.0.0.1:9000"}, str(sorted(hosts)))
@@ -430,6 +431,7 @@ async def test_security(browser):
     pg.on("websocket", lambda ws: seen.append(ws.url))
     await pg.goto(f"https://lullo.test/?peer={PEER}")
     await pg.click("#goN")
+    await pg.click("#allowCam")
     await pg.wait_for_timeout(3000)
     check("test hooks are absent on the real site", await pg.evaluate("window.__lullo===undefined"))
     check("?peer= in a link is ignored outside a local test page",
@@ -1559,6 +1561,12 @@ async def test_mobile(browser):
         check(f"{name}: touch targets at least 44 px", not small, str(small[:6]))
         check(f"{name}: video and Talk are on screen without scrolling",
               await p.evaluate("(()=>{const v=document.querySelector('#pv').getBoundingClientRect(),t=document.querySelector('#talkB').getBoundingClientRect();return v.top>=0&&v.top<innerHeight&&t.bottom<=innerHeight+1})()"))
+        # a nursery with two cameras (an iPad) adds Switch camera: seven toolbar buttons must still fit without sideways scrolling
+        await p.click("[data-tab=home]")
+        await p.evaluate("scrollTo(0,0);document.querySelector('#flipB').hidden=false")
+        await p.wait_for_timeout(200)
+        fit = await p.evaluate("[document.documentElement.scrollWidth-innerWidth,[...document.querySelectorAll('#tools .tb')].every(b=>b.getBoundingClientRect().right<=innerWidth+1),document.querySelector('#talkB').getBoundingClientRect().bottom<=innerHeight+1]")
+        check(f"{name}: with Switch camera too (two-camera nursery), the toolbar fits and Talk stays on screen", fit[0] <= 1 and fit[1] and fit[2], str(fit))
         await ctx.close()
     for name in ("iPad portrait", "iPad landscape"):
         w, h = VIEWPORTS[name]
@@ -1592,6 +1600,8 @@ async def test_preview(browser):
     await pv.click("#goN")
     await pv.click("#allowCam")
     await pv.wait_for_timeout(3500)
+    if await pv.is_visible("#nSkip"):
+        await pv.click("#nSkip")
     pv_code = (await pv.text_content("#ncode")).replace("-", "")
     check("the preview nursery has its own room code, not the live one", pv_code and pv_code != prod_code, f"{pv_code} vs {prod_code}")
     keys = await pv.evaluate("Object.keys(localStorage).sort()")
