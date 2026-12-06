@@ -220,7 +220,7 @@ Evidence: the run log for each line is in the final regression output summarized
 
 ## 20. Release candidate and pull request (4P)
 
-Branch `phase-4-rc`, version `2026.12.06-2`. {{PR_LINE}} Not merged; not deployed.
+Branch `phase-4-rc`, version `2026.12.06-2`. Draft pull request: [jaimeew7675-boop/lullo#5](https://github.com/jaimeew7675-boop/lullo/pull/5) into `main`. Not merged; not deployed.
 
 ## 21. Remaining risks
 
