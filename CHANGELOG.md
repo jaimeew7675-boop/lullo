@@ -2,6 +2,14 @@
 
 Versions are the app's `VER` (date and a counter). Lullo is not a medical device and does not monitor breathing.
 
+## 2026.12.06-3: Phase 4 release candidate, cross-browser update (branch `phase-4-rc`, not released)
+
+Includes everything in 2026.12.06-2 below. Needs the owner's approval and the device tests before it goes to `main`.
+
+- **Nursery (any browser, especially Safari on iPad):** Data saver checks that video still goes out after lowering the resolution; if it doesn't (seen in WebKit, the engine behind Safari), it keeps the lower bitrate and frame rate and leaves the resolution alone (F28). Before, a phone with Data saver on could be left with a frozen picture.
+- **Phone:** screen readers announce changes of state ("Nursery: Crying", "Nursery: Quiet") without moving focus; the "for 5 min · on duty" line wraps instead of being cut off with wider text spacing.
+- **Testing:** `tests/compat.py` runs a nursery and a phone in every pair of Chromium, Firefox and WebKit (pairing, video, sound, Crying, sounds, talk-back, Data saver, Connection details, reopening, night screen, lost connection) with axe-core in each engine; the full suite also passes in Microsoft Edge; new groups `saver` and `ntfy` (a real alert delivered to ntfy.sh and read back); text spacing (WCAG 1.4.12) and 320 px reflow (1.4.10) checks; CI job for Firefox, WebKit and Edge.
+
 ## 2026.12.06-2: Phase 4 release candidate (branch `phase-4-rc`, not released)
 
 Needs the owner's approval and the device tests in `docs/MANUAL_DEVICE_TESTING.md` before it goes to `main`.

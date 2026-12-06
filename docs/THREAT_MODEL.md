@@ -212,6 +212,11 @@ Physical access to an unlocked, paired device; compromise of the operating syste
 - **Issue:** the phone retried only after it had been connected once, or when a first attempt closed. If the first attempt simply never answered (a lost signalling message, a slow phone, a network hiccup), it showed "Connecting to the nursery…" with no retry. Found when two final-regression runs on a heavily loaded machine each had a phone stuck there.
 - **Fix:** a first attempt with no progress for 15 s is rebuilt, with "Still trying to reach the nursery". **Verification:** `stall`: the phone's first connection is made to hang on purpose; it recovers by itself, is accepted and gets video. Without the fix the same test fails.
 
+### F28. Data saver could freeze the video in WebKit (the engine of Safari) — Medium (reliability), Confirmed in WebKit, Fixed
+
+- **Issue:** found by the new cross-browser test (`tests/compat.py`). Data saver asks the nursery's browser to halve the video resolution (`scaleResolutionDownBy: 2`). In Playwright's WebKit the video encoder sometimes stopped sending frames after that request, so a phone with Data saver on kept the last picture (after 8 s it showed Video frozen). Whether Safari on an iPad does the same is NOT VERIFIED; the iPad is the usual nursery.
+- **Fix:** after applying Data saver, the nursery checks for 3 s that frames still go out to that phone; if none do, it keeps the bitrate and frame-rate limits (which carry most of the saving) and drops the scaling. **Verification:** `saver` (an engine that stalls on scaling falls back; a normal engine keeps scaling), `compat` (video keeps playing and stays near 250 kbit/s with Data saver on in every engine pair). Manual test 1.10 covers the iPad.
+
 ### Independent review of the release candidate (6 December 2026)
 
 A separate reviewer read the Phase 4 changes without the author's reasoning. It found no Critical, High or Medium issue; the media hold-back, call binding and outage handling held up. Its Low and Info findings, all fixed on the release candidate:
@@ -255,5 +260,6 @@ A separate reviewer read the Phase 4 changes without the author's reasoning. It 
 | Alert status shared across phones | Low | **Fixed** (RC) | `extras`, `attacks` |
 | R1–R6 from the independent review | Low/Info | **Fixed** (RC; R2 documented) | `extras`, `outage`, `preview` |
 | F27 First connection attempt could stall forever | Medium (reliability) | **Fixed** (RC) | `stall` |
+| F28 Data saver could freeze video in WebKit | Medium (reliability) | **Fixed** (RC); Safari on iPad not verified | `saver`, `compat` |
 
-Findings F24–F27 are fixed on the release candidate (`phase-4-rc`), not yet on the live site, which runs 2026.12.04-3.
+Findings F24–F28 are fixed on the release candidate (`phase-4-rc`), not yet on the live site, which runs 2026.12.04-3.

@@ -27,6 +27,7 @@ Send the filled-in tables back (a photo or copy-paste is fine). Nothing is marke
 | 1.7 | Tap the night screen, then **Turn off nursery** | The phone shows the connection was lost and chimes | | NOT VERIFIED | | |
 | 1.8 | Repeat 1.1–1.6 from the Home Screen app (Share › Add to Home Screen) | Same results; it pairs separately from Safari | | NOT VERIFIED | | |
 | 1.9 | Leave the Home Screen app monitoring for 1 hour, plugged in, Auto-Lock set to Never | Screen stays on (black night screen); phone stays Connected | | NOT VERIFIED | | |
+| 1.10 | On the phone, Settings › **Data saver** on; watch for 1 minute, then Settings › Connection details | Video keeps moving (no Video frozen warning); data received about 250–300 kbit/s or less. If the video freezes for a few seconds and then recovers, note it (the nursery has fallen back to keeping the full resolution) | | NOT VERIFIED | | |
 
 ## Test 2: iPhone as the parent phone
 
@@ -46,6 +47,8 @@ Send the filled-in tables back (a photo or copy-paste is fine). Nothing is marke
 | 2.12 | Repeat 2.1–2.11 from the Home Screen app | Must pair again (separate storage); then same results | | NOT VERIFIED | | |
 | 2.13 | Turn the iPhone sideways while watching | Video, the Talk toolbar and the tabs are all reachable; nothing is cut off | | NOT VERIFIED | | |
 | 2.14 | Turn on VoiceOver (Settings › Accessibility) and swipe through the phone screen | Buttons are read with sensible names; a warning such as "Lost connection" is announced | | NOT VERIFIED | | |
+| 2.15 | With VoiceOver on, leave the phone on the Soothe tab and make a crying sound near the nursery for 5 s, then let it go quiet | VoiceOver says "Nursery: Crying" without you touching anything, then "Nursery: Quiet" | | NOT VERIFIED | | |
+| 2.16 | Settings › Accessibility › Display & Text Size › Larger Text (bigger), then open Lullo | Text is larger or unchanged; nothing is cut off or overlapping (Lullo uses fixed text sizes, so it may not grow) | | NOT VERIFIED | | |
 
 ## Test 3: Several caregivers
 
@@ -72,7 +75,7 @@ Send the filled-in tables back (a photo or copy-paste is fine). Nothing is marke
 | # | Do this | Expected result | Actual result | Status | Device / browser | Date |
 |---|---|---|---|---|---|---|
 | 5.1 | Install the **ntfy** app; in Lullo Settings turn on **Locked-phone alerts** and subscribe to the topic in ntfy (see `docs/NOTIFICATIONS.md`) | Topic shown; status says alerts are set up | | NOT VERIFIED | | |
-| 5.2 | Tap **Send a test** | A test notification arrives in ntfy; Lullo says it was handed to ntfy (delivery not confirmed by Lullo) | | NOT VERIFIED | | |
+| 5.2 | Tap **Send a test** | A test notification arrives in ntfy; Lullo says it was handed to ntfy (delivery not confirmed by Lullo). The automated `ntfy` test proves the nursery's alert reaches ntfy.sh; only this step proves it reaches your phone | | NOT VERIFIED | | |
 | 5.3 | Lock the iPhone; play a crying sound near the nursery for 5 s | A "Crying in the nursery" notification arrives on the locked phone | | NOT VERIFIED | | |
 | 5.4 | Note how long it took | (write the delay in seconds) | | NOT VERIFIED | | |
 | 5.5 | Unlock the phone and open Lullo | Video recovers (it may show Reconnecting first) | | NOT VERIFIED | | |
