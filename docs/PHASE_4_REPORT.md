@@ -95,7 +95,7 @@ Production vs release candidate, same machine, nothing else running (`docs/PERFO
 - CI (`.github/workflows/test.yml`, read-only permissions, actions pinned by SHA): **e2e** job runs every group in the headless Chromium shell, then `network` with `tc netem`; **supply-chain** job runs `npm audit`, `tools/verify-vendor.py`, the CSP check and `tools/secret-scan.py --history`.
 - `.github/workflows/release.yml`: after a push to `main`, waits for Pages to serve the new VER, then pairs two browsers through the real PeerJS cloud against the live site.
 - Dependabot updates for the three actions were taken; majors of the two vendored libraries are ignored.
-- CI was **red since 4 December** (F24). It is green on the release candidate ({{CI_LINE}}).
+- CI was **red since 4 December** (F24). It is green on the release candidate (last checked on `c41ec8c`: e2e including `network`, and supply-chain jobs).
 - **Owner actions (settings could not be changed from this session):** branch protection on `main` with required checks, private vulnerability reporting, Dependabot alerts and security updates, 2FA on the account.
 
 ## 13. Isolated preview (4J)
@@ -120,13 +120,103 @@ New: `CHANGELOG.md`, `docs/PHASE_4_REPORT.md`, `docs/MANUAL_DEVICE_TESTING.md`, 
 
 ## 18. Final regression (4O)
 
-{{REGRESSION}}
+Final commit `c41ec8c` (`2026.12.06-2`), 6 December 2026, `bash tests/run.sh` with each browser, local PeerJS and static servers, fake camera and microphone. Both runs shared the machine with the 110-minute endurance run (load average about 7 on 4 cores), which is harsher than normal.
+
+| Group | Playwright Chromium | Headless shell (CI's browser) |
+|---|---|---|
+| Nursery on an iPad | 5/5 | 5/5 |
+| Pairing, controls and connection loss | 28/28 | 28/28 |
+| Camera failure modes | 10/10 | 10/10 |
+| Auto-update | 6/6 | 6/6 |
+| Security and recovery | 13/13 | 13/13 |
+| Home Screen, movement, duty, care log, summary, alerts, data saver, relay | 28/28 | 28/28 |
+| Security regression: pairing, identity, permissions, validation, media binding | 53/53 | 53/53 |
+| Security regression: a fake nursery | 9/9 | 9/9 |
+| Monitoring health: microphone, camera, frozen video | 13/13 | 13/13 |
+| Stored data, alerts topics, clearing and deleting | 20/20 | 20/20 |
+| Accessibility (axe-core, WCAG 2.1 A/AA) and keyboard use | 12/12 | 12/12 |
+| Mobile and tablet viewports (Chromium emulation, not real devices) | 28/28 | 28/28 |
+| Signalling outage: the PeerJS server stops and comes back | 9/9 | 9/9 |
+| Isolated preview (test version in a /preview/ folder) | 8/8 | 8/8 |
+| First connection attempt stalls | 3/3 | 3/3 |
+| **Total** | **245/245** | **245/245** |
+
+- **Live services:** `python3 tests/e2e.py live` (release candidate served locally, real PeerJS cloud): 7/7 passed. Production was not touched.
+- **CI:** GitHub Actions green on `c41ec8c`: all groups in the headless shell, the `network` group with `tc netem` (300 ms + 3% loss, 35% loss, total outage and recovery), and the supply-chain job.
+- **Supply chain:** `npm audit` 0 vulnerabilities; `tools/verify-vendor.py` and `tools/secret-scan.py --history` pass.
+- **An earlier final run had two failures** (a phone stuck on Connecting in `attacks`, and again in `security`, under the same load). Re-running those groups alone passed, but the stall pointed to a real gap: F27. It was fixed and given its own test before the run above. No test was removed or loosened to get a clean result; the pairing helper now waits 30 s instead of 10 s because the app's own retry comes at 15 s.
+- Full per-check results: `docs/SECURITY_TEST_RESULTS.md`.
 
 ## 19. Adversarial testing (4O)
 
 The `attacks` and `fake` groups ran against local servers only (no third-party service was load-tested). Each check below names the environment (local PeerJS + static server, Chromium), the expectation, and the actual result from the final run:
 
-{{ADVERSARIAL}}
+| # | Test | Environment | Expected | Actual | Status |
+|---|---|---|---|---|---|
+| 1 | room code alone gets only a challenge: no history, status, levels or info | Attacker page with its own key vs local nursery | room code alone gets only a challenge: no history, status, levels or info | As expected (['chal']) | PASS |
+| 2 | a command before authentication is refused and the connection closed | Attacker page with its own key vs local nursery | a command before authentication is refused and the connection closed | As expected | PASS |
+| 3 | no media call is made to an unauthenticated device | Attacker page with its own key vs local nursery | no media call is made to an unauthenticated device | As expected | PASS |
+| 4 | an unknown device without an invite is denied | Attacker page with its own key vs local nursery | an unknown device without an invite is denied | As expected | PASS |
+| 5 | a phone running the old protocol (no media hold-back) is told to update | Attacker page with its own key vs local nursery | a phone running the old protocol (no media hold-back) is told to update | As expected | PASS |
+| 6 | old-version refusals don't count towards the pairing lockout | Attacker page with its own key vs local nursery | old-version refusals don't count towards the pairing lockout | As expected (0) | PASS |
+| 7 | a wrong invite code is denied | Attacker page with its own key vs local nursery | a wrong invite code is denied | As expected | PASS |
+| 8 | connections that don't use the JSON protocol are closed | Attacker page with its own key vs local nursery | connections that don't use the JSON protocol are closed | As expected | PASS |
+| 9 | a signature bound to another session (relay/man-in-the-middle) is rejected | Attacker page with its own key vs local nursery | a signature bound to another session (relay/man-in-the-middle) is rejected | As expected (signature) | PASS |
+| 10 | a failed attempt does not use up the invite | Attacker page with its own key vs local nursery | a failed attempt does not use up the invite | As expected | PASS |
+| 11 | a valid invite still needs approval: no media or history while waiting | Attacker page with its own key vs local nursery | a valid invite still needs approval: no media or history while waiting | As expected (['chal', 'wait']) | PASS |
+| 12 | the nursery shows who is asking | Attacker page with its own key vs local nursery | the nursery shows who is asking | As expected | PASS |
+| 13 | rejecting a request denies the device | Attacker page with its own key vs local nursery | rejecting a request denies the device | As expected | PASS |
+| 14 | a replayed authentication message is rejected | Attacker page with its own key vs local nursery | a replayed authentication message is rejected | As expected | PASS |
+| 15 | an invite works only once | Attacker page with its own key vs local nursery | an invite works only once | As expected | PASS |
+| 16 | an expired invitation is rejected | Attacker page with its own key vs local nursery | an expired invitation is rejected | As expected | PASS |
+| 17 | a device name containing HTML is refused and never rendered | Attacker page with its own key vs local nursery | a device name containing HTML is refused and never rendered | As expected | PASS |
+| 18 | the nursery sends no camera or microphone data until the phone confirms the call's fingerprints | Attacker page with its own key vs local nursery | the nursery sends no camera or microphone data until the phone confirms the call's fingerprints | As expected ({'video': 0, 'audio': 0}) | PASS |
+| 19 | media starts once the fingerprints are confirmed over the authenticated channel | Attacker page with its own key vs local nursery | media starts once the fingerprints are confirmed over the authenticated channel | As expected ({'video': 711, 'audio': 650}) | PASS |
+| 20 | first phone is paired as owner | Attacker page with its own key vs local nursery | first phone is paired as owner | As expected | PASS |
+| 21 | claiming a paired phone's public key without its private key fails | Attacker page with its own key vs local nursery | claiming a paired phone's public key without its private key fails | As expected | PASS |
+| 22 | viewer gets video | Attacker page with its own key vs local nursery | viewer gets video | As expected | PASS |
+| 23 | viewer gets no history (only live status from when it joined) | Attacker page with its own key vs local nursery | viewer gets no history (only live status from when it joined) | As expected | PASS |
+| 24 | viewer has no talk or soothe controls | Attacker page with its own key vs local nursery | viewer has no talk or soothe controls | As expected | PASS |
+| 25 | viewer cannot change the nursery, register alerts or remove phones | Attacker page with its own key vs local nursery | viewer cannot change the nursery, register alerts or remove phones | As expected | PASS |
+| 26 | viewer cannot trigger test alerts | Attacker page with its own key vs local nursery | viewer cannot trigger test alerts | As expected | PASS |
+| 27 | viewer's talk-back call is refused | Attacker page with its own key vs local nursery | viewer's talk-back call is refused | As expected | PASS |
+| 28 | malformed, oversized and unknown messages are ignored | Attacker page with its own key vs local nursery | malformed, oversized and unknown messages are ignored | As expected | PASS |
+| 29 | prototype pollution through a message has no effect | Attacker page with its own key vs local nursery | prototype pollution through a message has no effect | As expected | PASS |
+| 30 | a phone sending a few bad messages stays connected | Attacker page with its own key vs local nursery | a phone sending a few bad messages stays connected | As expected | PASS |
+| 31 | bursts of commands are rate-limited | Attacker page with its own key vs local nursery | bursts of commands are rate-limited | As expected (volume after 40 commands: 6) | PASS |
+| 32 | a flooding phone is disconnected | Attacker page with its own key vs local nursery | a flooding phone is disconnected | As expected | PASS |
+| 33 | other phones keep monitoring during a flood | Attacker page with its own key vs local nursery | other phones keep monitoring during a flood | As expected | PASS |
+| 34 | phone drops a video call that doesn't match the authenticated nursery | Attacker page with its own key vs local nursery | phone drops a video call that doesn't match the authenticated nursery | As expected (The video didn’t come from your nursery, so it was blocked. Reconnecting…) | PASS |
+| 35 | phone reconnects and re-authenticates afterwards | Attacker page with its own key vs local nursery | phone reconnects and re-authenticates afterwards | As expected | PASS |
+| 36 | owner's talk-back plays in the nursery | Attacker page with its own key vs local nursery | owner's talk-back plays in the nursery | As expected | PASS |
+| 37 | talk-back stops after 60 s even if the button is held | Attacker page with its own key vs local nursery | talk-back stops after 60 s even if the button is held | As expected | PASS |
+| 38 | a talk-back call that doesn't match the session is dropped | Attacker page with its own key vs local nursery | a talk-back call that doesn't match the session is dropped | As expected | PASS |
+| 39 | the phone sends no microphone audio until the nursery confirms the talk-back call | Attacker page with its own key vs local nursery | the phone sends no microphone audio until the nursery confirms the talk-back call | As expected (bytes=0) | PASS |
+| 40 | owner phone lists paired phones | Attacker page with its own key vs local nursery | owner phone lists paired phones | As expected | PASS |
+| 41 | owner phone can create an invite | Attacker page with its own key vs local nursery | owner phone can create an invite | As expected (Invite for Parent, works once until 2:05 PM.Room X8XF-WJUF-4JFU · Invite WNA9-3V) | PASS |
+| 42 | owner phone can reject a request | Attacker page with its own key vs local nursery | owner phone can reject a request | As expected | PASS |
+| 43 | removed phone is cut off at once | Attacker page with its own key vs local nursery | removed phone is cut off at once | As expected (This phone was removed from the nursery. Ask for a new invite.) | PASS |
+| 44 | removed phone's video stops | Attacker page with its own key vs local nursery | removed phone's video stops | As expected | PASS |
+| 45 | a removed phone cannot reconnect with its old key | Attacker page with its own key vs local nursery | a removed phone cannot reconnect with its old key | As expected (This phone isn’t paired with that nursery. Scan a new invite on the nursery screen.) | PASS |
+| 46 | babysitter access is time-limited | Attacker page with its own key vs local nursery | babysitter access is time-limited | As expected (12.00 h) | PASS |
+| 47 | temporary access is removed when it expires | Attacker page with its own key vs local nursery | temporary access is removed when it expires | As expected | PASS |
+| 48 | repeated bad invites lock pairing for a minute | Attacker page with its own key vs local nursery | repeated bad invites lock pairing for a minute | As expected | PASS |
+| 49 | at most 4 unauthenticated connections at a time | Attacker page with its own key vs local nursery | at most 4 unauthenticated connections at a time | As expected ([False, True, True, True, True]) | PASS |
+| 50 | a newcomer still gets in while junk connections fill the slots (oldest is evicted) | Attacker page with its own key vs local nursery | a newcomer still gets in while junk connections fill the slots (oldest is evicted) | As expected | PASS |
+| 51 | silent unauthenticated connections are closed after 10 s | Attacker page with its own key vs local nursery | silent unauthenticated connections are closed after 10 s | As expected | PASS |
+| 52 | Remove all phones forgets every phone and changes the room code | Attacker page with its own key vs local nursery | Remove all phones forgets every phone and changes the room code | As expected | PASS |
+| 53 | no script errors | Attacker page with its own key vs local nursery | no script errors | As expected | PASS |
+| 54 | phone reconnects to whoever has the nursery's id | Fake nursery takes the real nursery's id vs local phone | phone reconnects to whoever has the nursery's id | As expected | PASS |
+| 55 | phone refuses a nursery that can't prove its key | Fake nursery takes the real nursery's id vs local phone | phone refuses a nursery that can't prove its key | As expected (The nursery couldn’t prove who it is, so this phone stopped talking to it.) | PASS |
+| 56 | phone sends no name, alert topic or settings to a fake nursery | Fake nursery takes the real nursery's id vs local phone | phone sends no name, alert topic or settings to a fake nursery | As expected (['incoming', 'auth']) | PASS |
+| 57 | phone does not show a fake nursery's status as connected | Fake nursery takes the real nursery's id vs local phone | phone does not show a fake nursery's status as connected | As expected | PASS |
+| 58 | an impostor can't silence the lost-connection alarm or make the phone forget its pairing | Fake nursery takes the real nursery's id vs local phone | an impostor can't silence the lost-connection alarm or make the phone forget its pairing | As expected | PASS |
+| 59 | phone sends nothing to a nursery on the old protocol and says it needs updating | Fake nursery takes the real nursery's id vs local phone | phone sends nothing to a nursery on the old protocol and says it needs updating | As expected (The nursery is running an older version of Lullo. On the nursery, reload Lullo (or tap its update banner), then try again.) | PASS |
+| 60 | a deny from an unverified nursery keeps the alarm and the pairing | Fake nursery takes the real nursery's id vs local phone | a deny from an unverified nursery keeps the alarm and the pairing | As expected | PASS |
+| 61 | phone refuses a nursery with a different key and sends nothing | Fake nursery takes the real nursery's id vs local phone | phone refuses a nursery with a different key and sends nothing | As expected (["incoming"]) | PASS |
+| 62 | a phone stops waiting for approval after 2.5 minutes | Fake nursery takes the real nursery's id vs local phone | a phone stops waiting for approval after 2.5 minutes | As expected | PASS |
+
+Evidence: the run log for each line is in the final regression output summarized in `docs/SECURITY_TEST_RESULTS.md`; the test code is `tests/e2e.py` (`test_attacks`, `test_fake_nursery`) and `tests/attacker.html`. "Expected" is the property each check asserts, as named in the test.
 
 ## 20. Release candidate and pull request (4P)
 
