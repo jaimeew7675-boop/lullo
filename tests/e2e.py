@@ -9,8 +9,10 @@ Usage: python3 tests/e2e.py [pairing|camera|update|security ...]   (default: all
                                    LULLO_LIVE=<url> picks the page, default the local server)
 """
 import asyncio
+import json
 import os
 import re
+import subprocess
 import sys
 from pathlib import Path
 
@@ -1428,9 +1430,49 @@ async def test_mobile(browser):
     await nctx.close()
 
 
+async def test_preview(browser):
+    """A copy in a /preview/ folder (tools/make-preview.sh) is a test version kept apart from the live app on the same origin."""
+    print("\n== Isolated preview (test version in a /preview/ folder) ==")
+    subprocess.run(["bash", str(ROOT / "tools" / "make-preview.sh"), str(OUT / "site")], check=True, capture_output=True)
+    pv_url = f"{BASE}tests/out/site/preview/?peer={PEER}"
+    ctx = await context(browser)
+    prod = await ctx.new_page()
+    prod_code = await start_nursery(prod)
+    prod_keys = await prod.evaluate("Object.keys(localStorage).sort()")
+    check("the live app shows no TEST VERSION label", await prod.evaluate("document.querySelector('#testV').hidden"))
+    await prod.close()
+    pv = await ctx.new_page()
+    await pv.goto(pv_url)
+    await pv.wait_for_timeout(600)
+    check("the preview shows a TEST VERSION label", await pv.is_visible("#testV") and "TEST VERSION" in await pv.text_content("#testV"))
+    check("the preview's page title says TEST", (await pv.title()).startswith("TEST"))
+    await pv.click("#goN")
+    await pv.wait_for_timeout(3500)
+    pv_code = (await pv.text_content("#ncode")).replace("-", "")
+    check("the preview nursery has its own room code, not the live one", pv_code and pv_code != prod_code, f"{pv_code} vs {prod_code}")
+    keys = await pv.evaluate("Object.keys(localStorage).sort()")
+    new = [k for k in keys if k not in prod_keys]
+    check("the preview stores only under lullo-preview- and leaves the live app's data as it was",
+          new and all(k.startswith("lullo-preview-") for k in new) and all(k in keys for k in prod_keys), str(new))
+    dbs = await pv.evaluate("indexedDB.databases().then(d=>d.map(x=>x.name).sort())")
+    check("the preview's device key is in its own database (lullo-preview)", dbs == ["lullo", "lullo-preview"], str(dbs))
+    pv.on("dialog", lambda d: asyncio.ensure_future(d.accept()))
+    await pv.click("#nursery summary:has-text('Delete data')")
+    await pv.click("#wipeN")
+    await pv.wait_for_timeout(1500)
+    after = await pv.evaluate("Object.keys(localStorage).sort()")  # the reloaded page writes its storage version (sv) again
+    dbs = await pv.evaluate("indexedDB.databases().then(d=>d.map(x=>x.name).sort())")
+    check("Delete all data in the preview leaves the live app's pairings and key alone",
+          not any(k.startswith("lullo-preview-") and k != "lullo-preview-sv" for k in after) and all(k in after for k in prod_keys) and "lullo" in dbs and "lullo-preview" not in dbs,
+          f"{after} {dbs}")
+    m = json.loads((OUT / "site" / "preview" / "manifest.webmanifest").read_text())
+    check("the preview's Home Screen name says TEST", "TEST" in m["short_name"] and "TEST" in m["name"])
+    await ctx.close()
+
+
 TESTS = {"ipad": test_ipad, "pairing": test_pairing, "camera": test_camera, "update": test_update, "security": test_security,
          "extras": test_extras, "attacks": test_attacks, "fake": test_fake_nursery, "health": test_health, "data": test_data,
-         "a11y": test_a11y, "mobile": test_mobile, "outage": test_outage}
+         "a11y": test_a11y, "mobile": test_mobile, "outage": test_outage, "preview": test_preview}
 EXTRA = {"live": test_live, "network": test_network}
 
 

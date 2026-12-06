@@ -86,7 +86,7 @@ async def run(minutes, phones):
         sounds = SOUNDS
         await a.evaluate(f"{C}.conn.send({{t:'snd',k:'white'}})")
         lights = ["peach", "candle", "rose", "lilac", "sea"]
-        samples, t0, alive_fail = [], time.time(), []
+        samples, t0, alive_fail, rejoin_fail = [], time.time(), [], []
         task0 = None
         for minute in range(1, minutes + 1):
             # one minute of a family's night
@@ -106,8 +106,11 @@ async def run(minutes, phones):
                 await a.wait_for_timeout(20000)
                 await a.evaluate("delete document.visibilityState;document.dispatchEvent(new Event('visibilitychange'))")
             if minute % 10 == 0 and len(ph) > 1:
+                # a parent reloads the page: it opens on "Watch the nursery" (a tap is needed for sound on iPhone)
                 await ph[1].reload()
-                await e2e.wait_for(ph[1], f"{C}.auth&&{C}.vok", 60000)
+                await ph[1].click("#resume")
+                if not await e2e.wait_for(ph[1], f"{C}.auth&&{C}.vok", 60000):
+                    rejoin_fail.append(minute)
             # wait out the rest of the minute in real time
             target = t0 + minute * 60
             while time.time() < target:
@@ -121,11 +124,11 @@ async def run(minutes, phones):
             s["video_live"] = await e2e.video_moving(a, 3000)
             task0 = task0 if task0 is not None else s["nursery"]["task_s"]
             samples.append(s)
-            if not (s["video_live"] and s["phone1"]["auth"] and not s["phone1"]["lost"]):
+            if not (s["video_live"] and all(s[f"phone{i + 1}"]["auth"] and not s[f"phone{i + 1}"]["lost"] for i in range(phones))):
                 alive_fail.append(minute)
             print(f"[{s['elapsed_s'] / 60:6.1f} min] nursery heap {s['nursery']['heap_mb']} MB, nodes {s['nursery']['nodes']}, "
                   f"pcs {s['nursery']['pcs']}, audio {s['nursery']['acs']}, intervals {s['nursery']['intervals']}, "
-                  f"timeouts {s['nursery']['timeouts']} | phone heap {s['phone1']['heap_mb']} MB, {s['phone1']['kbps']} kbit/s, "
+                  f"timeouts {s['nursery']['timeouts']}, phones connected {s['nursery']['phones']} | phone heap {s['phone1']['heap_mb']} MB, {s['phone1']['kbps']} kbit/s, "
                   f"video {'live' if s['video_live'] else 'NOT LIVE'}", flush=True)
         elapsed = time.time() - t0
         await browser.close()
@@ -142,6 +145,9 @@ async def run(minutes, phones):
     nurs = [s["nursery"] for s in samples]
     check("monitoring stayed live at every sample (phone authenticated, video frames advancing)", not alive_fail,
           f"not live at minutes {alive_fail}" if alive_fail else f"{len(samples)} samples")
+    check("every phone stayed connected at every sample, and a reloaded phone rejoined within 60 s",
+          not rejoin_fail and all(s[f"phone{i + 1}"]["auth"] for s in samples for i in range(phones)),
+          f"rejoin failed at minutes {rejoin_fail}" if rejoin_fail else "")
     check("no script or console errors", not errors, "; ".join(errors[:3]))
     check("nursery heap did not keep growing (final ≤ 1.5 × after warm-up)",
           last["nursery"]["heap_mb"] <= 1.5 * first["nursery"]["heap_mb"] + 2, f"{first['nursery']['heap_mb']} → {last['nursery']['heap_mb']} MB")

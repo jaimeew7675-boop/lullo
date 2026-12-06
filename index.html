@@ -12,7 +12,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%2315111b'/%3E%3Cpath d='M40 12a22 22 0 1 0 14 34A18 18 0 0 1 40 12z' fill='%23ffb385'/%3E%3C/svg%3E">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-0aQk0J1xYzpBjDWEnBZOWq9Zfj/KeByy0xw+kOqrEWc='; style-src 'self' 'sha256-Z43pBul3mE7PurwcodpEDcrNKsVeL0rhcltXBRWIBxs='; font-src 'self'; frame-src 'none'; worker-src 'none'; manifest-src 'self'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self' https://0.peerjs.com wss://0.peerjs.com https://ntfy.sh http://127.0.0.1:* ws://127.0.0.1:* http://localhost:* ws://localhost:*; object-src 'none'; base-uri 'none'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-Ri+p8Z8FUjY1trGBv/tHqpYRSTxchiTEJZ6ASI2ctCE='; style-src 'self' 'sha256-JffrFuTjBPUil629Q9UZuNAIj8JKK86Lv3NX0M3XNIk='; font-src 'self'; frame-src 'none'; worker-src 'none'; manifest-src 'self'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self' https://0.peerjs.com wss://0.peerjs.com https://ntfy.sh http://127.0.0.1:* ws://127.0.0.1:* http://localhost:* ws://localhost:*; object-src 'none'; base-uri 'none'; form-action 'self'">
 <title>Lullo Baby Monitor</title>
 <style>
 /* Hidden until the script confirms Lullo is not inside another site's frame (clickjacking) */
@@ -226,10 +226,12 @@ input.txt,.adv input{width:100%;min-height:44px;padding:0 12px;border-radius:12p
 @media(max-width:899px){.nset,#pmain{grid-template-columns:minmax(0,1fr)}.watch{top:var(--top);margin:0 calc(-1*max(16px,4vw));padding:0 max(16px,4vw) 10px;background:var(--bg)}}
 @media(max-width:640px){.roles,.how,.devs{grid-template-columns:minmax(0,1fr)}.stats{grid-template-columns:repeat(2,minmax(0,1fr))}.who{display:none}.pair{grid-template-columns:118px minmax(0,1fr)}.cam{border-radius:18px}#pwrap{aspect-ratio:16/9}.tb{font-size:11px;min-height:54px}}
 @media(orientation:landscape) and (max-height:520px){.watch{position:static}#pwrap{max-width:calc((100svh - 185px)*16/10);width:100%;margin-inline:auto}}
+.testv{position:fixed;z-index:60;left:50%;transform:translateX(-50%);bottom:calc(6px + env(safe-area-inset-bottom));margin:0;padding:4px 12px;border-radius:999px;background:#3c3248;color:#f6efe6;font-size:12px;font-weight:800;white-space:nowrap;pointer-events:none}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
+<p class="testv" id="testV" hidden>TEST VERSION: not the live Lullo. Keep normal supervision.</p>
 <header class="top">
  <button class="brand" id="homeB" aria-label="Lullo"><svg width="30" height="30" viewBox="0 0 30 30" aria-hidden="true"><circle cx="15" cy="15" r="14" fill="#2a2233"/><path d="M20 19.5A8 8 0 1 1 13 7a6.5 6.5 0 0 0 7 12.5z" fill="#ffb385"/></svg>Lullo</button>
  <span class="who" id="role"></span>
@@ -439,7 +441,9 @@ const ALPH='ABCDEFGHJKMNPQRSTUVWXYZ23456789';
 const rnd=n=>{const a=new Uint8Array(n);crypto.getRandomValues(a);return a};
 const rcode=n=>{let o='';while(o.length<n){for(const x of rnd(n*2)){if(x<248&&o.length<n)o+=ALPH[x%31]}}return o};
 const genCode=()=>rcode(12);
-const store={get(k,d){try{const v=localStorage.getItem('lullo-'+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem('lullo-'+k,JSON.stringify(v))}catch(e){}}};
+/* A copy served from a /preview/ folder is a test version: it keeps its own pairings, keys and history, apart from the live app on the same origin. */
+const PREVIEW=/\/preview\/(index\.html)?$/.test(location.pathname),SK=PREVIEW?'lullo-preview-':'lullo-',DBN=PREVIEW?'lullo-preview':'lullo';
+const store={get(k,d){try{const v=localStorage.getItem(SK+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem(SK+k,JSON.stringify(v))}catch(e){}}};
 /* ?peer= (another signalling server) is honoured only on a local test page, so a crafted link can't send the nursery's code elsewhere */
 const LOCAL=['localhost','127.0.0.1'].includes(location.hostname),PEER=LOCAL?P.get('peer'):null;
 /* optional own relay (TURN), saved on this device; added to PeerJS's default STUN/TURN list */
@@ -462,7 +466,7 @@ const sha=async v=>new Uint8Array(await crypto.subtle.digest('SHA-256',typeof v=
 const devId=async pk=>b64u((await sha(unb64u(pk))).slice(0,12));
 const ECP={name:'ECDSA',namedCurve:'P-256'},SIG={name:'ECDSA',hash:'SHA-256'};
 const RE={inv:/^[A-Z0-9]{10}$/,pk:/^[A-Za-z0-9_-]{87}$/,sig:/^[A-Za-z0-9_-]{86}$/,mac:/^[A-Za-z0-9_-]{43}$/,nonce:/^[A-Za-z0-9_-]{22}$/,id:/^[A-Za-z0-9_-]{16}$/,code:/^[A-Z0-9]{8}$/,topic:/^lullo-[a-z0-9]{26}$/,fp:/^[a-z0-9-]{1,16} [0-9A-F:]{1,200}$/};
-function idb(){return new Promise((ok,bad)=>{const r=indexedDB.open('lullo',1);r.onupgradeneeded=()=>r.result.createObjectStore('keys');r.onsuccess=()=>ok(r.result);r.onerror=()=>bad(r.error)})}
+function idb(){return new Promise((ok,bad)=>{const r=indexedDB.open(DBN,1);r.onupgradeneeded=()=>r.result.createObjectStore('keys');r.onsuccess=()=>ok(r.result);r.onerror=()=>bad(r.error)})}
 async function idbDo(mode,fn){const db=await idb();return new Promise((ok,bad)=>{const q=fn(db.transaction('keys',mode).objectStore('keys'));q.onsuccess=()=>ok(q.result);q.onerror=()=>bad(q.error)})}
 let KEY=null;
 async function myKey(){if(KEY)return KEY;
@@ -553,7 +557,7 @@ N.devs=(()=>{const d=store.get('devs',{}),o={};if(isObj(d))for(const[id,v]of Obj
 N.invites=[];N.fails=[];N.lockUntil=0;N.pushSt={};
 /* version 2 storage: phones authenticate with keys, so ids and topics from the old bearer-code scheme are dropped */
 if(store.get('sv',0)<2){N.duty=null;N.dutyName='';N.push={};store.set('sv',2)}
-for(const k of['pcode','pid'])try{localStorage.removeItem('lullo-'+k)}catch(e){}
+for(const k of['pcode','pid'])try{localStorage.removeItem(SK+k)}catch(e){}
 for(const id of Object.keys(N.push))if(!own(N.devs,id)||!RE.topic.test(N.push[id]))delete N.push[id];
 if(N.duty&&!own(N.devs,N.duty)){N.duty=null;N.dutyName=''}
 const saveDevs=()=>store.set('devs',N.devs);
@@ -821,8 +825,8 @@ $('#clrLog').onclick=()=>{if(confirm('Clear the care log, cry history and moveme
 $('#offN').onclick=()=>{if(confirm('Turn off the nursery? The camera and microphone stop and phones lose the picture.'))stopNursery()};
 $('#wipeN').onclick=()=>{if(confirm('Delete all Lullo data on this device? Phones will need new invites.'))wipeAll()};
 async function wipeAll(){try{N.peer&&N.peer.destroy()}catch(e){}try{C.peer&&C.peer.destroy()}catch(e){}if(N.stream)N.stream.getTracks().forEach(t=>t.stop());if(C.mic)C.mic.getTracks().forEach(t=>t.stop());
- try{Object.keys(localStorage).filter(k=>k.startsWith('lullo-')).forEach(k=>localStorage.removeItem(k))}catch(e){}try{sessionStorage.clear()}catch(e){}
- await new Promise(ok=>{try{const r=indexedDB.deleteDatabase('lullo');r.onsuccess=r.onerror=r.onblocked=()=>ok()}catch(e){ok()}});location.replace(location.pathname+(PEER?'?'+extra().slice(1):''))}
+ try{Object.keys(localStorage).filter(k=>k.startsWith(SK)&&(PREVIEW||!k.startsWith('lullo-preview-'))).forEach(k=>localStorage.removeItem(k))}catch(e){}try{sessionStorage.clear()}catch(e){}
+ await new Promise(ok=>{try{const r=indexedDB.deleteDatabase(DBN);r.onsuccess=r.onerror=r.onblocked=()=>ok()}catch(e){ok()}});location.replace(location.pathname+(PEER?'?'+extra().slice(1):''))}
 let ctlT;const showCtl=()=>{$('#nctl').hidden=false;$('#nstat').style.opacity=0;clearTimeout(ctlT);ctlT=setTimeout(hideCtl,20000)},hideCtl=()=>{$('#nctl').hidden=true;$('#nstat').style.opacity=1};
 $('#startN').onclick=()=>{ac();keepAwake();const ns=$('#nstat');ns.classList.add('fresh');clearTimeout(N.freshT);N.freshT=setTimeout(()=>ns.classList.remove('fresh'),8000);$('#talkA').play().catch(()=>{});$('#nmon').hidden=false;hideCtl();applyGlow();const el=document.documentElement;try{(el.requestFullscreen||el.webkitRequestFullscreen).call(el)}catch(e){}};
 $('#nmon').onclick=e=>{if(!e.target.closest('#nctl'))showCtl()};
@@ -1106,11 +1110,12 @@ $('#homeB').onclick=()=>{if(N.running||C.code){toast('Reload the page to switch 
    Idle: reload into the new version straight away.
    Monitoring or watching: never cut the stream; update the moment the session ends, or on tap. */
 const VER='2026.12.06-1';
-$('#verH').textContent='Version '+VER;$('#verS').textContent='Version '+VER+'.';
+if(PREVIEW){$('#testV').hidden=false;document.title='TEST · '+document.title}
+$('#verH').textContent='Version '+VER+(PREVIEW?' (test version)':'');$('#verS').textContent='Version '+VER+'.';
 let pendingVer=null;
 const busy=()=>N.running||!!C.code;
 async function latest(){try{const r=await fetch(location.pathname+'?check='+Date.now(),{cache:'no-store'});if(!r.ok)return null;const m=(await r.text()).match(/const VER='([^']+)'/);return m?m[1]:null}catch(e){return null}}
-function goLatest(v,force){try{if(!force&&sessionStorage.getItem('lullo-upd')===v)return;sessionStorage.setItem('lullo-upd',v)}catch(e){}const q=new URLSearchParams(location.search);q.set('v',v);q.delete('check');location.replace(location.pathname+'?'+q.toString())}
+function goLatest(v,force){try{if(!force&&sessionStorage.getItem(SK+'upd')===v)return;sessionStorage.setItem(SK+'upd',v)}catch(e){}const q=new URLSearchParams(location.search);q.set('v',v);q.delete('check');location.replace(location.pathname+'?'+q.toString())}
 async function checkUpdate(){const v=await latest();if(!v||v===VER)return;if(!busy())goLatest(v);else{pendingVer=v;$('#upd').hidden=false}}
 window.lulloAfterSession=()=>{if(pendingVer&&!busy())goLatest(pendingVer)};
 $('#upd').textContent='Update ready · it installs when you stop · tap to update now';
