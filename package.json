@@ -8,6 +8,7 @@
     "test": "bash tests/run.sh"
   },
   "devDependencies": {
+    "axe-core": "4.14.1",
     "peer": "1.0.2",
     "peerjs": "1.5.5",
     "qrcode-generator": "1.4.4"
