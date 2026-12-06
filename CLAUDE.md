@@ -54,7 +54,7 @@ Read `SECURITY.md`, `PRIVACY.md`, `docs/THREAT_MODEL.md` and `docs/SECURITY_ARCH
 - **Safety limits:** volume 100% = gain 0.7, default 40%; night light changes from phones at most every 1.5 s.
 - **On duty:** one device id at a time. It counts while that phone is connected or has locked-phone alerts on. Other phones don't chime for crying until it lasts 3 minutes (movement chimes follow the same rule).
 - **Locked-phone alerts:** on entering crying, the nursery POSTs JSON to `https://ntfy.sh/` for the phone on duty (or every phone with a topic), at most once a minute; after 3 minutes of crying it sends to every phone. A failed POST is retried once after 15 s. Status is kept per device (`N.pushSt`) and sent only to that phone. Guide: `docs/NOTIFICATIONS.md`.
-- **Data saver** is per phone: `RTCRtpSender.setParameters` with half resolution, 15 fps, 250 kbit/s (about 80% less data). If no frames go out within 3 s of scaling (WebKit can stall), `qCheck` sets `p.noScale` and keeps only the bitrate and frame-rate limits (F28).
+- **Data saver** is per phone: `RTCRtpSender.setParameters` with half resolution, 15 fps, 250 kbit/s (about 80% less data). WebKit (`WEBKIT`: Safari and every iOS browser) is never asked to scale, because it stalls and can hang (F28); elsewhere, if no frames go out within 3 s of scaling, `qCheck` sets `p.noScale` and keeps only the bitrate and frame-rate limits.
 - Wake Lock keeps the screen on while the page is visible.
 
 ## Parent phone (state `C`)

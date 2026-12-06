@@ -1674,6 +1674,19 @@ async def test_saver(browser):
           e.get("scaleResolutionDownBy") == 2 and not await n.evaluate("!!window.__lullo.authed()[0].noScale"), str(e))
     await nctx.close()
     await pctx.close()
+    # an iPad nursery (Safari's engine): never asked to scale, only to cap bitrate and frame rate (F28)
+    nctx, pctx = await context(browser, ua=IPAD_UA), await context(browser, 390, 844)
+    n, p = await nctx.new_page(), await pctx.new_page()
+    await start_nursery(n)
+    await connect_phone(p, n)
+    await p.click("[data-tab=set]")
+    await p.click("#qSw")
+    await p.wait_for_timeout(2500)
+    e = await n.evaluate(enc)
+    check("an iPad nursery caps bitrate and frame rate for Data saver without scaling the resolution",
+          e.get("scaleResolutionDownBy", 1) == 1 and e.get("maxBitrate") == 250000 and e.get("maxFramerate") == 15, str(e))
+    await nctx.close()
+    await pctx.close()
 
 
 TESTS = {"ipad": test_ipad, "pairing": test_pairing, "camera": test_camera, "update": test_update, "security": test_security,

@@ -183,9 +183,19 @@ async def run_pair(pw, ne, pe):
         moving, d = await advancing(p, FRAMES, 3000)
         check(f"{tag}: video keeps playing with Data saver on", moving, d)
         b0 = await p.evaluate(BYTES)
-        await p.wait_for_timeout(10000)  # WebKit's rate control is bursty: average over 10 s
+        await p.wait_for_timeout(10000)
         kbps = (await p.evaluate(BYTES) - b0) * 8 / 10000
-        check(f"{tag}: Data saver keeps video near 250 kbit/s", 0 < kbps <= 330, f"{kbps:.0f} kbit/s over 10 s")
+        enc = await n.evaluate("""(()=>{const q=window.__lullo.authed()[0];const s=q.call.peerConnection.getSenders().find(x=>x.track&&x.track.kind==='video');
+          return s.getParameters().encodings[0]})()""")
+        asked = enc.get("maxBitrate") == 250000 and enc.get("maxFramerate") == 15
+        if ne == "webkit":
+            # Lullo never asks WebKit to scale the resolution (it stalls, F28). Playwright's Linux WebKit doesn't enforce
+            # maxBitrate either, so only the request can be checked here; Safari's real rate is manual test 1.10.
+            check(f"{tag}: Data saver asks WebKit for 250 kbit/s and 15 fps without scaling the resolution",
+                  asked and enc.get("scaleResolutionDownBy", 1) == 1,
+                  f"{enc}; measured {kbps:.0f} kbit/s, not enforced by Playwright's WebKit")
+        else:
+            check(f"{tag}: Data saver keeps video near 250 kbit/s", asked and 0 < kbps <= 330, f"{kbps:.0f} kbit/s over 10 s")
         await p.click("#qSw")
 
         await p.evaluate("document.querySelector('#diagD').open=true")
