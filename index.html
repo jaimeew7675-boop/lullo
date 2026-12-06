@@ -12,7 +12,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%2315111b'/%3E%3Cpath d='M40 12a22 22 0 1 0 14 34A18 18 0 0 1 40 12z' fill='%23ffb385'/%3E%3C/svg%3E">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-/O/XpKGs5oJnsfgeJmwHsJTJ1HZ2XmEwYa8qAI/pI3o='; style-src 'self' 'sha256-i2vJHQ3npFyW6XcQ+Ic6nyQWZ3gogn2vh2Xcd9ZwO5Q='; font-src 'self'; frame-src 'none'; worker-src 'none'; manifest-src 'self'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self' https://0.peerjs.com wss://0.peerjs.com https://ntfy.sh http://127.0.0.1:* ws://127.0.0.1:* http://localhost:* ws://localhost:*; object-src 'none'; base-uri 'none'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-B7jZ+L8wbqn/F9i8/OphUBnm7wsXV3bamD+HpA0EUiU='; style-src 'self' 'sha256-wQtDLnh7itN6wEBu6qBx+UW3oi7YpBvroJpMFAcbhns='; font-src 'self'; frame-src 'none'; worker-src 'none'; manifest-src 'self'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self' https://0.peerjs.com wss://0.peerjs.com https://ntfy.sh http://127.0.0.1:* ws://127.0.0.1:* http://localhost:* ws://localhost:*; object-src 'none'; base-uri 'none'; form-action 'self'">
 <title>Lullo Baby Monitor</title>
 <meta name="description" content="A private baby monitor for the devices you already own: live video and sound, cry alerts, soothing sounds and a shared care log. No account, nothing recorded. Not a medical device.">
 <meta property="og:type" content="website">
@@ -546,6 +546,7 @@ body.has-nav .testv{bottom:calc(var(--nav) + 6px + env(safe-area-inset-bottom))}
 @media(max-width:380px){.qa{grid-template-columns:repeat(2,minmax(0,1fr))}.tb span{display:none}.tb{min-height:48px}}
 @media(orientation:landscape) and (max-height:520px){.watch{position:static}#pwrap{max-width:calc((100svh - 185px)*16/10);width:100%;margin-inline:auto}.nav{grid-template-columns:repeat(5,minmax(0,1fr))}.nav button{min-height:44px;flex-direction:row;gap:6px}:root{--nav:52px}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+html:not(.ready) *,html:not(.ready) *::before,html:not(.ready) *::after{transition:none!important}
 [data-motion=reduce] *{animation:none!important;transition:none!important}
 @media print{.nav,.watch,#toast,#upd{display:none!important}}
 </style>
@@ -1115,6 +1116,8 @@ function applyPrefs(){const d=document.documentElement.dataset,th=PREFS.theme===
  const m=$('meta[name=theme-color]');if(m)m.content=th==='light'?'#f6efe6':th==='night'?'#000000':'#15111b';
  const cs=getComputedStyle(document.documentElement),v=k=>cs.getPropertyValue(k).trim();MC.cry=v('--rose')||MC.cry;MC.fuss=v('--glow')||MC.fuss;MC.calm=v('--deep')||MC.calm;MC.line=th==='light'?'rgba(36,26,44,.45)':'rgba(246,239,230,.4)'}
 if(lightQ&&lightQ.addEventListener)lightQ.addEventListener('change',applyPrefs);applyPrefs();
+/* colours fade only after the saved theme is on screen, so a light or night page never fades in from dark */
+requestAnimationFrame(()=>requestAnimationFrame(()=>document.documentElement.classList.add('ready')));
 /* confirmation dialog for anything that can't be undone; falls back to the browser's confirm() where <dialog> is missing */
 function ask(title,body,ok,danger){const d=$('#ask');if(!d||typeof d.showModal!=='function')return Promise.resolve(confirm(title+(body?'\n\n'+body:'')));
  return new Promise(res=>{$('#askT').textContent=title;$('#askB').textContent=body||'';const o=$('#askOk');o.textContent=ok||'OK';o.className='btn '+(danger?'danger solid':'main');
@@ -1936,7 +1939,7 @@ document.addEventListener('focusin',e=>{const el=e.target,m=$('#pmain');if(m.hid
    On open, on return to the app and every 10 min, compare with the server.
    Idle: reload into the new version straight away.
    Monitoring or watching: never cut the stream; update the moment the session ends, or on tap. */
-const VER='2026.12.06-6';
+const VER='2026.12.06-7';
 if(PREVIEW){$('#testV').hidden=false;document.title='TEST · '+document.title}
 $('#verH').textContent='Version '+VER+(PREVIEW?' (test version)':'');$('#verS').textContent='Version '+VER+'.';
 let pendingVer=null;

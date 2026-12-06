@@ -150,15 +150,15 @@ async def run_pair(pw, ne, pe):
                 await p.click(f"[data-tab={tab}]")
                 await p.wait_for_timeout(300)
                 await axe(p, f"{NAMES[pe]} phone, {tab} tab")
-            await p.click("[data-tab=soothe]")
+        await p.click("[data-tab=soothe]")  # the phone opens on Home; sounds are in Soothe
         heard, d = await advancing(p, AUDIO, 2000)
         check(f"{tag}: nursery sound arrives", heard, d)
         check(f"{tag}: sound level messages arrive", await wait_for(p, "window.__lullo.C.c>0", 5000))
 
-        await n.evaluate("window.__lullo.setSt('cry')")
+        await n.evaluate("window.__lullo.N.hi=window.__lullo.N.mid=window.__lullo.N.low=0;window.__lullo.setSt('cry')")
         cried = await wait_for(p, "/Crying/.test(document.querySelector('#pH').textContent)", 5000)
         check(f"{tag}: phone shows Crying", cried, await p.text_content("#pH"))
-        await n.evaluate("window.__lullo.setSt('quiet')")
+        await n.evaluate("window.__lullo.N.hi=window.__lullo.N.mid=window.__lullo.N.low=0;window.__lullo.setSt('quiet')")
         await wait_for(p, "!/Crying/.test(document.querySelector('#pH').textContent)", 5000)
 
         await p.click('[data-item="sound:white"]')

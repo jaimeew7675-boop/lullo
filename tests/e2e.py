@@ -610,11 +610,11 @@ async def test_extras(browser):
           topic not in await b.evaluate("JSON.stringify([window.__lullo.C.info,localStorage])"))
     check("one phone never sees another phone's alert status", await b.evaluate("!('at' in (window.__lullo.C.info.push||{}))"),
           await b.evaluate("JSON.stringify(window.__lullo.C.info.push)"))
-    await n.evaluate("window.__lullo.setSt('cry')")
+    await n.evaluate("window.__lullo.N.hi=window.__lullo.N.mid=window.__lullo.N.low=0;window.__lullo.setSt('cry')")
     await n.wait_for_timeout(1000)
     check("crying sends a locked-phone alert to the phone on duty",
           any(topic in x and "Crying in the nursery" in x for x in NTFY_POSTS))
-    await n.evaluate("window.__lullo.setSt('quiet')")
+    await n.evaluate("window.__lullo.N.hi=window.__lullo.N.mid=window.__lullo.N.low=0;window.__lullo.setSt('quiet')")
     await a.locator("#tab-set").screenshot(path=str(OUT / "phone-settings.png"))
 
     # Data saver on B: caps frame rate at 15 and bitrate at 250 kbit/s for this phone only
@@ -803,9 +803,9 @@ async def test_attacks(browser):
     check("claiming a paired phone's public key without its private key fails", await deny_of(a) == "signature")
 
     # Viewer: watch and listen only
-    await n.evaluate("window.__lullo.setSt('fuss')")
+    await n.evaluate("window.__lullo.N.hi=window.__lullo.N.mid=window.__lullo.N.low=0;window.__lullo.setSt('fuss')")
     await n.wait_for_timeout(300)
-    await n.evaluate("window.__lullo.setSt('quiet')")
+    await n.evaluate("window.__lullo.N.hi=window.__lullo.N.mid=window.__lullo.N.low=0;window.__lullo.setSt('quiet')")
     vctx = await context(browser, 390, 844)
     pv = await vctx.new_page()
     watch_errors(pv, "viewer", errors)
@@ -1165,25 +1165,25 @@ async def test_data(browser):
     check("New topic replaces the old one on the nursery", t2 != t1 and await n.evaluate(f"window.__lullo.N.push['{pid}']") == t2)
     await p.click("#dutySw")
     await n.wait_for_timeout(500)
-    await n.evaluate("window.__lullo.setSt('cry')")
+    await n.evaluate("window.__lullo.N.hi=window.__lullo.N.mid=window.__lullo.N.low=0;window.__lullo.setSt('cry')")
     await p.wait_for_timeout(1500)
     sent = [x for x in NTFY_POSTS if "Crying" in x]
     check("crying alert goes to the new topic only, with generic text",
           sent and all(t2 in x and t1 not in x for x in sent) and all("Crying in the nursery" in x for x in sent), str(sent)[:120])
     check("phone says the alert was handed to ntfy, not that it was delivered",
           "handed to ntfy" in await p.text_content("#pushStat") and "can’t confirm" in await p.text_content("#pushStat"))
-    await n.evaluate("window.__lullo.setSt('quiet')")
+    await n.evaluate("window.__lullo.N.hi=window.__lullo.N.mid=window.__lullo.N.low=0;window.__lullo.setSt('quiet')")
     # ntfy refuses: the phone is told, and the nursery retries once
     NTFY_FAIL["on"] = True
     before = len([x for x in NTFY_POSTS if "Crying" in x])
-    await n.evaluate("window.__lullo.N.lastPush=0;window.__lullo.setSt('cry')")
+    await n.evaluate("window.__lullo.N.lastPush=0;window.__lullo.N.hi=window.__lullo.N.mid=window.__lullo.N.low=0;window.__lullo.setSt('cry')")
     shown = await wait_for(p, "/didn’t reach ntfy/.test(document.querySelector('#pushStat').textContent)", 5000)
     await p.wait_for_timeout(16000)
     retried = len([x for x in NTFY_POSTS if "Crying" in x]) - before
     check("a failed alert is reported on the phone (Keep this phone unlocked) and retried once", shown and retried == 2,
           f"{await p.text_content('#pushStat')} / posts={retried}")
     NTFY_FAIL["on"] = False
-    await n.evaluate("window.__lullo.setSt('quiet')")
+    await n.evaluate("window.__lullo.N.hi=window.__lullo.N.mid=window.__lullo.N.low=0;window.__lullo.setSt('quiet')")
 
     # Clear care history (nursery)
     await p.click("[data-tab=care]")
@@ -1268,7 +1268,7 @@ async def test_health(browser):
     # the phone may vanish without closing the connection (as when it loses Wi-Fi); the nursery must still stop within 5 s
     stopped = await wait_for(n, "document.querySelector('#talkA').muted&&!window.__lullo.authed().some(p=>p.talk)", 5000)
     check("talk-back stops within 5 s when the talking phone disconnects, and cry detection resumes", was and stopped, f"talk started={was}")
-    await n.evaluate("window.__lullo.setSt('fuss')")  # the last state before the mic stops must not stay on screen
+    await n.evaluate("window.__lullo.N.hi=window.__lullo.N.mid=window.__lullo.N.low=0;window.__lullo.setSt('fuss')")  # the last state before the mic stops must not stay on screen
     await n.evaluate("window.__lullo.N.stream.getAudioTracks().forEach(t=>t.stop())")
     ok = await wait_for(p, "document.querySelector('#pH').textContent==='Sound unavailable'", 6000)
     check("a stopped microphone shows Sound unavailable, not Quiet or a stale state", ok, await p.text_content("#pH"))
@@ -1382,9 +1382,9 @@ async def test_outage(browser):
     await p.wait_for_timeout(25000)
     check("live monitoring continues while the signalling server is down (media and data are peer to peer)",
           await video_moving(p) and await p.evaluate(f"{C}.auth&&!{C}.lost"), await p.text_content("#linkT"))
-    await n.evaluate("window.__lullo.setSt('cry')")
+    await n.evaluate("window.__lullo.N.hi=window.__lullo.N.mid=window.__lullo.N.low=0;window.__lullo.setSt('cry')")
     check("a cry alert still reaches the phone during the outage", await wait_for(p, f"{C}.st==='cry'", 5000))
-    await n.evaluate("window.__lullo.setSt('quiet')")
+    await n.evaluate("window.__lullo.N.hi=window.__lullo.N.mid=window.__lullo.N.low=0;window.__lullo.setSt('quiet')")
     # Talk needs a new call, which can't be placed while the server is down: say so, don't fail silently
     await p.click("#talkB")  # first press asks for the microphone
     await wait_for(p, f"!!{C}.mic", 8000)
@@ -1487,7 +1487,7 @@ async def test_a11y(browser):
     ring = await p.evaluate("(()=>{const e=document.activeElement,s=getComputedStyle(e);return s.outlineStyle!=='none'||s.boxShadow!=='none'})()")
     check("keyboard focus is visible", ring)
     # critical warnings use words, not colour alone
-    await n.evaluate("window.__lullo.setSt('cry')")
+    await n.evaluate("window.__lullo.N.hi=window.__lullo.N.mid=window.__lullo.N.low=0;window.__lullo.setSt('cry')")
     await p.wait_for_timeout(1200)
     check("crying is announced in words, not by colour alone", await p.text_content("#pH") == "Crying")
     live = await p.evaluate("['#healthB','#lostB'].map(s=>{const e=document.querySelector(s);return e.getAttribute('role')||e.getAttribute('aria-live')})")
@@ -1495,7 +1495,7 @@ async def test_a11y(browser):
     check("a change of state is announced to screen readers without moving focus",
           await p.evaluate("(()=>{const e=document.querySelector('#srSt');return e.getAttribute('role')==='status'&&e.textContent==='Nursery: Crying'})()"),
           await p.text_content("#srSt"))
-    await n.evaluate("window.__lullo.setSt('quiet')")
+    await n.evaluate("window.__lullo.N.hi=window.__lullo.N.mid=window.__lullo.N.low=0;window.__lullo.setSt('quiet')")
     await p.wait_for_timeout(1200)
     check("the return to quiet is announced too", await p.text_content("#srSt") == "Nursery: Quiet", await p.text_content("#srSt"))
     # WCAG 1.4.12 text spacing: wider lines, letters, words and paragraphs must not hide content or controls
@@ -1693,7 +1693,7 @@ async def test_ntfy_live(browser):
     shown = await wait_for(p, "/handed to ntfy/.test(document.querySelector('#pushStat').textContent)", 5000)
     check("the phone says the test was handed to ntfy (and that delivery to the phone can't be confirmed)", shown and
           "can’t confirm delivery" in await p.text_content("#pushStat"))
-    await n.evaluate("window.__lullo.N.lastPush=0;window.__lullo.setSt('cry')")
+    await n.evaluate("window.__lullo.N.lastPush=0;window.__lullo.N.hi=window.__lullo.N.mid=window.__lullo.N.low=0;window.__lullo.setSt('cry')")
     msg, msgs = await ntfy_wait(topic, "Crying in the nursery")
     check("crying: the alert reaches ntfy.sh", msg is not None)
     if msg:
@@ -1704,7 +1704,7 @@ async def test_ntfy_live(browser):
               msg.get("title") == "Lullo" and room.lower() not in sent.lower() and name not in sent,
               f"title={msg.get('title')} tags={msg.get('tags')} priority={msg.get('priority')}")
         check("crying alerts use high priority", msg.get("priority", 3) >= 4, str(msg.get("priority")))
-    await n.evaluate("window.__lullo.setSt('quiet')")
+    await n.evaluate("window.__lullo.N.hi=window.__lullo.N.mid=window.__lullo.N.low=0;window.__lullo.setSt('quiet')")
     check("no script errors", not errors, "; ".join(errors[:3]))
     await nctx.close()
     await pctx.close()
@@ -1951,7 +1951,7 @@ async def test_ui(browser):
     check("Nightstand opens with a clock and the nursery state", await p.is_visible("#nstand") and
           bool(re.search(r"\d", await p.text_content("#nsClock"))) and
           await p.text_content("#nsStateT") == await p.text_content("#pH"), f'{await p.text_content("#nsStateT")} / {await p.text_content("#pH")}')
-    await n.evaluate("window.__lullo.N.low=0;window.__lullo.setSt('cry')")  # the detector ends a cry after 20 s of quiet
+    await n.evaluate("window.__lullo.N.hi=window.__lullo.N.mid=window.__lullo.N.low=0;window.__lullo.setSt('cry')")
     shown = await wait_for(p, "!document.querySelector('#nsWarn').hidden&&/Crying/.test(document.querySelector('#nsWarn').textContent)", 4000)
     check("crying shows on the Nightstand and brightens it", shown and await p.evaluate("document.querySelector('#nstand').classList.contains('alert')"))
     await p.click("#nsSetB")
@@ -1959,7 +1959,7 @@ async def test_ui(browser):
     check("with brightening off, the crying warning still shows", await p.is_visible("#nsWarn") and
           not await p.evaluate("document.querySelector('#nstand').classList.contains('alert')"))
     await p.click("#nsAlSw")
-    await n.evaluate("window.__lullo.setSt('quiet')")
+    await n.evaluate("window.__lullo.N.hi=window.__lullo.N.mid=window.__lullo.N.low=0;window.__lullo.setSt('quiet')")
     await p.click("#nsLay [data-v=video]")
     await p.wait_for_timeout(800)
     check("the Video layout shows the live picture", await p.evaluate("document.querySelector('#nsVid').videoWidth>0"))
