@@ -1,5 +1,6 @@
-# Runs Lullo's tests on every push and pull request. Read-only: it cannot change the repo or deploy.
-# Actions are pinned to commit SHAs (tag in the comment) so a moved tag can't change what runs.
+# Lullo's checks on every push and pull request. Read-only: no job can change the repository, use secrets or deploy.
+# Pull requests run with the default pull_request event (never pull_request_target), so code from a fork gets no secrets.
+# Third-party actions are pinned to commit SHAs (tag in the comment) so a moved tag can't change what runs.
 name: tests
 on:
   push:
@@ -10,9 +11,33 @@ concurrency:
   group: tests-${{ github.ref }}
   cancel-in-progress: true
 jobs:
-  test:
+  supply-chain:
+    name: Supply chain, secrets and CSP
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0  # the secret scan reads the full history
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+      - name: Install test tools (exact versions from the lockfile)
+        run: npm ci --no-audit --no-fund
+      - name: Dependency vulnerabilities (high and critical fail)
+        run: npm audit --audit-level=high
+      - name: Vendored libraries match npm and their integrity hashes
+        run: python3 tools/verify-vendor.py
+      - name: CSP hashes match the inline script and style
+        run: python3 tools/csp-hash.py --check
+      - name: No credentials or alert topics in files or history
+        run: python3 tools/secret-scan.py --history
+
+  e2e:
+    name: End-to-end, security, accessibility and mobile tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -28,11 +53,7 @@ jobs:
           npm ci --no-audit --no-fund
           pip install playwright==1.65.3
           python -m playwright install --with-deps chromium
-      - name: Supply-chain checks
-        run: |
-          npm audit --audit-level=high
-          cmp vendor/peerjs.min.js node_modules/peerjs/dist/peerjs.min.js
-          cmp vendor/qrcode.js node_modules/qrcode-generator/qrcode.js
-          python3 tools/csp-hash.py --check
-      - name: End-to-end and security tests
+      - name: All test groups (includes the signalling outage test)
         run: bash tests/run.sh
+      - name: Network conditions (delay, packet loss, outage with tc netem)
+        run: bash tests/run.sh network
