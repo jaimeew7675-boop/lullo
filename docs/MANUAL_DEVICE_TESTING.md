@@ -1,0 +1,126 @@
+# Manual device testing
+
+A step-by-step checklist for testing Lullo on your own devices. Automated tests run in a desktop browser with a fake camera and microphone; they can't show how a real iPad, iPhone, webcam, Wi-Fi network or locked screen behaves. Only these tests can.
+
+**Before you start**
+
+- **Keep normal supervision in place.** Use a test setup, not the monitor you rely on for your baby. Lullo is not a medical device and does not monitor breathing, and the version under test is unverified.
+- Use the **preview** (test) version if one is set up (see `docs/DEPLOYMENT_GUIDE.md`); it shows a **TEST VERSION** label and keeps its own pairings, so your real setup is untouched. If you test the live site instead, use a spare device or test after "Remove all phones".
+- Keep the nursery device and its cable **at least 1 m (3 ft) from any crib**, out of reach.
+- For crying tests, play a crying sound from another device (search "baby crying sound" on a laptop) near the nursery microphone. Don't use a real baby for testing.
+- Fill in the **Actual result**, **Status** (PASS / FAIL / NOT VERIFIED), **Device and browser version** and **Date** for each step. Find versions in Settings › General › About (iOS), or the browser's About page. Lullo's own version is at the bottom of the phone's Settings tab and in Connection details.
+
+Send the filled-in tables back (a photo or copy-paste is fine). Nothing is marked verified until you confirm the results.
+
+---
+
+## Test 1: iPad as the nursery
+
+| # | Do this | Expected result | Actual result | Status | Device / browser | Date |
+|---|---|---|---|---|---|---|
+| 1.1 | Open Lullo in Safari on the iPad, tap **Nursery** | Asks for camera and microphone | | NOT VERIFIED | | |
+| 1.2 | Tap **Allow** for both | Preview shows the camera; no camera/microphone pickers on iPad | | NOT VERIFIED | | |
+| 1.3 | Look at the invite area | A QR code, a 12-character room code and a 10-character invite code (`XXXX-XXXX-XX`) | | NOT VERIFIED | | |
+| 1.4 | Pair a phone (Test 2.1–2.2), then tap **Accept** on the iPad | The phone's name and a device number appear; after Accept the phone shows video | | NOT VERIFIED | | |
+| 1.5 | Tap **Start monitoring** | Screen goes black (night screen); "Lullo is watching" | | NOT VERIFIED | | |
+| 1.6 | Watch on the phone for 10 minutes | Video and sound continue; phone shows Connected | | NOT VERIFIED | | |
+| 1.7 | Tap the night screen, then **Turn off nursery** | The phone shows the connection was lost and chimes | | NOT VERIFIED | | |
+| 1.8 | Repeat 1.1–1.6 from the Home Screen app (Share › Add to Home Screen) | Same results; it pairs separately from Safari | | NOT VERIFIED | | |
+| 1.9 | Leave the Home Screen app monitoring for 1 hour, plugged in, Auto-Lock set to Never | Screen stays on (black night screen); phone stays Connected | | NOT VERIFIED | | |
+
+## Test 2: iPhone as the parent phone
+
+| # | Do this | Expected result | Actual result | Status | Device / browser | Date |
+|---|---|---|---|---|---|---|
+| 2.1 | Scan the nursery's QR code with the iPhone camera, open the link | Lullo opens and says it is waiting for approval; the address bar no longer shows the invite | | NOT VERIFIED | | |
+| 2.2 | Before tapping Accept on the nursery, look at the phone | No video, no sound, "Waiting for approval" | | NOT VERIFIED | | |
+| 2.3 | Tap **Accept** on the nursery | Live video within a few seconds; status Connected | | NOT VERIFIED | | |
+| 2.4 | Tap **Listen** (tap the "Tap for sound" prompt if shown) | You hear the nursery | | NOT VERIFIED | | |
+| 2.5 | Hold **Talk** and speak, then let go | Your voice plays in the nursery only while held; stops on release | | NOT VERIFIED | | |
+| 2.6 | Soothe tab › **White noise**, then **Stop** | Plays in the nursery, then stops | | NOT VERIFIED | | |
+| 2.7 | Change the night light colour and brightness | Nursery screen glow changes | | NOT VERIFIED | | |
+| 2.8 | Tonight tab › log a **Feed** and a **Diaper** | Both appear in the history and on the timeline | | NOT VERIFIED | | |
+| 2.9 | Play a crying sound near the nursery for 5 s | Phone chimes and shows Crying | | NOT VERIFIED | | |
+| 2.10 | Settings › **Connection details** | Shows Direct or Relayed, video size and frames per second, round trip in ms, both versions; no IP addresses | | NOT VERIFIED | | |
+| 2.11 | Close Safari completely and reopen Lullo | Reconnects on its own (no new invite needed), video returns | | NOT VERIFIED | | |
+| 2.12 | Repeat 2.1–2.11 from the Home Screen app | Must pair again (separate storage); then same results | | NOT VERIFIED | | |
+
+## Test 3: Several caregivers
+
+| # | Do this | Expected result | Actual result | Status | Device / browser | Date |
+|---|---|---|---|---|---|---|
+| 3.1 | Pair a second phone with role **Parent**, a third with **Viewer** | All three show video | | NOT VERIFIED | | |
+| 3.2 | On the Viewer phone, look for Talk, Soothe and history | Not shown; only watch and listen | | NOT VERIFIED | | |
+| 3.3 | On the Owner phone, Settings › Phones and access | Lists the other phones; can invite and remove | | NOT VERIFIED | | |
+| 3.4 | Remove the Viewer from the Owner phone (or the nursery) | The Viewer is cut off at once and told it was removed; others keep watching | | NOT VERIFIED | | |
+| 3.5 | On the removed phone, reload Lullo | It can't reconnect without a new invite | | NOT VERIFIED | | |
+| 3.6 | Invite a **Babysitter** | Shows an end time 12 hours later | | NOT VERIFIED | | |
+
+## Test 4: Network interruption
+
+| # | Do this | Expected result | Actual result | Status | Device / browser | Date |
+|---|---|---|---|---|---|---|
+| 4.1 | Turn off Wi-Fi on the nursery device for 30 s | Within about 10 s the phone shows Reconnecting, "Not connected", and chimes every 15 s | | NOT VERIFIED | | |
+| 4.2 | Turn Wi-Fi back on | Phone reconnects without a new invite; video returns within about a minute | | NOT VERIFIED | | |
+| 4.3 | While watching, walk out of Wi-Fi range on the phone (switches to mobile data) | Brief Reconnecting, then video returns on mobile data | | NOT VERIFIED | | |
+| 4.4 | Restart your router | Both sides recover within a few minutes without a new invite | | NOT VERIFIED | | |
+
+## Test 5: Locked-phone alerts
+
+| # | Do this | Expected result | Actual result | Status | Device / browser | Date |
+|---|---|---|---|---|---|---|
+| 5.1 | Install the **ntfy** app; in Lullo Settings turn on **Locked-phone alerts** and subscribe to the topic in ntfy (see `docs/NOTIFICATIONS.md`) | Topic shown; status says alerts are set up | | NOT VERIFIED | | |
+| 5.2 | Tap **Send a test** | A test notification arrives in ntfy; Lullo says it was handed to ntfy (delivery not confirmed by Lullo) | | NOT VERIFIED | | |
+| 5.3 | Lock the iPhone; play a crying sound near the nursery for 5 s | A "Crying in the nursery" notification arrives on the locked phone | | NOT VERIFIED | | |
+| 5.4 | Note how long it took | (write the delay in seconds) | | NOT VERIFIED | | |
+| 5.5 | Unlock the phone and open Lullo | Video recovers (it may show Reconnecting first) | | NOT VERIFIED | | |
+
+While the iPhone is locked, Lullo's own sound and chimes stop (iOS pauses web pages). Only the ntfy notification can reach you.
+
+## Test 6: Camera and microphone failures
+
+| # | Do this | Expected result | Actual result | Status | Device / browser | Date |
+|---|---|---|---|---|---|---|
+| 6.1 | On the nursery iPad, switch to another app for 30 s | Phone shows **Monitoring interrupted** and chimes | | NOT VERIFIED | | |
+| 6.2 | On a computer nursery, block the camera in the browser's site settings while monitoring | Phone shows **Camera unavailable** | | NOT VERIFIED | | |
+| 6.3 | Block the microphone the same way | Phone shows **Sound unavailable** (never "Quiet") | | NOT VERIFIED | | |
+| 6.4 | Allow them again and reload the nursery page | Monitoring recovers; phone shows Connected | | NOT VERIFIED | | |
+
+## Test 7: Windows computer as the nursery
+
+| # | Do this | Expected result | Actual result | Status | Device / browser | Date |
+|---|---|---|---|---|---|---|
+| 7.1 | Open Lullo in **Chrome**, Nursery | Camera and microphone pickers are shown | | NOT VERIFIED | | |
+| 7.2 | Pick a different webcam and microphone | Preview switches; the phone's video follows | | NOT VERIFIED | | |
+| 7.3 | On the phone, tap the Camera button (if more than one camera) | Nursery switches camera | | NOT VERIFIED | | |
+| 7.4 | Unplug the USB webcam while monitoring | Phone shows Camera unavailable or Video frozen within about 10 s and chimes | | NOT VERIFIED | | |
+| 7.5 | Start with no webcam plugged in | Sound-only mode; phone says there is no camera | | NOT VERIFIED | | |
+| 7.6 | Repeat 7.1–7.4 in **Edge** | Same results | | NOT VERIFIED | | |
+
+## Test 8: Upgrading from the old version
+
+Use a spare device or the preview, never the monitor you rely on.
+
+| # | Do this | Expected result | Actual result | Status | Device / browser | Date |
+|---|---|---|---|---|---|---|
+| 8.1 | On a phone that was paired with version `2026.12.04-1` or earlier, open Lullo after the update | It says it needs a new invite; it does not connect with the old code | | NOT VERIFIED | | |
+| 8.2 | Open an old `?room=` link | It does not pair | | NOT VERIFIED | | |
+| 8.3 | Check Settings | Your name and alert sound settings are kept | | NOT VERIFIED | | |
+| 8.4 | Pair again with a new invite | Works normally | | NOT VERIFIED | | |
+| 8.5 | Leave one device on the previous version (`2026.12.04-3`) and update the other | The older one is told to update (it does not get a broken or silent stream); after reloading it pairs | | NOT VERIFIED | | |
+
+## Test 9: Overnight run (synthetic)
+
+| # | Do this | Expected result | Actual result | Status | Device / browser | Date |
+|---|---|---|---|---|---|---|
+| 9.1 | Run the nursery (plugged in) and a phone overnight in an empty room, with a sound playing on a loop or a radio for noise | In the morning both are still Connected; the Tonight tab shows the night | | NOT VERIFIED | | |
+| 9.2 | Check the nursery device's temperature by hand | Warm is fine; too hot to hold is a FAIL | | NOT VERIFIED | | |
+| 9.3 | Note the phone's battery drop overnight (if unplugged) | (write the %) | | NOT VERIFIED | | |
+| 9.4 | During the night, turn the nursery Wi-Fi off and on once | The phone alarmed and then recovered | | NOT VERIFIED | | |
+| 9.5 | Play a crying sound in the morning | Alert still works after many hours | | NOT VERIFIED | | |
+
+## Test 10: Volume
+
+| # | Do this | Expected result | Actual result | Status | Device / browser | Date |
+|---|---|---|---|---|---|---|
+| 10.1 | Nursery volume at 100% in Lullo, white noise, standing 1 m away | Not uncomfortably loud at the device volume you normally use | | NOT VERIFIED | | |
