@@ -2,8 +2,10 @@
 
 A two-device baby monitor that runs in the browser.
 
-- **Nursery (iPad, tablet or computer with a webcam):** open the site, choose "This is the nursery", allow camera and microphone, point it at the crib.
-- **Phone (parent):** scan the invite QR code shown on the iPad, then tap **Accept** on the iPad. You get live video and sound, cry alerts, talk-back, white noise and lullabies played on the iPad, and a night light on the iPad screen.
+- **Nursery (iPad, tablet or computer with a webcam):** open the site, tap **Set up nursery** and follow the four steps: allow camera and microphone, check the picture, place it safely, invite a caregiver.
+- **Phone (caregiver):** scan the invite QR code shown on the iPad, then tap **Accept** on the iPad. You get live video and sound, cry alerts, talk-back, soothing sounds and a night light played on the iPad, a shared care log, and a dim **Nightstand** view for the bedside.
+
+The caregiver app has five sections: Home, Monitor, Soothe, Care and Settings, in Light, Dark or Night themes, with larger text and reduced motion if you want them.
 
 Each invite works once, for 10 minutes. Each phone gets its own access (Owner, Parent, Babysitter for 12 hours, or Viewer) and can be removed on its own.
 
@@ -36,4 +38,5 @@ More documents:
 - [docs/MANUAL_DEVICE_TESTING.md](docs/MANUAL_DEVICE_TESTING.md): testing on a real iPad and iPhone.
 - [docs/DEPLOYMENT_GUIDE.md](docs/DEPLOYMENT_GUIDE.md): previews, releases and rollback.
 - [docs/ROADMAP.md](docs/ROADMAP.md): what is planned.
-- [docs/PHASE_4_REPORT.md](docs/PHASE_4_REPORT.md): the latest verification report.
+- [docs/DESIGN_SYSTEM.md](docs/DESIGN_SYSTEM.md), [docs/UI_ARCHITECTURE.md](docs/UI_ARCHITECTURE.md), [docs/ACCESSIBILITY.md](docs/ACCESSIBILITY.md): how the interface is built.
+- [docs/PHASE_5_REPORT.md](docs/PHASE_5_REPORT.md): the latest report (interface overhaul); [docs/PHASE_4_REPORT.md](docs/PHASE_4_REPORT.md): security and reliability verification.

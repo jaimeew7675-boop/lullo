@@ -122,7 +122,10 @@ async def run_pair(pw, ne, pe):
     try:
         await n.goto(f"{BASE}?peer={PEER}")
         await n.click("#goN")
+        await n.click("#allowCam")  # the nursery set-up guide: allow the camera, then skip to the dashboard
         ready = await wait_for(n, "document.querySelector('#linkT').textContent==='Ready to pair'")
+        if await n.is_visible("#nSkip"):
+            await n.click("#nSkip")
         check(f"{tag}: nursery starts camera and microphone", ready and await n.evaluate(
             "(()=>{const s=window.__lullo.N.stream;return !!s&&s.getVideoTracks().length>0&&s.getAudioTracks().length>0})()"),
             await n.text_content("#linkT"))
@@ -143,7 +146,7 @@ async def run_pair(pw, ne, pe):
         check(f"{tag}: video frames keep arriving", moving, d)
         if ne == pe and AXE.exists():  # once per engine
             await axe(n, f"{NAMES[ne]} nursery screen")
-            for tab in ("soothe", "night", "set"):
+            for tab in ("home", "monitor", "soothe", "care", "set"):
                 await p.click(f"[data-tab={tab}]")
                 await p.wait_for_timeout(300)
                 await axe(p, f"{NAMES[pe]} phone, {tab} tab")
@@ -198,6 +201,7 @@ async def run_pair(pw, ne, pe):
             check(f"{tag}: Data saver keeps video near 250 kbit/s", asked and 0 < kbps <= 330, f"{kbps:.0f} kbit/s over 10 s")
         await p.click("#qSw")
 
+        await p.click("[data-tab=monitor]")
         await p.evaluate("document.querySelector('#diagD').open=true")
         await p.wait_for_timeout(2500)
         diag = await p.text_content("#diag")

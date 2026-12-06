@@ -13,7 +13,7 @@ Lullo is not a medical device and does not monitor breathing. No phase changes t
 | 2 | Expanded monitoring | Implemented; on production; not Verified |
 | 3 | Security overhaul | Implemented; on production since `2026.12.04-3` (6 Dec 2026); not Verified |
 | 4 | Release verification | Release candidate ready (`phase-4-rc`, `2026.12.06-2`); waiting for owner device tests and approval |
-| 5 | Complete UI/UX overhaul | Planned (starts after Phase 4) |
+| 5 | Complete UI/UX overhaul | Implemented on `phase-5-ui` (`2026.12.06-5`, draft PR, built on the Phase 4 candidate); waiting for Phase 4 release, owner device tests and approval |
 | 6 | Advanced baby care | Planned |
 | 7 | Lullo Intelligence | Planned |
 | 8 | Advanced monitoring | Planned (some parts already exist) |
@@ -66,12 +66,12 @@ Lullo is not a medical device and does not monitor breathing. No phase changes t
 ## Phase 5: Complete UI/UX overhaul
 
 - **Objective:** a calm, premium experience that is easy at 3 a.m.
-- **Features:** [ ] refreshed visual design keeping the plum, lavender and peach identity · [ ] Lullo Nightstand (a bedside display mode for a spare phone or tablet) · [ ] customizable dashboard · [ ] improved onboarding · [ ] light and dark themes · [ ] extra-dim night mode · [ ] one-handed controls · [ ] live connection status everywhere · [ ] interactive timelines · [ ] accessibility improvements beyond Phase 4's fixes
-- **Dependencies:** Phase 4 released.
+- **Features:** [x] design system and refreshed visual design keeping the plum, lavender and peach identity (`docs/DESIGN_SYSTEM.md`) · [x] landing page · [x] guided nursery set-up (4 steps) and nursery dashboard · [x] caregiver app with Home, Monitor, Soothe, Care, Settings (bottom navigation on phones, sidebar on computers) · [x] Lullo Nightstand (5 layouts, dimming, warnings never hidden) · [x] customizable Home (order and visibility) · [x] Light, Dark and Night themes, text size, density, reduced motion · [x] one-handed controls (bottom navigation, Talk always within reach) · [x] live connection status in every section · [x] care timeline lanes, filters, Log earlier, Edit · [x] help centre and redacted diagnostic summary · [x] accessibility beyond Phase 4 (`docs/ACCESSIBILITY.md`) · [ ] timeline you can tap to zoom (lanes and filters only for now) · [ ] **owner usability sign-off on iPhone and iPad**
+- **Dependencies:** Phase 4 released (the branch is built on the Phase 4 release candidate).
 - **Acceptance criteria:** owner usability sign-off on iPhone and iPad; automated accessibility checks pass; no security test changes.
 - **Security requirements:** keep the hash-based CSP (no inline styles or scripts); no new outside services.
 - **Testing:** visual screenshots per viewport, accessibility checks, full regression.
-- **Complexity:** High. **Status:** Planned. **Blockers:** Phase 4.
+- **Complexity:** High. **Status:** Implemented (automated tests), not Verified. Report: `docs/PHASE_5_REPORT.md`. **Blockers:** Phase 4 release; owner device tests.
 
 ## Phase 6: Advanced baby care
 

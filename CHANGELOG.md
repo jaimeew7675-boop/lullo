@@ -2,6 +2,35 @@
 
 Versions are the app's `VER` (date and a counter). Lullo is not a medical device and does not monitor breathing.
 
+## 2026.12.06-5: Phase 5 interface overhaul (branch `phase-5-ui`, not released)
+
+Built on the Phase 4 release candidate (2026.12.06-4), so it includes everything below. Needs the Phase 4 release, the owner's device tests and approval before it goes to `main`. Pairing, keys, invites, permissions, alarms, the CSP and the libraries are unchanged.
+
+**Everyone**
+- New look from one design system: tokens, components and icons shared by every screen (`docs/DESIGN_SYSTEM.md`). Light, Dark and Night themes (System follows the device), larger text, compact spacing and reduced motion, set per device.
+- New landing page: what Lullo does, three set-up steps, what works with it, privacy, questions, help and the safety note. Link previews (Open Graph image and text) and a fuller Home Screen manifest.
+
+**Nursery (iPad, tablet or computer)**
+- Guided set-up in four steps: allow camera and microphone, check the picture (and what this device can do), place it safely, invite a caregiver. Then a dashboard with Start monitoring, invites, paired phones (with Connected, On duty and temporary badges), nursery health with per-phone connection details, the sound playing and the night light. Resume goes straight to the dashboard.
+- Removing phones, clearing history, turning off and deleting data now ask in Lullo's own dialog.
+- The night screen says when the microphone or camera stops, or when the pairing service can't be reached.
+
+**Caregiver phone**
+- Five sections: Home, Monitor, Soothe, Care, Settings. Bottom navigation on phones; a sidebar on tablets in landscape and computers. Moving between sections never interrupts the video, sound or alarms, and on Soothe, Care and Settings a small live picture with Talk stays on screen.
+- Home: welcome card for a new phone, quick actions, last feed/diaper/sleep, recent alerts, what's playing, nursery health and who is on duty. Customise reorders and hides cards.
+- The status says Quiet only when the connection, the nursery's microphone and its screen are all fine; otherwise it says what is wrong. The meter says "No sound data" when levels stop arriving instead of drawing a flat line.
+- **Nightstand** (Monitor › Nightstand): a dim bedside clock with the nursery's state, last feed and diaper, who's on duty and what's playing. Five layouts, brightness and auto-dim. Crying, a lost connection and nursery problems always show, above the dimming, and brighten the screen unless you turn that off. It only works while Lullo is open and the phone unlocked.
+- Soothe: sound categories, favourites, now playing with time left.
+- Care: 12-hour lanes for sound, movement, logged sleep, care and connection; filters; Log earlier; Edit and Delete (with confirmation). Sleep is only what someone logged; Lullo doesn't guess sleep.
+- Settings in groups (Monitoring, Sound and alerts, Locked-phone alerts, Appearance, Family and access, Privacy, Help). Owners see each phone's role and status and can share a new invite as a QR code from the phone. Help has troubleshooting and a diagnostic summary to copy, without codes, ids, names, topics or care history.
+- Waiting for approval shows three steps and lets you set your name first.
+
+**Protocol (nursery and phone must both be on this version for the new care-log features)**
+- `log` takes an optional time (Log earlier); new `edlog` changes an entry's kind and time. Both are checked on the nursery (permission `log`, no more than 60 s ahead or 7 days back) and covered by the attack tests. An older nursery ignores them; nothing else changes.
+
+**Testing**
+- New `ui` test group (set-up guide, sections, preferences and hostile values, Customise, favourites, care log editing, diagnostic redaction, Nightstand warnings, keyboard focus not hidden, layouts from 320 to 2560 px, axe in every theme); attack tests for `log` times and `edlog`; existing tests updated for the new screens without weakening any check. `tools/screenshots.py` captures every screen.
+
 ## 2026.12.06-4: Phase 4 release candidate, cross-browser update (branch `phase-4-rc`, not released)
 
 Includes everything in 2026.12.06-2 below (2026.12.06-3 was an intermediate build of this list). Needs the owner's approval and the device tests before it goes to `main`.
