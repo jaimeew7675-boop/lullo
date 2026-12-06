@@ -10,9 +10,9 @@ How Lullo gets to families, how to test a release candidate without touching the
 
 ## Test a release candidate without replacing the live version (preview)
 
-The release candidate shows a **TEST VERSION** banner and keeps **its own pairings, keys and history**, separate from the live app, whenever it is served from a folder named `preview` (for example `…/lullo/preview/`). Production pairing data is never shared with it, and a production phone can't reach a preview nursery (different room codes).
+A preview copy is built with `tools/make-preview.sh`, which switches the copy into test mode: it shows a **TEST VERSION** label and keeps **its own pairings, keys and history** under separate names (storage keys `lullo-preview-…`, key database `lullo-preview`). The live app's files are never in test mode. A preview nursery gets its own room code, so live phones don't connect to it. The automated `preview` test group checks this.
 
-Because every GitHub Pages site of an account shares one web origin (`jaimeew7675-boop.github.io`), the preview keeps its data apart by name: on a `/preview/` path every storage key gets a `preview` prefix and the device-key database is `lullo-preview`. The automated `preview` test group checks this.
+**Limits:** every GitHub Pages site of an account shares one web origin (`jaimeew7675-boop.github.io`), so on GitHub Pages the separation is by name only. The preview's code *could* read the live app's storage and use its device key on that browser. Treat a preview as having the same trust as the live app: only deploy code you'd be willing to release. A host with its own address (option C) separates them fully.
 
 ### Option A: GitHub Pages preview folder (simplest; needs your approval)
 
@@ -57,7 +57,8 @@ Cloudflare Pages or Netlify give each branch its own preview address on its own 
 
 - The protocol version goes from 1 to 2 (media is held back until each call is verified). A phone and nursery must both be on the new version to connect.
 - **No re-pairing is needed** for devices already paired on `2026.12.04-3`: keys and pairings are kept.
-- A device still on the old version is told to update ("This phone needs the latest Lullo…" or "The nursery is running an older version…"). Reloading the page, or closing and reopening the Home Screen app, fixes it. Idle devices do this by themselves within 10 minutes.
+- An updated phone connecting to a nursery still on the old version says "The nursery is running an older version…". A phone still on the old version **can't** understand the updated nursery: it shows Not connected and chimes every 15 s until it updates. Its update banner appears within 10 minutes (tap it). Idle devices update by themselves within 10 minutes.
+- **Update both devices together:** after the release, reload the nursery, then reload each phone (or close and reopen the Home Screen app).
 - During the update window, keep normal supervision: a monitoring session on the old version continues until it ends, then updates.
 
 ### Upgrading from `2026.12.04-1` or earlier

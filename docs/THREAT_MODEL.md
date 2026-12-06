@@ -207,6 +207,16 @@ Physical access to an unlocked, paired device; compromise of the operating syste
 - **Issue:** the nursery kept one "last alert" status and sent it to any phone with alerts on, so one phone could see that another phone's alert went out (or failed), and a phone could read "handed to ntfy" for an alert that was not its own. The phone's Send a test also went from the phone, so it did not prove the nursery could reach ntfy.
 - **Fix:** status per device; tests sent by the nursery (`ptest`). **Verification:** `extras`: no cross-phone status, test through the nursery, rate limit, failure shown and retried once; `attacks`: viewer can't send tests.
 
+### Independent review of the release candidate (6 December 2026)
+
+A separate reviewer read the Phase 4 changes without the author's reasoning. It found no Critical, High or Medium issue; the media hold-back, call binding and outage handling held up. Its Low and Info findings, all fixed on the release candidate:
+
+- **R1 (Low):** the Send a test limit was kept per connection, so a paired phone reconnecting in a loop could make the nursery post many tests and use up ntfy.sh's per-IP allowance, which real alerts also need. Now one per 30 s per device across reconnections and at most 6 an hour per nursery (`extras`).
+- **R2 (Low, rollout):** a phone still on protocol 1 drops the new nursery's challenge silently, so it alarms "Not connected" instead of saying it needs an update. Old code can't be changed; the release notes and deployment guide say to update both devices together.
+- **R3 (Low):** during a signalling outage a new call (camera change, talk-back) threw an error: video could stop with the last picture still looking live, and Talk failed silently. Calls are now only placed while the server is connected, re-placed when it returns; the phone shows Video frozen after 8 s without verified video; Talk explains it isn't available (`outage`).
+- **R4 (Low/Info):** the preview's separation is by storage names on a shared origin, and was decided from the address. It is now a build-time flag set by `tools/make-preview.sh`; the deployment guide states that a preview is as trusted as the live app.
+- **R5, R6 (Info):** the nursery now tells the phone when it ends talk-back by itself; stale per-device alert status is cleared on topic change, removal and Remove all phones.
+
 ## Status after the security passes (version 2026.12.04-3)
 
 | Finding | Severity | Status | Evidence |
@@ -238,5 +248,6 @@ Physical access to an unlocked, paired device; compromise of the operating syste
 | F25 Media before call verification | High | **Fixed** (RC) | `attacks`: 0 media bytes before verification |
 | F26 Signalling outage ended sessions | High (reliability) | **Fixed** (RC) | `outage` |
 | Alert status shared across phones | Low | **Fixed** (RC) | `extras`, `attacks` |
+| R1–R6 from the independent review | Low/Info | **Fixed** (RC; R2 documented) | `extras`, `outage`, `preview` |
 
 Findings F24–F26 are fixed on the release candidate (`phase-4-rc`), not yet on the live site, which runs 2026.12.04-3.

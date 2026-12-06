@@ -6,6 +6,7 @@ Any edit to either changes its hash, so run this after every change to index.htm
 
     python3 tools/csp-hash.py          # rewrite the hashes in index.html
     python3 tools/csp-hash.py --check  # exit 1 if a hash is out of date (used by tests/run.sh)
+    python3 tools/csp-hash.py path/to/index.html   # another copy (tools/make-preview.sh uses this)
 """
 import base64
 import hashlib
@@ -13,7 +14,8 @@ import re
 import sys
 from pathlib import Path
 
-PAGE = Path(__file__).resolve().parent.parent / "index.html"
+ARGS = [a for a in sys.argv[1:] if not a.startswith("--")]
+PAGE = Path(ARGS[0]) if ARGS else Path(__file__).resolve().parent.parent / "index.html"
 
 
 def digest(text):

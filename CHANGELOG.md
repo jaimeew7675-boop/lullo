@@ -7,9 +7,11 @@ Versions are the app's `VER` (date and a counter). Lullo is not a medical device
 Needs the owner's approval and the device tests in `docs/MANUAL_DEVICE_TESTING.md` before it goes to `main`.
 
 **Security**
-- Camera and microphone are held back on every call until the call is verified against the authenticated session, in both directions (nursery video and phone talk-back). Before, the first media packets could flow before verification (F25). Protocol version 2: a nursery and phone must both be on this version. Devices on the old version are told to update; no re-pairing is needed.
+- Camera and microphone are held back on every call until the call is verified against the authenticated session, in both directions (nursery video and phone talk-back). Before, the first media packets could flow before verification (F25). Protocol version 2: a nursery and phone must both be on this version; no re-pairing is needed. An updated phone tells you when the nursery is still on the old version. A phone still on the old version can't understand the new nursery: it shows Not connected and chimes until it updates (its update banner appears within 10 minutes; tap it). **Update both devices together**: reload the nursery, then reload each phone.
 - Talk-back stops within 3.5 s if a talking phone vanishes (F24). Before, a phone that dropped while holding Talk could keep the nursery's cry detection paused until the connection timed out.
-- New message `ptest` (Send a test) with schema, permission (`push`) and a limit of one per 30 s per phone.
+- New message `ptest` (Send a test) with schema, permission (`push`), a limit of one per 30 s per device (kept across reconnections) and at most 6 an hour per nursery.
+- During a pairing-server outage, a call that can't be placed is retried when the server is back; the phone shows Video frozen rather than an old picture, and Talk says it isn't available.
+- When the nursery stops talk-back on its own, it tells the phone (`talkoff`).
 
 **Monitoring reliability**
 - A drop in the PeerJS signalling server no longer ends live sessions: the nursery and phones keep watching and reconnect to the server in the background (F26).
@@ -26,7 +28,7 @@ Needs the owner's approval and the device tests in `docs/MANUAL_DEVICE_TESTING.m
 - Touch targets at least 44 px (tabs, timer buttons, switches, home button); warning banners are announced by screen readers; the version text meets contrast guidelines.
 
 **Testing and release**
-- Isolated preview: a copy in a `/preview/` folder keeps its own pairings, keys and history and shows TEST VERSION (`tools/make-preview.sh`, `tools/preview.sh`).
+- Preview builds: `tools/make-preview.sh` makes a test copy that keeps its pairings, keys and history under separate names and shows TEST VERSION (`tools/preview.sh` serves it locally). On the same web address it is separated by name only, so it is as trusted as the live app.
 - New test groups: `a11y` (axe-core WCAG 2.1 AA), `mobile` (8 viewports, emulated), `outage`, `preview`, `network` (needs `tc netem`).
 - Endurance (`tests/endurance.py`) and performance (`tests/perf.py`) harnesses.
 - CI: supply-chain job (npm audit, vendored library check, CSP check, secret scan of the whole history); a post-release workflow tests the live site through the real PeerJS cloud.

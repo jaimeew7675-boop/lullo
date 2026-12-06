@@ -561,6 +561,19 @@ async def test_extras(browser):
     await a.click("#testT")
     await a.wait_for_timeout(1000)
     check("test alerts are rate-limited (one per 30 s per phone)", sum("Test alert from your nursery" in x for x in NTFY_POSTS) == n_tests)
+    await a.reload()  # a new connection must not reset the limit
+    await a.click("#resume")
+    await wait_for(a, "window.__lullo.C.auth&&window.__lullo.C.vok", 30000)
+    await a.evaluate("window.__lullo.C.conn.send({t:'ptest'})")
+    await a.wait_for_timeout(1000)
+    check("the test-alert limit holds across reconnections (kept per device)", sum("Test alert from your nursery" in x for x in NTFY_POSTS) == n_tests)
+    await a.click("[data-tab=set]")
+    await n.evaluate("(()=>{const N=window.__lullo.N;for(const k in N.ptAt)N.ptAt[k]-=31000})()")  # 31 s later
+    await n.evaluate("window.__lullo.N.ptLog=Array(6).fill(Date.now())")  # six tests already this hour
+    await a.click("#testT")
+    await a.wait_for_timeout(1000)
+    check("at most 6 test alerts an hour for the whole nursery", sum("Test alert from your nursery" in x for x in NTFY_POSTS) == n_tests)
+    await n.evaluate("window.__lullo.N.ptLog=[]")
     await b.wait_for_timeout(1000)
     check("one phone's alert topic is never sent to another phone",
           topic not in await b.evaluate("JSON.stringify([window.__lullo.C.info,localStorage])"))
@@ -1288,6 +1301,9 @@ async def test_outage(browser):
     await start_nursery(n)
     pctx = await context(browser, 390, 844)
     p = await pctx.new_page()
+    errors = []  # uncaught script errors only: PeerJS itself logs the lost server connection to the console
+    n.on("pageerror", lambda e: errors.append(f"nursery: {e}"))
+    p.on("pageerror", lambda e: errors.append(f"phone: {e}"))
     await connect_phone(p, n)
     C = "window.__lullo.C"
     for pid in pids:
@@ -1301,6 +1317,20 @@ async def test_outage(browser):
     await n.evaluate("window.__lullo.setSt('cry')")
     check("a cry alert still reaches the phone during the outage", await wait_for(p, f"{C}.st==='cry'", 5000))
     await n.evaluate("window.__lullo.setSt('quiet')")
+    # Talk needs a new call, which can't be placed while the server is down: say so, don't fail silently
+    await p.click("#talkB")  # first press asks for the microphone
+    await wait_for(p, f"!!{C}.mic", 8000)
+    await p.wait_for_timeout(500)
+    await p.dispatch_event("#talkB", "pointerdown")
+    await p.wait_for_timeout(800)
+    msg = await p.text_content("#toast")
+    await p.dispatch_event("#talkB", "pointerup")
+    check("Talk during the outage explains it isn't available, instead of failing silently", "reconnects" in msg and not await p.is_visible("#talkO"), msg)
+    # the nursery's video call is lost and can't be placed again yet: the old picture must not look live
+    await n.evaluate("window.__lullo.authed().forEach(p=>{try{p.call.close()}catch(e){}p.call=null})")
+    frozen = await wait_for(p, "/Video frozen/.test(document.querySelector('#healthB').textContent)", 20000)
+    check("with no video call during the outage, the phone shows Video frozen and Not live", frozen and await p.is_visible("#staleO"),
+          await p.text_content("#healthB"))
     proc = subprocess.Popen(["npx", "peerjs", "--port", port, "--host", host], cwd=str(ROOT),
                             stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
     PEER_PROC.append(proc)
@@ -1313,11 +1343,20 @@ async def test_outage(browser):
             await p.wait_for_timeout(500)
     ready = await wait_for(n, "document.querySelector('#linkT').textContent==='Ready to pair'", 60000)
     check("the nursery registers again when the signalling server returns", ready, await n.text_content("#linkT"))
+    back = await wait_for(p, f"{C}.vok&&!{C}.frozen", 30000)
+    live = False
+    for _ in range(4):
+        if back and await video_moving(p):
+            live = True
+            break
+    check("the nursery places the video call again when the server is back; video is live", live,
+          await p.evaluate(f"JSON.stringify({{auth:{C}.auth,lost:{C}.lost,vok:{C}.vok,frozen:{C}.frozen,link:document.querySelector('#linkT').textContent}})"))
     p2ctx = await context(browser, 390, 844)
     p2 = await p2ctx.new_page()
     await connect_phone(p2, n, "parent")
     check("a new phone can pair after the outage", await p2.evaluate("document.querySelector('#pv').videoWidth") > 0)
     check("the first phone stayed connected through the whole outage", await p.evaluate(f"{C}.auth&&!{C}.lost") and await video_moving(p))
+    check("no uncaught script errors during the outage", not errors, "; ".join(errors[:3]))
     for c in (nctx, pctx, p2ctx):
         await c.close()
 

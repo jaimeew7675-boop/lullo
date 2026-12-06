@@ -118,9 +118,9 @@ GitHub Pages can't set response headers, so these are **not available**: `Permis
 ## Health and reliability
 
 - The nursery sends `hb {cam, mic, vis, bat, chg}` every 2 seconds. The phone shows **Sound unavailable** instead of "Quiet" when the microphone has stopped, warns when the camera stops, when the nursery page isn't on screen, and when the nursery battery is low (where the browser reports it). It chimes when monitoring becomes degraded.
-- The phone watches its decoded frame count: no new frames for 6 seconds shows **Video frozen** and greys the picture with a "Not live" label. The same label shows while reconnecting, so a still image is never presented as live.
+- The phone watches its decoded frame count: no new frames for 6 seconds, or no verified video call for 8 seconds while connected, shows **Video frozen** and greys the picture with a "Not live" label. The same label shows while reconnecting, so a still image is never presented as live.
 - Connection states on the phone: Connecting, Authenticating, Waiting for approval, Connected, Degraded, Reconnecting, Not connected, Monitoring interrupted, Can't hear the nursery. Settings › Connection details shows the link, direct or relayed path, round trip, frames, packet loss and the nursery's version (`info.ver`), all from the phone's own view; nothing extra is collected or sent anywhere.
-- **Signalling outages (F26):** the PeerJS server is needed only to set up connections. If it drops, the nursery and phones keep their live peer-to-peer connections and reconnect to the server in the background (every 5 s; 8 s after `unavailable-id`). Before 2026.12.06 a signalling outage destroyed the session (`outage` test group).
+- **Signalling outages (F26):** the PeerJS server is needed only to set up connections. If it drops, the nursery and phones keep their live peer-to-peer connections and reconnect to the server in the background (every 5 s; 8 s after `unavailable-id`). Before 2026.12.06 a signalling outage destroyed the session (`outage` test group). While the server is unreachable, new calls (a camera change, talk-back) can't be set up: the nursery places video calls again when it reconnects, and the phone's Talk says it isn't available meanwhile.
 - Updates never reload a device that is monitoring or watching.
 
 ## Locked-phone alerts (ntfy)
