@@ -83,7 +83,7 @@ Permissions are checked on the nursery for every message. Hiding buttons on the 
 | History and care log | yes | yes | yes | no |
 | Talk-back | yes | yes | yes | no |
 | Sounds, volume, timer, night light, sensitivity, auto-soothe, camera switch | yes | yes | yes | no |
-| Log entries, on duty, locked-phone alerts | yes | yes | yes | no |
+| Log entries (including Log earlier and Edit: `log {k,at}`, `edlog`), on duty, locked-phone alerts | yes | yes | yes | no |
 | Accept, reject and remove phones, make invites, clear care history | yes | no | no | no |
 
 Temporary access ends at its expiry: the nursery removes the device and cuts the session. The nursery device itself always has full control.
@@ -91,6 +91,7 @@ Temporary access ends at its expiry: the nursery removes the device and cuts the
 ## Message validation and limits
 
 - Messages must be plain JSON objects with a known `t`, only known keys, typed and bounded values (`valid()` and the `TO_N` / `FROM_N` schemas). Unknown keys, extra keys, wrong types, non-finite numbers and messages over 1200 characters are dropped.
+- Care-log times (`log.at`, `edlog.at`, Phase 5) must be within 60 s ahead and 7 days back; `edlog` only changes an existing entry's kind and time, never who logged it.
 - Objects with another prototype, arrays and primitives are dropped. `__proto__` from `JSON.parse` stays an ordinary key and is rejected as unknown.
 - Rate limits per connection: 20-message burst, 8 per second; controls 6-burst, 2 per second; night-light changes at most every 1.5 s. More than 100 dropped messages disconnects the device; more than 20 invalid ones too.
 - Connection limits: 12 connections, 4 unauthenticated, 3 waiting for approval.

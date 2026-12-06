@@ -1789,8 +1789,9 @@ async def test_ui(browser):
     await connect_phone(p, n)
     C = "window.__lullo.C"
     await p.click("#nav [data-tab=home]")
-    check("Home shows the welcome, quick actions and nursery health", await p.is_visible("#welC") and await p.is_visible("#qa") and
-          "Working" in await p.text_content("#hHealth"))
+    healthy = await wait_for(p, "/Working/.test(document.querySelector('#hHealth').textContent)", 6000)  # first heartbeat comes within 2 s
+    check("Home shows the welcome, quick actions and nursery health", await p.is_visible("#welC") and await p.is_visible("#qa") and healthy,
+          f"welcome {await p.is_visible('#welC')}, health: {(await p.text_content('#hHealth'))[:80]}")
     src0 = await p.evaluate("document.querySelector('#pv').srcObject&&document.querySelector('#pv').srcObject.id")
     for sec in ("monitor", "soothe", "care", "set", "home"):
         await p.click(f"#nav [data-tab={sec}]")
@@ -1803,6 +1804,15 @@ async def test_ui(browser):
           await video_moving(p, 2000))
     check("the Monitor section lists connection health", await p.click("#nav [data-tab=monitor]") is None and
           "Working" in await p.text_content("#mConn"))
+
+    # chips and buttons never cut off or overlap their labels
+    cut = []
+    for sec in ("home", "soothe", "care", "set"):
+        await p.click(f"#nav [data-tab={sec}]")
+        await p.wait_for_timeout(200)
+        cut += await p.evaluate("""[...document.querySelectorAll('#pmain .chip,#pmain .btn,#pmain .seg button,#nav button')].filter(e=>e.offsetParent&&e.scrollWidth>e.clientWidth+1)
+          .map(e=>e.textContent.trim().slice(0,20))""")
+    check("no button or chip label is cut off", not cut, str(cut[:6]))
 
     # WCAG 2.4.11: keyboard focus is never left hidden under the sticky live view, header or bottom navigation
     covered = []
@@ -1901,6 +1911,15 @@ async def test_ui(browser):
     await p.click("#hist [data-unlog]")
     await confirm_ok(p)
     check("confirmed Delete removes it", await wait_for(n, "window.__lullo.N.log.length===0", 4000))
+    # an older nursery (before 2026.12.06-5) refuses log times and edits, so the phone doesn't offer them
+    await p.evaluate("window.__lullo.C.info.ver='2026.12.06-4'")
+    await p.click("#nav [data-tab=home]")
+    await p.click("#nav [data-tab=care]")
+    check("with an older nursery, Log earlier is not offered", not await p.is_visible("#logEarly"))
+    await p.evaluate(f"window.__lullo.C.info.ver='{VER}'")
+    await p.click("#nav [data-tab=home]")
+    await p.click("#nav [data-tab=care]")
+    check("with this nursery version, Log earlier is offered", await p.is_visible("#logEarly"))
 
     # Diagnostic summary: useful, and without codes, keys, topics or names
     await pctx.grant_permissions(["clipboard-read", "clipboard-write"])
@@ -1922,7 +1941,7 @@ async def test_ui(browser):
     check("Nightstand opens with a clock and the nursery state", await p.is_visible("#nstand") and
           bool(re.search(r"\d", await p.text_content("#nsClock"))) and
           await p.text_content("#nsStateT") == await p.text_content("#pH"), f'{await p.text_content("#nsStateT")} / {await p.text_content("#pH")}')
-    await n.evaluate("window.__lullo.setSt('cry')")
+    await n.evaluate("window.__lullo.N.low=0;window.__lullo.setSt('cry')")  # the detector ends a cry after 20 s of quiet
     shown = await wait_for(p, "!document.querySelector('#nsWarn').hidden&&/Crying/.test(document.querySelector('#nsWarn').textContent)", 4000)
     check("crying shows on the Nightstand and brightens it", shown and await p.evaluate("document.querySelector('#nstand').classList.contains('alert')"))
     await p.click("#nsSetB")
@@ -1944,6 +1963,11 @@ async def test_ui(browser):
     check("a lost connection shows on the Nightstand", lost, await p.text_content("#nsWarn"))
     await p.keyboard.press("Escape")
     check("the sound meter says when no sound data is arriving", await p.is_visible("#noData"))
+    await p.click("#nav [data-tab=home]")
+    await p.evaluate("scrollTo(0,0)")
+    box = await p.evaluate("(()=>{const r=document.querySelector('#pwrap').getBoundingClientRect();return [Math.round(r.width),Math.round(r.height)]})()")
+    check("the picture keeps its size, marked Not live, when the connection drops", box[0] > 300 and box[1] > 150 and
+          await p.is_visible("#staleO"), str(box))
     check("no script errors", not errors, "; ".join(errors[:3]))
     await nctx.close()
     await pctx.close()

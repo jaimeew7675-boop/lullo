@@ -93,7 +93,7 @@ async def main():
         await p.evaluate("document.documentElement.dataset.theme='dark'")
         # States (simulated on the local test nursery)
         await p.click("#nav [data-tab=home]")
-        await n.evaluate("window.__lullo.setSt('cry')")
+        await n.evaluate("window.__lullo.N.low=0;window.__lullo.setSt('cry')")  # simulated; the detector would end it after 20 s of quiet
         await p.wait_for_timeout(1500)
         await shot(p, "phone-state-crying")
         await n.evaluate("window.__lullo.setSt('quiet')")
@@ -110,7 +110,7 @@ async def main():
         await p.click("#nsSetB")
         await p.click("#nsLay [data-v=status]")
         await p.click("#nsSetB")
-        await n.evaluate("window.__lullo.setSt('cry')")
+        await n.evaluate("window.__lullo.N.low=0;window.__lullo.setSt('cry')")  # simulated; the detector would end it after 20 s of quiet
         await p.wait_for_timeout(1500)
         await shot(p, "nightstand-crying")
         await n.evaluate("window.__lullo.setSt('quiet')")

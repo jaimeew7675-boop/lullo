@@ -12,7 +12,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%2315111b'/%3E%3Cpath d='M40 12a22 22 0 1 0 14 34A18 18 0 0 1 40 12z' fill='%23ffb385'/%3E%3C/svg%3E">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-ZmUkJZpbKT85Ew7Y2M2hu8J/FNEnZ3qQG6cy4osY2nQ='; style-src 'self' 'sha256-65OXp0mYbdMSXxFowRsYyzGpZKg5E+AxdESOLUAMZ/4='; font-src 'self'; frame-src 'none'; worker-src 'none'; manifest-src 'self'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self' https://0.peerjs.com wss://0.peerjs.com https://ntfy.sh http://127.0.0.1:* ws://127.0.0.1:* http://localhost:* ws://localhost:*; object-src 'none'; base-uri 'none'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-gHZcG+9y4YZGkdgwgD+cRIN5eqDqgB7kwTY1byxDSsM='; style-src 'self' 'sha256-XceLP88VMKtLTCv8Uia+Wu4lTYVDAPMOx9SNxEJ7few='; font-src 'self'; frame-src 'none'; worker-src 'none'; manifest-src 'self'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self' https://0.peerjs.com wss://0.peerjs.com https://ntfy.sh http://127.0.0.1:* ws://127.0.0.1:* http://localhost:* ws://localhost:*; object-src 'none'; base-uri 'none'; form-action 'self'">
 <title>Lullo Baby Monitor</title>
 <meta name="description" content="A private baby monitor for the devices you already own: live video and sound, cry alerts, soothing sounds and a shared care log. No account, nothing recorded. Not a medical device.">
 <meta property="og:type" content="website">
@@ -209,7 +209,7 @@ input[type=range]::-moz-range-thumb{width:20px;height:20px;border-radius:50%;bac
 .wsteps li.cur{color:#ffb385}.wsteps li.done{color:#7fe0a8}
 .wname{display:grid;gap:6px;width:min(320px,100%);text-align:left}
 .wname input{background:#15111b;color:#f6efe6;border-color:#3c3248;min-height:44px}
-.cam.stale video{filter:grayscale(1) brightness(.55)}
+.cam.is-stale video{filter:grayscale(1) brightness(.55)}
 .stale{position:absolute;z-index:3;left:50%;top:50%;transform:translate(-50%,-50%);padding:6px 14px;border-radius:var(--rp);background:var(--rose);color:var(--on-rose);font-weight:800;font-size:.88rem;white-space:nowrap}
 .talking{position:absolute;z-index:3;left:50%;top:12px;transform:translateX(-50%);padding:6px 14px;border-radius:var(--rp);background:var(--rose);color:var(--on-rose);font-weight:800;font-size:.88rem;white-space:nowrap}
 .tapA{position:absolute;z-index:3;left:50%;top:50%;transform:translate(-50%,-50%);min-height:52px;padding:0 22px;border-radius:var(--rp);border:0;background:var(--glow);color:var(--on-glow);font-weight:800;cursor:pointer}
@@ -372,6 +372,8 @@ input[type=range]::-moz-range-thumb{width:20px;height:20px;border-radius:50%;bac
 .qa button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-height:74px;padding:8px 4px;border-radius:16px;border:1px solid var(--line);background:var(--p2);font-size:.78rem;font-weight:800;cursor:pointer;line-height:1.15;text-align:center}
 .qa .ic{width:24px;height:24px;color:var(--glow-t)}
 .qa button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+/* Night theme: a pressed control is outlined, not a bright block, so it doesn't light a dark room */
+[data-theme=night] .chip[aria-pressed=true],[data-theme=night] .qa button[aria-pressed=true]{background:var(--p2);color:var(--glow-t);box-shadow:inset 0 0 0 1px var(--glow-t)}
 .facts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
 .fact{display:grid;gap:2px;padding:12px;border-radius:var(--r2);background:var(--p2)}
 .fact .ic{width:20px;height:20px;color:var(--deep-t)}
@@ -398,7 +400,8 @@ input[type=range]::-moz-range-thumb{width:20px;height:20px;border-radius:50%;bac
 @keyframes eq{to{height:22px}}
 .now p{flex:1;font-weight:800}
 .now p span{display:block;font-weight:600;font-size:.82rem;color:var(--mute)}
-.cats{display:flex;gap:6px;overflow-x:auto;padding:2px;margin:0 -2px;scrollbar-width:none}
+.cats{display:flex;flex-wrap:wrap;gap:6px;padding:2px;margin:0 -2px}
+.cats>*{flex:none}
 .cats::-webkit-scrollbar{display:none}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
 .grid .empty{grid-column:1/-1}
@@ -460,7 +463,8 @@ input[type=range]::-moz-range-thumb{width:20px;height:20px;border-radius:50%;bac
 .roles b{color:var(--ink)}
 .invbox{display:grid;grid-template-columns:132px minmax(0,1fr);gap:14px;align-items:center;margin-top:10px}
 /* settings */
-.sidx{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;padding:2px}
+.sidx{display:flex;flex-wrap:wrap;gap:6px;padding:2px}
+.sidx>*,.set>.btn,.set>button,.set>a{flex:none}
 .sidx::-webkit-scrollbar{display:none}
 .sgrp{display:grid;gap:var(--gap);scroll-margin-top:calc(var(--top) + 150px)}
 .sgrp>h3{display:flex;align-items:center;gap:8px;margin:10px 0 0;font-size:1.25rem}
@@ -481,7 +485,7 @@ input.txt,.adv input{width:100%;min-height:44px;padding:0 12px;border-radius:12p
 .nsMid{display:grid;place-items:center;align-content:center;gap:14px;text-align:center;padding:12px 0}
 #nsClock .ap{font-size:.32em;letter-spacing:0;margin-left:.1em}
 #nsClock{white-space:nowrap;font-family:"Young Serif",serif;font-size:clamp(4rem,24vw,10rem);line-height:.95;color:#d9c9cf;letter-spacing:-.02em}
-#nsDate{font-size:clamp(1rem,3.4vw,1.4rem);color:#998c9f}
+#nsDate{font-size:clamp(1rem,3.4vw,1.4rem);color:#998c9f;margin-top:.5em}
 #nsState{display:inline-flex;align-items:center;gap:10px;font-family:"Young Serif",serif;font-size:clamp(1.4rem,6vw,2.2rem);color:#cdbfc8}
 #nsState i{width:16px;height:16px;border-radius:50%;background:#6670c4}
 #nstand[data-st=cry] #nsState{color:#ff8f9c}#nstand[data-st=cry] #nsState i{background:#d46b79;animation:blink 1s infinite}
@@ -1556,7 +1560,7 @@ async function onData(d,conn){if(!isObj(d)||typeof d.t!=='string'||!own(FROM_N,d
  else if(d.t==='cleared'){C.events=[];PH.moves=[];PH.logs=[];renderHist()}
  else if(d.t==='lv'){C.c=d.c||.6;C.s=d.s||.3;C.lvAt=Date.now();pMeter.set(micOk()?d.v:0,C.c,C.s);if(NS.on)nsMeter.set(micOk()?d.v:0,C.c,C.s)}
  else if(d.t==='st'){C.st=d.st;C.since=d.since;C.events.push({t:d.since,st:d.st});C.events=C.events.slice(-300);if(d.st==='cry'&&!offDuty())alarm('cry');renderP();renderHist()}
- else if(d.t==='info'){C.info=d;renderInfo();renderP();renderHome()}
+ else if(d.t==='info'){const ov=C.info&&C.info.ver;C.info=d;renderInfo();renderP();renderHome();if(d.ver!==ov)renderHist()}
  else if(d.t==='hb'){C.hb=d;C.hbAt=Date.now();health()}
  else if(d.t==='mfp'&&C.tcall&&C.tcall.connectionId===d.id){const c=C.tcall,[mine,theirs]=fps(c.peerConnection);
   if(mine&&theirs&&same(d.l,theirs)&&same(d.r,mine)){C.tok=true;release(c.peerConnection,C.mic)}else{try{c.close()}catch(e){}C.tcall=null;toast('Talk-back was blocked because the call didn’t match this session.')}}
@@ -1609,7 +1613,7 @@ function health(){const h=C.hb,w=[];let lab='';
  if(C.weak>=2){w.push('Weak connection: video and sound may lag or drop out.');lab=lab||'Degraded'}
  const b=$('#healthB');b.hidden=!w.length;b.textContent=w.join(' ');$('#weakO').hidden=!(C.weak>=2);if(C.auth&&!C.lost)setLink(lab||'Connected',!w.length?'ok':lab==='Degraded'||!lab?'wait':'bad');
  const bad=!!(h&&(h.mic===2||h.cam===2||!h.vis))||C.frozen||(C.astall&&micOk());if(bad&&!C.micW&&!C.lost)alarm('lost');C.micW=bad;renderP();staleV();diag()}
-function staleV(){const st=C.lost||C.frozen||!!(C.hb&&C.hb.cam===2);$('#pwrap').classList.toggle('stale',st&&$('#pv').classList.contains('live'));$('#staleO').hidden=!(st&&$('#pv').classList.contains('live'));$('#staleO').textContent=C.lost?'Not live · reconnecting':C.frozen?'Video frozen':'Camera stopped';$('#liveT').textContent=st?'Not live':C.vok&&$('#pv').classList.contains('live')?'Live':C.auth?'Starting':'Offline';$('#liveO').classList.toggle('cry',st)}
+function staleV(){const st=C.lost||C.frozen||!!(C.hb&&C.hb.cam===2);$('#pwrap').classList.toggle('is-stale',st&&$('#pv').classList.contains('live'));$('#staleO').hidden=!(st&&$('#pv').classList.contains('live'));$('#staleO').textContent=C.lost?'Not live · reconnecting':C.frozen?'Video frozen':'Camera stopped';$('#liveT').textContent=st?'Not live':C.vok&&$('#pv').classList.contains('live')?'Live':C.auth?'Starting':'Offline';$('#liveO').classList.toggle('cry',st)}
 /* frozen video: the decoded frame count stops rising */
 /* connection health, measured from the browser's own WebRTC counters every 2 s (nothing is estimated or made up) */
 async function frameCheck(){const pc=C.vcall&&C.vcall.peerConnection;
@@ -1673,12 +1677,12 @@ function renderHist(){const now=Date.now(),t0=now-12*HOUR,ws=Math.max(t0,PH.on||
  const slMs=sleeps.reduce((a,[x,y])=>a+(y-Math.max(x,t0)),0);
  $('#stats').innerHTML=[['Cries',cries.length],['Crying time',cries.length?dur(cryMs):'0 min'],['Longest quiet',dur(gap)],['Feeds',logs.filter(x=>x.k==='feed').length],['Diapers',logs.filter(x=>x.k==='diaper').length],['Sleep (logged)',slMs?dur(slMs):'None']].map(([a,b])=>`<div class="stat"><span class="small">${a}</span><p>${esc(b)}</p></div>`).join('');
  $('#hfilt').innerHTML=HF.map(([k,n])=>`<button class="chip" data-hf="${k}" aria-pressed="${(C.hf||'all')===k}">${n}</button>`).join('');
- const F=C.hf||'all',canLog=pcan('log'),rows=[...all.map(e=>({t:e.s,c:'cry',k:e.cry?'cr':'fu',i:e.cry?'bell':'wave',l:(e.cry?'Cried':'Fussed')+(e.e?' for '+dur(e.e-e.s):' (now)'),s:'Detected sound'})),
+ $('#logEarly').hidden=!(pcan('log')&&edOk());const F=C.hf||'all',canLog=pcan('log'),rows=[...all.map(e=>({t:e.s,c:'cry',k:e.cry?'cr':'fu',i:e.cry?'bell':'wave',l:(e.cry?'Cried':'Fussed')+(e.e?' for '+dur(e.e-e.s):' (now)'),s:'Detected sound'})),
   ...PH.moves.map(t=>({t,c:'mv',k:'mv',i:'move',l:'Moved',s:'Detected by the camera'})),
   ...PH.logs.map(x=>({t:x.t,c:x.k==='wake'?'sleep':x.k,k:'lg',i:LOGI[x.k],l:LOGK[x.k],s:'Logged'+(x.by?' by '+x.by:''),id:x.id})),
   ...PH.outs.map(o=>({t:o.s,c:'conn',k:'out',i:'unlink',l:'Connection lost'+(o.e?' for '+dur(o.e-o.s):' (now)'),s:'On this phone'}))].filter(r=>F==='all'||r.c===F).sort((a,b)=>b.t-a.t).slice(0,80);
  let h='',last='';for(const r of rows){const d=dayOf(r.t);if(d!==last){h+=`<p class="hday">${esc(d)}</p>`;last=d}
-  h+=`<div class="ev"><span class="tm">${fmt(r.t)}</span><span class="ei k-${r.k}">${ic(r.i)}</span><span class="eb">${esc(r.l)}<small>${esc(r.s)}</small></span><span class="ea">${r.id&&canLog?`<button data-edlog="${esc(r.id)}" aria-label="Edit ${esc(r.l)} at ${esc(fmt(r.t))}">${ic('edit')}</button><button data-unlog="${esc(r.id)}" aria-label="Delete ${esc(r.l)} at ${esc(fmt(r.t))}">${ic('trash')}</button>`:''}</span></div>`}
+  h+=`<div class="ev"><span class="tm">${fmt(r.t)}</span><span class="ei k-${r.k}">${ic(r.i)}</span><span class="eb">${esc(r.l)}<small>${esc(r.s)}</small></span><span class="ea">${r.id&&canLog?`${edOk()?`<button data-edlog="${esc(r.id)}" aria-label="Edit ${esc(r.l)} at ${esc(fmt(r.t))}">${ic('edit')}</button>`:''}<button data-unlog="${esc(r.id)}" aria-label="Delete ${esc(r.l)} at ${esc(fmt(r.t))}">${ic('trash')}</button>`:''}</span></div>`}
  $('#hist').innerHTML=h||(F==='all'?'<div class="empty"><b>Nothing yet</b>Crying, fussing, movement, dropped connections and anything you log will be listed here.</div>':'<div class="empty"><b>Nothing to show</b>Nothing of this kind yet. Choose All to see everything.</div>')}
 function renderInfo(){const i=C.info||{},pl=i.play;
  $$('[data-item]').forEach(b=>{const[kind,k]=b.dataset.item.split(':'),on=!!(pl&&pl.kind===kind&&pl.k===k);b.setAttribute('aria-pressed',on);const ps=b.querySelector('.pst');if(ps)ps.textContent=on?'Playing':itemOf(kind,k).d});
@@ -1807,6 +1811,8 @@ $('#logDNo').onclick=()=>closeD($('#logD'));
 $('#logDOk').onclick=()=>{const at=atOf($('#logDTm').value);if(at==null||Date.now()-at>12*HOUR){toast('Choose a time in the last 12 hours');return}if(send(LD.id?{t:'edlog',id:LD.id,k:LD.k,at}:{t:'log',k:LD.k,at})){toast(LD.id?'Entry changed':LOGK[LD.k]+' logged at '+fmt(at));closeD($('#logD'))}};
 $('#logDDel').onclick=async()=>{const id=LD.id;closeD($('#logD'));if(id&&await ask(...DEL))send({t:'unlog',id})};
 $('#logEarly').onclick=()=>logDialog(null);
+/* the nursery's version (info.ver) as numbers; Log earlier and Edit arrived in 2026.12.06-5 */
+function edOk(){const m=/^(\d{4})\.(\d\d)\.(\d\d)-(\d+)$/.exec(String((C.info||{}).ver||''));if(!m)return false;const v=m.slice(1).map(Number),r=[2026,12,6,5];for(let i=0;i<4;i++)if(v[i]!==r[i])return v[i]>r[i];return true}
 $('#dutySw').onclick=()=>send({t:'duty',on:!(C.info&&C.info.duty===C.me)});
 $('#pdevL').onclick=async e=>{const a=e.target.closest('[data-acc]'),r=e.target.closest('[data-rej]'),m=e.target.closest('[data-rm]');if(a)send({t:'approve',rid:a.dataset.acc});if(r)send({t:'reject',rid:r.dataset.rej});if(m&&await ask('Remove this phone?','It is cut off at once and needs a new invite to come back.','Remove',true))send({t:'revoke',id:m.dataset.rm})};
 $('#pmkInv').onclick=()=>send({t:'mkinv',role:$('#pinvRole').value});
@@ -1887,7 +1893,7 @@ function diagText(){const n=C.net||{},h=C.hb||{},HS=['not in use','working','sto
   'Video: '+(n.w?n.w+'x'+n.h:'none')+(n.fps!=null?' at '+Math.round(n.fps)+' frames/s':''),'Data saver: '+(PH.q==='low'?'on':'off'),'Nursery camera: '+(HS[h.cam]||'unknown'),'Nursery microphone: '+(HS[h.mic]||'unknown'),
   'Nursery on screen: '+(C.hb?(h.vis?'yes':'no'):'unknown'),'Relay server set: '+(store.get('turn',null)?'yes':'no'),'Locked-phone alerts: '+(store.get('ntfyOn',false)?'on':'off'),'Generated: '+new Date().toISOString()].join('\n')}
 $('#diagCp').onclick=async()=>{try{await navigator.clipboard.writeText(diagText());toast('Diagnostic summary copied')}catch(e){toast('This browser didn’t allow copying')}};
-$('#discB').onclick=()=>{clearTimeout(C.rt);if(NS.on)closeStand();if(C.code)$('#pcode').value=pretty(C.code);try{C.peer&&C.peer.destroy()}catch(e){}if(C.mic)C.mic.getTracks().forEach(t=>t.stop());clearTimeout(C.micT);Object.assign(C,{peer:null,conn:null,code:'',ever:false,lost:false,mic:null,tcall:null,talking:false,auth:false,halt:false,vcall:null,vstream:null,vok:false,hb:null,frozen:false});$('#healthB').hidden=true;$('#staleO').hidden=true;$('#pwrap').classList.remove('stale');$('#pv').classList.remove('live');$('#lostB').hidden=true;$('#pmain').hidden=true;$('#pjoin').hidden=false;$('#link').hidden=true;navOn();try{history.replaceState(null,'',location.pathname+(PEER?'?'+extra().slice(1):''))}catch(e){}window.lulloAfterSession&&window.lulloAfterSession()};
+$('#discB').onclick=()=>{clearTimeout(C.rt);if(NS.on)closeStand();if(C.code)$('#pcode').value=pretty(C.code);try{C.peer&&C.peer.destroy()}catch(e){}if(C.mic)C.mic.getTracks().forEach(t=>t.stop());clearTimeout(C.micT);Object.assign(C,{peer:null,conn:null,code:'',ever:false,lost:false,mic:null,tcall:null,talking:false,auth:false,halt:false,vcall:null,vstream:null,vok:false,hb:null,frozen:false});$('#healthB').hidden=true;$('#staleO').hidden=true;$('#pwrap').classList.remove('is-stale');$('#pv').classList.remove('live');$('#lostB').hidden=true;$('#pmain').hidden=true;$('#pjoin').hidden=false;$('#link').hidden=true;navOn();try{history.replaceState(null,'',location.pathname+(PEER?'?'+extra().slice(1):''))}catch(e){}window.lulloAfterSession&&window.lulloAfterSession()};
 $('#homeB').onclick=()=>{if(N.running||C.code){toast('Reload the page to switch devices');return}show('home');$('#role').textContent=''};
 
 /* ---------- Nightstand: a dark bedside clock with the nursery's status ----------
@@ -1904,7 +1910,7 @@ function openStand(){const s=$('#nstand');s.hidden=false;NS.on=true;$('main').in
 function closeStand(to){$('#nstand').hidden=true;NS.on=false;$('main').inert=false;clearTimeout(NS.dimT);$('#nsVid').srcObject=null;$('#nsSet').hidden=true;try{document.fullscreenElement&&document.exitFullscreen().catch(()=>{})}catch(e){}if(to)go(to)}
 function nsTick(){const d=new Date(),P=new Intl.DateTimeFormat([],{hour:'numeric',minute:'2-digit',...h12()}).formatToParts(d);$('#nsClock').innerHTML=P.map(p=>p.type==='dayPeriod'?`<span class="ap">${esc(p.value)}</span>`:esc(p.value)).join('');$('#nsDate').textContent=d.toLocaleDateString([],{weekday:'long',month:'long',day:'numeric'})}
 function renderNS(){if(!NS.on)return;const s=$('#nstand'),[k,w]=pState(),i=C.info||{};s.dataset.st=k==='warn'?'unk':k;$('#nsStateT').textContent=w;
- const lt=$('#linkT')?$('#linkT').textContent:'';$('#nsLinkT').textContent=lt;
+ const lt=$('#linkT')?$('#linkT').textContent:'',lc=$('#link').className;$('#nsLinkT').textContent=lt;$('#nsLink .dot').className='dot '+(/\bok\b/.test(lc)?'ok':/\bbad\b/.test(lc)?'bad':'wait');
  const hb=$('#healthB'),warn=C.lost?'Not connected to the nursery. Reconnecting…':k==='cry'?'Crying in the nursery':!hb.hidden?hb.textContent:'',we=$('#nsWarn');we.hidden=!warn;we.textContent=warn;s.classList.toggle('alert',!!warn&&PREFS.ns.alert);
  const f=pcan('hist')?lastLog('feed'):null,dp=pcan('hist')?lastLog('diaper'):null,pl=i.play?itemOf(i.play.kind,i.play.k):null,du=i.duty;
  $('#nsInfo').innerHTML=[f?'Fed <b>'+esc(fmt(f.t))+'</b>':'',dp?'Diaper <b>'+esc(fmt(dp.t))+'</b>':'',du?'On duty <b>'+esc(du===C.me?'you':i.dutyName||'another phone')+'</b>':'',pl?'Playing <b>'+esc(pl.n)+'</b>':''].filter(Boolean).map(x=>`<span>${x}</span>`).join('')||'<span>Nothing logged yet</span>';
@@ -1922,7 +1928,7 @@ $('#nsDimSw').onclick=()=>{PREFS.ns.dim=!PREFS.ns.dim;savePrefs();nsSync();nsWak
 $('#nsAlSw').onclick=()=>{PREFS.ns.alert=!PREFS.ns.alert;savePrefs();nsSync();renderNS()};
 syncPrefs();
 /* WCAG 2.4.11: a control reached with the keyboard must not end up hidden under the sticky live view, header or bottom navigation */
-document.addEventListener('focusin',e=>{const el=e.target,m=$('#pmain');if(m.hidden||!m.contains(el)||!el.getBoundingClientRect||NS.on)return;const w=$('#watch'),nv=$('#nav'),r=el.getBoundingClientRect();if(!r.height)return;
+document.addEventListener('focusin',e=>{const el=e.target,m=$('#pmain');if(m.hidden||!m.contains(el)||!el.getBoundingClientRect||NS.on)return;try{if(!el.matches(':focus-visible'))return}catch(x){return}/* keyboard focus only: scrolling under a tap would move the tap */const w=$('#watch'),nv=$('#nav'),r=el.getBoundingClientRect();if(!r.height)return;
  const top=Math.max($('header').getBoundingClientRect().bottom,w.contains(el)||nv.contains(el)||innerWidth>=1024?0:w.getBoundingClientRect().bottom),bot=innerWidth<1024&&!nv.contains(el)?nv.getBoundingClientRect().top:innerHeight;
  if(r.top<top)scrollBy(0,r.top-top-8);else if(r.bottom>bot)scrollBy(0,r.bottom-bot+8)});
 

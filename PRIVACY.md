@@ -15,6 +15,7 @@ Lullo is not a medical device and does not monitor breathing. It does not preven
 | Device key pair | Each device, IndexedDB, private key non-extractable | Until "Delete all Lullo data" or the browser's site data is cleared |
 | Room code | Nursery and paired phones | Until "Remove all phones" changes it |
 | Phone settings: your name, alert sound, data saver, movement alerts, ntfy topic, relay server address/user/password | That phone only | Until you change or delete them |
+| Appearance and layout (theme, text size, Home cards, favourite sounds, Nightstand), connection losses this phone saw | That phone only | Preferences until you change or delete them; connection losses 24 hours |
 
 Lullo does not encrypt `localStorage` or IndexedDB itself. They are protected by your device's lock screen and your browser profile. Anyone who can use your unlocked device can open Lullo as you.
 
