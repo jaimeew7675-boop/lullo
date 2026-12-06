@@ -1258,8 +1258,14 @@ async def test_network(browser):
         await p.wait_for_timeout(10000)
         tc("del", "dev", "lo", "root")
         back = await wait_for(p, f"{C}.auth&&!{C}.lost&&{C}.vok", 120000)
-        check("monitoring recovers by itself after the outage, re-authenticated, without a new invite", back and await video_moving(p),
-              await p.text_content("#linkT"))
+        # the re-verified call sends media only after verification, so allow a few seconds for the first frames
+        live = False
+        for _ in range(5):
+            if back and await video_moving(p):
+                live = True
+                break
+        check("monitoring recovers by itself after the outage, re-authenticated, without a new invite, video live within 20 s",
+              back and live, f"{await p.text_content('#linkT')}, authenticated={back}, video moving={live}")
     finally:
         tc("del", "dev", "lo", "root")
     await nctx.close()
