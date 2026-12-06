@@ -44,7 +44,7 @@ def url(extra=""):
     return f"{BASE}?peer={PEER}{extra}"
 
 
-async def context(browser, w=1280, h=800, gum_patch=None, newer=None, ua=None):
+async def context(browser, w=1280, h=800, gum_patch=None, newer=None, ua=None, real_ntfy=False):
     """A browser context with CDN libraries served from node_modules.
 
     gum_patch: JS run inside a getUserMedia wrapper (argument `c`), to simulate failures.
@@ -61,6 +61,8 @@ async def context(browser, w=1280, h=800, gum_patch=None, newer=None, ua=None):
             await route.fulfill(path=str(NM / "peerjs/dist/peerjs.min.js"), content_type="application/javascript", headers=cors)
         elif "qrcode-generator" in u:
             await route.fulfill(path=str(NM / "qrcode-generator/qrcode.js"), content_type="application/javascript", headers=cors)
+        elif u.startswith("https://ntfy.sh/") and real_ntfy:
+            await route.continue_()  # test_ntfy_live only: the real service
         elif u.startswith("https://ntfy.sh/"):
             if route.request.method == "POST":
                 NTFY_POSTS.append(route.request.post_data or "")
@@ -1379,6 +1381,13 @@ async def axe(page, label, only=None):
     return res
 
 
+TEXT_SPACING = """(()=>{for(const e of document.querySelectorAll('body *')){const s=e.style;s.lineHeight='1.5';s.letterSpacing='0.12em';
+  s.wordSpacing='0.16em';if(e.tagName==='P')s.marginBottom='2em'}})()"""
+CLIPPED = """[...document.querySelectorAll('button,label,.chip,h1,h2,h3,p,b,span,summary,a')].filter(e=>{if(!e.offsetParent||!e.textContent.trim()||e.classList.contains('vh'))return false;
+  const s=getComputedStyle(e);if(!/hidden|clip/.test(s.overflowX+s.overflowY)&&s.textOverflow!=='ellipsis')return false;
+  return e.scrollWidth>e.clientWidth+2||e.scrollHeight>e.clientHeight+2}).map(e=>e.id||e.textContent.trim().slice(0,24))"""
+
+
 async def test_a11y(browser):
     print("\n== Accessibility (axe-core, WCAG 2.1 A/AA) and keyboard use ==")
     if not AXE.exists():
@@ -1418,7 +1427,32 @@ async def test_a11y(browser):
     check("crying is announced in words, not by colour alone", await p.text_content("#pH") == "Crying")
     live = await p.evaluate("['#healthB','#lostB'].map(s=>{const e=document.querySelector(s);return e.getAttribute('role')||e.getAttribute('aria-live')})")
     check("warnings are announced to screen readers (role=alert or aria-live)", all(live), str(live))
+    check("a change of state is announced to screen readers without moving focus",
+          await p.evaluate("(()=>{const e=document.querySelector('#srSt');return e.getAttribute('role')==='status'&&e.textContent==='Nursery: Crying'})()"),
+          await p.text_content("#srSt"))
     await n.evaluate("window.__lullo.setSt('quiet')")
+    await p.wait_for_timeout(1200)
+    check("the return to quiet is announced too", await p.text_content("#srSt") == "Nursery: Quiet", await p.text_content("#srSt"))
+    # WCAG 1.4.12 text spacing: wider lines, letters, words and paragraphs must not hide content or controls
+    await p.click("[data-tab=soothe]")
+    for page, label in ((p, "phone"), (n, "nursery")):
+        await page.evaluate(TEXT_SPACING)
+        await page.wait_for_timeout(300)
+        over = await page.evaluate(OVERFLOW)
+        clipped = await page.evaluate(CLIPPED)
+        check(f"text spacing ({label}): no sideways scrolling and no cut-off text", over <= 1 and not clipped,
+              f"overflow {over}px; clipped {clipped[:4]}")
+    await p.reload()
+    await n.reload()
+    if await p.is_visible("#resume"):
+        await p.click("#resume")
+    await wait_for(p, "document.querySelector('#pv').videoWidth>0", 20000)
+    # WCAG 1.4.10 reflow: everything usable at 320 CSS px wide (a 1280 px screen zoomed to 400%)
+    for page, label in ((p, "phone"), (n, "nursery")):
+        await page.set_viewport_size({"width": 320, "height": 640})
+        await page.wait_for_timeout(500)
+        check(f"reflow at 320 px ({label}): no sideways scrolling", await page.evaluate(OVERFLOW) <= 1,
+              f"{await page.evaluate(OVERFLOW)}px")
     rm = await browser.new_context(reduced_motion="reduce", viewport={"width": 390, "height": 844})
     r = await rm.new_page()
     await r.goto(url())
@@ -1542,10 +1576,111 @@ async def test_stall(browser):
     await pctx.close()
 
 
+def ntfy_read(topic):
+    """Messages on a topic, read back from ntfy.sh the way the ntfy app would (cached for 12 h by ntfy)."""
+    import urllib.request
+    with urllib.request.urlopen(f"https://ntfy.sh/{topic}/json?poll=1&since=all", timeout=15) as r:
+        return [json.loads(x) for x in r.read().decode().splitlines() if x.strip()]
+
+
+async def ntfy_wait(topic, text, ms=20000):
+    for _ in range(ms // 2000):
+        msgs = await asyncio.to_thread(ntfy_read, topic)
+        hit = [m for m in msgs if m.get("event") == "message" and text in m.get("message", "")]
+        if hit:
+            return hit[0], msgs
+        await asyncio.sleep(2)
+    return None, msgs
+
+
+async def test_ntfy_live(browser):
+    """Real delivery to ntfy.sh (needs internet). Two alerts to a fresh random topic: normal use, not a load test.
+    It proves the nursery's POST reaches ntfy and a subscriber can read it; a phone's notification is a manual test."""
+    print("\n== Locked-phone alerts through the real ntfy.sh ==")
+    errors = []
+    nctx = await context(browser, real_ntfy=True)
+    pctx = await context(browser, 390, 844, real_ntfy=True)
+    n, p = await nctx.new_page(), await pctx.new_page()
+    watch_errors(n, "nursery", errors)
+    watch_errors(p, "phone", errors)
+    await start_nursery(n)
+    await connect_phone(p, n)
+    await p.click("[data-tab=set]")
+    await p.fill("#pname", "Robin")
+    await p.dispatch_event("#pname", "change")
+    await p.click("#pushSw")
+    topic = (await p.text_content("#topic")).strip()
+    check("phone makes a random alert topic", bool(re.fullmatch(r"lullo-[a-z0-9]{26}", topic)), topic[:8] + "…")
+    await wait_for(p, "/No alert sent yet/.test(document.querySelector('#pushStat').textContent)", 5000)
+    await p.click("#testT")
+    msg, _ = await ntfy_wait(topic, "Test alert from your nursery")
+    check("Send a test: the nursery's alert reaches ntfy.sh and can be read back from the topic", msg is not None)
+    shown = await wait_for(p, "/handed to ntfy/.test(document.querySelector('#pushStat').textContent)", 5000)
+    check("the phone says the test was handed to ntfy (and that delivery to the phone can't be confirmed)", shown and
+          "can’t confirm delivery" in await p.text_content("#pushStat"))
+    await n.evaluate("window.__lullo.N.lastPush=0;window.__lullo.setSt('cry')")
+    msg, msgs = await ntfy_wait(topic, "Crying in the nursery")
+    check("crying: the alert reaches ntfy.sh", msg is not None)
+    if msg:
+        room = (await n.text_content("#ncode")).replace("-", "")
+        sent = json.dumps(msgs)
+        name = "Robin"
+        check("only the alert text, title and tag leave the house (no room code or phone name)",
+              msg.get("title") == "Lullo" and room.lower() not in sent.lower() and name not in sent,
+              f"title={msg.get('title')} tags={msg.get('tags')} priority={msg.get('priority')}")
+        check("crying alerts use high priority", msg.get("priority", 3) >= 4, str(msg.get("priority")))
+    await n.evaluate("window.__lullo.setSt('quiet')")
+    check("no script errors", not errors, "; ".join(errors[:3]))
+    await nctx.close()
+    await pctx.close()
+
+
+SCALE_STALLS = """(()=>{const g=RTCRtpSender.prototype.getStats;RTCRtpSender.prototype.getStats=async function(){const r=await g.call(this);
+  const e=(this.getParameters().encodings||[])[0];if(!e||e.scaleResolutionDownBy!==2)return r;
+  const m=new Map();r.forEach((v,k)=>m.set(k,v.type==='outbound-rtp'?{...v,framesSent:7}:v));return m}})()"""
+
+
+async def test_saver(browser):
+    """Data saver in an engine that stops sending video when it is asked to scale the resolution down (seen in WebKit)."""
+    print("\n== Data saver falls back when scaling stops the video ==")
+    nctx = await context(browser)
+    await nctx.add_init_script(SCALE_STALLS)
+    pctx = await context(browser, 390, 844)
+    n, p = await nctx.new_page(), await pctx.new_page()
+    await start_nursery(n)
+    await connect_phone(p, n)
+    await p.click("[data-tab=set]")
+    await p.click("#qSw")
+    enc = "(()=>{const q=window.__lullo.authed()[0];const s=q.call.peerConnection.getSenders().find(x=>x.track&&x.track.kind==='video');return s.getParameters().encodings[0]})()"
+    fell = await wait_for(n, "window.__lullo.authed()[0].noScale===true", 15000)
+    e = await n.evaluate(enc)
+    check("when no frames go out, Data saver drops the scaling and keeps the bitrate and frame-rate limits",
+          fell and e.get("scaleResolutionDownBy", 1) == 1 and e.get("maxBitrate") == 250000 and e.get("maxFramerate") == 15, str(e))
+    await p.click("#qSw")
+    await p.wait_for_timeout(1500)
+    e = await n.evaluate(enc)
+    check("turning Data saver off restores full quality", "maxBitrate" not in e and e.get("scaleResolutionDownBy", 1) == 1, str(e))
+    await nctx.close()
+    await pctx.close()
+    nctx, pctx = await context(browser), await context(browser, 390, 844)
+    n, p = await nctx.new_page(), await pctx.new_page()
+    await start_nursery(n)
+    await connect_phone(p, n)
+    await p.click("[data-tab=set]")
+    await p.click("#qSw")
+    await p.wait_for_timeout(8000)
+    e = await n.evaluate(enc)
+    check("in an engine that scales normally, Data saver halves the resolution and stays that way",
+          e.get("scaleResolutionDownBy") == 2 and not await n.evaluate("!!window.__lullo.authed()[0].noScale"), str(e))
+    await nctx.close()
+    await pctx.close()
+
+
 TESTS = {"ipad": test_ipad, "pairing": test_pairing, "camera": test_camera, "update": test_update, "security": test_security,
          "extras": test_extras, "attacks": test_attacks, "fake": test_fake_nursery, "health": test_health, "data": test_data,
-         "a11y": test_a11y, "mobile": test_mobile, "outage": test_outage, "preview": test_preview, "stall": test_stall}
-EXTRA = {"live": test_live, "network": test_network}
+         "a11y": test_a11y, "mobile": test_mobile, "outage": test_outage, "preview": test_preview, "stall": test_stall,
+         "saver": test_saver}
+EXTRA = {"live": test_live, "network": test_network, "ntfy": test_ntfy_live}
 
 
 async def main(selected):

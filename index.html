@@ -12,7 +12,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%2315111b'/%3E%3Cpath d='M40 12a22 22 0 1 0 14 34A18 18 0 0 1 40 12z' fill='%23ffb385'/%3E%3C/svg%3E">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-hX7IwVvL62TAz8G/D5tKQ8R6hJTxm5ffesZKwWQqQIE='; style-src 'self' 'sha256-JffrFuTjBPUil629Q9UZuNAIj8JKK86Lv3NX0M3XNIk='; font-src 'self'; frame-src 'none'; worker-src 'none'; manifest-src 'self'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self' https://0.peerjs.com wss://0.peerjs.com https://ntfy.sh http://127.0.0.1:* ws://127.0.0.1:* http://localhost:* ws://localhost:*; object-src 'none'; base-uri 'none'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-m+VDjLC/t4xX+JbDkR8YCdMcn2FII1/DHyp/VpSpQDM='; style-src 'self' 'sha256-/OWkeq9ebMvHi09eu1saI0t9+F1fP91jiBmGOTzgx3k='; font-src 'self'; frame-src 'none'; worker-src 'none'; manifest-src 'self'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self' https://0.peerjs.com wss://0.peerjs.com https://ntfy.sh http://127.0.0.1:* ws://127.0.0.1:* http://localhost:* ws://localhost:*; object-src 'none'; base-uri 'none'; form-action 'self'">
 <title>Lullo Baby Monitor</title>
 <style>
 /* Hidden until the script confirms Lullo is not inside another site's frame (clickjacking) */
@@ -27,6 +27,7 @@ body{visibility:hidden}
 :root{color-scheme:dark;--bg:#15111b;--p1:#1e1826;--p2:#2a2233;--line:#3c3248;--ink:#f6efe6;--mute:#c3b6c6;--glow:#ffb385;--rose:#ff7d8c;--deep:#7f8aec;--ok:#7fe0a8;--lc:#ffb385;--top:calc(54px + env(safe-area-inset-top,0px));--ease:cubic-bezier(.2,.7,.2,1)}
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
+.vh{position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);clip-path:inset(50%);white-space:nowrap;border:0}
 /* spacing and colour utilities: the CSP blocks style attributes, so one-off styles live here */
 .mt6{margin-top:6px!important}.mt8{margin-top:8px!important}.mt10{margin-top:10px!important}.mt12{margin-top:12px!important}.mt14{margin-top:14px!important}
 .pb0{padding-bottom:0!important}.mw170{max-width:170px!important}.my124{margin:12px 0 4px!important}.my104{margin:10px 0 4px!important}
@@ -164,7 +165,7 @@ select:disabled{opacity:.75}
 .st-cry .orb{background:var(--rose);animation:pulse 1s ease-in-out infinite alternate}
 @keyframes pulse{from{box-shadow:0 0 0 4px color-mix(in srgb,var(--rose) 35%,transparent)}to{box-shadow:0 0 0 12px color-mix(in srgb,var(--rose) 8%,transparent)}}
 .strip h2{font-size:21px}
-.strip p{font-size:13px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.strip p{font-size:13px;color:var(--mute);overflow-wrap:anywhere}
 .panels{display:grid;gap:12px}
 .tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
 .panel{display:none;gap:12px}.panel.on{display:grid;animation:rise .25s var(--ease)}
@@ -327,7 +328,8 @@ input.txt,.adv input{width:100%;min-height:44px;padding:0 12px;border-radius:12p
     <button class="tb" id="flipB"></button>
     <button class="tb" id="fullB"></button>
    </div>
-   <div class="strip st-quiet" id="pst"><div class="orb"></div><div><h2 id="pH">Quiet</h2><p id="pS">Waiting for the nursery</p></div><canvas class="meter" id="pwave" aria-label="Sound level in the nursery"></canvas></div>
+   <p class="vh" id="srSt" role="status"></p>
+<div class="strip st-quiet" id="pst"><div class="orb"></div><div><h2 id="pH">Quiet</h2><p id="pS">Waiting for the nursery</p></div><canvas class="meter" id="pwave" aria-label="Sound level in the nursery"></canvas></div>
   </div>
   <div class="panels">
    <div class="segs tabs" role="tablist"><button role="tab" data-tab="soothe" aria-selected="true">Soothe</button><button role="tab" data-tab="night" aria-selected="false">Tonight</button><button role="tab" data-tab="set" aria-selected="false">Settings</button></div>
@@ -606,7 +608,13 @@ function callParent(id,p){if(!p.dev||!N.stream)return;let call=null;try{if(N.pee
  hold(call);p.call=call;p.vok=false;if(p.q==='low')applyQ(p);bindCall(call,m=>{if(p.call===call&&p.conn.open)try{p.conn.send(m)}catch(e){}})}
 /* data saver: lower resolution, frame rate and bitrate for one phone */
 async function applyQ(p,tries=0){const again=()=>{if(tries<15)setTimeout(()=>applyQ(p,tries+1),1000)};const pc=p.call&&p.call.peerConnection,sd=pc&&sndr(pc,'video');if(!sd)return again();
- try{const pr=sd.getParameters();if(!pr.encodings||!pr.encodings.length)return again();const e=pr.encodings[0];if(p.q==='low'){e.maxBitrate=250000;e.scaleResolutionDownBy=2;e.maxFramerate=15}else{delete e.maxBitrate;e.scaleResolutionDownBy=1;delete e.maxFramerate}await sd.setParameters(pr)}catch(x){again()}}
+ try{const pr=sd.getParameters();if(!pr.encodings||!pr.encodings.length)return again();const e=pr.encodings[0];if(p.q==='low'){e.maxBitrate=250000;e.scaleResolutionDownBy=p.noScale?1:2;e.maxFramerate=15}else{delete e.maxBitrate;e.scaleResolutionDownBy=1;delete e.maxFramerate}await sd.setParameters(pr);if(p.q==='low'&&!p.noScale)qCheck(p,sd)}catch(x){again()}}
+/* some engines (WebKit) stop sending video when the resolution is scaled down: if no frames go out, keep the bitrate and
+   frame-rate limits and drop the scaling */
+async function sentFrames(sd){let n=-1;try{(await sd.getStats()).forEach(s=>{if(s.type==='outbound-rtp')n=s.framesSent||0})}catch(e){}return n}
+async function qCheck(p,sd,tries=0){const live=()=>p.q==='low'&&p.vok&&p.call&&sndr(p.call.peerConnection,'video')===sd&&sd.track&&sd.track.readyState==='live'&&!sd.track.muted;
+ if(!live()){if(tries<30&&p.q==='low')setTimeout(()=>qCheck(p,sd,tries+1),1000);return}
+ const a=await sentFrames(sd);await new Promise(r=>setTimeout(r,3000));if(!live())return;const b=await sentFrames(sd);if(a>=0&&b===a){p.noScale=true;applyQ(p)}}
 async function swapTrack(nt,old){if(old)N.stream.removeTrack(old);N.stream.addTrack(nt);for(const[id,p]of N.parents){const pc=p.call&&p.call.peerConnection,sd=pc&&sndr(pc,nt.kind);if(sd){if(p.vok){try{await sd.replaceTrack(nt)}catch(e){}}}else{try{p.call&&p.call.close()}catch(e){}callParent(id,p)}}}
 async function setCam(id){if(!N.stream||!id)return;MV.mute=Date.now()+4000;const old=N.stream.getVideoTracks()[0];if(old&&old.getSettings().deviceId===id)return;if(old)old.stop();let s=null;
  try{s=await navigator.mediaDevices.getUserMedia({video:vidC(id)});N.camId=id}catch(e){toast('Could not switch to that camera');s=await navigator.mediaDevices.getUserMedia({video:vidC(N.camId)}).catch(()=>null)}
@@ -986,7 +994,7 @@ function diag(){const d=$('#diagD');if(!d||!d.open)return;const n=C.net,h=C.hb,H
  $('#diag').innerHTML=rows.map(([k,v])=>`<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join('')}
 $('#diagD').addEventListener('toggle',diag);
 function episodes(){const out=[];let cur=null;for(const e of C.events){if(e.st!=='quiet'){if(!cur)cur={s:e.t,cry:false};if(e.st==='cry')cur.cry=true}else if(cur){cur.e=e.t;out.push(cur);cur=null}}if(cur)out.push(cur);return out.reverse()}
-function renderP(){const t=Date.now(),off=C.lost,w=off?'Not connected':!micOk()?'Sound unavailable':WORD[C.st]||'Quiet';$('#pst').className='strip st-'+(off?'off':micOk()?C.st:'quiet');$('#pH').textContent=w;const b=$('#pbadge');b.textContent=w;b.classList.toggle('cry',C.st==='cry');
+function renderP(){const t=Date.now(),off=C.lost,w=off?'Not connected':!micOk()?'Sound unavailable':WORD[C.st]||'Quiet';$('#pst').className='strip st-'+(off?'off':micOk()?C.st:'quiet');$('#pH').textContent=w;const sr=$('#srSt');if(sr.dataset.w!==w){sr.dataset.w=w;sr.textContent='Nursery: '+w}const b=$('#pbadge');b.textContent=w;b.classList.toggle('cry',C.st==='cry');
  if(off){$('#pS').textContent='Status unknown since '+fmt(C.last||t)+'. Reconnecting…';return}
  const last=episodes().find(e=>e.e);const du=C.info&&C.info.duty;$('#pS').textContent='for '+dur(t-C.since)+(C.st==='quiet'&&last?' · last fuss '+fmt(last.s):'')+(du?du===C.me?' · you’re on duty':' · '+(C.info.dutyName||'other phone')+' on duty':'')}
 function renderHist(){const now=Date.now(),t0=now-12*HOUR,ws=Math.max(t0,PH.on||t0),X=t=>clamp((t-t0)/(now-t0),0,1)*100;
@@ -1116,7 +1124,7 @@ $('#homeB').onclick=()=>{if(N.running||C.code){toast('Reload the page to switch 
    On open, on return to the app and every 10 min, compare with the server.
    Idle: reload into the new version straight away.
    Monitoring or watching: never cut the stream; update the moment the session ends, or on tap. */
-const VER='2026.12.06-2';
+const VER='2026.12.06-3';
 if(PREVIEW){$('#testV').hidden=false;document.title='TEST · '+document.title}
 $('#verH').textContent='Version '+VER+(PREVIEW?' (test version)':'');$('#verS').textContent='Version '+VER+'.';
 let pendingVer=null;

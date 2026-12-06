@@ -57,3 +57,27 @@ jobs:
         run: bash tests/run.sh
       - name: Network conditions (delay, packet loss, outage with tc netem)
         run: bash tests/run.sh network
+
+  browsers:
+    name: Cross-browser (Firefox, WebKit, Edge)
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+      - name: Install test tools (exact versions from the lockfile)
+        run: |
+          npm ci --no-audit --no-fund
+          pip install playwright==1.65.3
+          python -m playwright install --with-deps chromium firefox webkit msedge
+      - name: Nursery and phone in every pair of engines (Chromium, Firefox, WebKit)
+        run: bash tests/run.sh compat
+      - name: Pairing, security, attacks and accessibility in Microsoft Edge
+        run: CHROME=/opt/microsoft/msedge/msedge bash tests/run.sh pairing security attacks fake a11y
