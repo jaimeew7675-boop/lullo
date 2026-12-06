@@ -14,6 +14,7 @@ Needs the owner's approval and the device tests in `docs/MANUAL_DEVICE_TESTING.m
 - When the nursery stops talk-back on its own, it tells the phone (`talkoff`).
 
 **Monitoring reliability**
+- A phone whose first connection attempt stalls tries again by itself after 15 s, instead of showing Connecting forever (F27).
 - A drop in the PeerJS signalling server no longer ends live sessions: the nursery and phones keep watching and reconnect to the server in the background (F26).
 - Clearer connection states on the phone: Not connected, Monitoring interrupted, Can't hear the nursery, Video frozen.
 - Settings › Connection details: link, direct or relayed path, round trip, frames, packet loss, nursery version.

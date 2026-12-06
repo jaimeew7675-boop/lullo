@@ -207,6 +207,11 @@ Physical access to an unlocked, paired device; compromise of the operating syste
 - **Issue:** the nursery kept one "last alert" status and sent it to any phone with alerts on, so one phone could see that another phone's alert went out (or failed), and a phone could read "handed to ntfy" for an alert that was not its own. The phone's Send a test also went from the phone, so it did not prove the nursery could reach ntfy.
 - **Fix:** status per device; tests sent by the nursery (`ptest`). **Verification:** `extras`: no cross-phone status, test through the nursery, rate limit, failure shown and retried once; `attacks`: viewer can't send tests.
 
+### F27. A phone whose first connection attempt stalled stayed on "Connecting" forever — Medium (reliability), Confirmed, Fixed
+
+- **Issue:** the phone retried only after it had been connected once, or when a first attempt closed. If the first attempt simply never answered (a lost signalling message, a slow phone, a network hiccup), it showed "Connecting to the nursery…" with no retry. Found when two final-regression runs on a heavily loaded machine each had a phone stuck there.
+- **Fix:** a first attempt with no progress for 15 s is rebuilt, with "Still trying to reach the nursery". **Verification:** `stall`: the phone's first connection is made to hang on purpose; it recovers by itself, is accepted and gets video. Without the fix the same test fails.
+
 ### Independent review of the release candidate (6 December 2026)
 
 A separate reviewer read the Phase 4 changes without the author's reasoning. It found no Critical, High or Medium issue; the media hold-back, call binding and outage handling held up. Its Low and Info findings, all fixed on the release candidate:
@@ -249,5 +254,6 @@ A separate reviewer read the Phase 4 changes without the author's reasoning. It 
 | F26 Signalling outage ended sessions | High (reliability) | **Fixed** (RC) | `outage` |
 | Alert status shared across phones | Low | **Fixed** (RC) | `extras`, `attacks` |
 | R1–R6 from the independent review | Low/Info | **Fixed** (RC; R2 documented) | `extras`, `outage`, `preview` |
+| F27 First connection attempt could stall forever | Medium (reliability) | **Fixed** (RC) | `stall` |
 
-Findings F24–F26 are fixed on the release candidate (`phase-4-rc`), not yet on the live site, which runs 2026.12.04-3.
+Findings F24–F27 are fixed on the release candidate (`phase-4-rc`), not yet on the live site, which runs 2026.12.04-3.

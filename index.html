@@ -12,7 +12,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%2315111b'/%3E%3Cpath d='M40 12a22 22 0 1 0 14 34A18 18 0 0 1 40 12z' fill='%23ffb385'/%3E%3C/svg%3E">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-ewkUyHfbn2puJti5ytVdhJpi9v/5aVpHIVZcz+tFVgk='; style-src 'self' 'sha256-JffrFuTjBPUil629Q9UZuNAIj8JKK86Lv3NX0M3XNIk='; font-src 'self'; frame-src 'none'; worker-src 'none'; manifest-src 'self'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self' https://0.peerjs.com wss://0.peerjs.com https://ntfy.sh http://127.0.0.1:* ws://127.0.0.1:* http://localhost:* ws://localhost:*; object-src 'none'; base-uri 'none'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-hX7IwVvL62TAz8G/D5tKQ8R6hJTxm5ffesZKwWQqQIE='; style-src 'self' 'sha256-JffrFuTjBPUil629Q9UZuNAIj8JKK86Lv3NX0M3XNIk='; font-src 'self'; frame-src 'none'; worker-src 'none'; manifest-src 'self'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self' https://0.peerjs.com wss://0.peerjs.com https://ntfy.sh http://127.0.0.1:* ws://127.0.0.1:* http://localhost:* ws://localhost:*; object-src 'none'; base-uri 'none'; form-action 'self'">
 <title>Lullo Baby Monitor</title>
 <style>
 /* Hidden until the script confirms Lullo is not inside another site's frame (clickjacking) */
@@ -1037,6 +1037,8 @@ function pSecond(){const t=Date.now();C.tick++;$('#pclock').textContent=new Date
  if(C.ever&&!C.lost&&t-C.last>8000)lost();
  if(C.lost&&t-C.alarmAt>15000)alarm('lost');
  if(C.lost&&t-C.lastTry>12000)openPeer();
+ /* a first attempt that stalls (no answer, no close) is retried too, so a phone never sits on Connecting forever */
+ if(!C.ever&&!C.auth&&!C.pend&&!C.lost&&t-C.lastTry>15000){waitMsg('Still trying to reach the nursery. Check that the nursery screen is open.');openPeer()}
  if(!C.lost&&micOk()&&C.st==='cry'&&t-C.alarmAt>12000&&(!offDuty()||t-C.since>180000))alarm('cry');
  if(C.tick%5===0){renderP();if(C.st!=='quiet'||C.tick%30===0)renderHist()}}
 $('#tapA').onclick=()=>{const v=$('#pv');ac();v.muted=false;v.play().then(()=>{$('#tapA').hidden=true}).catch(()=>{})};

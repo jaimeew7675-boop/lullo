@@ -127,7 +127,8 @@ async def wait_for(page, js, ms=10000):
 async def connect_phone(page, n, role=None, approve=True):
     """Pair a phone the way a parent does: open the invite link, then Accept on the nursery."""
     await page.goto(await invite_link(n, role))
-    asked = await wait_for(n, "!!document.querySelector('#pendL [data-acc]')")
+    # up to 30 s: a first attempt that stalls under load is retried by the phone after 15 s (F27)
+    asked = await wait_for(n, "!!document.querySelector('#pendL [data-acc]')", 30000)
     if asked and approve:
         await n.click("#pendL [data-acc]")
         ok = await wait_for(page, "document.querySelector('#pv').videoWidth>0||/Sound only/.test(document.querySelector('#pwaitT').textContent)")
@@ -1515,9 +1516,35 @@ async def test_preview(browser):
     await ctx.close()
 
 
+STALL_FIRST_CONNECT = """(()=>{let P;Object.defineProperty(window,'Peer',{configurable:true,get(){return P},set(v){P=v;const c=v.prototype.connect;let n=0;
+ v.prototype.connect=function(...a){if(n++===0)return {on(){},send(){},close(){},open:false,peer:a[0]};return c.apply(this,a)}}})})()"""
+
+
+async def test_stall(browser):
+    """A phone whose first connection attempt never answers (no open, no close) must try again by itself."""
+    print("\n== First connection attempt stalls ==")
+    nctx = await context(browser)
+    n = await nctx.new_page()
+    await start_nursery(n)
+    pctx = await context(browser, 390, 844)
+    await pctx.add_init_script(STALL_FIRST_CONNECT)
+    p = await pctx.new_page()
+    await p.goto(await invite_link(n))
+    await p.wait_for_timeout(8000)
+    check("the stalled first attempt shows Connecting (not connected, not an error)", await p.text_content("#linkT") == "Connecting",
+          await p.text_content("#linkT"))
+    asked = await wait_for(n, "!!document.querySelector('#pendL [data-acc]')", 30000)
+    check("the phone tries again by itself and reaches the nursery (request shown)", asked, await p.text_content("#pwaitT"))
+    if asked:
+        await n.click("#pendL [data-acc]")
+        check("after Accept the phone gets video", await wait_for(p, "document.querySelector('#pv').videoWidth>0", 15000))
+    await nctx.close()
+    await pctx.close()
+
+
 TESTS = {"ipad": test_ipad, "pairing": test_pairing, "camera": test_camera, "update": test_update, "security": test_security,
          "extras": test_extras, "attacks": test_attacks, "fake": test_fake_nursery, "health": test_health, "data": test_data,
-         "a11y": test_a11y, "mobile": test_mobile, "outage": test_outage, "preview": test_preview}
+         "a11y": test_a11y, "mobile": test_mobile, "outage": test_outage, "preview": test_preview, "stall": test_stall}
 EXTRA = {"live": test_live, "network": test_network}
 
 

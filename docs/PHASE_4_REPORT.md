@@ -8,11 +8,11 @@ Lullo is not a medical device and does not monitor breathing. It does not preven
 
 ## 1. Summary
 
-- **Four new defects found and fixed** on the release candidate: media flowing before call verification (F25, High against a hostile signalling server), a signalling-server outage ending live sessions (F26, High for reliability), talk-back held after a phone vanished (F24, Low/Medium; this is why CI had been red since 4 December), and alert status shared across phones (Low). An independent review of the changes found no Critical/High/Medium issue and six Low/Info points (R1–R6), all fixed or documented.
+- **Five new defects found and fixed** on the release candidate: media flowing before call verification (F25, High against a hostile signalling server), a signalling-server outage ending live sessions (F26, High for reliability), a phone stuck on Connecting forever when its first attempt stalled (F27, Medium for reliability), talk-back held after a phone vanished (F24, Low/Medium; this is why CI had been red since 4 December), and alert status shared across phones (Low). An independent review of the changes found no Critical/High/Medium issue and six Low/Info points (R1–R6), all fixed or documented.
 - **Reliability:** clearer connection states, a Connection details panel, Video frozen when no verified video arrives, sessions survive signalling outages, calls re-placed when the server returns.
 - **Notifications:** test alerts go through the nursery like real ones; each phone sees only its own status (configured / handed to ntfy / failed / no alert yet / off); one retry; abuse limits.
 - **Accessibility and mobile:** axe-core WCAG 2.1 AA clean on every screen; 44 px targets; screen-reader announcements; iPhone landscape fixed.
-- **Testing:** new groups `a11y`, `mobile`, `outage`, `preview`, `network`; a 60.1-minute real-time endurance run passed; performance compared with production; CI green, including network impairment with `tc netem`.
+- **Testing:** new groups `a11y`, `mobile`, `outage`, `preview`, `stall`, `network`; a 60.1-minute real-time endurance run passed; performance compared with production; CI green, including network impairment with `tc netem`.
 - **Not done (needs the owner):** physical-device tests, GitHub repository settings, approval to deploy a preview, approval to release.
 
 ## 2. Reconciliation (4A)
@@ -46,6 +46,7 @@ Checked on 6 December 2026 with `git fetch --all`, the GitHub REST API and the l
 | F24 | Talk-back held after a talking phone vanished | Low/Medium | Fixed | `health` |
 | F25 | Media sent before call verification | High (hostile signalling) | Fixed | `attacks` (0 bytes) |
 | F26 | Signalling outage ended live sessions | High (reliability) | Fixed | `outage` |
+| F27 | First connection attempt could stall forever on Connecting | Medium (reliability) | Fixed | `stall` |
 | — | Alert status shared across phones; phone-side test didn't prove the nursery could reach ntfy | Low | Fixed | `extras`, `attacks` |
 | R1–R6 | Independent review points | Low/Info | Fixed (R2 documented) | `extras`, `outage`, `preview` |
 | — | iPhone landscape: video covered the tabs | Usability | Fixed | `mobile` |
@@ -57,6 +58,7 @@ Checked on 6 December 2026 with `git fetch --all`, the GitHub REST API and the l
 - **Signalling outages (F26):** both sides keep live peer-to-peer sessions and reconnect to the PeerJS server in the background; calls that can't be placed meanwhile are re-placed when it returns; Talk says it isn't available. `outage` kills the local PeerJS server for 40 s: video stays live, a cry alert still arrives, pairing works afterwards.
 - **Network impairment** (`network`, runs in CI with `tc netem`; this container's kernel has no netem): 300 ms round trip with 3% loss keeps monitoring live; 35% loss is reported (never shown as all clear); a total outage is announced within the 8 s watchdog and recovers by itself, re-authenticated, without a new invite.
 - A reloaded or reopened phone shows **Watch the nursery**; one tap reconnects (needed so iPhones allow sound).
+- **First connection (F27):** a phone's first attempt that gets no answer is retried after 15 s (`stall` makes the first attempt hang on purpose). Found when the final regression, run on a heavily loaded machine, had two phones stuck on Connecting; without the fix the `stall` test fails.
 
 ## 6. Diagnostics (4C)
 
