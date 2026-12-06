@@ -27,6 +27,19 @@ Measured on 6 December 2026. Lullo is not a medical device and does not monitor 
 
 An earlier 3-phone measurement (nursery 10.3%) was discarded: it ran while another test was using the machine, and the benchmark didn't yet check that all phones had connected. `tests/perf.py` now marks such runs INVALID.
 
+## Phase 5: Phase 4 RC `2026.12.06-4` vs interface overhaul `2026.12.06-5`
+
+`tests/perf.py --seconds 60`, two runs of each version, mean shown; all runs valid. **Two endurance runs were streaming on the same machine throughout**, so CPU is several times higher than in the table above; the two versions shared those conditions. Raw: `docs/evidence/perf-phase5-*.json`. Detail: [PHASE_5_REPORT.md](PHASE_5_REPORT.md#performance).
+
+| Scenario | Nursery CPU % | Phone CPU % | Phone style recalcs / min | Phone heap MB | Phone DOM nodes |
+|---|---|---|---|---|---|
+| 1 phone | 11.3 → 9.6 | 6.4 → 4.7 | 1854 → 90 | 2.44 → 3.62 | 1919 → 4597 |
+| 1 phone, night screen | 10.1 → 8.5 | 5.3 → 4.5 | 1770 → 90 | 2.46 → 3.42 | 1919 → 4678 |
+| 3 phones, night screen | 38.7 → 38.3 | 19.0 → 13.6 | 1654 → 89 | 2.60 → 3.40 | 1911 → 4766 |
+| 1 phone, Data saver, night screen | 5.0 → 5.2 | 3.2 → 2.8 | 1852 → 90 | 3.05 → 3.52 | 1738 → 4816 |
+
+The phone's 1,800 style recalculations a minute (noted above as a candidate for Phase 5) are down to 90, and its CPU is 12–28% lower; it holds more of the page in memory (+1 MB heap, 2.5× the DOM nodes). `index.html` is 74.3 KB gzip (+27.5 KB). First paint on a phone-sized window: median 278 ms before, 298 ms after, within the spread between loads.
+
 ## Endurance
 
 `tests/endurance.py` runs a scripted night in real time: every minute volume and night-light changes; every 3 minutes fuss → cry → quiet; every 5 minutes a care-log entry and a sound change (white noise, rain, ocean, shush, deep hum, heartbeat); every 7 minutes the phone goes to the background for 20 s; every 10 minutes the second phone reloads and taps Watch the nursery. Night screen on. It samples once a minute.

@@ -65,11 +65,31 @@ Per device, in Settings › Appearance and Home › Customize: theme (System, Li
 
 ## Performance
 
-@@PERF@@
+Measured with `tests/perf.py` (headless Chromium, fake camera and microphone, local PeerJS server, 60 s per scenario), twice on `4bd34d8` (before) and twice on Phase 5 (after), in the same container. Figures are the mean of the two runs; raw files: `docs/evidence/perf-phase5-before{1,2}-4bd34d8.json`, `docs/evidence/perf-phase5-after{1,2}.json`. All 8 runs were valid (every phone connected for the whole minute). CPU is a percentage of one core. Two endurance runs (5 browser pages streaming video) were running on the same machine during all four measurements, so CPU is several times higher than in the Phase 4 figures in [PERFORMANCE_REPORT.md](PERFORMANCE_REPORT.md); before and after shared those conditions, so compare them with each other only, never with a phone.
+
+| Scenario | Nursery CPU % | Phone CPU % | Phone style recalcs / min | Phone layouts / min | Phone heap MB | Phone DOM nodes | Video kbit/s |
+|---|---|---|---|---|---|---|---|
+| 1 phone | 11.3 → 9.6 | 6.4 → 4.7 | 1854 → 90 | 94 → 46 | 2.44 → 3.62 | 1919 → 4597 | 574 → 716 |
+| 1 phone, night screen | 10.1 → 8.5 | 5.3 → 4.5 | 1770 → 90 | 94 → 46 | 2.46 → 3.42 | 1919 → 4678 | 697 → 596 |
+| 3 phones, night screen | 38.7 → 38.3 | 19.0 → 13.6 | 1654 → 89 | 90 → 44 | 2.60 → 3.40 | 1911 → 4766 | 301 → 448 |
+| 1 phone, night screen, Data saver | 5.0 → 5.2 | 3.2 → 2.8 | 1852 → 90 | 93 → 45 | 3.05 → 3.52 | 1738 → 4816 | 274 → 270 |
+
+- **Less work on the phone.** Style recalculations fell from about 1,800 to 90 a minute and layouts halved; phone CPU fell 12 to 28% depending on the scenario. The Phase 4 performance report listed the recalculations as a candidate for Phase 5. The page was restructured as a whole, so no single change was isolated as the cause; the measurement, not an explanation, is the evidence.
+- **More page.** The phone holds about 2.5 times as many DOM nodes (five sections, the Nightstand, dialogs and the icon sprite are all in the one page) and about 1 MB more JavaScript heap. Still small for a phone; no growth over time in the endurance runs.
+- **Video bitrate** is set by the browser's congestion control and varies between runs; it is not affected by the interface.
+- **Page size:** `index.html` grew from 138.8 KB to 236.6 KB (46.8 KB → 74.3 KB gzip, +27.5 KB). Nothing else is loaded that wasn't before; fonts and libraries are unchanged.
+- **First paint** (phone viewport, local static server, 10 loads each after 2 warm-ups): median 278 ms before, 298 ms after (ranges 228–380 and 180–388 ms). The difference is inside the spread between loads.
+- **Endurance:** see "Automated test results".
 
 ## Accessibility
 
-@@A11Y@@
+Target WCAG 2.2 AA; full detail in [ACCESSIBILITY.md](ACCESSIBILITY.md).
+
+- **Automated:** axe-core (WCAG 2.1 A/AA rule set) reports no violations on the landing page, join form, nursery guide steps, nursery dashboard, night screen and every caregiver section, in Light, Dark and Night (`a11y` and `ui` groups, Chromium and Edge), and on the landing page, nursery and phone in Firefox and WebKit (`compat`).
+- **Contrast** was computed for every text and background pair in each theme: the lowest is 4.68:1 (Night, text on the lavender button) and 5.10:1 (Light, success text on a panel); Dark body text is 16.3:1.
+- **Custom checks (all passing):** accessible names on every visible control; Tab reaches every control with a visible focus ring; focus is never hidden under the live view, header or navigation (WCAG 2.2, 2.4.11); 44 px targets at 8 viewports; no sideways scrolling from 320 to 2560 px in every section; text spacing (1.4.12); state changes announced through `role=status`; no animation with reduced motion; no label cut off in chip rows.
+- **Found and fixed during Phase 5:** focus landing under the sticky live view on phones; chip labels squeezed into each other; a pressed button too bright in Night; a contrast failure caught only while the theme transition was running (tests now wait for it to finish).
+- **Not verified:** VoiceOver, TalkBack and desktop screen readers; iOS Dynamic Type; colour-vision simulation; real parents at night. Rating: **PARTIAL**.
 
 ## Automated test results
 
