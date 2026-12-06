@@ -1,6 +1,6 @@
 # Phase 4 report: security release, verification and production readiness
 
-Work branch: `phase-4-rc` (release candidate `2026.12.06-2`), started from `main` at `5118ac7` (`2026.12.04-3`, live) on 6 December 2026. Nothing in this phase was merged into `main` or deployed; the live monitor was not touched.
+Work branch: `phase-4-rc` (release candidate `2026.12.06-4`, commit `4bd34d8`; sections 1–24 were first written for `2026.12.06-2` and section 25 records what changed after), started from `main` at `5118ac7` (`2026.12.04-3`, live) on 6 December 2026. Nothing in this phase was merged into `main` or deployed; the live monitor was not touched.
 
 Lullo is not a medical device and does not monitor breathing. It does not prevent SIDS and does not replace an adult checking on the baby.
 
@@ -13,6 +13,7 @@ Lullo is not a medical device and does not monitor breathing. It does not preven
 - **Notifications:** test alerts go through the nursery like real ones; each phone sees only its own status (configured / handed to ntfy / failed / no alert yet / off); one retry; abuse limits.
 - **Accessibility and mobile:** axe-core WCAG 2.1 AA clean on every screen; 44 px targets; screen-reader announcements; iPhone landscape fixed.
 - **Testing:** new groups `a11y`, `mobile`, `outage`, `preview`, `stall`, `network`; real-time endurance runs of 60.1 and 110.1 minutes passed; performance compared with production; CI green, including network impairment with `tc netem`.
+- **After the first report** (section 25): cross-browser testing in Firefox, WebKit and Edge found and fixed F28 (Data saver could freeze the video in WebKit); a real alert was delivered to ntfy.sh; a second full regression ran on `4bd34d8`; a 4-hour real-time endurance run passed (an 8-hour run is in progress).
 - **Not done (needs the owner):** physical-device tests, GitHub repository settings, approval to deploy a preview, approval to release.
 
 ## 2. Reconciliation (4A)
@@ -66,7 +67,7 @@ Settings › **Connection details** on the phone: link state, Direct or Relayed 
 
 ## 7. Endurance (4D)
 
-**PASS: 60.1 minutes real wall-clock time**, 2 phones, scripted night (sounds, light, cries, care log, background phone, reloading phone), no leaks, no errors, live at every sample. A second run on the release-candidate code (`84ff1af`, `2026.12.06-2`; the only later change is the F27 first-connection retry) **also PASSED: 110.1 minutes real wall-clock time**, all 11 checks, live at all 110 samples, the second phone reloaded and rejoined 11 times, nursery heap 2.9–3.8 MB with no growth trend. **4-hour and 8-hour runs were not performed** (this environment stops jobs after 2 hours); commands to run them are in `docs/PERFORMANCE_REPORT.md`. No test was shortened and described as longer.
+**PASS: 60.1 minutes real wall-clock time**, 2 phones, scripted night (sounds, light, cries, care log, background phone, reloading phone), no leaks, no errors, live at every sample. A second run on the release-candidate code (`84ff1af`, `2026.12.06-2`; the only later change is the F27 first-connection retry) **also PASSED: 110.1 minutes real wall-clock time**, all 11 checks, live at all 110 samples, the second phone reloaded and rejoined 11 times, nursery heap 2.9–3.8 MB with no growth trend. A **4-hour run (240.1 minutes) also PASSED** on `37307a5` (section 25); an 8-hour run with 3 phones is in progress. No test was shortened and described as longer.
 
 ## 8. Mobile and Home Screen app (4E)
 
@@ -79,7 +80,7 @@ Settings › **Connection details** on the phone: link state, Direct or Relayed 
 
 - Distinct states on each phone: **Off**; **Set up on this phone** (nursery not yet confirmed); **Set up, no alert yet**; **handed to ntfy at …, delivery not confirmed**; **didn't reach ntfy, even after a retry** (keep the phone unlocked). Each phone sees only its own.
 - **Send a test** now goes from the nursery, the same path as a real alert (new message `ptest`: schema, permission, limits of one per 30 s per device and 6 an hour per nursery).
-- A failed alert is retried once after 15 s. Real delivery through ntfy.sh and Apple/Google push is **NOT VERIFIED** (ntfy is mocked in tests; manual test 5).
+- A failed alert is retried once after 15 s. **Delivery to ntfy.sh is verified** with the real service (`ntfy` group, section 25); delivery from ntfy.sh to a locked phone through the ntfy app and Apple/Google push is **NOT VERIFIED** (manual test 5).
 - Guide: `docs/NOTIFICATIONS.md`. Replacements evaluated in `docs/INFRASTRUCTURE_OPTIONS.md` (authenticated or self-hosted ntfy, Web Push for Home Screen apps, native apps); none deployed.
 
 ## 10. Performance (4G)
@@ -220,7 +221,7 @@ Evidence: the run log for each line is in the final regression output summarized
 
 ## 20. Release candidate and pull request (4P)
 
-Branch `phase-4-rc`, version `2026.12.06-2`. Draft pull request: [jaimeew7675-boop/lullo#5](https://github.com/jaimeew7675-boop/lullo/pull/5) into `main`. Not merged; not deployed.
+Branch `phase-4-rc`, version `2026.12.06-4` (commit `4bd34d8`). Draft pull request: [jaimeew7675-boop/lullo#5](https://github.com/jaimeew7675-boop/lullo/pull/5) into `main`. Not merged; not deployed.
 
 ## 21. Remaining risks
 
@@ -228,7 +229,8 @@ Branch `phase-4-rc`, version `2026.12.06-2`. Draft pull request: [jaimeew7675-bo
 - **Open findings:** F15 (`main` not protected; owner setting) and F22 (the page's integrity depends on the GitHub account; infrastructure).
 - **Third-party services:** the free PeerJS cloud (no availability promise; a hostile server could block but, after F25, not watch), ntfy.sh (delivery not guaranteed; topic is a bearer secret).
 - **Old phones during the upgrade** alarm "Not connected" until they update (R2): update the nursery and phones together.
-- **Endurance beyond 110 minutes** of real time not yet measured (no 4-hour or 8-hour run; no real overnight run on the iPad and iPhone).
+- **Endurance:** 4 hours of real time measured in a browser (an 8-hour run is in progress); no real overnight run on the iPad and iPhone.
+- **WebKit is not Safari on iOS:** Playwright's WebKit found F28, but Safari on the iPad and iPhone may behave differently (autoplay, Data saver, lock screen).
 
 ## 22. Owner actions
 
@@ -246,11 +248,11 @@ Branch `phase-4-rc`, version `2026.12.06-2`. Draft pull request: [jaimeew7675-bo
 | Authentication | **PASS** (automated) | Device keys, invites, approval, signed handshake, protocol 2; `attacks`, `fake` |
 | Authorization | **PASS** (automated) | Roles enforced on the nursery for every message, including `ptest`; `attacks` |
 | Privacy | **PASS** (automated) | Nothing new leaves the device; per-phone alert status; no analytics; preview data kept apart (by name on a shared origin) |
-| Monitoring reliability | **PARTIAL** | Outage, network impairment, frozen video and 60- and 110-minute endurance pass in browsers; real devices and longer runs NOT VERIFIED |
-| Notification reliability | **PARTIAL** | States, retry and limits tested with a mocked ntfy; real ntfy and push delivery NOT VERIFIED |
-| Browser compatibility | **PARTIAL** | Two Chromium builds pass; Safari, Firefox and Edge NOT VERIFIED |
+| Monitoring reliability | **PARTIAL** | Outage, network impairment, frozen video and 60-, 110- and 240-minute real-time endurance pass in browsers; real devices NOT VERIFIED |
+| Notification reliability | **PARTIAL** | States, retry and limits tested; a real alert reaches ntfy.sh with only the alert text; delivery to a locked phone (ntfy app, push) NOT VERIFIED |
+| Browser compatibility | **PARTIAL** | Two Chromium builds and Edge pass the full suite; every pair of Chromium, Firefox and WebKit passes in CI; Safari on iPhone and iPad NOT VERIFIED |
 | Mobile compatibility | **NOT VERIFIED** | Emulated viewports pass; no physical phone or iPad tested |
-| Performance | **PASS** (automated) | ≈ 2–3% of one core, no leaks in 110 minutes; real-device battery and heat NOT VERIFIED |
+| Performance | **PASS** (automated) | ≈ 2–3% of one core on a quiet machine, no leaks in 4 hours; real-device battery and heat NOT VERIFIED |
 | Accessibility | **PARTIAL** | axe-core WCAG 2.1 AA clean, keyboard and announcements tested; real screen readers NOT VERIFIED |
 | Infrastructure | **PARTIAL** | Works on free services suitable for family use; no availability guarantees, no security headers on GitHub Pages |
 | Deployment | **PARTIAL** | CI green, post-release live check, rollback documented; `main` unprotected |
@@ -264,3 +266,31 @@ Branch `phase-4-rc`, version `2026.12.06-2`. Draft pull request: [jaimeew7675-bo
 | Family-use production (replace `2026.12.04-3`) | **CONDITIONAL GO** | Owner runs the manual device tests (at least tests 1, 2, 4, 5 and 8.5) with no FAIL; owner approves the merge; update nursery and phones together |
 | Limited public beta | **NO-GO** | Needs `main` protection, real-device results across iOS and Android, longer endurance runs, and a decision on signalling and notification infrastructure |
 | Commercial release | **NO-GO** | Phases 9–11 (independent infrastructure, native apps, commercial readiness) not started |
+
+## 25. After the first report (`2026.12.06-3` and `-4`)
+
+**Cross-browser testing.** `tests/compat.py` runs a nursery and a phone in every pair of Chromium, Firefox and WebKit (pairing, video, sound, Crying, sounds, talk-back, Data saver, Connection details, reopening, night screen, lost connection, axe-core in each engine), and CI's new `browsers` job runs it plus `pairing security attacks fake a11y` in Microsoft Edge. It found:
+
+- **F28 (Medium, reliability):** asking WebKit to halve the video resolution for Data saver stalled the video. WebKit is now never asked to scale (bitrate and frame-rate caps only); other browsers fall back to the caps if no frames go out within 3 s of scaling. New `saver` group.
+- Screen readers were not told about changes of state: `#srSt` (`role=status`) now announces "Nursery: Crying" and "Nursery: Quiet".
+- The "for 5 min · on duty" line was cut off with wider text spacing; it wraps now. New text-spacing (WCAG 1.4.12) and 320 px reflow (1.4.10) checks.
+
+**Real ntfy.sh.** New `ntfy` group (internet needed, not in `npm test`): Send a test and a crying alert from the nursery reach ntfy.sh and are read back from a fresh random topic; only the alert text, title and tag leave the house. Delivery from ntfy.sh to a locked phone is still manual test 5.
+
+**Second full regression on `4bd34d8` (`2026.12.06-4`)**, run while the 4-hour and 8-hour endurance runs were using the same 4-core machine:
+
+| Run | Result |
+|---|---|
+| Playwright Chromium, `bash tests/run.sh` | **255/255** |
+| Chromium headless shell (CI's browser) | **255/255** |
+| Microsoft Edge | **254/255**: "an expired invitation is rejected" timed out under the load; it passes in both Chromium builds and in CI's Edge job on this commit |
+| Cross-browser pairs, `bash tests/run.sh compat` | 152 passed, 1 failed, then the WebKit-nursery + Firefox-phone pair hung under the load; **all 8 pairs pass in CI** on this commit |
+| Real services, `python3 tests/e2e.py ntfy live` | **14/14** (7 ntfy.sh, 7 PeerJS cloud) |
+| CI (GitHub Actions) on `4bd34d8` | **green**: end-to-end, cross-browser with Edge, supply chain |
+
+No test was removed or loosened. Full list: `docs/SECURITY_TEST_RESULTS.md`.
+
+**Endurance.** Run 3: **240.1 minutes of real time, 2 phones, PASS on all 11 checks**, live at all 240 samples, the second phone reloaded and rejoined 24 times, nursery heap 2.8–3.8 MB with no growth. Run 4 (8 hours, 3 phones) is in progress. Details: `docs/PERFORMANCE_REPORT.md`.
+
+**Readiness changes:** browser compatibility and notification reliability have more evidence but stay **PARTIAL** (Safari on iOS and delivery to a locked phone need the owner's devices); monitoring reliability stays **PARTIAL** for the same reason. The release decisions in section 24 are unchanged.
+

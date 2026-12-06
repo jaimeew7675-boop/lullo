@@ -35,6 +35,8 @@ An earlier 3-phone measurement (nursery 10.3%) was discarded: it ran while anoth
 |---|---|---|---|---|
 | 1 | `6305f65` (`2026.12.06-1`, before the independent-review fixes) | **60.1 minutes** | 2 | **PASS**, all 11 checks |
 | 2 | `84ff1af` (`2026.12.06-2`, release candidate; the final commit adds only the F27 first-connection retry) | **110.1 minutes** | 2 | **PASS**, all 11 checks |
+| 3 | `37307a5` (`2026.12.06-3`; the release candidate `4bd34d8` changes only Data saver in WebKit, which this Chromium run doesn't use) | **240.1 minutes** (4 hours) | 2 | **PASS**, all 11 checks |
+| 4 | `37307a5`, as run 3 | 8 hours requested | 3 | **Running** at the time of writing; result added when it ends |
 
 **Run 1 details (60.1 min):**
 
@@ -53,11 +55,19 @@ An earlier 3-phone measurement (nursery 10.3%) was discarded: it ran while anoth
 - 171 state changes, 22 care-log entries; no script or console errors.
 - It ran at the same time as the final regression runs (machine heavily loaded for part of it).
 
+**Run 3 details (240.1 min, 4 hours):**
+
+- Live at all 240 samples: both phones authenticated, video frames advancing; the second phone reloaded and rejoined every 10 minutes (24 times).
+- Nursery heap 2.8–3.8 MB (3.52 MB after warm-up → 3.41 MB at the end); phone heaps 1.8–3.2 MB, each ending within 1.5× of its warm-up value; nursery DOM nodes 1,608–1,741 (1,625 after warm-up → 1,643).
+- Open peer connections on the nursery: at most 4; 1 AudioContext; 5–6 interval timers; at most 1 pending timeout. No script or console errors.
+- Nursery main-thread CPU **15.5%** of one core, against 2.3% in run 2: runs 3 and 4 shared the 4-core machine for their whole length (5 browser pages streaming video), and the final regressions ran beside them. Compare it only with itself; the leak checks don't depend on it.
+- An earlier start of run 3 was stopped after 4 minutes and started again; it is not counted.
+
 An earlier attempt at run 1 was stopped at 17 minutes and discarded: the script didn't tap Watch the nursery after reloading, so from minute 10 only one phone was really being tested. The script now does, and fails the run if a phone doesn't rejoin within 60 s.
 
 ### Not run here
 
-- **4-hour and 8-hour runs were not performed** in this phase. This environment stops background jobs after 2 hours, and a run must not be shortened and described as a longer one. Run them on any computer with the repository:
+- Runs 3 and 4 were started as detached jobs, which this environment let run past 2 hours. To repeat them on any computer with the repository:
 
 ```bash
 npm ci && pip install playwright && python -m playwright install chromium
@@ -82,7 +92,7 @@ python3 tests/endurance.py --minutes 480 --phones 3
   The two servers must keep running for the whole run; keep the computer awake. Results go to `tests/out/endurance-<minutes>m.json`.
 - A real overnight run on the iPad and iPhone is manual test 9 in `docs/MANUAL_DEVICE_TESTING.md`: it also covers heat, battery, iOS power management and screen lock, which this harness can't.
 
-Raw results: `docs/evidence/endurance-60m-6305f65.json`, `docs/evidence/endurance-110m-84ff1af.json`, `docs/evidence/perf-prod-2026.12.04-3.json`, `docs/evidence/perf-rc-2026.12.06-2.json`.
+Raw results: `docs/evidence/endurance-60m-6305f65.json`, `docs/evidence/endurance-110m-84ff1af.json`, `docs/evidence/endurance-240m-37307a5.json`, `docs/evidence/perf-prod-2026.12.04-3.json`, `docs/evidence/perf-rc-2026.12.06-2.json`.
 
 ## How to repeat
 
