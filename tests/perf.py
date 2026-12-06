@@ -61,8 +61,9 @@ async def scenario(browser, phones, saver, secs, night):
     na, pa = await snap(ncdp), await snap(pcdp)
     await n.wait_for_timeout(secs * 1000)
     nb, pb = await snap(ncdp), await snap(pcdp)
+    connected = await n.evaluate("window.__lullo.authed().length")
     kbps = [await p.evaluate("window.__lullo.C.net?Math.round(window.__lullo.C.net.kbps):null") for p in pages]
-    res = {"phones": phones, "data_saver": saver, "night_screen": night, "seconds": secs,
+    res = {"phones": phones, "phones_connected": connected, "valid": connected == phones, "data_saver": saver, "night_screen": night, "seconds": secs,
            "nursery": {**rate(na, nb, secs), **await n.evaluate(COUNTS)},
            "phone1": {**rate(pa, pb, secs), **await pages[0].evaluate(COUNTS)},
            "phone_kbps": kbps}
@@ -71,14 +72,17 @@ async def scenario(browser, phones, saver, secs, night):
     return res
 
 
-async def main(secs, label):
+async def main(secs, label, only=None):
     async with async_playwright() as pw:
         browser = await pw.chromium.launch(executable_path=os.environ.get("CHROME") or None, args=e2e.ARGS)
         out = []
         for phones, saver, night in [(1, False, False), (1, False, True), (3, False, True), (1, True, True)]:
+            if only and phones != only:
+                continue
             r = await scenario(browser, phones, saver, secs, night)
             out.append(r)
-            print(f"{phones} phone(s), data saver {'on' if saver else 'off'}, night screen {'on' if night else 'off'}: "
+            print(("" if r["valid"] else f"INVALID (only {r['phones_connected']} of {phones} phones connected) ") +
+                  f"{phones} phone(s), data saver {'on' if saver else 'off'}, night screen {'on' if night else 'off'}: "
                   f"nursery CPU {r['nursery']['cpu_pct']}% (script {r['nursery']['script_pct']}%), "
                   f"{r['nursery']['layouts_per_min']} layouts/min | phone CPU {r['phone1']['cpu_pct']}% "
                   f"(script {r['phone1']['script_pct']}%), {r['phone1']['layouts_per_min']} layouts/min, "
@@ -86,11 +90,13 @@ async def main(secs, label):
         await browser.close()
     e2e.OUT.mkdir(parents=True, exist_ok=True)
     (e2e.OUT / f"perf-{label}.json").write_text(json.dumps(out, indent=1))
+    return 0 if all(r["valid"] for r in out) else 1
 
 
 if __name__ == "__main__":
     ap = argparse.ArgumentParser()
     ap.add_argument("--seconds", type=int, default=60)
     ap.add_argument("--label", default="run")
+    ap.add_argument("--phones", type=int, help="only the scenarios with this many phones")
     a = ap.parse_args()
-    asyncio.run(main(a.seconds, a.label))
+    sys.exit(asyncio.run(main(a.seconds, a.label, a.phones)))

@@ -28,3 +28,12 @@ npm test
 ```
 
 `CLAUDE.md` has the full technical notes (architecture, message protocol, cry detection, update rules, design tokens).
+
+More documents:
+
+- [CHANGELOG.md](CHANGELOG.md): what changed in each version.
+- [docs/NOTIFICATIONS.md](docs/NOTIFICATIONS.md): setting up locked-phone alerts.
+- [docs/MANUAL_DEVICE_TESTING.md](docs/MANUAL_DEVICE_TESTING.md): testing on a real iPad and iPhone.
+- [docs/DEPLOYMENT_GUIDE.md](docs/DEPLOYMENT_GUIDE.md): previews, releases and rollback.
+- [docs/ROADMAP.md](docs/ROADMAP.md): what is planned.
+- [docs/PHASE_4_REPORT.md](docs/PHASE_4_REPORT.md): the latest verification report.

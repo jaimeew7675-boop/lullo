@@ -12,7 +12,7 @@ Lullo is not a medical device and does not monitor breathing. No phase changes t
 | 1 | Core baby monitor | Implemented; on production; not Verified |
 | 2 | Expanded monitoring | Implemented; on production; not Verified |
 | 3 | Security overhaul | Implemented; on production since `2026.12.04-3` (6 Dec 2026); not Verified |
-| 4 | Release verification | In progress (`phase-4-rc`, `2026.12.06-1`) |
+| 4 | Release verification | Release candidate ready (`phase-4-rc`, `2026.12.06-2`); waiting for owner device tests and approval |
 | 5 | Complete UI/UX overhaul | Planned (starts after Phase 4) |
 | 6 | Advanced baby care | Planned |
 | 7 | Lullo Intelligence | Planned |
@@ -56,7 +56,7 @@ Lullo is not a medical device and does not monitor breathing. No phase changes t
 ## Phase 4: Release verification
 
 - **Objective:** prove the security release is safe and reliable before new features.
-- **Features:** [x] repository reconciliation · [x] independent-style security review (found and fixed F24, F25) · [x] media held back until the call is verified · [x] monitoring states: Monitoring interrupted, Sound unavailable, Camera unavailable, Video frozen, Can't hear the nursery, Weak connection, Not connected · [x] Connection details panel (measured values) · [x] endurance suite (real durations reported in `docs/PERFORMANCE_REPORT.md`) · [x] CI hardening · [x] isolated preview support · [ ] **physical-device testing (owner)** · [ ] **branch protection and repository settings (owner)** · [ ] draft PR reviewed and released (owner)
+- **Features:** [x] repository reconciliation · [x] independent-style security review (found and fixed F24, F25, F26 and a notification status leak) · [x] media held back until the call is verified · [x] monitoring states: Monitoring interrupted, Sound unavailable, Camera unavailable, Video frozen, Can't hear the nursery, Weak connection, Not connected · [x] Connection details panel (measured values) · [x] endurance suite (real durations reported in `docs/PERFORMANCE_REPORT.md`) · [x] CI hardening · [x] isolated preview support (`/preview/` folder, own storage) · [x] accessibility (axe-core WCAG 2.1 AA) and mobile layout fixes · [x] notification status per phone, tests through the nursery · [ ] **physical-device testing (owner)** · [ ] **branch protection and repository settings (owner)** · [ ] draft PR reviewed and released (owner)
 - **Dependencies:** Phase 3.
 - **Acceptance criteria:** all automated tests pass in both Chromium builds and in CI; no open Critical or High finding; manual device checklist completed by the owner with results recorded.
 - **Security requirements:** no regression in any security test; media confidentiality against a hostile signalling server.

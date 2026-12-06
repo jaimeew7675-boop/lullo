@@ -185,6 +185,28 @@ Physical access to an unlocked, paired device; compromise of the operating syste
 
 - **Fix (2026.12.04-3):** every `style="…"` attribute was replaced by CSS classes or set from script through the CSSOM (allowed by CSP). The policy is now `style-src 'self' 'sha256-…'`: only the page's own `<style>` block applies. **Verification:** `security`: injected style attributes and `<style>` elements are blocked; the page's own styles still apply.
 
+## Findings from Phase 4 (release candidate 2026.12.06-2)
+
+### F24. Talk-back stayed on after a talking phone vanished — Low/Medium, Confirmed, Fixed
+
+- **Issue:** if a phone dropped off the network while holding Talk, the nursery kept talk-back routed and cry detection paused until the phone's data connection timed out (up to 15 s), and the headless CI browser showed it could last longer. Found because CI failed on every run of the `health` talk-back test.
+- **Fix:** the phone pings every second while talking; the nursery stops talk-back after 3.5 s without a message from that phone and resumes cry detection 3 s later. **Verification:** `health`: talk-back stops on disconnect (condition-based, both browsers).
+
+### F25. Camera and microphone media flowed before the call was verified — High (against a hostile signalling server), Confirmed, Fixed
+
+- **Issue:** the session binding (`mfp`, F7) dropped a mismatched call, but only after it connected, so the first media packets (camera and microphone, or talk-back) could reach whoever answered the call. Exploiting it needs control of the signalling server (or the PeerJS cloud being compromised) and the room code, but the cost of being wrong is nursery audio and video.
+- **Fix:** calls are placed with tracks detached and the real tracks are attached only after the other side confirms the fingerprints (protocol version 2). **Verification:** `attacks`: an answering attacker receives 0 media bytes before verification; a forged binding never gets media; talk-back holds the phone's microphone back the same way; old-protocol devices are refused with an update message.
+
+### F26. A signalling-server outage ended live monitoring sessions — High (reliability), Confirmed, Fixed
+
+- **Issue:** when the PeerJS server dropped, the nursery's and phone's error handlers destroyed their peers, closing working peer-to-peer video. A parent would see the connection lost alarm although the network between the devices was fine.
+- **Fix:** both sides keep existing connections and reconnect to the server in the background. **Verification:** `outage`: the PeerJS server is killed for 40 s; the phone stays connected with live video throughout, and a new phone can pair once it is back.
+
+### Notification status shared across phones — Low, Confirmed, Fixed
+
+- **Issue:** the nursery kept one "last alert" status and sent it to any phone with alerts on, so one phone could see that another phone's alert went out (or failed), and a phone could read "handed to ntfy" for an alert that was not its own. The phone's Send a test also went from the phone, so it did not prove the nursery could reach ntfy.
+- **Fix:** status per device; tests sent by the nursery (`ptest`). **Verification:** `extras`: no cross-phone status, test through the nursery, rate limit, failure shown and retried once; `attacks`: viewer can't send tests.
+
 ## Status after the security passes (version 2026.12.04-3)
 
 | Finding | Severity | Status | Evidence |
@@ -212,3 +234,9 @@ Physical access to an unlocked, paired device; compromise of the operating syste
 | F21 Offline guessing of typed invites by a fake nursery | Low | **Mitigated** (10-character codes, 2.5 min wait limit) | `extras`, `fake` |
 | F22 Page integrity depends on the GitHub account | Medium | **Open** (infrastructure) | |
 | F23 `style-src 'unsafe-inline'` | Low | **Fixed** | `security`: injected styles blocked |
+| F24 Talk-back held after the phone vanished | Low/Medium | **Fixed** (RC) | `health` |
+| F25 Media before call verification | High | **Fixed** (RC) | `attacks`: 0 media bytes before verification |
+| F26 Signalling outage ended sessions | High (reliability) | **Fixed** (RC) | `outage` |
+| Alert status shared across phones | Low | **Fixed** (RC) | `extras`, `attacks` |
+
+Findings F24–F26 are fixed on the release candidate (`phase-4-rc`), not yet on the live site, which runs 2026.12.04-3.

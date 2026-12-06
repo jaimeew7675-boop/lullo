@@ -33,8 +33,10 @@ Have another way of hearing the baby while you sort it out.
 ## For the maintainer: a vulnerability in Lullo itself
 
 1. Confirm it in a local test (`tests/run.sh`, attacker page `tests/attacker.html`). Don't test against real families.
-2. Fix it on a branch, add a regression test, run the full suite, bump `VER`, update `tools/csp-hash.py`.
+2. Fix it on a branch, add a regression test, run the full suite, bump `VER`, run `tools/csp-hash.py`, and wait for green CI (`docs/RELEASE_CHECKLIST.md`).
 3. Release to `main`. Idle devices update within 10 minutes. Devices that are monitoring update when the session ends (they show an update banner).
 4. If pairing must be invalidated for everyone, raise the storage version in `index.html` (`sv`). Devices then discard old pairings when they update.
 5. If the GitHub account or repository may be compromised: change the password, check 2FA and active sessions, review recent commits to `main` and the Pages settings, and redeploy a known-good commit.
-6. Record the issue, fix and affected versions in `docs/THREAT_MODEL.md`.
+6. Record the issue, fix and affected versions in `docs/THREAT_MODEL.md` and `CHANGELOG.md`.
+7. If the PeerJS cloud may be compromised: Lullo's handshake and media hold-back (protocol 2) keep a hostile signalling server from watching, but it can block connections. Consider a self-hosted signalling server (`docs/INFRASTRUCTURE_OPTIONS.md`), with the owner's approval.
+8. If an ntfy topic may be exposed: tell parents to tap **New topic** on their phones and subscribe again.
