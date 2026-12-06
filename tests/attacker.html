@@ -32,7 +32,7 @@ window.atk = {
       p.on('open', () => ok(p.id));
       p.on('error', e => { this.log.push({t: 'peer-error', type: e.type}); bad(e.type); });
       p.on('connection', c => { this.conn = c; c.on('data', d => this.log.push(d)); c.on('open', () => this.log.push({t: 'incoming'})); });
-      p.on('call', call => { this.calls++; call.answer(); call.on('stream', () => this.streams++); });
+      p.on('call', call => { this.calls++; this.call = call; call.answer(); call.on('stream', () => this.streams++); });
     });
   },
   connect(id, serialization) {
@@ -50,6 +50,11 @@ window.atk = {
   types() { return this.log.map(x => x && x.t); },
   last(t) { return [...this.log].reverse().find(x => x && x.t === t) || null; },
   async waitFor(t, ms = 6000) { const end = Date.now() + ms; while (Date.now() < end) { const x = this.last(t); if (x) return x; await new Promise(r => setTimeout(r, 100)); } return null; },
+  /* bytes of nursery media received on the current call, by kind (from the browser's own counters) */
+  async inBytes() { const r = {video: 0, audio: 0}; if (!this.call) return r; const st = await this.call.peerConnection.getStats();
+    st.forEach(s => { if (s.type === 'inbound-rtp' && r[s.kind] != null) r[s.kind] += s.bytesReceived || 0; }); return r; },
+  /* confirm the current call's fingerprints over the data channel, as a real phone does */
+  confirmCall() { const [l, r] = this.fps(this.call); return this.send({t: 'mfp', id: this.call.connectionId, l, r}); },
   /* answer the nursery's challenge like a phone. opts: room, inv (invite secret), badFp (sign over the wrong session), name */
   async auth(opts) {
     const ch = await this.waitFor('chal'); if (!ch) return null;
@@ -58,7 +63,7 @@ window.atk = {
     if (opts.badFp) [mine, theirs] = [theirs, mine];
     const n = b64u(crypto.getRandomValues(new Uint8Array(16)));
     const T = ['lullo-auth-1', opts.room, ch.n, n, ch.pk, this.pub, theirs, mine].join('|');
-    const m = {t: 'auth', v: 1, n, pk: opts.pk || this.pub, sig: await this.sign('P|' + T), name: opts.name || 'Visitor'};
+    const m = {t: 'auth', v: opts.v || 2, n, pk: opts.pk || this.pub, sig: await this.sign('P|' + T), name: opts.name || 'Visitor'};
     if (opts.inv) m.inv = await this.hmac(opts.inv, 'INV|' + T);
     this.lastAuth = m; this.send(m); return m;
   },

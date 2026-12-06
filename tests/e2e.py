@@ -644,6 +644,12 @@ async def test_attacks(browser):
     check("an unknown device without an invite is denied", await deny_of(a) == "unknown")
 
     await fresh(a, nid)
+    await a.evaluate(f"atk.auth({{room:'{code}',v:1}})")
+    check("a phone running the old protocol (no media hold-back) is told to update", await deny_of(a) == "update")
+    check("old-version refusals don't count towards the pairing lockout", await n.evaluate(f"{LN}.fails.length") == 0,
+          str(await n.evaluate(f"{LN}.fails.length")))
+
+    await fresh(a, nid)
     await a.evaluate(f"atk.auth({{room:'{code}',inv:'ABCDEFGH'}})")
     check("a wrong invite code is denied", await deny_of(a) == "invite")
 
@@ -698,13 +704,32 @@ async def test_attacks(browser):
     await n.click("#newInv")
     await n.wait_for_timeout(300)
 
+    # No media to an unverified endpoint: an approved device that never confirms the call's fingerprints gets nothing
+    await invite_link(n, "parent")
+    inv_m = await n.evaluate(f"{LN}.invites.filter(x=>!x.used&&x.exp>Date.now()).pop().short")
+    await fresh(a, nid)
+    await a.evaluate(f"atk.auth({{room:'{code}',inv:'{inv_m}',name:'Silent'}})")
+    await a.evaluate("atk.waitFor('wait')")
+    await n.click("#pendL [data-acc]")
+    got_ok = await a.evaluate("atk.waitFor('ok',6000)")
+    await wait_for(a, "!!atk.call&&atk.call.peerConnection.connectionState==='connected'", 10000)
+    await a.wait_for_timeout(4000)
+    before = await a.evaluate("atk.inBytes()")
+    check("the nursery sends no camera or microphone data until the phone confirms the call's fingerprints",
+          bool(got_ok) and before == {"video": 0, "audio": 0}, str(before))
+    await a.evaluate("atk.confirmCall()")
+    flowing = await wait_for(a, "atk.inBytes().then(b=>b.video>0&&b.audio>0)", 8000)
+    check("media starts once the fingerprints are confirmed over the authenticated channel", flowing,
+          str(await a.evaluate("atk.inBytes()")))
+    await a.evaluate("atk.conn.close();atk.kp=null;atk.call=null")  # later checks need an unknown device again
+
     # Owner phone, then identity spoofing
     actx2 = await context(browser, 390, 844)
     pa = await actx2.new_page()
     watch_errors(pa, "owner phone", errors)
     pa.on("dialog", lambda d: asyncio.ensure_future(d.accept()))
     await connect_phone(pa, n, "owner")
-    a_id = await n.evaluate(f"Object.keys({LN}.devs)[0]")
+    a_id = await n.evaluate(f"Object.entries({LN}.devs).find(([k,d])=>d.role==='owner')[0]")
     a_pk = await n.evaluate(f"{LN}.devs['{a_id}'].pk")
     check("first phone is paired as owner", await n.evaluate(f"{LN}.devs['{a_id}'].role") == "owner")
     await fresh(a, nid)
@@ -793,6 +818,22 @@ async def test_attacks(browser):
     check("a talk-back call that doesn't match the session is dropped", await n.evaluate(
         f"(()=>{{const p=window.__lullo.authed().find(p=>p.id==='{a_id}');return !p.tcall}})()"))
     await pa.dispatch_event("#talkB", "pointerup")
+    # The phone's microphone stays off the call until the nursery confirms it: block the nursery's confirmation
+    await n.evaluate(f"(()=>{{const p=window.__lullo.authed().find(p=>p.id==='{a_id}');const s=p.conn.send.bind(p.conn);"
+                     f"p.conn.send=m=>{{if(m&&m.t==='mfp')return;return s(m)}};window.__unblock=()=>{{p.conn.send=s}}}})()")
+    await pa.wait_for_timeout(1500)
+    await pa.dispatch_event("#talkB", "pointerdown")
+    await pa.wait_for_timeout(1200)
+    await pa.dispatch_event("#talkB", "pointerup")
+    await pa.dispatch_event("#talkB", "pointerdown")
+    await wait_for(n, f"(()=>{{const p=window.__lullo.authed().find(p=>p.id==='{a_id}');return !!p.tcall&&p.tcall.peerConnection.connectionState==='connected'}})()", 8000)
+    await pa.wait_for_timeout(3000)
+    mic_bytes = await n.evaluate(f"""(async()=>{{const p=window.__lullo.authed().find(p=>p.id==='{a_id}');if(!p.tcall)return -1;let b=0;
+      (await p.tcall.peerConnection.getStats()).forEach(x=>{{if(x.type==='inbound-rtp'&&x.kind==='audio')b+=x.bytesReceived||0}});return b}})()""")
+    check("the phone sends no microphone audio until the nursery confirms the talk-back call",
+          mic_bytes == 0 and not await pa.evaluate("window.__lullo.C.tok"), f"bytes={mic_bytes}")
+    await pa.dispatch_event("#talkB", "pointerup")
+    await n.evaluate("window.__unblock()")
 
     # Owner phone manages access remotely
     await pa.click("[data-tab=set]")
@@ -900,7 +941,7 @@ async def test_fake_nursery(browser):
             await f.wait_for_timeout(1000)
     # Variant 1: replay the real nursery's public key, but it can't sign
     got = await wait_for(f, "atk.log.some(x=>x&&x.t==='incoming')", 30000)
-    await f.evaluate(f"atk.conn.send({{t:'chal',v:1,n:'AAAAAAAAAAAAAAAAAAAAAA',pk:'{nk}'}})")
+    await f.evaluate(f"atk.conn.send({{t:'chal',v:2,n:'AAAAAAAAAAAAAAAAAAAAAA',pk:'{nk}'}})")
     await f.wait_for_timeout(1500)
     await f.evaluate("atk.conn.send({t:'ok',sig:'A'.repeat(86),role:'owner',exp:0,id:'AAAAAAAAAAAAAAAA'})")
     await f.wait_for_timeout(1500)
@@ -914,6 +955,17 @@ async def test_fake_nursery(browser):
     check("an impostor can't silence the lost-connection alarm or make the phone forget its pairing",
           await p.evaluate("window.__lullo.C.lost&&!window.__lullo.C.halt") and await p.is_visible("#lostB") and
           await p.evaluate("!!localStorage.getItem('lullo-pair')&&localStorage.getItem('lullo-pair')!=='null'"))
+    # Variant 1b: an impostor (or a nursery not yet updated) speaking the old protocol gets no authentication at all
+    await f.evaluate("atk.log=[]")
+    if await wait_for(f, "atk.log.some(x=>x&&x.t==='incoming')", 30000):
+        await f.wait_for_timeout(300)
+        await f.evaluate(f"atk.conn.send({{t:'chal',v:1,n:'AAAAAAAAAAAAAAAAAAAAAA',pk:'{nk}'}})")
+        await f.wait_for_timeout(1500)
+        check("phone sends nothing to a nursery on the old protocol and says it needs updating",
+              "auth" not in await f.evaluate("atk.types()") and "older version" in await p.text_content("#pwaitT"),
+              await p.text_content("#pwaitT"))
+    else:
+        check("phone sends nothing to a nursery on the old protocol and says it needs updating", False, "phone did not reconnect")
     await f.evaluate("atk.conn.send({t:'deny',why:'removed'})")
     await f.wait_for_timeout(1000)
     check("a deny from an unverified nursery keeps the alarm and the pairing",
@@ -925,7 +977,7 @@ async def test_fake_nursery(browser):
     await p.click("#resume")
     await f.evaluate("atk.log=[]")
     got = await wait_for(f, "atk.log.some(x=>x&&x.t==='incoming')", 30000)
-    await f.evaluate("atk.key().then(pk=>atk.conn.send({t:'chal',v:1,n:'AAAAAAAAAAAAAAAAAAAAAA',pk}))")
+    await f.evaluate("atk.key().then(pk=>atk.conn.send({t:'chal',v:2,n:'AAAAAAAAAAAAAAAAAAAAAA',pk}))")
     await f.wait_for_timeout(1500)
     check("phone refuses a nursery with a different key and sends nothing",
           "isn’t the nursery" in await p.text_content("#pwaitT") and await f.evaluate("atk.types()") == ["incoming"],
@@ -941,7 +993,7 @@ async def test_fake_nursery(browser):
     await f.evaluate("atk.log=[]")
     await q.click("#pform button")
     await wait_for(f, "atk.log.some(x=>x&&x.t==='incoming')", 30000)
-    await f.evaluate("atk.conn.send({t:'chal',v:1,n:'AAAAAAAAAAAAAAAAAAAAAA',pk:atk.pub})")
+    await f.evaluate("atk.conn.send({t:'chal',v:2,n:'AAAAAAAAAAAAAAAAAAAAAA',pk:atk.pub})")
     await wait_for(f, "atk.log.some(x=>x&&x.t==='auth')", 5000)
     await f.evaluate("atk.conn.send({t:'wait'})")
     await q.wait_for_timeout(800)

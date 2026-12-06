@@ -12,7 +12,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%2315111b'/%3E%3Cpath d='M40 12a22 22 0 1 0 14 34A18 18 0 0 1 40 12z' fill='%23ffb385'/%3E%3C/svg%3E">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-JL5fic1BFDQgFK1J/YkrtTuOB1ZPxqDyoZLxDoIfqgI='; style-src 'self' 'sha256-bN27KbmbgimLvhGTpHnRsLdVS+zzvirdEXXISNSCIxw='; font-src 'self'; frame-src 'none'; worker-src 'none'; manifest-src 'self'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self' https://0.peerjs.com wss://0.peerjs.com https://ntfy.sh http://127.0.0.1:* ws://127.0.0.1:* http://localhost:* ws://localhost:*; object-src 'none'; base-uri 'none'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-Bl1zSn2AwMBwBDRbZkgsIHzVmike512PSBCPiUpdk7k='; style-src 'self' 'sha256-bN27KbmbgimLvhGTpHnRsLdVS+zzvirdEXXISNSCIxw='; font-src 'self'; frame-src 'none'; worker-src 'none'; manifest-src 'self'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self' https://0.peerjs.com wss://0.peerjs.com https://ntfy.sh http://127.0.0.1:* ws://127.0.0.1:* http://localhost:* ws://localhost:*; object-src 'none'; base-uri 'none'; form-action 'self'">
 <title>Lullo Baby Monitor</title>
 <style>
 /* Hidden until the script confirms Lullo is not inside another site's frame (clickjacking) */
@@ -586,11 +586,17 @@ async function listDevs(){try{const ds=await navigator.mediaDevices.enumerateDev
    doesn't match (a different peer slipped in by the signalling server) is refused there */
 function bindCall(call,sendFn){const pc=call.peerConnection;if(!pc)return;let done=false;const tell=()=>{if(done)return;const[l,r]=fps(pc);if(l&&r){done=true;sendFn({t:'mfp',id:call.connectionId,l,r})}};
  pc.addEventListener('signalingstatechange',tell);pc.addEventListener('connectionstatechange',tell);[800,2000,5000].forEach(ms=>setTimeout(tell,ms))}
-function callParent(id,p){if(!p.dev||!N.stream)return;const call=N.peer.call(id,N.stream);p.call=call;if(p.q==='low')applyQ(p);bindCall(call,m=>{if(p.call===call&&p.conn.open)try{p.conn.send(m)}catch(e){}})}
+/* media is held back until the other side confirms the call's fingerprints over the authenticated data channel:
+   until then the call's senders carry no track, so nothing from the camera or microphone reaches an endpoint
+   that a hostile signalling server might have swapped in */
+const sndr=(pc,k)=>{try{const x=pc.getTransceivers().find(t=>t.receiver&&t.receiver.track&&t.receiver.track.kind===k);return x?x.sender:null}catch(e){return null}};
+function hold(call){try{call.peerConnection.getSenders().forEach(s=>s.replaceTrack(null).catch(()=>{}))}catch(e){}}
+function release(pc,stream){if(!pc||!stream)return;for(const k of['video','audio']){const s=sndr(pc,k),tr=stream.getTracks().find(x=>x.kind===k);if(s&&tr&&s.track!==tr)s.replaceTrack(tr).catch(()=>{})}}
+function callParent(id,p){if(!p.dev||!N.stream)return;const call=N.peer.call(id,N.stream);hold(call);p.call=call;p.vok=false;if(p.q==='low')applyQ(p);bindCall(call,m=>{if(p.call===call&&p.conn.open)try{p.conn.send(m)}catch(e){}})}
 /* data saver: lower resolution, frame rate and bitrate for one phone */
-async function applyQ(p,tries=0){const again=()=>{if(tries<15)setTimeout(()=>applyQ(p,tries+1),1000)};const pc=p.call&&p.call.peerConnection,sd=pc&&pc.getSenders().find(x=>x.track&&x.track.kind==='video');if(!sd)return again();
+async function applyQ(p,tries=0){const again=()=>{if(tries<15)setTimeout(()=>applyQ(p,tries+1),1000)};const pc=p.call&&p.call.peerConnection,sd=pc&&sndr(pc,'video');if(!sd)return again();
  try{const pr=sd.getParameters();if(!pr.encodings||!pr.encodings.length)return again();const e=pr.encodings[0];if(p.q==='low'){e.maxBitrate=250000;e.scaleResolutionDownBy=2;e.maxFramerate=15}else{delete e.maxBitrate;e.scaleResolutionDownBy=1;delete e.maxFramerate}await sd.setParameters(pr)}catch(x){again()}}
-async function swapTrack(nt,old){if(old)N.stream.removeTrack(old);N.stream.addTrack(nt);for(const[id,p]of N.parents){const pc=p.call&&p.call.peerConnection,sd=pc&&pc.getSenders().find(x=>x.track&&x.track.kind===nt.kind);if(sd){try{await sd.replaceTrack(nt)}catch(e){}}else{try{p.call&&p.call.close()}catch(e){}callParent(id,p)}}}
+async function swapTrack(nt,old){if(old)N.stream.removeTrack(old);N.stream.addTrack(nt);for(const[id,p]of N.parents){const pc=p.call&&p.call.peerConnection,sd=pc&&sndr(pc,nt.kind);if(sd){if(p.vok){try{await sd.replaceTrack(nt)}catch(e){}}}else{try{p.call&&p.call.close()}catch(e){}callParent(id,p)}}}
 async function setCam(id){if(!N.stream||!id)return;MV.mute=Date.now()+4000;const old=N.stream.getVideoTracks()[0];if(old&&old.getSettings().deviceId===id)return;if(old)old.stop();let s=null;
  try{s=await navigator.mediaDevices.getUserMedia({video:vidC(id)});N.camId=id}catch(e){toast('Could not switch to that camera');s=await navigator.mediaDevices.getUserMedia({video:vidC(N.camId)}).catch(()=>null)}
  if(!s)return;await swapTrack(s.getVideoTracks()[0],old);$('#nWait').hidden=true;attachPrev();saveN();listDevs()}
@@ -654,13 +660,13 @@ function onConn(conn){if(conn.serialization!=='json'){conn.on('open',()=>{try{co
   const un=[...N.parents.values()].filter(q=>!q.dev&&!q.pend).sort((a,b)=>a.t0-b.t0);
   if(un.length>=MAXUNAUTH||N.parents.size>=MAXCONN){if(un.length){secNote('evicted');dropParent(un[0].conn.peer,un[0].conn)}else{try{conn.close()}catch(e){}return}}
   const p={conn,dev:null,id:'',name:'',seen:Date.now(),t0:Date.now(),n:b64u(rnd(16)),rl:bucket(20,8),rc:bucket(6,2),drops:0,call:null,tcall:null,talk:false,talkAt:0};
-  N.parents.set(conn.peer,p);myKey().then(k=>{try{conn.send({t:'chal',v:1,n:p.n,pk:k.pub})}catch(e){}})});
+  N.parents.set(conn.peer,p);myKey().then(k=>{try{conn.send({t:'chal',v:2,n:p.n,pk:k.pub})}catch(e){}})});
  conn.on('data',d=>{onMsg(d,conn).catch(()=>{})});const bye=()=>dropParent(conn.peer,conn);conn.on('close',bye);conn.on('error',bye)}
 function dropParent(id,conn){const p=N.parents.get(id);if(!p||(conn&&p.conn!==conn))return;if(p.talk)N.muteUntil=Date.now()+3000;N.parents.delete(id);
  for(const c of[p.call,p.tcall])try{c&&c.close()}catch(e){}try{p.conn.close()}catch(e){}p.talk=false;routeTalk();renderN();renderPending();renderDevs();broadcastInfo();sendDevs()}
 /* phone -> nursery messages: allowed keys and values, and the permission each needs */
 const SOUNDS=ITEMS.filter(i=>i.kind==='sound').map(i=>i.k),SONGS=ITEMS.filter(i=>i.kind==='song').map(i=>i.k);
-const TO_N={auth:{v:vIn([1]),n:vStr(22,RE.nonce),pk:vStr(87,RE.pk),sig:vStr(86,RE.sig),name:vName,inv:opt(vStr(43,RE.mac))},
+const TO_N={auth:{v:vIn([1,2]),n:vStr(22,RE.nonce),pk:vStr(87,RE.pk),sig:vStr(86,RE.sig),name:vName,inv:opt(vStr(43,RE.mac))},
  ping:{},name:{name:vName},q:{v:vIn(['low','high'])},mfp:{id:vStr(64,/^[\w-]+$/),l:vStr(220,RE.fp),r:vStr(220,RE.fp)},
  snd:{k:vIn(SOUNDS)},song:{k:vIn(SONGS)},stop:{},vol:{v:vInt(0,100)},timer:{v:vIn([0,15,30,60])},light:{c:vIn(Object.keys(LIGHTS)),b:vInt(0,100)},
  sens:{v:vInt(10,100)},auto:{v:vBool},flip:{},talk:{on:vBool},duty:{on:vBool},push:{topic:v=>v===null||vStr(32,RE.topic)(v)},
@@ -677,7 +683,8 @@ async function onMsg(d,conn){const p=N.parents.get(conn.peer);if(!p||p.conn!==co
  if(need!=='view'&&!p.rc.take())return;
  cmd(d,p)}
 async function nAuth(p,d){const conn=p.conn;
- const fail=why=>{if(why!=='unknown')N.fails.push(Date.now());secNote('auth failed: '+why);try{conn.send({t:'deny',why})}catch(e){}setTimeout(()=>dropParent(conn.peer,conn),400)};
+ const fail=why=>{if(why!=='unknown'&&why!=='update')N.fails.push(Date.now());secNote('auth failed: '+why);try{conn.send({t:'deny',why})}catch(e){}setTimeout(()=>dropParent(conn.peer,conn),400)};
+ if(d.v!==2)return fail('update');
  const[fN,fP]=fps(conn.peerConnection);if(!fN||!fP)return fail('session');
  const k=await myKey(),T=transcript(N.code,p.n,d.n,k.pub,d.pk,fN,fP);
  if(!await verify(d.pk,d.sig,'P|'+T))return fail('signature');
@@ -715,7 +722,7 @@ function sendDevs(){const m=devList();broadcast(m,'manage')}
 function cmd(d,p){switch(d.t){case 'ping':return;
   case 'name':p.name=d.name||'Phone';p.dev.name=p.name;saveDevs();if(p.id===N.duty)N.dutyName=p.name;renderN();renderDevs();break;
   case 'mfp':{const c=p.call&&p.call.connectionId===d.id?p.call:p.tcall&&p.tcall.connectionId===d.id?p.tcall:null;if(!c)return;const[l,r]=fps(c.peerConnection);
-   if(l&&r&&same(d.l,r)&&same(d.r,l)){if(c===p.tcall){p.tok=true;routeTalk()}}else{secNote('call fingerprint mismatch');try{c.close()}catch(e){}}return}
+   if(l&&r&&same(d.l,r)&&same(d.r,l)){if(c===p.tcall){if(!p.tok){p.tok=true;try{p.conn.send({t:'mfp',id:c.connectionId,l,r})}catch(e){}}routeTalk()}else if(!p.vok){p.vok=true;release(c.peerConnection,N.stream);if(p.q==='low')applyQ(p)}}else{secNote('call fingerprint mismatch');try{c.close()}catch(e){}}return}
   case 'q':p.q=d.v;applyQ(p);return;
   case 'duty':if(d.on){N.duty=p.id;N.dutyName=p.name}else if(N.duty===p.id){N.duty=null;N.dutyName=''}break;
   case 'push':if(d.topic)N.push[p.id]=d.topic;else delete N.push[p.id];break;
@@ -825,7 +832,7 @@ const pcan=cap=>own(CAN,C.role)&&CAN[C.role].includes(cap);
 function helloNursery(conn){if(PH.q==='low')conn.send({t:'q',v:'low'});if(pcan('push')&&store.get('ntfyOn',false)&&PH.topic)conn.send({t:'push',topic:PH.topic});if(pcan('manage'))conn.send({t:'devs'})}
 /* nursery -> phone messages */
 const vT=vNum(0,4e12),vArr=n=>v=>Array.isArray(v)&&v.length<=n,vSt=vIn(['quiet','fuss','cry']);
-const FROM_N={chal:{v:vIn([1]),n:vStr(22,RE.nonce),pk:vStr(87,RE.pk)},wait:{},deny:{why:vStr(20,/^[a-z]+$/)},
+const FROM_N={chal:{v:vIn([1,2]),n:vStr(22,RE.nonce),pk:vStr(87,RE.pk)},wait:{},deny:{why:vStr(20,/^[a-z]+$/)},
  ok:{sig:vStr(86,RE.sig),role:vIn(Object.keys(ROLES)),exp:vT,id:vStr(16,RE.id),pv:opt(vStr(43,RE.mac))},
  hello:{st:vSt,since:vT,on:opt(vT),events:vArr(300),moves:vArr(300),logs:vArr(500),role:vIn(Object.keys(ROLES))},
  info:{duty:v=>v===null||vStr(16,RE.id)(v),dutyName:vStr(24),push:v=>v===null||isObj(v),play:v=>v===null||isObj(v),light:isObj,sens:vNum(0,100),auto:vBool,timer:vNum(0,60),vol:vNum(0,100),parents:vNum(0,99),cams:vNum(0,99),video:vBool},
@@ -853,7 +860,7 @@ function alarm(kind){if(kind==='move'){if(C.alert)chime('move');return}C.alarmAt
 function showVideo(){const st=C.vstream;if(!st||!C.vok)return;const v=$('#pv');if(v.srcObject!==st)v.srcObject=st;const hasV=st.getVideoTracks().length>0;if(!hasV)waitMsg('Sound only: the nursery device has no camera.');
  v.onplaying=()=>{if(hasV){v.classList.add('live');$('#pwait').hidden=true}};v.muted=!C.listen||C.talking;v.play().then(()=>{$('#tapA').hidden=true}).catch(()=>{v.muted=true;v.play().catch(()=>{});$('#tapA').hidden=!C.listen});staleV()}
 const DENY={rejected:'The nursery didn’t accept this phone.',removed:'This phone was removed from the nursery. Ask for a new invite.',invite:'That invite didn’t work. It may have expired or been used already. Make a new one on the nursery.',
- unknown:'This phone isn’t paired with that nursery. Scan a new invite on the nursery screen.',busy:'The nursery is busy. Trying again in a minute…',signature:'Pairing failed. Make a new invite on the nursery.',session:'Pairing failed. Trying again…'};
+ unknown:'This phone isn’t paired with that nursery. Scan a new invite on the nursery screen.',busy:'The nursery is busy. Trying again in a minute…',signature:'Pairing failed. Make a new invite on the nursery.',update:'This phone needs the latest Lullo. Reload this page (or close and reopen the app), then try again.',session:'Pairing failed. Trying again…'};
 /* a refusal from a nursery that hasn't proved who it is: if this phone was watching, keep the lost-connection alarm
    going and keep trying (the real nursery may come back), so an impostor can't silence the alarm */
 function refuse(msg){if(C.ever){waitMsg(msg);if(!C.lost)lost();try{C.conn&&C.conn.close()}catch(e){}return}halt(msg)}
@@ -873,20 +880,23 @@ async function onData(d,conn){if(!isObj(d)||typeof d.t!=='string'||!own(FROM_N,d
  else if(d.t==='st'){C.st=d.st;C.since=d.since;C.events.push({t:d.since,st:d.st});C.events=C.events.slice(-300);if(d.st==='cry'&&!offDuty())alarm('cry');renderP();renderHist()}
  else if(d.t==='info'){C.info=d;renderInfo();renderP()}
  else if(d.t==='hb'){C.hb=d;C.hbAt=Date.now();health()}
+ else if(d.t==='mfp'&&C.tcall&&C.tcall.connectionId===d.id){const c=C.tcall,[mine,theirs]=fps(c.peerConnection);
+  if(mine&&theirs&&same(d.l,theirs)&&same(d.r,mine)){C.tok=true;release(c.peerConnection,C.mic)}else{try{c.close()}catch(e){}C.tcall=null;toast('Talk-back was blocked because the call didn’t match this session.')}}
  else if(d.t==='mfp'){const c=C.vcall&&C.vcall.connectionId===d.id?C.vcall:null;if(!c)return;const[mine,theirs]=fps(c.peerConnection);
-  if(mine&&theirs&&same(d.l,theirs)&&same(d.r,mine)){C.vok=true;showVideo()}else{try{c.close()}catch(e){}waitMsg('The video didn’t come from your nursery, so it was blocked. Reconnecting…');lost()}}
+  if(mine&&theirs&&same(d.l,theirs)&&same(d.r,mine)){if(!C.vok){C.vok=true;send({t:'mfp',id:c.connectionId,l:mine,r:theirs},true)}showVideo()}else{try{c.close()}catch(e){}waitMsg('The video didn’t come from your nursery, so it was blocked. Reconnecting…');lost()}}
  else if(d.t==='talkoff'){if(C.talking){talk(false);toast('Talk stops after 60 seconds. Hold again to keep talking.')}}
  else if(d.t==='nope')toast('This phone’s access doesn’t allow that.');
  else if(d.t==='devs')renderPdevs(d);
  else if(d.t==='inv'){C.invLink=d.link;$('#pinvOut').innerHTML=`Invite for ${esc(d.role==='temp'?'a babysitter (12 hours)':ROLES[d.role]||'')}, works once until ${esc(fmt(d.exp))}.<br>Room <b class="kc">${esc(pretty(d.room))}</b> · Invite <b class="kc">${esc(pretty(d.short))}</b><br><button class="btn mt6" id="pcpInv">Copy invite link</button>`}}
 const devTag=()=>C.me?C.me.slice(0,4)+'-'+C.me.slice(4,8):'';
 async function pChal(d,conn){if(C.chal)return;C.chal=true;const pair=store.get('pair',null);
+ if(d.v!==2){refuse('The nursery is running an older version of Lullo. On the nursery, reload Lullo (or tap its update banner), then try again.');return}
  if(pair&&pair.room===C.code&&!C.inv){if(!same(d.pk,pair.nk)){refuse('This isn’t the nursery this phone paired with, so nothing was sent to it.');return}}
  else if(C.fpin){if(!same(await devId(d.pk),C.fpin)){halt('This invite doesn’t match the nursery that answered. Scan the QR code again.');return}}
  else if(!C.inv){halt('This phone isn’t paired with that nursery. Scan a new invite on the nursery screen.');return}
  const[fP,fN]=fps(conn.peerConnection);if(!fP||!fN){refuse(DENY.session);return}
  const k=await myKey();C.me=k.id;const nP=b64u(rnd(16)),T=transcript(C.code,d.n,nP,d.pk,k.pub,fN,fP);C.T=T;C.nk=d.pk;
- const m={t:'auth',v:1,n:nP,pk:k.pub,sig:await sign('P|'+T),name:pname()};if(C.inv)m.inv=await hmac(C.inv,'INV|'+T);
+ const m={t:'auth',v:2,n:nP,pk:k.pub,sig:await sign('P|'+T),name:pname()};if(C.inv)m.inv=await hmac(C.inv,'INV|'+T);
  if(C.conn===conn)try{conn.send(m)}catch(e){}}
 async function pOk(d,conn){
  if(!await verify(C.nk,d.sig,'N|'+C.T)){refuse('The nursery couldn’t prove who it is, so this phone stopped talking to it.');return}
@@ -983,7 +993,7 @@ async function talk(on){if(on===C.talking)return;if(on){if(!C.conn||!C.conn.open
  C.talking=on;C.mic&&C.mic.getAudioTracks().forEach(t=>t.enabled=on);send({t:'talk',on},true);$('#pv').muted=!C.listen||on;$('#talkB').classList.toggle('on',on);$('#talkB').setAttribute('aria-pressed',on);$('#talkO').hidden=!on;tb('#talkB','mic',on?'Release':'Talk')}
 /* stop using the phone's microphone 30 s after the last talk, so it isn't held open */
 function releaseMic(){if(C.talking)return;try{C.tcall&&C.tcall.close()}catch(e){}C.tcall=null;if(C.mic)C.mic.getTracks().forEach(t=>t.stop());C.mic=null}
-function tcall(){if(!C.peer||!C.mic||!C.auth)return;const c=C.peer.call(NID(C.code),C.mic);C.tcall=c;bindCall(c,m=>{if(C.tcall===c)send(m,true)})}
+function tcall(){if(!C.peer||!C.mic||!C.auth)return;const c=C.peer.call(NID(C.code),C.mic);hold(c);C.tok=false;C.tcall=c;bindCall(c,m=>{if(C.tcall===c)send(m,true)})}
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState!=='visible'&&C.talking)talk(false)});
 const tk=$('#talkB');
 tk.addEventListener('pointerdown',e=>{e.preventDefault();try{tk.setPointerCapture(e.pointerId)}catch(x){}talk(true)});
