@@ -117,7 +117,7 @@ New in Phase 5: the `ui` group (59 checks: set-up guide, sections keep the conne
 
 **Endurance (real wall-clock time, not accelerated):**
 - Phase 4 base (`37307a5`): 240.1 minutes with 2 phones and 480.1 minutes (8 hours) with 3 phones, both PASS ([PERFORMANCE_REPORT.md](PERFORMANCE_REPORT.md)).
-- Phase 5 (`2026.12.06-8`): @@ENDUR5@@
+- Phase 5 (`2026.12.06-8`, the same `index.html` as released): **180.1 minutes** (3 hours) with 2 phones, **PASS**, all 11 checks. Live at all 180 samples, no phone ever marked lost, the reloading phone rejoined every 10 minutes; nursery heap 3.22 → 3.13 MB after warm-up, DOM nodes 3,818 → 3,752, at most 4 peer connections, 1 AudioContext, 6–7 interval timers, no script or console errors. Details in [PERFORMANCE_REPORT.md](PERFORMANCE_REPORT.md) (run 5); raw results `docs/evidence/endurance-180m-phase5-ca55f52.json`.
 
 ## Security regression
 

@@ -50,6 +50,7 @@ The phone's 1,800 style recalculations a minute (noted above as a candidate for 
 | 2 | `84ff1af` (`2026.12.06-2`, release candidate; the final commit adds only the F27 first-connection retry) | **110.1 minutes** | 2 | **PASS**, all 11 checks |
 | 3 | `37307a5` (`2026.12.06-3`; the release candidate `4bd34d8` changes only Data saver in WebKit, which this Chromium run doesn't use) | **240.1 minutes** (4 hours) | 2 | **PASS**, all 11 checks |
 | 4 | `37307a5`, as run 3 | **480.1 minutes** (8 hours) | 3 | **PASS**, all 12 checks |
+| 5 | Phase 5 `2026.12.06-8` (`index.html` identical to the released file) | **180.1 minutes** (3 hours) | 2 | **PASS**, all 11 checks |
 
 **Run 1 details (60.1 min):**
 
@@ -83,6 +84,14 @@ The phone's 1,800 style recalculations a minute (noted above as a candidate for 
 - Open peer connections on the nursery: at most 6 (2 per phone); 1 AudioContext; 5–6 interval timers; at most 1 pending timeout. No script or console errors.
 - Nursery main-thread CPU 13.2% of one core, on the same shared, loaded machine as run 3 (the Phase 5 regression and a second endurance run ran beside it); compare it only with itself.
 - Raw results: `docs/evidence/endurance-480m-37307a5.json`.
+
+**Run 5 details (180.1 min, 3 hours, Phase 5):**
+
+- Live at all 180 samples: both phones authenticated with video frames advancing and neither ever marked lost; the second phone reloaded and rejoined within 60 s every 10 minutes.
+- Nursery heap 2.9–3.9 MB (3.22 MB after warm-up → 3.13 MB at the end); phone 1 heap 2.7–3.1 MB (3.04 → 2.91 MB); phone 2 (reloads) 2.7–5.2 MB, ending at 3.17 MB against 3.19 MB after warm-up. Nursery DOM nodes 3,751–3,948 (3,818 after warm-up → 3,752): the Phase 5 page is larger, and it doesn't grow.
+- Open peer connections on the nursery: at most 4 (2 per phone); 1 AudioContext; 6–7 interval timers; at most 1 pending timeout. No script or console errors.
+- Nursery main-thread CPU 20.8% of one core, on the same shared, loaded machine (the Phase 4 8-hour run and the Phase 5 regressions ran beside it for much of it); compare it only with itself.
+- Raw results: `docs/evidence/endurance-180m-phase5-ca55f52.json`.
 
 An earlier attempt at run 1 was stopped at 17 minutes and discarded: the script didn't tap Watch the nursery after reloading, so from minute 10 only one phone was really being tested. The script now does, and fails the run if a phone doesn't rejoin within 60 s.
 
