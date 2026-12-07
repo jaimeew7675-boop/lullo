@@ -2,9 +2,14 @@
 
 Versions are the app's `VER` (date and a counter). Lullo is not a medical device and does not monitor breathing.
 
-## 2026.12.06-6: Phase 5 interface overhaul (branch `phase-5-ui`, not released)
+## 2026.12.06-8: Phase 5 interface overhaul (branch `phase-5-ui`, not released)
 
-2026.12.06-5 was an intermediate build of this list; -6 adds the two fixes found by the final regression: the phone's toolbar now wraps onto two rows when the nursery has two cameras (on phones narrower than about 410 px the seven buttons scrolled sideways), and the Privacy notice and Security links in Settings and on the landing page are 44 px touch targets.
+2026.12.06-5 to -7 were intermediate builds of this list. The final regression and CI found, and -6 to -8 fix:
+
+- **Phone:** the toolbar wraps onto two rows (4 + 3) when the nursery has two cameras; on phones narrower than about 410 px the seven buttons scrolled sideways.
+- **Phone and landing page:** the Privacy notice and Security links are 44 px touch targets (they were 18 px).
+- **Everyone using Light or Night:** the page no longer fades in from the dark colours when it opens.
+- **Phone, Nightstand:** with a warning showing, the settings panel opens below it instead of under it.
 
 Built on the Phase 4 release candidate (2026.12.06-4), so it includes everything below. Needs the Phase 4 release, the owner's device tests and approval before it goes to `main`. Pairing, keys, invites, permissions, alarms, the CSP and the libraries are unchanged.
 

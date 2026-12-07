@@ -100,10 +100,15 @@ async def advancing(page, js, ms=4000):
 AXE = ROOT / "node_modules" / "axe-core" / "axe.min.js"
 
 
+SETTLE = """Promise.race([Promise.all(document.getAnimations().filter(a=>{const t=a.effect&&a.effect.getTiming();return t&&t.iterations!==Infinity})
+  .map(a=>a.finished.catch(()=>{}))),new Promise(r=>setTimeout(r,3000))])"""  # contrast is judged on the settled page, not mid-fade
+
+
 async def axe(page, label):
     """axe-core WCAG 2.1 A/AA in this engine (evaluated by the test driver; the page's CSP is unchanged)."""
     if not await page.evaluate("typeof window.axe!=='undefined'"):
         await page.evaluate(AXE.read_text())
+    await page.evaluate(SETTLE)
     res = await page.evaluate("""async()=>{const r=await axe.run(document,{runOnly:{type:'tag',values:['wcag2a','wcag2aa','wcag21a','wcag21aa']},
       resultTypes:['violations']});return r.violations.filter(v=>v.impact==='serious'||v.impact==='critical').map(v=>v.id+'×'+v.nodes.length)}""")
     check(f"{label}: no serious or critical WCAG 2.1 AA problems (axe-core)", not res, ", ".join(res))

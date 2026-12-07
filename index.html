@@ -12,7 +12,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%2315111b'/%3E%3Cpath d='M40 12a22 22 0 1 0 14 34A18 18 0 0 1 40 12z' fill='%23ffb385'/%3E%3C/svg%3E">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-B7jZ+L8wbqn/F9i8/OphUBnm7wsXV3bamD+HpA0EUiU='; style-src 'self' 'sha256-wQtDLnh7itN6wEBu6qBx+UW3oi7YpBvroJpMFAcbhns='; font-src 'self'; frame-src 'none'; worker-src 'none'; manifest-src 'self'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self' https://0.peerjs.com wss://0.peerjs.com https://ntfy.sh http://127.0.0.1:* ws://127.0.0.1:* http://localhost:* ws://localhost:*; object-src 'none'; base-uri 'none'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-n9r7R9NGoNw125VHOT9LyhqvsmxbC2SyCYiM/cAhKBY='; style-src 'self' 'sha256-BqxUoKvg4MMTuM9mUno2w3SaFg0/F1cWw6W4Tau7x6w='; font-src 'self'; frame-src 'none'; worker-src 'none'; manifest-src 'self'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self' https://0.peerjs.com wss://0.peerjs.com https://ntfy.sh http://127.0.0.1:* ws://127.0.0.1:* http://localhost:* ws://localhost:*; object-src 'none'; base-uri 'none'; form-action 'self'">
 <title>Lullo Baby Monitor</title>
 <meta name="description" content="A private baby monitor for the devices you already own: live video and sound, cry alerts, soothing sounds and a shared care log. No account, nothing recorded. Not a medical device.">
 <meta property="og:type" content="website">
@@ -504,7 +504,7 @@ input.txt,.adv input{width:100%;min-height:44px;padding:0 12px;border-radius:12p
 #nsInfo b{color:#cdbfc8;font-weight:700}
 #nsWarn{position:absolute;left:16px;right:16px;top:calc(76px + env(safe-area-inset-top,0px));z-index:5;margin:0 auto;max-width:640px;box-shadow:0 0 0 6px rgba(0,0,0,.6);padding:14px 18px;border-radius:16px;background:#d46b79;color:#1a0508;font-weight:800;font-size:1.05rem;text-align:center}
 .nsAct{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
-.nsSet{position:absolute;right:16px;top:calc(70px + env(safe-area-inset-top,0px));z-index:4;width:min(340px,calc(100% - 32px));padding:16px;border-radius:18px;background:#0d0a10;border:1px solid #2a2231;color:#cdbfc8;display:grid;gap:10px}
+.nsSet{position:absolute;right:16px;top:calc(70px + var(--nsw,0px) + env(safe-area-inset-top,0px));max-height:calc(100% - 86px - var(--nsw,0px) - env(safe-area-inset-top,0px));overflow-y:auto;z-index:4;width:min(340px,calc(100% - 32px));padding:16px;border-radius:18px;background:#0d0a10;border:1px solid #2a2231;color:#cdbfc8;display:grid;gap:10px}
 .nsSet .seg{background:#000;border-color:#2a2231}
 .nsSet .seg button{color:#998c9f}.nsSet .seg button[aria-pressed=true]{background:#2a2231;color:#cdbfc8}
 .nsSet .small{color:#998c9f}
@@ -1914,7 +1914,7 @@ function closeStand(to){$('#nstand').hidden=true;NS.on=false;$('main').inert=fal
 function nsTick(){const d=new Date(),P=new Intl.DateTimeFormat([],{hour:'numeric',minute:'2-digit',...h12()}).formatToParts(d);$('#nsClock').innerHTML=P.map(p=>p.type==='dayPeriod'?`<span class="ap">${esc(p.value)}</span>`:esc(p.value)).join('');$('#nsDate').textContent=d.toLocaleDateString([],{weekday:'long',month:'long',day:'numeric'})}
 function renderNS(){if(!NS.on)return;const s=$('#nstand'),[k,w]=pState(),i=C.info||{};s.dataset.st=k==='warn'?'unk':k;$('#nsStateT').textContent=w;
  const lt=$('#linkT')?$('#linkT').textContent:'',lc=$('#link').className;$('#nsLinkT').textContent=lt;$('#nsLink .dot').className='dot '+(/\bok\b/.test(lc)?'ok':/\bbad\b/.test(lc)?'bad':'wait');
- const hb=$('#healthB'),warn=C.lost?'Not connected to the nursery. Reconnecting…':k==='cry'?'Crying in the nursery':!hb.hidden?hb.textContent:'',we=$('#nsWarn');we.hidden=!warn;we.textContent=warn;s.classList.toggle('alert',!!warn&&PREFS.ns.alert);
+ const hb=$('#healthB'),warn=C.lost?'Not connected to the nursery. Reconnecting…':k==='cry'?'Crying in the nursery':!hb.hidden?hb.textContent:'',we=$('#nsWarn');we.hidden=!warn;we.textContent=warn;s.style.setProperty('--nsw',warn?we.offsetHeight+14+'px':'0px');s.classList.toggle('alert',!!warn&&PREFS.ns.alert);
  const f=pcan('hist')?lastLog('feed'):null,dp=pcan('hist')?lastLog('diaper'):null,pl=i.play?itemOf(i.play.kind,i.play.k):null,du=i.duty;
  $('#nsInfo').innerHTML=[f?'Fed <b>'+esc(fmt(f.t))+'</b>':'',dp?'Diaper <b>'+esc(fmt(dp.t))+'</b>':'',du?'On duty <b>'+esc(du===C.me?'you':i.dutyName||'another phone')+'</b>':'',pl?'Playing <b>'+esc(pl.n)+'</b>':''].filter(Boolean).map(x=>`<span>${x}</span>`).join('')||'<span>Nothing logged yet</span>';
  $('#nsShush span').textContent=pl?'Stop sound':'Play shush';nsLook()}
@@ -1939,7 +1939,7 @@ document.addEventListener('focusin',e=>{const el=e.target,m=$('#pmain');if(m.hid
    On open, on return to the app and every 10 min, compare with the server.
    Idle: reload into the new version straight away.
    Monitoring or watching: never cut the stream; update the moment the session ends, or on tap. */
-const VER='2026.12.06-7';
+const VER='2026.12.06-8';
 if(PREVIEW){$('#testV').hidden=false;document.title='TEST · '+document.title}
 $('#verH').textContent='Version '+VER+(PREVIEW?' (test version)':'');$('#verS').textContent='Version '+VER+'.';
 let pendingVer=null;

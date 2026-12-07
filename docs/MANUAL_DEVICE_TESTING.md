@@ -132,7 +132,7 @@ Use a spare device or the preview, never the monitor you rely on.
 |---|---|---|---|---|---|---|
 | 10.1 | Nursery volume at 100% in Lullo, white noise, standing 1 m away | Not uncomfortably loud at the device volume you normally use | | NOT VERIFIED | | |
 
-## Test 11: Phase 5 interface (`2026.12.06-6`)
+## Test 11: Phase 5 interface (`2026.12.06-8`)
 
 Use the preview copy (see `docs/DEPLOYMENT_GUIDE.md`) or a local copy; don't test on the live site until it is released.
 

@@ -1432,11 +1432,16 @@ async def test_outage(browser):
 AXE = (NM / "axe-core" / "axe.min.js")
 
 
+SETTLE = """Promise.race([Promise.all(document.getAnimations().filter(a=>{const t=a.effect&&a.effect.getTiming();return t&&t.iterations!==Infinity})
+  .map(a=>a.finished.catch(()=>{}))),new Promise(r=>setTimeout(r,3000))])"""  # contrast is judged on the settled page, not mid-fade
+
+
 async def axe(page, label, only=None):
     """Run axe-core (WCAG 2.1 A/AA rules) in the page. It is evaluated through DevTools, which the CSP doesn't
     block, so the page's own policy stays as strict as in production."""
     if not await page.evaluate("typeof window.axe!=='undefined'"):
         await page.evaluate(AXE.read_text())
+    await page.evaluate(SETTLE)
     res = await page.evaluate("""async(sel)=>{const r=await axe.run(sel?document.querySelector(sel):document,
       {runOnly:{type:'tag',values:['wcag2a','wcag2aa','wcag21a','wcag21aa']},resultTypes:['violations']});
       return r.violations.map(v=>({id:v.id,impact:v.impact,n:v.nodes.length,t:v.nodes.slice(0,2).map(x=>x.target.join(' '))}))}""", only)
@@ -1955,6 +1960,8 @@ async def test_ui(browser):
     shown = await wait_for(p, "!document.querySelector('#nsWarn').hidden&&/Crying/.test(document.querySelector('#nsWarn').textContent)", 4000)
     check("crying shows on the Nightstand and brightens it", shown and await p.evaluate("document.querySelector('#nstand').classList.contains('alert')"))
     await p.click("#nsSetB")
+    over = await p.evaluate("(()=>{const w=document.querySelector('#nsWarn').getBoundingClientRect(),s=document.querySelector('#nsSet').getBoundingClientRect();return [Math.round(w.bottom),Math.round(s.top)]})()")
+    check("the open Nightstand settings sit below the warning, so no control is hidden under it", over[1] >= over[0], str(over))
     await p.click("#nsAlSw")
     check("with brightening off, the crying warning still shows", await p.is_visible("#nsWarn") and
           not await p.evaluate("document.querySelector('#nstand').classList.contains('alert')"))
