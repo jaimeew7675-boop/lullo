@@ -227,6 +227,22 @@ A separate reviewer read the Phase 4 changes without the author's reasoning. It 
 - **R4 (Low/Info):** the preview's separation is by storage names on a shared origin, and was decided from the address. It is now a build-time flag set by `tools/make-preview.sh`; the deployment guide states that a preview is as trusted as the live app.
 - **R5, R6 (Info):** the nursery now tells the phone when it ends talk-back by itself; stale per-device alert status is cleared on topic change, removal and Remove all phones.
 
+## Phase 5 (interface overhaul, 2026.12.06-8)
+
+Phase 5 changed how Lullo looks and is organised. Pairing, keys, invites, the handshake, permissions, media hold-back, the CSP (apart from the two hashes) and the libraries are unchanged. What it added to the attack surface, and how each part is held:
+
+- **`edlog {id,k,at}` and `log.at` (Log earlier, Edit):** new message with a schema (`TO_N`), permission (`NEED`: `log`) and tests (`attacks`): times more than 60 s ahead or 7 days back and malformed times are refused, an edit with an extra key is refused, an unknown id changes nothing, a viewer can't add or edit entries. A parent can edit any entry, as it could already delete one (`unlog`); entries are not signed per author. A nursery older than this version silently refuses both, so the phone hides them (`edOk`, tested).
+- **Preferences (`lullo-prefs`):** device-local appearance settings, read through `cleanPrefs()`; hostile or damaged values (markup, unknown keys, `__proto__`, wrong types) fall back to defaults and the cleaned copy is saved back (`ui`). Nothing from preferences is sent to the nursery or another phone.
+- **Diagnostic summary (Settings › Help):** built by `diagText()` from the phone's own measurements; leaves out the room code, invite codes, device ids, names and alert topics (`ui` reads the clipboard to check).
+- **New markup:** every new `innerHTML` was reviewed; interpolated values are constants, escaped with `esc()`, or validated numbers. No `style` attributes; two values are set through the CSSOM from script (`--nsw`, the `ready` class), which the CSP allows.
+- **Landing page metadata:** an Open Graph image (`og-image.png`) for link previews. Messaging apps fetch it from the site when a link is shared; the app itself requests nothing new (`security`: no third-party requests during pairing).
+- **Nightstand:** warnings (crying, lost connection, device problems) can't be hidden by preferences, auto-dim or layout (`ui`).
+
+### F29. The live picture collapsed when the video went stale — Low (reliability), Confirmed, Fixed
+
+- **Issue (pre-existing, Phase 4):** the picture's container and the "Not live" label both used the class name `stale`, so when the video went stale (a lost connection or frozen video) the picture shrank to a small box. The Not live label and the lost-connection warning still showed. Found during the Phase 5 review (commit 5409662).
+- **Fix:** the container's state class is `is-stale`. **Verification:** `ui`: with the connection lost, the picture keeps its size and shows Not live. The live site (`2026.12.04-3`) and the Phase 4 candidate still have it; fixing it on `phase-4-rc` is the owner's choice.
+
 ## Status after the security passes (version 2026.12.04-3)
 
 | Finding | Severity | Status | Evidence |
