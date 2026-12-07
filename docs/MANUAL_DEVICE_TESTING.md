@@ -2,6 +2,8 @@
 
 A step-by-step checklist for testing Lullo on your own devices. Automated tests run in a desktop browser with a fake camera and microphone; they can't show how a real iPad, iPhone, webcam, Wi-Fi network or locked screen behaves. Only these tests can.
 
+**Status, 7 December 2026:** production is `2026.12.06-8` (Phases 4 and 5), released by the owner's decision before any of these tests were run. Every step is NOT VERIFIED until you test it. Tests 1 to 11 apply to the live version; test 11 covers the Phase 5 interface.
+
 **Before you start**
 
 - **Keep normal supervision in place.** Use a test setup, not the monitor you rely on for your baby. Lullo is not a medical device and does not monitor breathing, and the version under test is unverified.
@@ -131,3 +133,23 @@ Use a spare device or the preview, never the monitor you rely on.
 | # | Do this | Expected result | Actual result | Status | Device / browser | Date |
 |---|---|---|---|---|---|---|
 | 10.1 | Nursery volume at 100% in Lullo, white noise, standing 1 m away | Not uncomfortably loud at the device volume you normally use | | NOT VERIFIED | | |
+
+## Test 11: Phase 5 interface (`2026.12.06-8`)
+
+Use the preview copy (see `docs/DEPLOYMENT_GUIDE.md`) or a local copy; don't test on the live site until it is released.
+
+| # | Do this | Expected result | Actual result | Status | Device / browser | Date |
+|---|---|---|---|---|---|---|
+| 11.1 | iPad: Set up nursery, follow the 4 steps | Camera prompt appears once on step 1; picture on step 2; QR code on step 4; dashboard after Finish | | NOT VERIFIED | | |
+| 11.2 | iPad: turn between portrait and landscape on the dashboard and night screen | Nothing cut off; night screen stays black | | NOT VERIFIED | | |
+| 11.3 | iPhone: pair, then open Home, Monitor, Soothe, Care, Settings | Video and sound never stop; a small live picture with Talk stays on Soothe, Care and Settings | | NOT VERIFIED | | |
+| 11.4 | iPhone: hold Talk from Care | Your voice plays on the iPad; cry detection pauses | | NOT VERIFIED | | |
+| 11.5 | iPhone: Monitor › Nightstand for 30 minutes, screen on, each layout | Clock and state readable; dims after 30 s; battery use noted | | NOT VERIFIED | | |
+| 11.6 | Nightstand on: make a crying sound near the iPad; then turn off the iPad's Wi-Fi | "Crying in the nursery", then "Not connected", shown above the dimming, screen brightens, chime | | NOT VERIFIED | | |
+| 11.7 | Settings › Appearance: Light, Dark, Night in a dark room | Night is the dimmest and still readable; warnings stay clear | | NOT VERIFIED | | |
+| 11.8 | iOS Settings › Display › Text Size at its largest, plus Lullo's Larger text | Nothing overlaps or is cut off; buttons still work | | NOT VERIFIED | | |
+| 11.9 | VoiceOver on iPhone: move through Home and Care; let the nursery go to Crying | Every button has a sensible name; "Nursery: Crying" is announced | | NOT VERIFIED | | |
+| 11.10 | Care › Log earlier, then Edit and Delete the entry | Appears at the chosen time on every phone; Delete asks first | | NOT VERIFIED | | |
+| 11.11 | Android Chrome: repeat 11.3, 11.5 and 11.6 | Same results; Full screen works | | NOT VERIFIED | | |
+| 11.12 | Computer browser 1440 px wide | Sidebar on the left, picture in the middle, section on the right | | NOT VERIFIED | | |
+| 11.13 | iPhone SE or another small phone, with the iPad (two cameras) as the nursery: Home | Toolbar shows two rows (4 + 3 buttons, including Switch camera); nothing scrolls sideways; Talk is on screen | | NOT VERIFIED | | |

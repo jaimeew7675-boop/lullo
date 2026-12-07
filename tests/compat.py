@@ -100,10 +100,15 @@ async def advancing(page, js, ms=4000):
 AXE = ROOT / "node_modules" / "axe-core" / "axe.min.js"
 
 
+SETTLE = """Promise.race([Promise.all(document.getAnimations().filter(a=>{const t=a.effect&&a.effect.getTiming();return t&&t.iterations!==Infinity})
+  .map(a=>a.finished.catch(()=>{}))),new Promise(r=>setTimeout(r,3000))])"""  # contrast is judged on the settled page, not mid-fade
+
+
 async def axe(page, label):
     """axe-core WCAG 2.1 A/AA in this engine (evaluated by the test driver; the page's CSP is unchanged)."""
     if not await page.evaluate("typeof window.axe!=='undefined'"):
         await page.evaluate(AXE.read_text())
+    await page.evaluate(SETTLE)
     res = await page.evaluate("""async()=>{const r=await axe.run(document,{runOnly:{type:'tag',values:['wcag2a','wcag2aa','wcag21a','wcag21aa']},
       resultTypes:['violations']});return r.violations.filter(v=>v.impact==='serious'||v.impact==='critical').map(v=>v.id+'×'+v.nodes.length)}""")
     check(f"{label}: no serious or critical WCAG 2.1 AA problems (axe-core)", not res, ", ".join(res))
@@ -122,7 +127,10 @@ async def run_pair(pw, ne, pe):
     try:
         await n.goto(f"{BASE}?peer={PEER}")
         await n.click("#goN")
+        await n.click("#allowCam")  # the nursery set-up guide: allow the camera, then skip to the dashboard
         ready = await wait_for(n, "document.querySelector('#linkT').textContent==='Ready to pair'")
+        if await n.is_visible("#nSkip"):
+            await n.click("#nSkip")
         check(f"{tag}: nursery starts camera and microphone", ready and await n.evaluate(
             "(()=>{const s=window.__lullo.N.stream;return !!s&&s.getVideoTracks().length>0&&s.getAudioTracks().length>0})()"),
             await n.text_content("#linkT"))
@@ -143,19 +151,19 @@ async def run_pair(pw, ne, pe):
         check(f"{tag}: video frames keep arriving", moving, d)
         if ne == pe and AXE.exists():  # once per engine
             await axe(n, f"{NAMES[ne]} nursery screen")
-            for tab in ("soothe", "night", "set"):
+            for tab in ("home", "monitor", "soothe", "care", "set"):
                 await p.click(f"[data-tab={tab}]")
                 await p.wait_for_timeout(300)
                 await axe(p, f"{NAMES[pe]} phone, {tab} tab")
-            await p.click("[data-tab=soothe]")
+        await p.click("[data-tab=soothe]")  # the phone opens on Home; sounds are in Soothe
         heard, d = await advancing(p, AUDIO, 2000)
         check(f"{tag}: nursery sound arrives", heard, d)
         check(f"{tag}: sound level messages arrive", await wait_for(p, "window.__lullo.C.c>0", 5000))
 
-        await n.evaluate("window.__lullo.setSt('cry')")
+        await n.evaluate("window.__lullo.N.hi=window.__lullo.N.mid=window.__lullo.N.low=0;window.__lullo.setSt('cry')")
         cried = await wait_for(p, "/Crying/.test(document.querySelector('#pH').textContent)", 5000)
         check(f"{tag}: phone shows Crying", cried, await p.text_content("#pH"))
-        await n.evaluate("window.__lullo.setSt('quiet')")
+        await n.evaluate("window.__lullo.N.hi=window.__lullo.N.mid=window.__lullo.N.low=0;window.__lullo.setSt('quiet')")
         await wait_for(p, "!/Crying/.test(document.querySelector('#pH').textContent)", 5000)
 
         await p.click('[data-item="sound:white"]')
@@ -198,6 +206,7 @@ async def run_pair(pw, ne, pe):
             check(f"{tag}: Data saver keeps video near 250 kbit/s", asked and 0 < kbps <= 330, f"{kbps:.0f} kbit/s over 10 s")
         await p.click("#qSw")
 
+        await p.click("[data-tab=monitor]")
         await p.evaluate("document.querySelector('#diagD').open=true")
         await p.wait_for_timeout(2500)
         diag = await p.text_content("#diag")

@@ -15,6 +15,7 @@ Lullo is not a medical device and does not monitor breathing. It does not preven
 | Device key pair | Each device, IndexedDB, private key non-extractable | Until "Delete all Lullo data" or the browser's site data is cleared |
 | Room code | Nursery and paired phones | Until "Remove all phones" changes it |
 | Phone settings: your name, alert sound, data saver, movement alerts, ntfy topic, relay server address/user/password | That phone only | Until you change or delete them |
+| Appearance and layout (theme, text size, Home cards, favourite sounds, Nightstand), connection losses this phone saw | That phone only | Preferences until you change or delete them; connection losses 24 hours |
 
 Lullo does not encrypt `localStorage` or IndexedDB itself. They are protected by your device's lock screen and your browser profile. Anyone who can use your unlocked device can open Lullo as you.
 
@@ -53,4 +54,4 @@ Lullo is used by parents and caregivers. It has no accounts and collects no pers
 
 ## Changes
 
-This notice describes version `2026.12.04-3` (live) and the release candidate `2026.12.06-2`, which sends nothing new off the device: the Connection details panel is computed on the phone, and the nursery's version is sent only to paired phones. A test copy in a `/preview/` folder keeps its data separate from the live app. Changes are recorded in `CHANGELOG.md` and the repository history.
+This notice describes version `2026.12.06-8` (live since 7 December 2026). Versions since `2026.12.04-3` send nothing new off the device: the Connection details panel and the diagnostic summary are computed on the phone, the nursery's version is sent only to paired phones, and preferences stay on the device that set them. When someone shares a Lullo link in a messaging app, that app may fetch the page's preview image and title from GitHub Pages; the part of an invite link after `#` (room and invite) is never sent to any server, including GitHub. A test copy in a `/preview/` folder keeps its data separate from the live app. Changes are recorded in `CHANGELOG.md` and the repository history.
