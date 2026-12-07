@@ -116,7 +116,7 @@ Full results: [PHASE_5_TEST_RESULTS.md](PHASE_5_TEST_RESULTS.md). Final regressi
 New in Phase 5: the `ui` group (59 checks: set-up guide, sections keep the connection, preferences and hostile values, Customize, favourites, Log earlier, Edit, Delete, diagnostic redaction, Nightstand warnings, layouts from 320 to 2560 px, axe in every theme), plus additions to `attacks`, `mobile`, `a11y` and `data`.
 
 **Endurance (real wall-clock time, not accelerated):**
-- Phase 4 base: 240.1 minutes with 2 phones, PASS; an 8-hour run with 3 phones is in [PERFORMANCE_REPORT.md](PERFORMANCE_REPORT.md).
+- Phase 4 base (`37307a5`): 240.1 minutes with 2 phones and 480.1 minutes (8 hours) with 3 phones, both PASS ([PERFORMANCE_REPORT.md](PERFORMANCE_REPORT.md)).
 - Phase 5 (`2026.12.06-8`): @@ENDUR5@@
 
 ## Security regression
