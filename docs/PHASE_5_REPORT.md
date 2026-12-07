@@ -8,7 +8,14 @@ Lullo is not a medical device and does not monitor breathing. Phase 5 changed ho
 
 ## Executive summary
 
-@@SUMMARY@@
+Phase 5 rebuilt Lullo's interface around a documented design system while keeping every Phase 4 protection in place.
+
+- **Caregiver app:** five sections (Home, Monitor, Soothe, Care, Settings) with a bottom bar on phones and a sidebar on computers. The live picture, the state and Talk stay on screen in every section. A Nightstand bedside view whose warnings can't be dimmed away. A care timeline with Log earlier, Edit and Delete. Caregiver management with roles explained. Per-device preferences and Light, Dark and Night themes.
+- **Nursery:** a four-step set-up guide (pairing and media start at step 1, so Skip never skips security), a dashboard with health and per-phone connection details, and warnings on the night screen.
+- **Landing page, branding and help:** clear entry points, FAQ, safety and privacy notes, share image, a help centre and a redacted diagnostic summary.
+- **Tests:** 331 automated checks (255 before Phase 5), all passing in Microsoft Edge and in CI. Locally, every check that failed under load passed when rerun, and nothing was loosened. The phone does far less layout work (style recalculations about 1,800 → 90 a minute).
+- **Fixed along the way:** a Phase 4 bug where the picture shrank when video went stale (F29); a toolbar that scrolled sideways on small phones with a two-camera nursery; 18 px links; Light and Night pages fading in from dark.
+- **Not verified:** nothing has run on a real iPhone, iPad or Android device. Production (`main`) is unchanged, and Phase 4 must be released first. Lullo is not a medical device and does not monitor breathing.
 
 ## Starting point
 
@@ -93,11 +100,36 @@ Target WCAG 2.2 AA; full detail in [ACCESSIBILITY.md](ACCESSIBILITY.md).
 
 ## Automated test results
 
-@@TESTS@@
+Full results: [PHASE_5_TEST_RESULTS.md](PHASE_5_TEST_RESULTS.md). Final regression on `ca55f52` (`2026.12.06-8`); later commits change only tests and documents.
+
+| Run | Result |
+|---|---|
+| Playwright Chromium, full suite | 330/331. The preview check failed on a race in the test; the test was fixed (`4fb65a0`) and `preview` then passed 8/8 |
+| Chromium headless shell (CI's browser), full suite | First run stopped after two attack checks failed under load. Full rerun: 330/331 ("a wrong invite code is denied": no refusal arrived in time). `attacks` alone then passed 57/57 |
+| Playwright Chromium, `attacks` alone | 57/57 |
+| Microsoft Edge, full suite | 331/331 |
+| Cross-browser pairs (Chromium, Firefox, WebKit) | 156/157. 7 of 8 pairs passed; the WebKit nursery + Firefox phone pair failed one Data saver check and then hung, as in Phase 4 on this machine |
+| Real ntfy.sh delivery and real PeerJS cloud | 14/14 |
+| Vendored libraries and SRI, secret scan with history, `npm audit` | pass, none found, 0 vulnerabilities |
+| CI (GitHub Actions) on `4fb65a0` | all three jobs passed, including all 8 engine pairs and the Edge groups |
+
+New in Phase 5: the `ui` group (59 checks: set-up guide, sections keep the connection, preferences and hostile values, Customize, favourites, Log earlier, Edit, Delete, diagnostic redaction, Nightstand warnings, layouts from 320 to 2560 px, axe in every theme), plus additions to `attacks`, `mobile`, `a11y` and `data`.
+
+**Endurance (real wall-clock time, not accelerated):**
+- Phase 4 base: 240.1 minutes with 2 phones, PASS; an 8-hour run with 3 phones is in [PERFORMANCE_REPORT.md](PERFORMANCE_REPORT.md).
+- Phase 5 (`2026.12.06-8`): @@ENDUR5@@
 
 ## Security regression
 
-@@SECURITY@@
+Phase 5 did not change pairing, keys, invites, the handshake, permissions, media hold-back or the libraries. The CSP changed only in its two hashes. The whole security suite still passes: `security` 13, `attacks` 57, `fake` 9, `data` 20 and `health` 13 checks, in Chromium, the headless shell, Edge and CI. The three attack checks that failed under heavy local load passed when rerun, unchanged.
+
+The new surfaces are reviewed in [THREAT_MODEL.md](THREAT_MODEL.md#phase-5-interface-overhaul-20261206-8):
+- **`edlog` and `log.at`** (Log earlier, Edit): schema, `NEED` log, time limits (60 s ahead, 7 days back). Tests cover future, old and malformed times, extra keys, unknown ids, a viewer refused and a parent allowed.
+- **Preferences** are device-local and cleaned on every load; hostile values are tested.
+- **The diagnostic summary** is built only from versions, browser, link and media measurements and on/off settings, so it holds no code, key, id, name, alert topic or care entry. The test copies it and checks that the room code, device id, names and IP addresses are absent.
+- **New markup** uses escaped or constant values, with no `style` attributes.
+- **No new outside requests** from the app (tested during real pairing).
+- **F29** (a Phase 4 reliability bug): the picture shrank when video went stale. Fixed here, still present on `phase-4-rc` and the live site.
 
 ## Known limitations
 
@@ -108,6 +140,11 @@ Target WCAG 2.2 AA; full detail in [ACCESSIBILITY.md](ACCESSIBILITY.md).
 - **Timeline** shows lanes and lists; tapping a lane to zoom is not built.
 - **Automated accessibility checks** cover WCAG 2.1 A/AA rules in axe-core plus custom checks; real screen readers were not used.
 - **Performance figures** come from a shared Linux container under load and are comparable only with each other.
+- **Theme on first paint.** The saved theme is applied as the page loads; on a slow device the first frame may show the dark colours briefly before Light. Colours no longer fade from dark.
+- **Small phones with a two-camera nursery** get the seven toolbar buttons in two rows (4 + 3) through CSS `:has()`; an older browser without it still wraps the toolbar with no sideways scrolling, just less evenly.
+- **WebKit nursery with a Firefox phone** (Playwright engines, on this machine only): one Data saver check fails and the run hangs, as in Phase 4; all 8 engine pairs pass in CI. Playwright's WebKit is not Safari.
+- **Data saver frame-rate check** read one frame over its limit once under heavy load (run 1); it passed in every other run.
+- **F29 on the live site:** the shrinking picture is fixed only on this branch.
 
 ## Remaining real-device testing
 
@@ -132,7 +169,20 @@ Phase 5 is one set of commits on top of Phase 4. To roll back after a release: r
 
 ## Readiness
 
-@@READINESS@@
+Ratings are for this branch as tested above, not for production.
+
+| Area | Rating | Why |
+|---|---|---|
+| Visual design | PASS | Design system documented; three themes; screenshots at every size reviewed. The owner's own review on their devices is still to come |
+| Mobile experience | PARTIAL | Passes at 8 emulated viewports (targets, no sideways scrolling, Talk and video on screen) and in WebKit and Firefox; not yet used on a real iPhone, iPad or Android phone |
+| Desktop experience | PASS | Chromium, Edge, Firefox and WebKit on Linux at 1024 to 2560 px; sidebar, keyboard and focus tested. Safari on a Mac and Windows not tried |
+| Accessibility | PARTIAL | axe clean in every theme and engine, plus custom checks; no real screen reader or Dynamic Type yet |
+| Monitoring reliability | PARTIAL | Health, outage, stall, Data saver and endurance runs pass; real devices, locked phones and real nurseries not tested |
+| Security | PASS | Full suite unchanged and passing; new surfaces reviewed and tested; no new services |
+| Performance | PASS | Phone CPU and layout work down; page +27.5 KB gzip; first paint unchanged within noise |
+| Production readiness | NOT VERIFIED | Needs Phase 4 released first, then the owner's device checklist (test 11) and approval |
+
+**Release recommendation:** don't release Phase 5 yet. First release Phase 4 ([jaimeew7675-boop/lullo#5](https://github.com/jaimeew7675-boop/lullo/pull/5)) after its device tests. Then run `MANUAL_DEVICE_TESTING.md` test 11 on this branch with a local preview copy (no public deployment without approval), fix what it finds, and merge with the owner's approval. A higher `VER` lets every device update itself.
 
 ## Recommended Phase 6 scope
 

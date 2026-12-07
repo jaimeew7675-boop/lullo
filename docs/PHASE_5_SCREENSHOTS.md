@@ -2,6 +2,8 @@
 
 Before: `2026.12.06-4` (commit `4bd34d8`, the Phase 4 release candidate). After: `2026.12.06-5` (`phase-5-ui`).
 
+Changes after `-5` (up to `-8`) that these images don't show: the Privacy notice and Security links (landing page footer, Settings › Privacy) are now 44 px tall rows; on phones narrower than about 410 px with a two-camera nursery the toolbar wraps 4 + 3 (the fake camera here is a single camera, so the images show six buttons); with a warning showing, the Nightstand's settings panel opens below it. The images were not regenerated for these.
+
 How they were made: headless Chromium on Linux with Chrome's **fake camera** (the green test pattern with a timer) and **fake microphone**, a local PeerJS server, and phones emulated at 390×844 (phone), 820×1180 (tablet) and 1440×900 (desktop). They are not photos of real devices, and no real nursery, baby or care history appears. Crying and the lost connection were simulated on the local test nursery. Regenerate with `python3 tools/screenshots.py docs/screenshots/phase-5/after` (servers as in `tests/run.sh`).
 
 Reviewed by eye for: cut-off or overlapping text, controls under 44 px, warnings that could be missed, bright areas in Night and Nightstand, consistency between screens. Problems found in review and fixed before these final images: chip rows squeezed together (Soothe categories, Care filters, Settings index); "Open Soothe" and "Copy" cut off; a pressed button lit up brightly in the Night theme; the Nightstand's link dot always grey and its date touching the clock; and a **pre-existing bug from Phase 4** where the live picture collapsed to a tiny box whenever the video went stale (a lost connection or frozen video), because two elements shared the class name `stale`.
