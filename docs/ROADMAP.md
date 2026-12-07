@@ -3,7 +3,9 @@
 This is the maintained plan for Lullo. Update it whenever a phase changes status.
 
 **Status words:** Implemented (built and covered by automated tests), Verified (also confirmed by the owner on real devices), In progress, Planned, Blocked.
-Automated browser tests are not real-device verification. As of 6 December 2026 **no feature is marked Verified**, because the physical-device checklist in `docs/MANUAL_DEVICE_TESTING.md` has not been run yet.
+Automated browser tests are not real-device verification. As of 7 December 2026 **no feature is marked Verified**, because the physical-device checklist in `docs/MANUAL_DEVICE_TESTING.md` has not been run yet. Phases 4 and 5 were released on 7 December 2026 by the owner's decision with that checklist still outstanding.
+
+**Production:** `2026.12.06-8` (Phase 5, released 7 December 2026) at https://jaimeew7675-boop.github.io/lullo/.
 
 Lullo is not a medical device and does not monitor breathing. No phase changes that. Intelligent features (Phase 7) are estimates and observations, never diagnoses or guarantees.
 
@@ -12,8 +14,8 @@ Lullo is not a medical device and does not monitor breathing. No phase changes t
 | 1 | Core baby monitor | Implemented; on production; not Verified |
 | 2 | Expanded monitoring | Implemented; on production; not Verified |
 | 3 | Security overhaul | Implemented; on production since `2026.12.04-3` (6 Dec 2026); not Verified |
-| 4 | Release verification | Release candidate ready (`phase-4-rc`, `2026.12.06-2`); waiting for owner device tests and approval |
-| 5 | Complete UI/UX overhaul | Implemented on `phase-5-ui` (`2026.12.06-8`, draft PR, built on the Phase 4 candidate); waiting for Phase 4 release, owner device tests and approval |
+| 4 | Release verification | Implemented; released 7 Dec 2026 (`2026.12.06-4`); not Verified (owner device tests outstanding) |
+| 5 | Complete UI/UX overhaul | Implemented; on production since 7 Dec 2026 (`2026.12.06-8`); not Verified (owner device tests outstanding) |
 | 6 | Advanced baby care | Planned |
 | 7 | Lullo Intelligence | Planned |
 | 8 | Advanced monitoring | Planned (some parts already exist) |
@@ -61,17 +63,17 @@ Lullo is not a medical device and does not monitor breathing. No phase changes t
 - **Acceptance criteria:** all automated tests pass in both Chromium builds and in CI; no open Critical or High finding; manual device checklist completed by the owner with results recorded.
 - **Security requirements:** no regression in any security test; media confidentiality against a hostile signalling server.
 - **Testing:** full suite, `network` and `outage` groups, `endurance`, live PeerJS test.
-- **Complexity:** High. **Status:** In progress. **Blockers:** owner device testing; owner GitHub settings.
+- **Complexity:** High. **Status:** Implemented; released 7 Dec 2026 (`2026.12.06-4`), not Verified. **Blockers:** owner device testing; owner GitHub settings (branch protection, F15).
 
 ## Phase 5: Complete UI/UX overhaul
 
 - **Objective:** a calm, premium experience that is easy at 3 a.m.
 - **Features:** [x] design system and refreshed visual design keeping the plum, lavender and peach identity (`docs/DESIGN_SYSTEM.md`) · [x] landing page · [x] guided nursery set-up (4 steps) and nursery dashboard · [x] caregiver app with Home, Monitor, Soothe, Care, Settings (bottom navigation on phones, sidebar on computers) · [x] Lullo Nightstand (5 layouts, dimming, warnings never hidden) · [x] customizable Home (order and visibility) · [x] Light, Dark and Night themes, text size, density, reduced motion · [x] one-handed controls (bottom navigation, Talk always within reach) · [x] live connection status in every section · [x] care timeline lanes, filters, Log earlier, Edit · [x] help centre and redacted diagnostic summary · [x] accessibility beyond Phase 4 (`docs/ACCESSIBILITY.md`) · [ ] timeline you can tap to zoom (lanes and filters only for now) · [ ] **owner usability sign-off on iPhone and iPad**
-- **Dependencies:** Phase 4 released (the branch is built on the Phase 4 release candidate).
+- **Dependencies:** Phase 4 (released first, the same day).
 - **Acceptance criteria:** owner usability sign-off on iPhone and iPad; automated accessibility checks pass; no security test changes.
 - **Security requirements:** keep the hash-based CSP (no inline styles or scripts); no new outside services.
 - **Testing:** visual screenshots per viewport, accessibility checks, full regression.
-- **Complexity:** High. **Status:** Implemented (automated tests), not Verified. Report: `docs/PHASE_5_REPORT.md`. **Blockers:** Phase 4 release; owner device tests.
+- **Complexity:** High. **Status:** Implemented; released 7 Dec 2026 (`2026.12.06-8`), not Verified. Report: `docs/PHASE_5_REPORT.md`. **Blockers:** owner device tests (`docs/MANUAL_DEVICE_TESTING.md`, test 11).
 
 ## Phase 6: Advanced baby care
 

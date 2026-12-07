@@ -2,7 +2,7 @@
 
 Versions are the app's `VER` (date and a counter). Lullo is not a medical device and does not monitor breathing.
 
-## 2026.12.06-8: Phase 5 interface overhaul (branch `phase-5-ui`, not released)
+## 2026.12.06-8: Phase 5 interface overhaul (production, released 7 December 2026)
 
 2026.12.06-5 to -7 were intermediate builds of this list. The final regression and CI found, and -6 to -8 fix:
 
@@ -11,7 +11,7 @@ Versions are the app's `VER` (date and a counter). Lullo is not a medical device
 - **Everyone using Light or Night:** the page no longer fades in from the dark colours when it opens.
 - **Phone, Nightstand:** with a warning showing, the settings panel opens below it instead of under it.
 
-Built on the Phase 4 release candidate (2026.12.06-4), so it includes everything below. Needs the Phase 4 release, the owner's device tests and approval before it goes to `main`. Pairing, keys, invites, permissions, alarms, the CSP and the libraries are unchanged.
+Released on 7 December 2026 with the owner's approval, straight after Phase 4 (2026.12.06-4), and it includes everything below. Not verified on real devices: the owner's device checklist (`docs/MANUAL_DEVICE_TESTING.md`) is still to be run. Devices update themselves; a phone or nursery that is monitoring finishes its session first. Pairing, keys, invites, permissions, alarms, the CSP and the libraries are unchanged.
 
 **Everyone**
 - New look from one design system: tokens, components and icons shared by every screen (`docs/DESIGN_SYSTEM.md`). Light, Dark and Night themes (System follows the device), larger text, compact spacing and reduced motion, set per device.
@@ -38,17 +38,15 @@ Built on the Phase 4 release candidate (2026.12.06-4), so it includes everything
 **Testing**
 - New `ui` test group (set-up guide, sections, preferences and hostile values, Customise, favourites, care log editing, diagnostic redaction, Nightstand warnings, keyboard focus not hidden, layouts from 320 to 2560 px, axe in every theme); attack tests for `log` times and `edlog`; existing tests updated for the new screens without weakening any check. `tools/screenshots.py` captures every screen.
 
-## 2026.12.06-4: Phase 4 release candidate, cross-browser update (branch `phase-4-rc`, not released)
+## 2026.12.06-4: Phase 4 release, cross-browser update (released 7 December 2026, followed the same day by 2026.12.06-8)
 
-Includes everything in 2026.12.06-2 below (2026.12.06-3 was an intermediate build of this list). Needs the owner's approval and the device tests before it goes to `main`.
+Includes everything in 2026.12.06-2 below (2026.12.06-3 was an intermediate build of this list). Released on 7 December 2026 with the owner's approval (live test 7/7 and the release check passed on the production site). Not verified on real devices: the owner's device checklist (`docs/MANUAL_DEVICE_TESTING.md`) is still to be run.
 
 - **Nursery (Safari on iPad, any browser on iPad or iPhone, Safari on Mac):** Data saver no longer asks the browser to halve the video resolution, which stalled the video in WebKit, the engine behind Safari (F28). It caps the bitrate (250 kbit/s) and frame rate (15 fps) only. **Other browsers** still halve the resolution, and if no video goes out within 3 s afterwards they fall back to the caps alone. Before, a phone with Data saver on could be left with a frozen picture.
 - **Phone:** screen readers announce changes of state ("Nursery: Crying", "Nursery: Quiet") without moving focus; the "for 5 min · on duty" line wraps instead of being cut off with wider text spacing.
 - **Testing:** `tests/compat.py` runs a nursery and a phone in every pair of Chromium, Firefox and WebKit (pairing, video, sound, Crying, sounds, talk-back, Data saver, Connection details, reopening, night screen, lost connection) with axe-core in each engine; the full suite also passes in Microsoft Edge; new groups `saver` and `ntfy` (a real alert delivered to ntfy.sh and read back); text spacing (WCAG 1.4.12) and 320 px reflow (1.4.10) checks; CI job for Firefox, WebKit and Edge.
 
-## 2026.12.06-2: Phase 4 release candidate (branch `phase-4-rc`, not released)
-
-Needs the owner's approval and the device tests in `docs/MANUAL_DEVICE_TESTING.md` before it goes to `main`.
+## 2026.12.06-2: Phase 4 release candidate (never on production by itself; released as part of 2026.12.06-4)
 
 **Security**
 - Camera and microphone are held back on every call until the call is verified against the authenticated session, in both directions (nursery video and phone talk-back). Before, the first media packets could flow before verification (F25). Protocol version 2: a nursery and phone must both be on this version; no re-pairing is needed. An updated phone tells you when the nursery is still on the old version. A phone still on the old version can't understand the new nursery: it shows Not connected and chimes until it updates (its update banner appears within 10 minutes; tap it). **Update both devices together**: reload the nursery, then reload each phone.
@@ -78,7 +76,7 @@ Needs the owner's approval and the device tests in `docs/MANUAL_DEVICE_TESTING.m
 - Endurance (`tests/endurance.py`) and performance (`tests/perf.py`) harnesses.
 - CI: supply-chain job (npm audit, vendored library check, CSP check, secret scan of the whole history); a post-release workflow tests the live site through the real PeerJS cloud.
 
-## 2026.12.04-3 (live)
+## 2026.12.04-3 (production 6 to 7 December 2026)
 
 Closed the remaining findings from the security audit (F20, F21, F23).
 

@@ -1,6 +1,6 @@
 # Phase 5 report: interface and parent experience overhaul
 
-Version `2026.12.06-8`, branch `phase-5-ui`, built on the Phase 4 release candidate (`phase-4-rc`, `2026.12.06-4`, commit `4bd34d8`). Not released: production (`main`) is unchanged. Draft PR: [jaimeew7675-boop/lullo#6](https://github.com/jaimeew7675-boop/lullo/pull/6) (base `phase-4-rc`).
+Version `2026.12.06-8`, branch `phase-5-ui`, built on the Phase 4 release candidate (`phase-4-rc`, `2026.12.06-4`, commit `4bd34d8`). **Released to production on 7 December 2026** with the owner's approval, straight after Phase 4 (PR [jaimeew7675-boop/lullo#6](https://github.com/jaimeew7675-boop/lullo/pull/6)). The owner's real-device checklist is still outstanding.
 
 Lullo is not a medical device and does not monitor breathing. Phase 5 changed how Lullo looks and is organised; it did not change what it detects, how devices pair, or who may do what.
 
@@ -15,7 +15,7 @@ Phase 5 rebuilt Lullo's interface around a documented design system while keepin
 - **Landing page, branding and help:** clear entry points, FAQ, safety and privacy notes, share image, a help centre and a redacted diagnostic summary.
 - **Tests:** 331 automated checks (255 before Phase 5), all passing in Microsoft Edge and in CI. Locally, every check that failed under load passed when rerun, and nothing was loosened. The phone does far less layout work (style recalculations about 1,800 → 90 a minute).
 - **Fixed along the way:** a Phase 4 bug where the picture shrank when video went stale (F29); a toolbar that scrolled sideways on small phones with a two-camera nursery; 18 px links; Light and Night pages fading in from dark.
-- **Not verified:** nothing has run on a real iPhone, iPad or Android device. Production (`main`) is unchanged, and Phase 4 must be released first. Lullo is not a medical device and does not monitor breathing.
+- **Not verified:** nothing has run on a real iPhone, iPad or Android device. The owner released Phase 4 and Phase 5 on 7 December 2026 with real-device testing still outstanding. Lullo is not a medical device and does not monitor breathing.
 
 ## Starting point
 
@@ -129,7 +129,7 @@ The new surfaces are reviewed in [THREAT_MODEL.md](THREAT_MODEL.md#phase-5-inter
 - **The diagnostic summary** is built only from versions, browser, link and media measurements and on/off settings, so it holds no code, key, id, name, alert topic or care entry. The test copies it and checks that the room code, device id, names and IP addresses are absent.
 - **New markup** uses escaped or constant values, with no `style` attributes.
 - **No new outside requests** from the app (tested during real pairing).
-- **F29** (a Phase 4 reliability bug): the picture shrank when video went stale. Fixed here, still present on `phase-4-rc` and the live site.
+- **F29** (a Phase 4 reliability bug): the picture shrank when video went stale. Fixed here; it was on production from `2026.12.04-3` until this release.
 
 ## Known limitations
 
@@ -183,6 +183,8 @@ Ratings are for this branch as tested above, not for production.
 | Production readiness | NOT VERIFIED | Needs Phase 4 released first, then the owner's device checklist (test 11) and approval |
 
 **Release recommendation:** don't release Phase 5 yet. First release Phase 4 ([jaimeew7675-boop/lullo#5](https://github.com/jaimeew7675-boop/lullo/pull/5)) after its device tests. Then run `MANUAL_DEVICE_TESTING.md` test 11 on this branch with a local preview copy (no public deployment without approval), fix what it finds, and merge with the owner's approval. A higher `VER` lets every device update itself.
+
+**Owner decision (7 December 2026):** the owner approved releasing Phase 4 and Phase 5 before the device checklist. Phase 4 was merged (`33c5e65`), served and verified on the live site (live test 7/7, release check green), then Phase 5 was released the same way. Production readiness stays NOT VERIFIED until test 11 and the earlier device tests are run on the live version.
 
 ## Recommended Phase 6 scope
 

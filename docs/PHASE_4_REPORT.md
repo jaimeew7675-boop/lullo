@@ -2,6 +2,8 @@
 
 Work branch: `phase-4-rc` (release candidate `2026.12.06-4`, commit `4bd34d8`; sections 1–24 were first written for `2026.12.06-2` and section 25 records what changed after), started from `main` at `5118ac7` (`2026.12.04-3`, live) on 6 December 2026. Nothing in this phase was merged into `main` or deployed; the live monitor was not touched.
 
+**Released to production on 7 December 2026** with the owner's approval: merged into `main` as `33c5e65`; GitHub Pages served `2026.12.06-4` within a minute, the files on the site matched `main` byte for byte, the live test passed 7/7 against the production site (real PeerJS cloud) and the release check workflow passed. Phase 5 (`2026.12.06-8`) followed the same day. The real-device tests in `docs/MANUAL_DEVICE_TESTING.md` are still outstanding.
+
 Lullo is not a medical device and does not monitor breathing. It does not prevent SIDS and does not replace an adult checking on the baby.
 
 **Evidence rules used in this report:** every result below was produced in this phase by a command named next to it. "PASS" means an automated check passed in a browser; it is never a real-device result. Every physical-device item is **NOT VERIFIED** until the owner runs `docs/MANUAL_DEVICE_TESTING.md`.

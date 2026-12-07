@@ -34,6 +34,8 @@ Don't release to the public if any of these is not met:
 
 ## Manual real-device checklist
 
+**7 December 2026:** `2026.12.06-4` (Phase 4) and `2026.12.06-8` (Phase 5) were released by the owner's explicit decision with every row below still NOT VERIFIED; all automated checks above passed. Run them on the live version and record the results.
+
 The step-by-step version with expected results is `docs/MANUAL_DEVICE_TESTING.md`; record results there or here.
 
 Automated tests run Chromium on Linux with a fake camera and microphone. They can't show how Safari, iOS power management, real cameras, real networks or locked screens behave. Mark a device verified only after a person has tested it, and note the date, OS and browser version.
