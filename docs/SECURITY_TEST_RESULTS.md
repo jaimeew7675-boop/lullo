@@ -1,8 +1,8 @@
 # Security test results
 
-Automated results for version `2026.12.06-2` on the release-candidate branch `phase-4-rc`, 6 December 2026. These are browser tests in Chromium on Linux with a fake camera and microphone, local PeerJS and static servers, and synthetic data. **They are not real-device tests**: see `docs/MANUAL_DEVICE_TESTING.md`, where every physical device is still NOT VERIFIED. Mobile viewport checks are Chromium emulation, not phones.
+Automated results for version `2026.12.06-4` on the release-candidate branch `phase-4-rc`, 6 December 2026. These are browser tests in Chromium on Linux with a fake camera and microphone, local PeerJS and static servers, and synthetic data. **They are not real-device tests**: see `docs/MANUAL_DEVICE_TESTING.md`, where every physical device is still NOT VERIFIED. Mobile viewport checks are Chromium emulation, not phones.
 
-**Result: 245 of 245 checks passed, 0 failed** in Playwright's Chromium; **245 of 245 passed** in the Chromium headless shell that CI uses.
+**Result: 255 of 255 checks passed, 0 failed** in Playwright's Chromium; **255 of 255 passed** in the Chromium headless shell that CI uses.
 
 Run with `npm test` (or `CHROME=/opt/pw-browsers/chromium bash tests/run.sh`). Each group can be run alone: `python3 tests/e2e.py <group>` with the servers from `tests/run.sh` running.
 
@@ -48,6 +48,9 @@ Run with `npm test` (or `CHROME=/opt/pw-browsers/chromium bash tests/run.sh`). E
 | 36 | Accessibility and mobile layout (Phase 4) | a11y: axe-core WCAG 2.1 AA on every screen, names, keyboard, announcements; mobile: 8 viewports (emulated) |
 | 37 | Preview copy is isolated from the live app (Phase 4) | preview: own storage keys and key database; Delete all leaves the live app alone |
 | 38 | A stalled first connection is retried (F27, Phase 4) | stall: first attempt hangs on purpose; the phone retries, is accepted and gets video |
+| 39 | Data saver never leaves a frozen picture (F28, Phase 4) | saver: falls back to bitrate and frame-rate caps when scaling stops the video; compat: WebKit is never asked to scale |
+| 40 | Works across browser engines (Phase 4) | compat: nursery and phone in every pair of Chromium, Firefox and WebKit, axe-core in each; full suite in Microsoft Edge |
+| 41 | A real alert reaches ntfy.sh and carries only the alert text (Phase 4) | ntfy: Send a test and a crying alert read back from a fresh random topic; no room code or phone name |
 
 ## Full results
 
@@ -266,7 +269,7 @@ Run with `npm test` (or `CHROME=/opt/pw-browsers/chromium bash tests/run.sh`). E
 - PASS: Delete all data on the nursery removes phones, history and keys
 - PASS: no script errors
 
-### Accessibility (axe-core, WCAG 2.1 A/AA) and keyboard use (12/12)
+### Accessibility (axe-core, WCAG 2.1 A/AA) and keyboard use (18/18)
 
 - PASS: accessibility (home screen): no serious or critical WCAG 2.1 AA problems
 - PASS: accessibility (nursery screen): no serious or critical WCAG 2.1 AA problems
@@ -279,6 +282,12 @@ Run with `npm test` (or `CHROME=/opt/pw-browsers/chromium bash tests/run.sh`). E
 - PASS: keyboard focus is visible
 - PASS: crying is announced in words, not by colour alone
 - PASS: warnings are announced to screen readers (role=alert or aria-live)
+- PASS: a change of state is announced to screen readers without moving focus
+- PASS: the return to quiet is announced too
+- PASS: text spacing (phone): no sideways scrolling and no cut-off text
+- PASS: text spacing (nursery): no sideways scrolling and no cut-off text
+- PASS: reflow at 320 px (phone): no sideways scrolling
+- PASS: reflow at 320 px (nursery): no sideways scrolling
 - PASS: with Reduce Motion on, nothing animates
 
 ### Mobile and tablet viewports (Chromium emulation, not real devices) (28/28)
@@ -341,6 +350,13 @@ Run with `npm test` (or `CHROME=/opt/pw-browsers/chromium bash tests/run.sh`). E
 - PASS: the phone tries again by itself and reaches the nursery (request shown)
 - PASS: after Accept the phone gets video
 
+### Data saver falls back when scaling stops the video (4/4)
+
+- PASS: when no frames go out, Data saver drops the scaling and keeps the bitrate and frame-rate limits
+- PASS: turning Data saver off restores full quality
+- PASS: in an engine that scales normally, Data saver halves the resolution and stays that way
+- PASS: an iPad nursery caps bitrate and frame rate for Data saver without scaling the resolution
+
 ## Live services
 
 `python3 tests/e2e.py live` against the local copy of the release candidate, using the real PeerJS cloud (0.peerjs.com). Production was not touched:
@@ -353,9 +369,23 @@ Run with `npm test` (or `CHROME=/opt/pw-browsers/chromium bash tests/run.sh`). E
 - PASS: live: phone starts a sound on the nursery
 - PASS: live: no script or security-policy errors
 
+## Real ntfy.sh delivery
+
+`python3 tests/e2e.py ntfy` (internet needed): two messages to a fresh random topic, read back from ntfy.sh. Delivery from ntfy.sh to a phone (the ntfy app, Apple or Google push) is not something a browser test can see: manual test 5.
+
+- PASS: phone makes a random alert topic
+- PASS: Send a test: the nursery's alert reaches ntfy.sh and can be read back from the topic
+- PASS: the phone says the test was handed to ntfy (and that delivery to the phone can't be confirmed)
+- PASS: crying: the alert reaches ntfy.sh
+- PASS: only the alert text, title and tag leave the house (no room code or phone name)
+- PASS: crying alerts use high priority
+- PASS: no script errors
+
 ## Other checks
 
 - `npm audit`: 0 vulnerabilities (test tooling only; none of it ships to users). `tools/verify-vendor.py`: vendored files byte-identical to npm and SRI hashes match. `tools/secret-scan.py --history`: nothing found.
+- **Microsoft Edge** (`CHROME=/opt/microsoft/msedge/msedge bash tests/run.sh`): 254 of 255. The failure, "an expired invitation is rejected", was a timeout while the same machine was running the 4-hour and 8-hour endurance runs (5 browser pages streaming video); the same check passes in both Chromium builds above and in CI's Edge job on `4bd34d8` (which runs `pairing security attacks fake a11y` in Edge).
+- **Cross-browser** (`bash tests/run.sh compat`): a nursery and a phone in every pair of Chromium, Firefox and WebKit. Locally 152 checks passed and 1 failed before the run hung: the WebKit-nursery + Firefox-phone pair under the same load ("video keeps playing with Data saver on"). All 8 pairs pass in CI's `browsers` job. Playwright's WebKit is not Safari on iOS.
 - CI (GitHub Actions, headless Chromium shell) green on the final commit, including the `network` group with `tc netem` (delay, loss, total outage), which can't run in the local container.
 - Shipped third-party code: `vendor/peerjs.min.js` (peerjs 1.5.5, MIT) and `vendor/qrcode.js` (qrcode-generator 1.4.4, MIT), byte-identical to the npm packages (`cmp`), SRI sha384 hashes verified by the browser on every load. Fonts: Young Serif and Nunito Sans (SIL OFL 1.1, licences in `fonts/`).
 - Licences of test tooling: 106 MIT, 7 ISC, 2 BSD-3-Clause. SBOM: `docs/sbom.cdx.json` (CycloneDX, from `npm sbom`).
@@ -367,9 +397,9 @@ Run with `npm test` (or `CHROME=/opt/pw-browsers/chromium bash tests/run.sh`). E
 - Real Safari/iOS behaviour: autoplay, screen lock, Home Screen app storage, camera permission prompts, Wake Lock, background suspension.
 - Real cameras and microphones being unplugged or taken by another app (simulated by stopping tracks).
 - Real mobile networks, Wi-Fi to cellular hand-over, TURN relays.
-- Actual ntfy delivery (ntfy.sh is mocked).
+- Delivery from ntfy.sh to a locked phone (ntfy app, Apple or Google push). Delivery to ntfy.sh itself is tested above.
 - Real loudness of the nursery speaker.
 - A hostile PeerJS signalling server (the binding and media hold-back are tested with an attacker page that answers calls and forges fingerprints, not by running a malicious server).
 - Network impairment (`network` group): `tc netem` is not available in the test container's kernel, so latency, loss and bandwidth tests were skipped here; CI runs them with sudo.
-- Endurance beyond the durations recorded in `docs/PERFORMANCE_REPORT.md`.
+- Real overnight use on an iPad and iPhone; endurance beyond the durations recorded in `docs/PERFORMANCE_REPORT.md`.
 
