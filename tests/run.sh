@@ -2,6 +2,7 @@
 # Run Lullo's end-to-end tests locally.
 # Starts a PeerJS signalling server and a static web server, runs tests/e2e.py, then stops both.
 # Usage: bash tests/run.sh [pairing|camera|update ...]
+#        bash tests/run.sh compat [webkit:webkit ...]   (cross-browser: needs Firefox and WebKit installed)
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
@@ -21,4 +22,9 @@ for _ in $(seq 1 30); do
   sleep 0.5
 done
 
-python3 tests/e2e.py "$@"
+if [ "${1:-}" = compat ]; then
+  shift
+  python3 tests/compat.py "$@"
+else
+  python3 tests/e2e.py "$@"
+fi

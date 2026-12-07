@@ -1,0 +1,256 @@
+#!/usr/bin/env python3
+"""Cross-browser check: a nursery and a phone in different browser engines.
+
+Runs the core monitoring flow with each pair of engines Playwright offers:
+Chromium (Chrome, Edge, Android), Firefox and WebKit (the engine behind Safari).
+Playwright's WebKit is not Safari on an iPhone or iPad: autoplay rules, screen
+lock, background suspension and real cameras still need the manual device tests
+(docs/MANUAL_DEVICE_TESTING.md).
+
+Usage (servers as in tests/run.sh: PeerJS on 127.0.0.1:9000, static on 8080):
+    python3 tests/compat.py                     # every pair
+    python3 tests/compat.py webkit:webkit chromium:firefox
+Firefox and WebKit must be installed: python -m playwright install firefox webkit
+"""
+import asyncio
+import os
+import re
+import sys
+from pathlib import Path
+
+from playwright.async_api import async_playwright
+
+ROOT = Path(__file__).resolve().parent.parent
+OUT = ROOT / "tests" / "out"
+BASE = os.environ.get("LULLO_URL", "http://127.0.0.1:8080/")
+PEER = os.environ.get("LULLO_PEER", "127.0.0.1:9000")
+VER = re.search(r"const VER='([^']+)'", (ROOT / "index.html").read_text()).group(1)
+PAIRS = [("webkit", "webkit"), ("chromium", "webkit"), ("webkit", "chromium"), ("firefox", "firefox"),
+         ("chromium", "firefox"), ("firefox", "chromium"), ("firefox", "webkit"), ("webkit", "firefox")]
+NAMES = {"chromium": "Chromium", "firefox": "Firefox", "webkit": "WebKit"}
+failures = []
+
+
+def check(name, ok, detail=""):
+    print(("PASS  " if ok else "FAIL  ") + name + (f"  [{detail}]" if detail else ""))
+    if not ok:
+        failures.append(name)
+
+
+async def launch(pw, engine):
+    if engine == "chromium":
+        return await pw.chromium.launch(executable_path=os.environ.get("CHROME") or None, args=[
+            "--use-fake-device-for-media-stream", "--use-fake-ui-for-media-stream", "--autoplay-policy=no-user-gesture-required"])
+    if engine == "firefox":
+        return await pw.firefox.launch(firefox_user_prefs={
+            "media.navigator.streams.fake": True, "media.navigator.permission.disabled": True,
+            "media.autoplay.default": 0, "media.autoplay.blocking_policy": 0,
+            # test machine only: it has no mDNS responder, so another engine can't resolve Firefox's private .local
+            # names (real home networks can, and STUN adds public candidates); offer the plain local address instead
+            "media.peerconnection.ice.obfuscate_host_addresses": False})
+    return await pw.webkit.launch()  # WebKit uses its built-in mock camera and microphone
+
+
+async def context(browser, engine, w, h):
+    perms = ["camera", "microphone"] if engine in ("chromium", "webkit") else []
+    ctx = await browser.new_context(viewport={"width": w, "height": h}, permissions=perms)
+
+    async def outside(route):  # nothing leaves the machine; ntfy is answered locally
+        if route.request.url.startswith("https://ntfy.sh/"):
+            await route.fulfill(body="{}", content_type="application/json", headers={"Access-Control-Allow-Origin": "*"})
+        else:
+            await route.abort()
+    await ctx.route("https://**/*", outside)
+    return ctx
+
+
+PAUSED = {"on": False}  # during a reload (Firefox logs the closing sockets of the page being left) or a screenshot
+
+
+def watch(page, tag, sink):
+    page.on("pageerror", lambda e: sink.append(f"{tag}: {e}") if not PAUSED["on"] else None)
+    page.on("console", lambda m: sink.append(f"{tag} console: {m.text} @ {(m.location or {}).get('url','')}:"
+                                             f"{(m.location or {}).get('lineNumber','')}")
+            if m.type == "error" and not PAUSED["on"] else None)
+
+
+async def wait_for(page, js, ms=15000):
+    for _ in range(ms // 250):
+        if await page.evaluate(js):
+            return True
+        await page.wait_for_timeout(250)
+    return False
+
+
+FRAMES = """(async()=>{const c=window.__lullo.C.vcall,pc=c&&c.peerConnection;if(!pc)return -1;let n=-1;
+(await pc.getStats()).forEach(s=>{if(s.type==='inbound-rtp'&&(s.kind||s.mediaType)==='video')n=s.framesDecoded||0});return n})()"""
+BYTES = """(async()=>{const c=window.__lullo.C.vcall,pc=c&&c.peerConnection;if(!pc)return -1;let n=-1;
+(await pc.getStats()).forEach(s=>{if(s.type==='inbound-rtp'&&(s.kind||s.mediaType)==='video')n=s.bytesReceived||0});return n})()"""
+AUDIO = """(async()=>{const c=window.__lullo.C.vcall,pc=c&&c.peerConnection;if(!pc)return -1;let n=-1;
+(await pc.getStats()).forEach(s=>{if(s.type==='inbound-rtp'&&(s.kind||s.mediaType)==='audio')n=s.packetsReceived||0});return n})()"""
+
+
+async def advancing(page, js, ms=4000):
+    a = await page.evaluate(js)
+    await page.wait_for_timeout(ms)
+    b = await page.evaluate(js)
+    return a >= 0 and b > a, f"{a} -> {b}"
+
+
+AXE = ROOT / "node_modules" / "axe-core" / "axe.min.js"
+
+
+async def axe(page, label):
+    """axe-core WCAG 2.1 A/AA in this engine (evaluated by the test driver; the page's CSP is unchanged)."""
+    if not await page.evaluate("typeof window.axe!=='undefined'"):
+        await page.evaluate(AXE.read_text())
+    res = await page.evaluate("""async()=>{const r=await axe.run(document,{runOnly:{type:'tag',values:['wcag2a','wcag2aa','wcag21a','wcag21aa']},
+      resultTypes:['violations']});return r.violations.filter(v=>v.impact==='serious'||v.impact==='critical').map(v=>v.id+'×'+v.nodes.length)}""")
+    check(f"{label}: no serious or critical WCAG 2.1 AA problems (axe-core)", not res, ", ".join(res))
+
+
+async def run_pair(pw, ne, pe):
+    tag = f"{NAMES[ne]} nursery + {NAMES[pe]} phone"
+    print(f"\n== {tag} ==")
+    errors = []
+    nb = await launch(pw, ne)
+    pb = nb if pe == ne else await launch(pw, pe)
+    nctx, pctx = await context(nb, ne, 1280, 800), await context(pb, pe, 390, 844)
+    n, p = await nctx.new_page(), await pctx.new_page()
+    watch(n, "nursery", errors)
+    watch(p, "phone", errors)
+    try:
+        await n.goto(f"{BASE}?peer={PEER}")
+        await n.click("#goN")
+        ready = await wait_for(n, "document.querySelector('#linkT').textContent==='Ready to pair'")
+        check(f"{tag}: nursery starts camera and microphone", ready and await n.evaluate(
+            "(()=>{const s=window.__lullo.N.stream;return !!s&&s.getVideoTracks().length>0&&s.getAudioTracks().length>0})()"),
+            await n.text_content("#linkT"))
+        check(f"{tag}: device key is non-extractable", await n.evaluate(
+            "new Promise(r=>{const q=indexedDB.open('lullo');q.onsuccess=()=>{const t=q.result.transaction('keys').objectStore('keys').get('device');"
+            "t.onsuccess=()=>{const k=t.result;r(!!k&&k.priv&&k.priv.extractable===false)};t.onerror=()=>r(false)};q.onerror=()=>r(false)})"))
+        link = await n.evaluate("document.querySelector('#qr').dataset.link||''")
+        await p.goto(link)
+        asked = await wait_for(n, "!!document.querySelector('#pendL [data-acc]')", 30000)
+        check(f"{tag}: nursery asks before the phone can watch", asked, await p.text_content("#pwaitT"))
+        if not asked:
+            return
+        await n.click("#pendL [data-acc]")
+        ok = await wait_for(p, "document.querySelector('#pv').videoWidth>0", 20000)
+        check(f"{tag}: phone connects and gets video", ok and await p.text_content("#linkT") == "Connected",
+              await p.text_content("#linkT"))
+        moving, d = await advancing(p, FRAMES)
+        check(f"{tag}: video frames keep arriving", moving, d)
+        if ne == pe and AXE.exists():  # once per engine
+            await axe(n, f"{NAMES[ne]} nursery screen")
+            for tab in ("soothe", "night", "set"):
+                await p.click(f"[data-tab={tab}]")
+                await p.wait_for_timeout(300)
+                await axe(p, f"{NAMES[pe]} phone, {tab} tab")
+            await p.click("[data-tab=soothe]")
+        heard, d = await advancing(p, AUDIO, 2000)
+        check(f"{tag}: nursery sound arrives", heard, d)
+        check(f"{tag}: sound level messages arrive", await wait_for(p, "window.__lullo.C.c>0", 5000))
+
+        await n.evaluate("window.__lullo.setSt('cry')")
+        cried = await wait_for(p, "/Crying/.test(document.querySelector('#pH').textContent)", 5000)
+        check(f"{tag}: phone shows Crying", cried, await p.text_content("#pH"))
+        await n.evaluate("window.__lullo.setSt('quiet')")
+        await wait_for(p, "!/Crying/.test(document.querySelector('#pH').textContent)", 5000)
+
+        await p.click('[data-item="sound:white"]')
+        played = await wait_for(p, "/White noise/.test(document.querySelector('#playS').textContent)", 5000)
+        check(f"{tag}: phone starts white noise on the nursery", played and await n.evaluate("!!window.__lullo.N.play"))
+        await p.click("#stopB")
+        await wait_for(p, "/Nothing playing/.test(document.querySelector('#playS').textContent)", 5000)
+
+        await p.click("#talkB")  # the first press asks for the microphone
+        await p.wait_for_timeout(1500)
+        box = await p.locator("#talkB").bounding_box()
+        await p.mouse.move(box["x"] + 20, box["y"] + 20)
+        await p.mouse.down()
+        talking = await wait_for(n, "!document.querySelector('#talkA').muted&&!!document.querySelector('#talkA').srcObject", 8000)
+        live = talking and await n.evaluate(
+            "document.querySelector('#talkA').srcObject.getAudioTracks().some(t=>t.readyState==='live')")
+        check(f"{tag}: hold-to-talk plays in the nursery", live)
+        await p.mouse.up()
+        stopped = await wait_for(n, "document.querySelector('#talkA').muted", 5000)
+        check(f"{tag}: talk-back stops on release", stopped)
+
+        await p.click("[data-tab=set]")
+        await p.click("#qSw")
+        await p.wait_for_timeout(3000)
+        moving, d = await advancing(p, FRAMES, 3000)
+        check(f"{tag}: video keeps playing with Data saver on", moving, d)
+        b0 = await p.evaluate(BYTES)
+        await p.wait_for_timeout(10000)
+        kbps = (await p.evaluate(BYTES) - b0) * 8 / 10000
+        enc = await n.evaluate("""(()=>{const q=window.__lullo.authed()[0];const s=q.call.peerConnection.getSenders().find(x=>x.track&&x.track.kind==='video');
+          return s.getParameters().encodings[0]})()""")
+        asked = enc.get("maxBitrate") == 250000 and enc.get("maxFramerate") == 15
+        if ne == "webkit":
+            # Lullo never asks WebKit to scale the resolution (it stalls, F28). Playwright's Linux WebKit doesn't enforce
+            # maxBitrate either, so only the request can be checked here; Safari's real rate is manual test 1.10.
+            check(f"{tag}: Data saver asks WebKit for 250 kbit/s and 15 fps without scaling the resolution",
+                  asked and enc.get("scaleResolutionDownBy", 1) == 1,
+                  f"{enc}; measured {kbps:.0f} kbit/s, not enforced by Playwright's WebKit")
+        else:
+            check(f"{tag}: Data saver keeps video near 250 kbit/s", asked and 0 < kbps <= 330, f"{kbps:.0f} kbit/s over 10 s")
+        await p.click("#qSw")
+
+        await p.evaluate("document.querySelector('#diagD').open=true")
+        await p.wait_for_timeout(2500)
+        diag = await p.text_content("#diag")
+        check(f"{tag}: Connection details shows the path and frames", bool(re.search(r"Direct|Relayed", diag)) and
+              bool(re.search(r"\d+ frames/s", diag)), re.sub(r"\s+", " ", diag)[:160])
+
+        await p.wait_for_timeout(12000)  # the phone's 2 s video check must not cry wolf in this engine
+        check(f"{tag}: no false Video frozen or lost-connection warning over 15 s",
+              not await p.evaluate("window.__lullo.C.frozen") and not await p.is_visible("#lostB"),
+              (await p.text_content("#healthB") or "").strip()[:80])
+
+        PAUSED["on"] = True
+        await p.reload()
+        await p.wait_for_load_state("load")
+        PAUSED["on"] = False
+        if await p.is_visible("#resume"):
+            await p.click("#resume")
+        back = await wait_for(p, "document.querySelector('#pv').videoWidth>0&&window.__lullo.C.auth", 30000)
+        check(f"{tag}: phone reopens and reconnects without pairing again", back, await p.text_content("#linkT"))
+
+        await n.click("#startN")
+        await n.wait_for_timeout(800)
+        check(f"{tag}: night screen opens and streaming continues", await n.is_visible("#nmon") and
+              (await advancing(p, FRAMES, 3000))[0])
+        PAUSED["on"] = True  # Playwright's screenshot injects a stylesheet in WebKit; the page's CSP rightly refuses it
+        await p.screenshot(path=str(OUT / f"compat-{ne}-{pe}-phone.png"))
+        PAUSED["on"] = False
+
+        await n.close()
+        lost = await wait_for(p, "document.querySelector('#lostB')&&!document.querySelector('#lostB').hidden", 15000)
+        check(f"{tag}: phone raises the lost-connection banner when the nursery closes", lost)
+        check(f"{tag}: no script errors", not errors, "; ".join(errors[:3]))
+    finally:
+        await nctx.close()
+        await pctx.close()
+        await nb.close()
+        if pb is not nb:
+            await pb.close()
+
+
+async def main(pairs):
+    OUT.mkdir(parents=True, exist_ok=True)
+    async with async_playwright() as pw:
+        for ne, pe in pairs:
+            try:
+                await run_pair(pw, ne, pe)
+            except Exception as e:  # a crash in one pair is a failure, not the end of the run
+                check(f"{NAMES[ne]} nursery + {NAMES[pe]} phone: ran to the end", False, str(e).splitlines()[0][:200])
+    print(f"\n{'All tests passed' if not failures else str(len(failures)) + ' failed: ' + ', '.join(failures)}"
+          f"  (index.html version {VER})")
+    return 1 if failures else 0
+
+
+if __name__ == "__main__":
+    picked = [tuple(a.split(":")) for a in sys.argv[1:] if ":" in a] or PAIRS
+    sys.exit(asyncio.run(main(picked)))

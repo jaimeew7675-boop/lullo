@@ -15,14 +15,14 @@ Expect an acknowledgement within 7 days. Critical issues (someone outside the ho
 
 ## Supported versions
 
-Only the live version at https://jaimeew7675-boop.github.io/lullo/ is supported. Devices update themselves when idle.
+Only the live version at https://jaimeew7675-boop.github.io/lullo/ is supported. Devices update themselves when idle. A test copy served from a `/preview/` folder shows TEST VERSION and isn't supported for real monitoring.
 
 ## What Lullo protects, and what it doesn't
 
 See [docs/SECURITY_ARCHITECTURE.md](docs/SECURITY_ARCHITECTURE.md) and [docs/THREAT_MODEL.md](docs/THREAT_MODEL.md). In short:
 
 - Phones must be invited (single-use, 10-minute invitations) **and** accepted on the nursery. Each device proves itself with its own key every time it connects.
-- Media is encrypted end to end between the nursery and each phone. No server stores or relays readable video or sound.
+- Media is encrypted end to end between the nursery and each phone. No server stores or relays readable video or sound. From 2026.12.06, no camera or microphone media is sent on a call until the call is verified against the authenticated session.
 - Lullo is **not** proof against: someone holding an unlocked, paired phone; a compromised device or browser; a compromised GitHub account (which could change the app); or someone blocking the network. It depends on the PeerJS and ntfy.sh services being available.
 - Lullo is not a medical device and does not monitor breathing. Alerts can be delayed or missed (locked iPhones pause web audio; ntfy delivery isn't guaranteed).
 

@@ -1,0 +1,139 @@
+# Lullo roadmap
+
+This is the maintained plan for Lullo. Update it whenever a phase changes status.
+
+**Status words:** Implemented (built and covered by automated tests), Verified (also confirmed by the owner on real devices), In progress, Planned, Blocked.
+Automated browser tests are not real-device verification. As of 6 December 2026 **no feature is marked Verified**, because the physical-device checklist in `docs/MANUAL_DEVICE_TESTING.md` has not been run yet.
+
+Lullo is not a medical device and does not monitor breathing. No phase changes that. Intelligent features (Phase 7) are estimates and observations, never diagnoses or guarantees.
+
+| Phase | Name | Status |
+|---|---|---|
+| 1 | Core baby monitor | Implemented; on production; not Verified |
+| 2 | Expanded monitoring | Implemented; on production; not Verified |
+| 3 | Security overhaul | Implemented; on production since `2026.12.04-3` (6 Dec 2026); not Verified |
+| 4 | Release verification | Release candidate ready (`phase-4-rc`, `2026.12.06-2`); waiting for owner device tests and approval |
+| 5 | Complete UI/UX overhaul | Planned (starts after Phase 4) |
+| 6 | Advanced baby care | Planned |
+| 7 | Lullo Intelligence | Planned |
+| 8 | Advanced monitoring | Planned (some parts already exist) |
+| 9 | Independent infrastructure | Planned; needs owner decision on spending |
+| 10 | Native applications | Planned; needs developer accounts |
+| 11 | Commercial release | Planned; blocked on Phases 4, 9 and 10 |
+
+---
+
+## Phase 1: Core baby monitor
+
+- **Objective:** a nursery device streams live video and sound to a parent's phone, with soothing tools.
+- **Features:** [x] live video and audio · [x] device pairing (replaced by Phase 3 pairing) · [x] two-way talk (hold to talk) · [x] cry detection · [x] soothing sounds · [x] 3 public-domain lullabies + "Moon drift" · [x] night light
+- **Dependencies:** WebRTC (PeerJS), Web Audio, camera and microphone permissions.
+- **Acceptance criteria:** the phone shows live video and sound within seconds of pairing; crying for 3 s triggers an alert; sounds start and stop from the phone.
+- **Security requirements:** media only to authenticated phones (Phase 3).
+- **Testing:** `ipad`, `pairing`, `camera` groups; manual tests 1, 2, 7.
+- **Complexity:** Medium. **Status:** Implemented. **Blockers:** none.
+
+## Phase 2: Expanded monitoring
+
+- **Objective:** more than one caregiver, a night's history and better reliability.
+- **Features:** [x] movement alerts (not a breathing monitor) · [x] care log · [x] caregiver on duty · [x] night summary (Tonight tab) · [x] data saver · [x] Add to Home Screen (PWA manifest, no service worker) · [x] connection recovery (lost alarm, reconnect)
+- **Dependencies:** Phase 1.
+- **Acceptance criteria:** two phones watch at once; the on-duty phone chimes first; a dropped connection is announced within about 8 s and recovers without a new invite.
+- **Security requirements:** history only for roles that may see it; alert topics never shared between phones.
+- **Testing:** `extras`, `update`, `pairing`; manual tests 2–4.
+- **Complexity:** Medium. **Status:** Implemented. **Blockers:** none.
+
+## Phase 3: Security overhaul
+
+- **Objective:** only invited, approved devices can see, hear or control the nursery.
+- **Features:** [x] device authentication (ECDSA P-256, non-extractable keys) · [x] single-use, 10-minute invitations (QR + 10-character typed code) · [x] nursery approval · [x] roles: owner, parent, viewer, babysitter · [x] session verification (signed transcript with DTLS fingerprints) · [x] individual and full revocation · [x] hash-based CSP for script and style, SRI, frame refusal · [x] privacy controls (clear history, delete all data) · [x] security regression tests (`attacks`, `fake`, `data`, `security`)
+- **Dependencies:** WebCrypto, IndexedDB.
+- **Acceptance criteria:** the 23 findings in `docs/THREAT_MODEL.md` are fixed, mitigated or accepted with reasons; no Critical or High finding is open.
+- **Security requirements:** see `docs/SECURITY_ARCHITECTURE.md`.
+- **Testing:** 166 automated checks at the end of Phase 3; manual tests 3, 8.
+- **Complexity:** High. **Status:** Implemented. **Blockers:** none.
+
+## Phase 4: Release verification
+
+- **Objective:** prove the security release is safe and reliable before new features.
+- **Features:** [x] repository reconciliation · [x] independent-style security review (found and fixed F24–F27 and a notification status leak) · [x] media held back until the call is verified · [x] monitoring states: Monitoring interrupted, Sound unavailable, Camera unavailable, Video frozen, Can't hear the nursery, Weak connection, Not connected · [x] Connection details panel (measured values) · [x] endurance suite (real durations reported in `docs/PERFORMANCE_REPORT.md`) · [x] CI hardening · [x] isolated preview support (`/preview/` folder, own storage) · [x] accessibility (axe-core WCAG 2.1 AA) and mobile layout fixes · [x] notification status per phone, tests through the nursery · [ ] **physical-device testing (owner)** · [ ] **branch protection and repository settings (owner)** · [ ] draft PR reviewed and released (owner)
+- **Dependencies:** Phase 3.
+- **Acceptance criteria:** all automated tests pass in both Chromium builds and in CI; no open Critical or High finding; manual device checklist completed by the owner with results recorded.
+- **Security requirements:** no regression in any security test; media confidentiality against a hostile signalling server.
+- **Testing:** full suite, `network` and `outage` groups, `endurance`, live PeerJS test.
+- **Complexity:** High. **Status:** In progress. **Blockers:** owner device testing; owner GitHub settings.
+
+## Phase 5: Complete UI/UX overhaul
+
+- **Objective:** a calm, premium experience that is easy at 3 a.m.
+- **Features:** [ ] refreshed visual design keeping the plum, lavender and peach identity · [ ] Lullo Nightstand (a bedside display mode for a spare phone or tablet) · [ ] customizable dashboard · [ ] improved onboarding · [ ] light and dark themes · [ ] extra-dim night mode · [ ] one-handed controls · [ ] live connection status everywhere · [ ] interactive timelines · [ ] accessibility improvements beyond Phase 4's fixes
+- **Dependencies:** Phase 4 released.
+- **Acceptance criteria:** owner usability sign-off on iPhone and iPad; automated accessibility checks pass; no security test changes.
+- **Security requirements:** keep the hash-based CSP (no inline styles or scripts); no new outside services.
+- **Testing:** visual screenshots per viewport, accessibility checks, full regression.
+- **Complexity:** High. **Status:** Planned. **Blockers:** Phase 4.
+
+## Phase 6: Advanced baby care
+
+- **Objective:** a useful, private care diary shared between caregivers.
+- **Features:** [ ] breastfeeding timers · [ ] last feeding side · [ ] bottle tracking · [ ] pumping tracker · [ ] breast milk inventory · [ ] diaper tracking (basic logging exists) · [ ] sleep tracking (basic log exists) · [ ] growth measurements · [ ] tummy time · [ ] caregiver handoffs · [ ] appointment reminders · [ ] local care-report export (file on the device; nothing uploaded)
+- **Dependencies:** Phase 5 layout; storage limits (localStorage) may need IndexedDB.
+- **Acceptance criteria:** entries sync to every permitted phone; export works offline; data deletion removes everything.
+- **Security requirements:** new message types each need a schema, a permission (`NEED`) and a test; history permission respected; message size under 16 KB.
+- **Testing:** schema and permission tests for every new message; data deletion tests.
+- **Complexity:** Medium–High. **Status:** Planned. **Blockers:** Phase 5.
+
+## Phase 7: Lullo Intelligence
+
+- **Objective:** helpful observations from the family's own data, computed on the device.
+- **Features:** [ ] personalized noise detection · [ ] cry and fuss classification · [ ] false-positive feedback · [ ] care-history suggestions · [ ] estimated nap windows · [ ] sleep pattern summaries · [ ] adaptive soothing suggestions
+- **Dependencies:** Phase 6 data.
+- **Acceptance criteria:** every result is labelled as an estimate; the user can correct it; nothing is sent off the device.
+- **Security requirements:** on-device processing only; no audio leaves the nursery for analysis.
+- **Testing:** labelled test recordings (synthetic or consented), false-positive rates published.
+- **Complexity:** High. **Status:** Planned. **Blockers:** Phase 6.
+
+## Phase 8: Advanced monitoring
+
+- **Objective:** better pictures and sound in more situations.
+- **Features:** [ ] multiple nursery cameras · [ ] digital zoom · [ ] low-light enhancement (software brightening only; it is **not** infrared night vision — the "brighten" button exists today) · [x] audio-only monitoring (sound-only fallback exists) · [ ] picture-in-picture · [ ] adaptive bitrate (Data saver exists) · [ ] camera obstruction detection · [x] expanded diagnostics (Connection details, Phase 4) · [ ] multiple baby profiles
+- **Dependencies:** Phase 4 diagnostics.
+- **Acceptance criteria:** each feature has health reporting so a failure is never shown as normal.
+- **Security requirements:** each new stream is bound to the session and held back until verified, like today's calls.
+- **Testing:** media binding tests per stream; endurance tests.
+- **Complexity:** Medium–High. **Status:** Planned (partly implemented). **Blockers:** none technical.
+
+## Phase 9: Independent infrastructure
+
+- **Objective:** remove reliance on free shared services.
+- **Features:** [ ] private signalling · [ ] authenticated TURN with short-lived credentials · [ ] HTTP security headers (needs a host other than GitHub Pages) · [ ] reliable notification infrastructure · [ ] infrastructure cost limits · [ ] service monitoring · [ ] incident response for services
+- **Dependencies:** owner approval to spend money; see `docs/INFRASTRUCTURE_OPTIONS.md`.
+- **Acceptance criteria:** a published uptime target; costs capped; migration plan with re-pairing guidance.
+- **Security requirements:** no server ever sees decrypted media; credentials short-lived; logs minimal.
+- **Testing:** outage drills, load tests on own infrastructure only.
+- **Complexity:** High. **Status:** Planned. **Blockers:** owner decision and budget.
+
+## Phase 10: Native applications
+
+- **Objective:** reliable locked-screen alerts and background behaviour the web can't provide.
+- **Features:** [ ] iOS app · [ ] Android app · [ ] native push notifications · [ ] background audio where the platform permits · [ ] home-screen widgets · [ ] Apple Watch where feasible · [ ] native diagnostics
+- **Dependencies:** Phase 9 (push server); Apple and Google developer accounts.
+- **Acceptance criteria:** alerts arrive on a locked phone in tests on real devices; same security protocol as the web app.
+- **Security requirements:** same pairing and media hold-back; keys in the platform keystore.
+- **Testing:** device farm and owner devices.
+- **Complexity:** Very high. **Status:** Planned. **Blockers:** accounts, budget.
+
+## Phase 11: Commercial release
+
+- **Objective:** a product other families can rely on.
+- **Features:** [ ] limited beta · [ ] production security review (independent) · [ ] privacy and legal review · [ ] accessibility review · [ ] customer support · [ ] App Store submission · [ ] Google Play submission · [ ] sustainable pricing · [ ] release management
+- **Dependencies:** Phases 4, 9, 10.
+- **Acceptance criteria:** independent review with no open Critical or High findings; support and incident processes in place.
+- **Security requirements:** coordinated disclosure policy (SECURITY.md), incident response (docs/INCIDENT_RESPONSE.md) staffed.
+- **Testing:** beta feedback, external penetration test.
+- **Complexity:** Very high. **Status:** Planned. **Blockers:** earlier phases.
+
+## Earlier ideas kept for later
+
+- Cry translator (likely reason from the care log) → Phase 7.
+- Sleep forecast → Phase 7 (estimated nap windows).

@@ -1,0 +1,42 @@
+# After each push to main (a production release on GitHub Pages), check the live site the way a family uses it:
+# the libraries load with their integrity hashes and two browsers pair through the real PeerJS cloud.
+# Read-only and secret-free. Deployment itself is GitHub Pages' own "deploy from branch"; this workflow can't deploy.
+name: release check
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: release-check
+  cancel-in-progress: false
+jobs:
+  live:
+    name: Live site pairs through the real PeerJS cloud
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+      - name: Install the browser
+        run: |
+          pip install playwright==1.65.3
+          python -m playwright install --with-deps chromium
+      - name: Wait until GitHub Pages serves this commit's version
+        run: |
+          want=$(grep -o "const VER='[^']*'" index.html | head -1)
+          for i in $(seq 1 40); do
+            got=$(curl -s "https://jaimeew7675-boop.github.io/lullo/index.html?check=$(date +%s)" | grep -o "const VER='[^']*'" | head -1)
+            [ "$got" = "$want" ] && echo "live: $got" && exit 0
+            sleep 15
+          done
+          echo "Pages still serves $got, expected $want"; exit 1
+      - name: Live pairing test against the production site
+        env:
+          LULLO_LIVE: https://jaimeew7675-boop.github.io/lullo/
+        run: python3 tests/e2e.py live

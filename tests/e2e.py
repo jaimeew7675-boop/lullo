@@ -9,8 +9,10 @@ Usage: python3 tests/e2e.py [pairing|camera|update|security ...]   (default: all
                                    LULLO_LIVE=<url> picks the page, default the local server)
 """
 import asyncio
+import json
 import os
 import re
+import subprocess
 import sys
 from pathlib import Path
 
@@ -29,6 +31,7 @@ NEWER = "9999.99.99-test"
 
 failures = []
 NTFY_POSTS = []  # bodies the app sent to ntfy.sh (mocked)
+NTFY_FAIL = {"on": False}  # make the mocked ntfy.sh refuse alerts
 
 
 def check(name, ok, detail=""):
@@ -41,7 +44,7 @@ def url(extra=""):
     return f"{BASE}?peer={PEER}{extra}"
 
 
-async def context(browser, w=1280, h=800, gum_patch=None, newer=None, ua=None):
+async def context(browser, w=1280, h=800, gum_patch=None, newer=None, ua=None, real_ntfy=False):
     """A browser context with CDN libraries served from node_modules.
 
     gum_patch: JS run inside a getUserMedia wrapper (argument `c`), to simulate failures.
@@ -58,10 +61,12 @@ async def context(browser, w=1280, h=800, gum_patch=None, newer=None, ua=None):
             await route.fulfill(path=str(NM / "peerjs/dist/peerjs.min.js"), content_type="application/javascript", headers=cors)
         elif "qrcode-generator" in u:
             await route.fulfill(path=str(NM / "qrcode-generator/qrcode.js"), content_type="application/javascript", headers=cors)
+        elif u.startswith("https://ntfy.sh/") and real_ntfy:
+            await route.continue_()  # test_ntfy_live only: the real service
         elif u.startswith("https://ntfy.sh/"):
             if route.request.method == "POST":
                 NTFY_POSTS.append(route.request.post_data or "")
-            await route.fulfill(body="{}", content_type="application/json", headers=cors)
+            await route.fulfill(body="{}", content_type="application/json", headers=cors, status=500 if NTFY_FAIL["on"] else 200)
         else:
             await route.abort()  # fonts etc.: not needed offline
     await ctx.route("https://**/*", cdn)
@@ -82,7 +87,12 @@ async def context(browser, w=1280, h=800, gum_patch=None, newer=None, ua=None):
 def watch_errors(page, tag, sink):
     page.on("pageerror", lambda e: sink.append(f"{tag}: {e}"))
     page.on("console", lambda m: sink.append(f"{tag} console: {m.text}")
-            if m.type == "error" and "ERR_FAILED" not in m.text else None)
+            if m.type == "error" and "ERR_FAILED" not in m.text and not mocked_ntfy_failure(m) else None)
+
+
+def mocked_ntfy_failure(m):
+    """Chrome logs the 500 that the ntfy mock returns while a test simulates an ntfy outage."""
+    return "status of 500" in m.text and (m.location or {}).get("url", "").startswith("https://ntfy.sh")
 
 
 async def start_nursery(page):
@@ -95,7 +105,10 @@ async def start_nursery(page):
 async def invite_link(n, role=None):
     """The nursery's current invite link (a fresh one if needed or if a role is given)."""
     if role:
-        await n.select_option("#invRole", role)  # makes a new invite for that role
+        if await n.evaluate("document.querySelector('#invRole').value") == role:
+            await n.click("#newInv")  # the same role again: invites are single use, so make a new one
+        else:
+            await n.select_option("#invRole", role)  # makes a new invite for that role
         await n.wait_for_timeout(300)
     link = await n.evaluate("document.querySelector('#qr').dataset.link||''")
     if not link:
@@ -116,7 +129,8 @@ async def wait_for(page, js, ms=10000):
 async def connect_phone(page, n, role=None, approve=True):
     """Pair a phone the way a parent does: open the invite link, then Accept on the nursery."""
     await page.goto(await invite_link(n, role))
-    asked = await wait_for(n, "!!document.querySelector('#pendL [data-acc]')")
+    # up to 30 s: a first attempt that stalls under load is retried by the phone after 15 s (F27)
+    asked = await wait_for(n, "!!document.querySelector('#pendL [data-acc]')", 30000)
     if asked and approve:
         await n.click("#pendL [data-acc]")
         ok = await wait_for(page, "document.querySelector('#pv').videoWidth>0||/Sound only/.test(document.querySelector('#pwaitT').textContent)")
@@ -221,6 +235,8 @@ async def test_pairing(browser):
     check("the last picture is marked Not live, not shown as live", await p.is_visible("#staleO") and
           "Not live" in await p.text_content("#staleO"))
     check("phone status says it is reconnecting", await p.text_content("#linkT") == "Reconnecting")
+    check("the status strip says Not connected instead of the last state", await p.text_content("#pH") == "Not connected" and
+          "Status unknown since" in await p.text_content("#pS"), await p.text_content("#pH"))
     check("no script errors", not errors, "; ".join(errors[:3]))
     await nctx.close()
     await pctx.close()
@@ -539,11 +555,33 @@ async def test_extras(browser):
     topic = await a.text_content("#topic")
     check("locked-phone alerts show a private topic", await a.is_visible("#pushBox") and topic.startswith("lullo-"), topic)
     await a.click("#testT")
-    await a.wait_for_timeout(800)
-    check("Send a test posts to ntfy", any(topic in x and "Test alert" in x for x in NTFY_POSTS))
+    await a.wait_for_timeout(1200)
+    check("Send a test goes through the nursery to ntfy, like a real alert", any(topic in x and "Test alert from your nursery" in x for x in NTFY_POSTS))
+    check("the phone says the test was handed to ntfy and that delivery isn't confirmed",
+          (await a.text_content("#pushStat")).startswith("Test handed to ntfy") and "can’t confirm" in await a.text_content("#pushStat"),
+          await a.text_content("#pushStat"))
+    n_tests = sum("Test alert from your nursery" in x for x in NTFY_POSTS)
+    await a.click("#testT")
+    await a.wait_for_timeout(1000)
+    check("test alerts are rate-limited (one per 30 s per phone)", sum("Test alert from your nursery" in x for x in NTFY_POSTS) == n_tests)
+    await a.reload()  # a new connection must not reset the limit
+    await a.click("#resume")
+    await wait_for(a, "window.__lullo.C.auth&&window.__lullo.C.vok", 30000)
+    await a.evaluate("window.__lullo.C.conn.send({t:'ptest'})")
+    await a.wait_for_timeout(1000)
+    check("the test-alert limit holds across reconnections (kept per device)", sum("Test alert from your nursery" in x for x in NTFY_POSTS) == n_tests)
+    await a.click("[data-tab=set]")
+    await n.evaluate("(()=>{const N=window.__lullo.N;for(const k in N.ptAt)N.ptAt[k]-=31000})()")  # 31 s later
+    await n.evaluate("window.__lullo.N.ptLog=Array(6).fill(Date.now())")  # six tests already this hour
+    await a.click("#testT")
+    await a.wait_for_timeout(1000)
+    check("at most 6 test alerts an hour for the whole nursery", sum("Test alert from your nursery" in x for x in NTFY_POSTS) == n_tests)
+    await n.evaluate("window.__lullo.N.ptLog=[]")
     await b.wait_for_timeout(1000)
     check("one phone's alert topic is never sent to another phone",
           topic not in await b.evaluate("JSON.stringify([window.__lullo.C.info,localStorage])"))
+    check("one phone never sees another phone's alert status", await b.evaluate("!('at' in (window.__lullo.C.info.push||{}))"),
+          await b.evaluate("JSON.stringify(window.__lullo.C.info.push)"))
     await n.evaluate("window.__lullo.setSt('cry')")
     await n.wait_for_timeout(1000)
     check("crying sends a locked-phone alert to the phone on duty",
@@ -644,6 +682,12 @@ async def test_attacks(browser):
     check("an unknown device without an invite is denied", await deny_of(a) == "unknown")
 
     await fresh(a, nid)
+    await a.evaluate(f"atk.auth({{room:'{code}',v:1}})")
+    check("a phone running the old protocol (no media hold-back) is told to update", await deny_of(a) == "update")
+    check("old-version refusals don't count towards the pairing lockout", await n.evaluate(f"{LN}.fails.length") == 0,
+          str(await n.evaluate(f"{LN}.fails.length")))
+
+    await fresh(a, nid)
     await a.evaluate(f"atk.auth({{room:'{code}',inv:'ABCDEFGH'}})")
     check("a wrong invite code is denied", await deny_of(a) == "invite")
 
@@ -698,13 +742,32 @@ async def test_attacks(browser):
     await n.click("#newInv")
     await n.wait_for_timeout(300)
 
+    # No media to an unverified endpoint: an approved device that never confirms the call's fingerprints gets nothing
+    await invite_link(n, "parent")
+    inv_m = await n.evaluate(f"{LN}.invites.filter(x=>!x.used&&x.exp>Date.now()).pop().short")
+    await fresh(a, nid)
+    await a.evaluate(f"atk.auth({{room:'{code}',inv:'{inv_m}',name:'Silent'}})")
+    await a.evaluate("atk.waitFor('wait')")
+    await n.click("#pendL [data-acc]")
+    got_ok = await a.evaluate("atk.waitFor('ok',6000)")
+    await wait_for(a, "!!atk.call&&atk.call.peerConnection.connectionState==='connected'", 10000)
+    await a.wait_for_timeout(4000)
+    before = await a.evaluate("atk.inBytes()")
+    check("the nursery sends no camera or microphone data until the phone confirms the call's fingerprints",
+          bool(got_ok) and before == {"video": 0, "audio": 0}, str(before))
+    await a.evaluate("atk.confirmCall()")
+    flowing = await wait_for(a, "atk.inBytes().then(b=>b.video>0&&b.audio>0)", 8000)
+    check("media starts once the fingerprints are confirmed over the authenticated channel", flowing,
+          str(await a.evaluate("atk.inBytes()")))
+    await a.evaluate("atk.conn.close();atk.kp=null;atk.call=null")  # later checks need an unknown device again
+
     # Owner phone, then identity spoofing
     actx2 = await context(browser, 390, 844)
     pa = await actx2.new_page()
     watch_errors(pa, "owner phone", errors)
     pa.on("dialog", lambda d: asyncio.ensure_future(d.accept()))
     await connect_phone(pa, n, "owner")
-    a_id = await n.evaluate(f"Object.keys({LN}.devs)[0]")
+    a_id = await n.evaluate(f"Object.entries({LN}.devs).find(([k,d])=>d.role==='owner')[0]")
     a_pk = await n.evaluate(f"{LN}.devs['{a_id}'].pk")
     check("first phone is paired as owner", await n.evaluate(f"{LN}.devs['{a_id}'].role") == "owner")
     await fresh(a, nid)
@@ -729,11 +792,14 @@ async def test_attacks(browser):
     await pv.evaluate("window.__lullo.C.conn.send({t:'light',c:'rose',b:100})")
     await pv.evaluate("window.__lullo.C.conn.send({t:'push',topic:'lullo-aaaaaaaaaaaaaaaaaaaaaaaaaa'})")
     await pv.evaluate("window.__lullo.C.conn.send({t:'revoke',id:'" + a_id + "'})")
+    tests_before = sum("Test alert" in x for x in NTFY_POSTS)
+    await pv.evaluate("window.__lullo.C.conn.send({t:'ptest'})")
     await pv.wait_for_timeout(1000)
     check("viewer cannot change the nursery, register alerts or remove phones",
           await n.evaluate(f"JSON.stringify({LN}.light)") == light0 and
           not await n.evaluate(f"Object.prototype.hasOwnProperty.call({LN}.push,'{v_id}')") and
           await n.evaluate(f"!!{LN}.devs['{a_id}']"))
+    check("viewer cannot trigger test alerts", sum("Test alert" in x for x in NTFY_POSTS) == tests_before)
     await pv.evaluate(f"navigator.mediaDevices.getUserMedia({{audio:true}}).then(s=>window.__tc=window.__lullo.C.peer.call('{nid}',s))")
     await pv.wait_for_timeout(2000)
     check("viewer's talk-back call is refused", await n.evaluate(
@@ -793,6 +859,22 @@ async def test_attacks(browser):
     check("a talk-back call that doesn't match the session is dropped", await n.evaluate(
         f"(()=>{{const p=window.__lullo.authed().find(p=>p.id==='{a_id}');return !p.tcall}})()"))
     await pa.dispatch_event("#talkB", "pointerup")
+    # The phone's microphone stays off the call until the nursery confirms it: block the nursery's confirmation
+    await n.evaluate(f"(()=>{{const p=window.__lullo.authed().find(p=>p.id==='{a_id}');const s=p.conn.send.bind(p.conn);"
+                     f"p.conn.send=m=>{{if(m&&m.t==='mfp')return;return s(m)}};window.__unblock=()=>{{p.conn.send=s}}}})()")
+    await pa.wait_for_timeout(1500)
+    await pa.dispatch_event("#talkB", "pointerdown")
+    await pa.wait_for_timeout(1200)
+    await pa.dispatch_event("#talkB", "pointerup")
+    await pa.dispatch_event("#talkB", "pointerdown")
+    await wait_for(n, f"(()=>{{const p=window.__lullo.authed().find(p=>p.id==='{a_id}');return !!p.tcall&&p.tcall.peerConnection.connectionState==='connected'}})()", 8000)
+    await pa.wait_for_timeout(3000)
+    mic_bytes = await n.evaluate(f"""(async()=>{{const p=window.__lullo.authed().find(p=>p.id==='{a_id}');if(!p.tcall)return -1;let b=0;
+      (await p.tcall.peerConnection.getStats()).forEach(x=>{{if(x.type==='inbound-rtp'&&x.kind==='audio')b+=x.bytesReceived||0}});return b}})()""")
+    check("the phone sends no microphone audio until the nursery confirms the talk-back call",
+          mic_bytes == 0 and not await pa.evaluate("window.__lullo.C.tok"), f"bytes={mic_bytes}")
+    await pa.dispatch_event("#talkB", "pointerup")
+    await n.evaluate("window.__unblock()")
 
     # Owner phone manages access remotely
     await pa.click("[data-tab=set]")
@@ -900,7 +982,7 @@ async def test_fake_nursery(browser):
             await f.wait_for_timeout(1000)
     # Variant 1: replay the real nursery's public key, but it can't sign
     got = await wait_for(f, "atk.log.some(x=>x&&x.t==='incoming')", 30000)
-    await f.evaluate(f"atk.conn.send({{t:'chal',v:1,n:'AAAAAAAAAAAAAAAAAAAAAA',pk:'{nk}'}})")
+    await f.evaluate(f"atk.conn.send({{t:'chal',v:2,n:'AAAAAAAAAAAAAAAAAAAAAA',pk:'{nk}'}})")
     await f.wait_for_timeout(1500)
     await f.evaluate("atk.conn.send({t:'ok',sig:'A'.repeat(86),role:'owner',exp:0,id:'AAAAAAAAAAAAAAAA'})")
     await f.wait_for_timeout(1500)
@@ -914,6 +996,17 @@ async def test_fake_nursery(browser):
     check("an impostor can't silence the lost-connection alarm or make the phone forget its pairing",
           await p.evaluate("window.__lullo.C.lost&&!window.__lullo.C.halt") and await p.is_visible("#lostB") and
           await p.evaluate("!!localStorage.getItem('lullo-pair')&&localStorage.getItem('lullo-pair')!=='null'"))
+    # Variant 1b: an impostor (or a nursery not yet updated) speaking the old protocol gets no authentication at all
+    await f.evaluate("atk.log=[]")
+    if await wait_for(f, "atk.log.some(x=>x&&x.t==='incoming')", 30000):
+        await f.wait_for_timeout(300)
+        await f.evaluate(f"atk.conn.send({{t:'chal',v:1,n:'AAAAAAAAAAAAAAAAAAAAAA',pk:'{nk}'}})")
+        await f.wait_for_timeout(1500)
+        check("phone sends nothing to a nursery on the old protocol and says it needs updating",
+              "auth" not in await f.evaluate("atk.types()") and "older version" in await p.text_content("#pwaitT"),
+              await p.text_content("#pwaitT"))
+    else:
+        check("phone sends nothing to a nursery on the old protocol and says it needs updating", False, "phone did not reconnect")
     await f.evaluate("atk.conn.send({t:'deny',why:'removed'})")
     await f.wait_for_timeout(1000)
     check("a deny from an unverified nursery keeps the alarm and the pairing",
@@ -925,7 +1018,7 @@ async def test_fake_nursery(browser):
     await p.click("#resume")
     await f.evaluate("atk.log=[]")
     got = await wait_for(f, "atk.log.some(x=>x&&x.t==='incoming')", 30000)
-    await f.evaluate("atk.key().then(pk=>atk.conn.send({t:'chal',v:1,n:'AAAAAAAAAAAAAAAAAAAAAA',pk}))")
+    await f.evaluate("atk.key().then(pk=>atk.conn.send({t:'chal',v:2,n:'AAAAAAAAAAAAAAAAAAAAAA',pk}))")
     await f.wait_for_timeout(1500)
     check("phone refuses a nursery with a different key and sends nothing",
           "isn’t the nursery" in await p.text_content("#pwaitT") and await f.evaluate("atk.types()") == ["incoming"],
@@ -941,7 +1034,7 @@ async def test_fake_nursery(browser):
     await f.evaluate("atk.log=[]")
     await q.click("#pform button")
     await wait_for(f, "atk.log.some(x=>x&&x.t==='incoming')", 30000)
-    await f.evaluate("atk.conn.send({t:'chal',v:1,n:'AAAAAAAAAAAAAAAAAAAAAA',pk:atk.pub})")
+    await f.evaluate("atk.conn.send({t:'chal',v:2,n:'AAAAAAAAAAAAAAAAAAAAAA',pk:atk.pub})")
     await wait_for(f, "atk.log.some(x=>x&&x.t==='auth')", 5000)
     await f.evaluate("atk.conn.send({t:'wait'})")
     await q.wait_for_timeout(800)
@@ -1018,6 +1111,17 @@ async def test_data(browser):
     check("phone says the alert was handed to ntfy, not that it was delivered",
           "handed to ntfy" in await p.text_content("#pushStat") and "can’t confirm" in await p.text_content("#pushStat"))
     await n.evaluate("window.__lullo.setSt('quiet')")
+    # ntfy refuses: the phone is told, and the nursery retries once
+    NTFY_FAIL["on"] = True
+    before = len([x for x in NTFY_POSTS if "Crying" in x])
+    await n.evaluate("window.__lullo.N.lastPush=0;window.__lullo.setSt('cry')")
+    shown = await wait_for(p, "/didn’t reach ntfy/.test(document.querySelector('#pushStat').textContent)", 5000)
+    await p.wait_for_timeout(16000)
+    retried = len([x for x in NTFY_POSTS if "Crying" in x]) - before
+    check("a failed alert is reported on the phone (Keep this phone unlocked) and retried once", shown and retried == 2,
+          f"{await p.text_content('#pushStat')} / posts={retried}")
+    NTFY_FAIL["on"] = False
+    await n.evaluate("window.__lullo.setSt('quiet')")
 
     # Clear care history (nursery)
     await p.click("[data-tab=night]")
@@ -1062,6 +1166,31 @@ async def test_health(browser):
     p = await pctx.new_page()
     await connect_phone(p, n)
     check("healthy nursery shows no warning", not await p.is_visible("#healthB") and await p.text_content("#linkT") == "Connected")
+    # Connection details: values measured by the browser, no addresses
+    await p.click("[data-tab=set]")
+    await p.click("#diagD summary")
+    ok = await wait_for(p, "/Direct, peer to peer/.test(document.querySelector('#diag').textContent)&&/frames\\/s/.test(document.querySelector('#diag').textContent)", 10000)
+    dtext = await p.text_content("#diag")
+    fps = re.search(r"(\d+) frames/s", dtext)
+    ver = re.search(r"const VER='([^']+)'", (Path(__file__).resolve().parent.parent / "index.html").read_text()).group(1)
+    check("Connection details show the measured path, resolution, frame rate, round trip and versions",
+          ok and fps and int(fps.group(1)) > 0 and " ms" in dtext and dtext.count(ver) == 2, dtext[:200])
+    check("Connection details show no IP addresses", not re.search(r"\d+\.\d+\.\d+\.\d+", dtext))
+    # Nursery page hidden or asleep: a distinct status, not just "Degraded"
+    await n.evaluate("Object.defineProperty(document,'visibilityState',{configurable:true,get:()=>'hidden'})")
+    ok = await wait_for(p, "document.querySelector('#linkT').textContent==='Monitoring interrupted'", 8000)
+    check("a hidden nursery page shows Monitoring interrupted", ok, await p.text_content("#linkT"))
+    await n.evaluate("delete document.visibilityState")
+    ok = await wait_for(p, "document.querySelector('#linkT').textContent==='Connected'", 8000)
+    check("the warning clears when the nursery is back on screen", ok, await p.text_content("#linkT"))
+    # Sound that stops reaching the phone (the nursery microphone itself is fine)
+    await n.evaluate("window.__lullo.authed().forEach(q=>q.call.peerConnection.getTransceivers().forEach(t=>{if(t.receiver.track.kind==='audio')t.sender.replaceTrack(null)}))")
+    ok = await wait_for(p, "/Can’t hear the nursery/.test(document.querySelector('#healthB').textContent)", 14000)
+    check("sound that stops arriving is reported as Can’t hear the nursery, not as a quiet room", ok and
+          await p.text_content("#linkT") == "Degraded", await p.text_content("#healthB"))
+    await n.evaluate("window.__lullo.authed().forEach(q=>q.call.peerConnection.getTransceivers().forEach(t=>{if(t.receiver.track.kind==='audio')t.sender.replaceTrack(window.__lullo.N.stream.getAudioTracks()[0])}))")
+    ok = await wait_for(p, "document.querySelector('#healthB').hidden", 10000)
+    check("the warning clears when sound arrives again", ok, await p.text_content("#healthB"))
     t2ctx = await context(browser, 390, 844)
     p2 = await t2ctx.new_page()
     await connect_phone(p2, n, "parent")
@@ -1069,17 +1198,17 @@ async def test_health(browser):
     await p2.wait_for_timeout(2500)
     await p2.dispatch_event("#talkB", "pointerup")
     await p2.dispatch_event("#talkB", "pointerdown")
-    await p2.wait_for_timeout(2000)
-    was = await n.evaluate("!document.querySelector('#talkA').muted")
+    was = await wait_for(n, "!document.querySelector('#talkA').muted", 8000)
     await t2ctx.close()
-    await n.wait_for_timeout(2500)
-    check("talk-back stops when the talking phone disconnects", was and await n.evaluate("document.querySelector('#talkA').muted"))
+    # the phone may vanish without closing the connection (as when it loses Wi-Fi); the nursery must still stop within 5 s
+    stopped = await wait_for(n, "document.querySelector('#talkA').muted&&!window.__lullo.authed().some(p=>p.talk)", 5000)
+    check("talk-back stops within 5 s when the talking phone disconnects, and cry detection resumes", was and stopped, f"talk started={was}")
     await n.evaluate("window.__lullo.setSt('fuss')")  # the last state before the mic stops must not stay on screen
     await n.evaluate("window.__lullo.N.stream.getAudioTracks().forEach(t=>t.stop())")
     ok = await wait_for(p, "document.querySelector('#pH').textContent==='Sound unavailable'", 6000)
     check("a stopped microphone shows Sound unavailable, not Quiet or a stale state", ok, await p.text_content("#pH"))
     check("the phone explains crying can't be detected", "can’t be detected" in await p.text_content("#healthB"))
-    check("the phone status shows Degraded", await p.text_content("#linkT") == "Degraded")
+    check("the phone status shows Sound unavailable", await p.text_content("#linkT") == "Sound unavailable", await p.text_content("#linkT"))
     await n.evaluate("window.__lullo.authed().forEach(p=>p.call.peerConnection.getSenders().forEach(s=>s.track&&s.track.kind==='video'&&s.replaceTrack(null)))")
     ok = await wait_for(p, "/Video frozen/.test(document.querySelector('#healthB').textContent)", 15000)
     check("frozen video is detected and the picture is marked", ok and await p.is_visible("#staleO"))
@@ -1091,9 +1220,480 @@ async def test_health(browser):
     await pctx.close()
 
 
+def tc(*args):
+    """Traffic control on the loopback interface (needs root and iproute2 with netem)."""
+    import subprocess
+    pre = [] if os.geteuid() == 0 else ["sudo", "-n"]  # CI runners allow passwordless sudo
+    return subprocess.run([*pre, "tc", "qdisc", *args], capture_output=True, text=True)
+
+
+FRAMES = """(async()=>{const c=window.__lullo.C.vcall,pc=c&&c.peerConnection;if(!pc)return -1;let n=-1;
+  (await pc.getStats()).forEach(r=>{if(r.type==='inbound-rtp'&&r.kind==='video')n=r.framesDecoded||0});return n})()"""
+
+
+async def video_moving(p, ms=4000):
+    a = await p.evaluate(FRAMES)
+    await p.wait_for_timeout(ms)
+    b = await p.evaluate(FRAMES)
+    return a >= 0 and b > a
+
+
+async def test_network(browser):
+    print("\n== Network conditions: delay, packet loss, total outage (tc netem on loopback) ==")
+    import shutil
+    if not shutil.which("tc") or tc("add", "dev", "lo", "root", "netem", "delay", "1ms").returncode != 0:
+        print("SKIP  needs tc (iproute2), root or passwordless sudo, and the kernel's netem module; network conditions NOT VERIFIED in this run")
+        return
+    tc("del", "dev", "lo", "root")
+    nctx = await context(browser)
+    n = await nctx.new_page()
+    await start_nursery(n)
+    pctx = await context(browser, 390, 844)
+    p = await pctx.new_page()
+    await connect_phone(p, n)
+    await p.click("[data-tab=set]")
+    await p.click("#diagD summary")
+    C = "window.__lullo.C"
+    try:
+        tc("add", "dev", "lo", "root", "netem", "delay", "150ms", "20ms", "loss", "3%")
+        await p.wait_for_timeout(15000)
+        m = re.search(r"Round trip(\d+) ms", await p.text_content("#diag"))
+        rtt = int(m.group(1)) if m else -1
+        moving = await video_moving(p)
+        check("with about 300 ms round trip and 3% packet loss, monitoring continues (video live, connected)",
+              moving and await p.evaluate(f"{C}.auth&&!{C}.lost"), f"link={await p.text_content('#linkT')}")
+        check("the measured round trip shows the added delay", rtt >= 200, f"{rtt} ms")
+        tc("change", "dev", "lo", "root", "netem", "delay", "150ms", "loss", "35%")
+        warned = await wait_for(p, f"!document.querySelector('#healthB').hidden||{C}.lost", 40000)
+        check("heavy packet loss is reported (weak connection, frozen video or reconnecting), never shown as all clear", warned,
+              f"{await p.text_content('#linkT')}: {await p.text_content('#healthB')}")
+        tc("change", "dev", "lo", "root", "netem", "loss", "100%")
+        lost = await wait_for(p, f"{C}.lost", 25000)
+        check("a total network outage is announced: Reconnecting, Not connected, alarm", lost and
+              await p.text_content("#pH") == "Not connected" and await p.is_visible("#lostB"), await p.text_content("#linkT"))
+        await p.wait_for_timeout(10000)
+        tc("del", "dev", "lo", "root")
+        back = await wait_for(p, f"{C}.auth&&!{C}.lost&&{C}.vok", 120000)
+        # the re-verified call sends media only after verification, so allow a few seconds for the first frames
+        live = False
+        for _ in range(5):
+            if back and await video_moving(p):
+                live = True
+                break
+        check("monitoring recovers by itself after the outage, re-authenticated, without a new invite, video live within 20 s",
+              back and live, f"{await p.text_content('#linkT')}, authenticated={back}, video moving={live}")
+    finally:
+        tc("del", "dev", "lo", "root")
+    await nctx.close()
+    await pctx.close()
+
+
+PEER_PROC = []
+
+
+async def test_outage(browser):
+    print("\n== Signalling outage: the PeerJS server stops and comes back ==")
+    import subprocess, signal, atexit, urllib.request
+    host, port = PEER.split(":")
+    pids = subprocess.run(["pgrep", "-f", f"peerjs --port {port}"], capture_output=True, text=True).stdout.split()
+    if not pids:
+        print("SKIP  the local PeerJS server isn't running from tests/run.sh; signalling outage NOT VERIFIED in this run")
+        return
+    nctx = await context(browser)
+    n = await nctx.new_page()
+    await start_nursery(n)
+    pctx = await context(browser, 390, 844)
+    p = await pctx.new_page()
+    errors = []  # uncaught script errors only: PeerJS itself logs the lost server connection to the console
+    n.on("pageerror", lambda e: errors.append(f"nursery: {e}"))
+    p.on("pageerror", lambda e: errors.append(f"phone: {e}"))
+    await connect_phone(p, n)
+    C = "window.__lullo.C"
+    for pid in pids:
+        try:
+            os.kill(int(pid), signal.SIGKILL)
+        except ProcessLookupError:
+            pass
+    await p.wait_for_timeout(25000)
+    check("live monitoring continues while the signalling server is down (media and data are peer to peer)",
+          await video_moving(p) and await p.evaluate(f"{C}.auth&&!{C}.lost"), await p.text_content("#linkT"))
+    await n.evaluate("window.__lullo.setSt('cry')")
+    check("a cry alert still reaches the phone during the outage", await wait_for(p, f"{C}.st==='cry'", 5000))
+    await n.evaluate("window.__lullo.setSt('quiet')")
+    # Talk needs a new call, which can't be placed while the server is down: say so, don't fail silently
+    await p.click("#talkB")  # first press asks for the microphone
+    await wait_for(p, f"!!{C}.mic", 8000)
+    await p.wait_for_timeout(500)
+    await p.dispatch_event("#talkB", "pointerdown")
+    await p.wait_for_timeout(800)
+    msg = await p.text_content("#toast")
+    await p.dispatch_event("#talkB", "pointerup")
+    check("Talk during the outage explains it isn't available, instead of failing silently", "reconnects" in msg and not await p.is_visible("#talkO"), msg)
+    # the nursery's video call is lost and can't be placed again yet: the old picture must not look live
+    await n.evaluate("window.__lullo.authed().forEach(p=>{try{p.call.close()}catch(e){}p.call=null})")
+    frozen = await wait_for(p, "/Video frozen/.test(document.querySelector('#healthB').textContent)", 20000)
+    check("with no video call during the outage, the phone shows Video frozen and Not live", frozen and await p.is_visible("#staleO"),
+          await p.text_content("#healthB"))
+    proc = subprocess.Popen(["npx", "peerjs", "--port", port, "--host", host], cwd=str(ROOT),
+                            stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
+    PEER_PROC.append(proc)
+    atexit.register(lambda: os.killpg(proc.pid, signal.SIGTERM) if proc.poll() is None else None)
+    for _ in range(60):
+        try:
+            urllib.request.urlopen(f"http://{PEER}/", timeout=1)
+            break
+        except Exception:
+            await p.wait_for_timeout(500)
+    ready = await wait_for(n, "document.querySelector('#linkT').textContent==='Ready to pair'", 60000)
+    check("the nursery registers again when the signalling server returns", ready, await n.text_content("#linkT"))
+    back = await wait_for(p, f"{C}.vok&&!{C}.frozen", 30000)
+    live = False
+    for _ in range(4):
+        if back and await video_moving(p):
+            live = True
+            break
+    check("the nursery places the video call again when the server is back; video is live", live,
+          await p.evaluate(f"JSON.stringify({{auth:{C}.auth,lost:{C}.lost,vok:{C}.vok,frozen:{C}.frozen,link:document.querySelector('#linkT').textContent}})"))
+    p2ctx = await context(browser, 390, 844)
+    p2 = await p2ctx.new_page()
+    await connect_phone(p2, n, "parent")
+    check("a new phone can pair after the outage", await p2.evaluate("document.querySelector('#pv').videoWidth") > 0)
+    check("the first phone stayed connected through the whole outage", await p.evaluate(f"{C}.auth&&!{C}.lost") and await video_moving(p))
+    check("no uncaught script errors during the outage", not errors, "; ".join(errors[:3]))
+    for c in (nctx, pctx, p2ctx):
+        await c.close()
+
+
+AXE = (NM / "axe-core" / "axe.min.js")
+
+
+async def axe(page, label, only=None):
+    """Run axe-core (WCAG 2.1 A/AA rules) in the page. It is evaluated through DevTools, which the CSP doesn't
+    block, so the page's own policy stays as strict as in production."""
+    if not await page.evaluate("typeof window.axe!=='undefined'"):
+        await page.evaluate(AXE.read_text())
+    res = await page.evaluate("""async(sel)=>{const r=await axe.run(sel?document.querySelector(sel):document,
+      {runOnly:{type:'tag',values:['wcag2a','wcag2aa','wcag21a','wcag21aa']},resultTypes:['violations']});
+      return r.violations.map(v=>({id:v.id,impact:v.impact,n:v.nodes.length,t:v.nodes.slice(0,2).map(x=>x.target.join(' '))}))}""", only)
+    serious = [v for v in res if v["impact"] in ("serious", "critical")]
+    check(f"accessibility ({label}): no serious or critical WCAG 2.1 AA problems", not serious,
+          "; ".join(f"{v['id']}×{v['n']} {v['t']}" for v in serious)[:300])
+    return res
+
+
+TEXT_SPACING = """(()=>{for(const e of document.querySelectorAll('body *')){const s=e.style;s.lineHeight='1.5';s.letterSpacing='0.12em';
+  s.wordSpacing='0.16em';if(e.tagName==='P')s.marginBottom='2em'}})()"""
+CLIPPED = """[...document.querySelectorAll('button,label,.chip,h1,h2,h3,p,b,span,summary,a')].filter(e=>{if(!e.offsetParent||!e.textContent.trim()||e.classList.contains('vh'))return false;
+  const s=getComputedStyle(e);if(!/hidden|clip/.test(s.overflowX+s.overflowY)&&s.textOverflow!=='ellipsis')return false;
+  return e.scrollWidth>e.clientWidth+2||e.scrollHeight>e.clientHeight+2}).map(e=>e.id||e.textContent.trim().slice(0,24))"""
+
+
+async def test_a11y(browser):
+    print("\n== Accessibility (axe-core, WCAG 2.1 A/AA) and keyboard use ==")
+    if not AXE.exists():
+        check("axe-core is installed (npm ci)", False)
+        return
+    nctx = await context(browser)
+    n = await nctx.new_page()
+    await n.goto(url())
+    await axe(n, "home screen")
+    await start_nursery(n)
+    await axe(n, "nursery screen")
+    pctx = await context(browser, 390, 844)
+    p = await pctx.new_page()
+    await p.goto(url())
+    await p.click("#goP")
+    await axe(p, "phone join form")
+    await connect_phone(p, n)
+    await axe(p, "phone, Soothe tab")
+    for tab in ("night", "set"):
+        await p.click(f"[data-tab={tab}]")
+        await p.wait_for_timeout(300)
+        await axe(p, f"phone, {'Tonight' if tab == 'night' else 'Settings'} tab")
+    # keyboard: every switch and tab is reachable with Tab and has a name
+    unnamed = await p.evaluate("""[...document.querySelectorAll('button,[role=switch],input,select,summary,a[href]')]
+      .filter(e=>e.offsetParent&&!(e.getAttribute('aria-label')||e.textContent.trim()||e.labels&&e.labels.length||e.title||e.placeholder))
+      .map(e=>e.id||e.outerHTML.slice(0,60))""")
+    check("every visible control has an accessible name", not unnamed, str(unnamed)[:200])
+    untabbable = await p.evaluate("""[...document.querySelectorAll('button,[role=switch],input,select,summary')]
+      .filter(e=>e.offsetParent&&e.tabIndex<0).map(e=>e.id||e.textContent.slice(0,20))""")
+    check("visible controls are reachable with the keyboard", not untabbable, str(untabbable))
+    await p.keyboard.press("Tab")
+    ring = await p.evaluate("(()=>{const e=document.activeElement,s=getComputedStyle(e);return s.outlineStyle!=='none'||s.boxShadow!=='none'})()")
+    check("keyboard focus is visible", ring)
+    # critical warnings use words, not colour alone
+    await n.evaluate("window.__lullo.setSt('cry')")
+    await p.wait_for_timeout(1200)
+    check("crying is announced in words, not by colour alone", await p.text_content("#pH") == "Crying")
+    live = await p.evaluate("['#healthB','#lostB'].map(s=>{const e=document.querySelector(s);return e.getAttribute('role')||e.getAttribute('aria-live')})")
+    check("warnings are announced to screen readers (role=alert or aria-live)", all(live), str(live))
+    check("a change of state is announced to screen readers without moving focus",
+          await p.evaluate("(()=>{const e=document.querySelector('#srSt');return e.getAttribute('role')==='status'&&e.textContent==='Nursery: Crying'})()"),
+          await p.text_content("#srSt"))
+    await n.evaluate("window.__lullo.setSt('quiet')")
+    await p.wait_for_timeout(1200)
+    check("the return to quiet is announced too", await p.text_content("#srSt") == "Nursery: Quiet", await p.text_content("#srSt"))
+    # WCAG 1.4.12 text spacing: wider lines, letters, words and paragraphs must not hide content or controls
+    await p.click("[data-tab=soothe]")
+    for page, label in ((p, "phone"), (n, "nursery")):
+        await page.evaluate(TEXT_SPACING)
+        await page.wait_for_timeout(300)
+        over = await page.evaluate(OVERFLOW)
+        clipped = await page.evaluate(CLIPPED)
+        check(f"text spacing ({label}): no sideways scrolling and no cut-off text", over <= 1 and not clipped,
+              f"overflow {over}px; clipped {clipped[:4]}")
+    await p.reload()
+    await n.reload()
+    if await p.is_visible("#resume"):
+        await p.click("#resume")
+    await wait_for(p, "document.querySelector('#pv').videoWidth>0", 20000)
+    # WCAG 1.4.10 reflow: everything usable at 320 CSS px wide (a 1280 px screen zoomed to 400%)
+    for page, label in ((p, "phone"), (n, "nursery")):
+        await page.set_viewport_size({"width": 320, "height": 640})
+        await page.wait_for_timeout(500)
+        check(f"reflow at 320 px ({label}): no sideways scrolling", await page.evaluate(OVERFLOW) <= 1,
+              f"{await page.evaluate(OVERFLOW)}px")
+    rm = await browser.new_context(reduced_motion="reduce", viewport={"width": 390, "height": 844})
+    r = await rm.new_page()
+    await r.goto(url())
+    anim = await r.evaluate("[...document.querySelectorAll('*')].some(e=>{const s=getComputedStyle(e);return s.animationName!=='none'&&parseFloat(s.animationDuration)>0})")
+    check("with Reduce Motion on, nothing animates", not anim)
+    for c in (nctx, pctx, rm):
+        await c.close()
+
+
+VIEWPORTS = {"iPhone SE": (375, 667), "iPhone 15": (393, 852), "iPhone 15 landscape": (852, 393), "Android Pixel 7": (412, 915),
+             "small phone 320": (320, 640), "iPad portrait": (820, 1180), "iPad landscape": (1180, 820), "Windows laptop": (1366, 768)}
+OVERFLOW = "Math.max(document.documentElement.scrollWidth,document.body.scrollWidth)-window.innerWidth"
+SMALL_TARGETS = """[...document.querySelectorAll('button,[role=switch],select,summary,a[href],input[type=checkbox]')]
+  .filter(e=>e.offsetParent&&getComputedStyle(e).visibility!=='hidden').map(e=>{const r=e.getBoundingClientRect();return {id:e.id||e.dataset.tab||e.dataset.k||e.textContent.trim().slice(0,16),w:Math.round(r.width),h:Math.round(r.height)}})
+  .filter(x=>x.w&&x.h&&(x.w<44||x.h<44))"""
+
+
+async def test_mobile(browser):
+    print("\n== Mobile and tablet viewports (Chromium emulation, not real devices) ==")
+    nctx = await context(browser, 820, 1180)
+    n = await nctx.new_page()
+    await start_nursery(n)
+    for name, (w, h) in VIEWPORTS.items():
+        ctx = await context(browser, w, h)
+        p = await ctx.new_page()
+        await p.goto(url())
+        home_over = await p.evaluate(OVERFLOW)
+        await connect_phone(p, n, "parent")
+        over = [await p.evaluate(OVERFLOW)]
+        small = []
+        for tab in ("soothe", "night", "set"):
+            await p.click(f"[data-tab={tab}]")
+            await p.wait_for_timeout(250)
+            over.append(await p.evaluate(OVERFLOW))
+            small += await p.evaluate(SMALL_TARGETS)
+        await p.click("[data-tab=soothe]")
+        await p.evaluate("scrollTo(0,0)")
+        await p.wait_for_timeout(200)
+        await p.screenshot(path=str(OUT / f"viewport-{name.replace(' ', '-').lower()}.png"))
+        check(f"{name} {w}×{h}: no sideways scrolling", home_over <= 1 and max(over) <= 1, f"home {home_over}, phone {over}")
+        check(f"{name}: touch targets at least 44 px", not small, str(small[:6]))
+        check(f"{name}: video and Talk are on screen without scrolling",
+              await p.evaluate("(()=>{const v=document.querySelector('#pv').getBoundingClientRect(),t=document.querySelector('#talkB').getBoundingClientRect();return v.top>=0&&v.top<innerHeight&&t.bottom<=innerHeight+1})()"))
+        await ctx.close()
+    for name in ("iPad portrait", "iPad landscape"):
+        w, h = VIEWPORTS[name]
+        await n.set_viewport_size({"width": w, "height": h})
+        await n.wait_for_timeout(400)
+        check(f"nursery on {name}: no sideways scrolling", await n.evaluate(OVERFLOW) <= 1)
+        await n.screenshot(path=str(OUT / f"nursery-{name.replace(' ', '-').lower()}.png"))
+    page = SRC
+    check("the page extends under notches and home bars (viewport-fit=cover) and pads for them (safe-area insets)",
+          "viewport-fit=cover" in page and "safe-area-inset-bottom" in page and "safe-area-inset-top" in page)
+    check("no service worker: devices can't be held on an old version", "serviceWorker" not in page)
+    await nctx.close()
+
+
+async def test_preview(browser):
+    """A copy in a /preview/ folder (tools/make-preview.sh) is a test version kept apart from the live app on the same origin."""
+    print("\n== Isolated preview (test version in a /preview/ folder) ==")
+    subprocess.run(["bash", str(ROOT / "tools" / "make-preview.sh"), str(OUT / "site")], check=True, capture_output=True)
+    pv_url = f"{BASE}tests/out/site/preview/?peer={PEER}"
+    ctx = await context(browser)
+    prod = await ctx.new_page()
+    prod_code = await start_nursery(prod)
+    prod_keys = await prod.evaluate("Object.keys(localStorage).sort()")
+    check("the live app shows no TEST VERSION label", await prod.evaluate("document.querySelector('#testV').hidden"))
+    await prod.close()
+    pv = await ctx.new_page()
+    await pv.goto(pv_url)
+    await pv.wait_for_timeout(600)
+    check("the preview shows a TEST VERSION label", await pv.is_visible("#testV") and "TEST VERSION" in await pv.text_content("#testV"))
+    check("the preview's page title says TEST", (await pv.title()).startswith("TEST"))
+    await pv.click("#goN")
+    await pv.wait_for_timeout(3500)
+    pv_code = (await pv.text_content("#ncode")).replace("-", "")
+    check("the preview nursery has its own room code, not the live one", pv_code and pv_code != prod_code, f"{pv_code} vs {prod_code}")
+    keys = await pv.evaluate("Object.keys(localStorage).sort()")
+    new = [k for k in keys if k not in prod_keys]
+    check("the preview stores only under lullo-preview- and leaves the live app's data as it was",
+          new and all(k.startswith("lullo-preview-") for k in new) and all(k in keys for k in prod_keys), str(new))
+    dbs = await pv.evaluate("indexedDB.databases().then(d=>d.map(x=>x.name).sort())")
+    check("the preview's device key is in its own database (lullo-preview)", dbs == ["lullo", "lullo-preview"], str(dbs))
+    pv.on("dialog", lambda d: asyncio.ensure_future(d.accept()))
+    await pv.click("#nursery summary:has-text('Delete data')")
+    await pv.click("#wipeN")
+    await pv.wait_for_timeout(1500)
+    after = await pv.evaluate("Object.keys(localStorage).sort()")  # the reloaded page writes its storage version (sv) again
+    dbs = await pv.evaluate("indexedDB.databases().then(d=>d.map(x=>x.name).sort())")
+    check("Delete all data in the preview leaves the live app's pairings and key alone",
+          not any(k.startswith("lullo-preview-") and k != "lullo-preview-sv" for k in after) and all(k in after for k in prod_keys) and "lullo" in dbs and "lullo-preview" not in dbs,
+          f"{after} {dbs}")
+    m = json.loads((OUT / "site" / "preview" / "manifest.webmanifest").read_text())
+    check("the preview's Home Screen name says TEST", "TEST" in m["short_name"] and "TEST" in m["name"])
+    await ctx.close()
+
+
+STALL_FIRST_CONNECT = """(()=>{let P;Object.defineProperty(window,'Peer',{configurable:true,get(){return P},set(v){P=v;const c=v.prototype.connect;let n=0;
+ v.prototype.connect=function(...a){if(n++===0)return {on(){},send(){},close(){},open:false,peer:a[0]};return c.apply(this,a)}}})})()"""
+
+
+async def test_stall(browser):
+    """A phone whose first connection attempt never answers (no open, no close) must try again by itself."""
+    print("\n== First connection attempt stalls ==")
+    nctx = await context(browser)
+    n = await nctx.new_page()
+    await start_nursery(n)
+    pctx = await context(browser, 390, 844)
+    await pctx.add_init_script(STALL_FIRST_CONNECT)
+    p = await pctx.new_page()
+    await p.goto(await invite_link(n))
+    await p.wait_for_timeout(8000)
+    check("the stalled first attempt shows Connecting (not connected, not an error)", await p.text_content("#linkT") == "Connecting",
+          await p.text_content("#linkT"))
+    asked = await wait_for(n, "!!document.querySelector('#pendL [data-acc]')", 30000)
+    check("the phone tries again by itself and reaches the nursery (request shown)", asked, await p.text_content("#pwaitT"))
+    if asked:
+        await n.click("#pendL [data-acc]")
+        check("after Accept the phone gets video", await wait_for(p, "document.querySelector('#pv').videoWidth>0", 15000))
+    await nctx.close()
+    await pctx.close()
+
+
+def ntfy_read(topic):
+    """Messages on a topic, read back from ntfy.sh the way the ntfy app would (cached for 12 h by ntfy)."""
+    import urllib.request
+    with urllib.request.urlopen(f"https://ntfy.sh/{topic}/json?poll=1&since=all", timeout=15) as r:
+        return [json.loads(x) for x in r.read().decode().splitlines() if x.strip()]
+
+
+async def ntfy_wait(topic, text, ms=20000):
+    for _ in range(ms // 2000):
+        msgs = await asyncio.to_thread(ntfy_read, topic)
+        hit = [m for m in msgs if m.get("event") == "message" and text in m.get("message", "")]
+        if hit:
+            return hit[0], msgs
+        await asyncio.sleep(2)
+    return None, msgs
+
+
+async def test_ntfy_live(browser):
+    """Real delivery to ntfy.sh (needs internet). Two alerts to a fresh random topic: normal use, not a load test.
+    It proves the nursery's POST reaches ntfy and a subscriber can read it; a phone's notification is a manual test."""
+    print("\n== Locked-phone alerts through the real ntfy.sh ==")
+    errors = []
+    nctx = await context(browser, real_ntfy=True)
+    pctx = await context(browser, 390, 844, real_ntfy=True)
+    n, p = await nctx.new_page(), await pctx.new_page()
+    watch_errors(n, "nursery", errors)
+    watch_errors(p, "phone", errors)
+    await start_nursery(n)
+    await connect_phone(p, n)
+    await p.click("[data-tab=set]")
+    await p.fill("#pname", "Robin")
+    await p.dispatch_event("#pname", "change")
+    await p.click("#pushSw")
+    topic = (await p.text_content("#topic")).strip()
+    check("phone makes a random alert topic", bool(re.fullmatch(r"lullo-[a-z0-9]{26}", topic)), topic[:8] + "…")
+    await wait_for(p, "/No alert sent yet/.test(document.querySelector('#pushStat').textContent)", 5000)
+    await p.click("#testT")
+    msg, _ = await ntfy_wait(topic, "Test alert from your nursery")
+    check("Send a test: the nursery's alert reaches ntfy.sh and can be read back from the topic", msg is not None)
+    shown = await wait_for(p, "/handed to ntfy/.test(document.querySelector('#pushStat').textContent)", 5000)
+    check("the phone says the test was handed to ntfy (and that delivery to the phone can't be confirmed)", shown and
+          "can’t confirm delivery" in await p.text_content("#pushStat"))
+    await n.evaluate("window.__lullo.N.lastPush=0;window.__lullo.setSt('cry')")
+    msg, msgs = await ntfy_wait(topic, "Crying in the nursery")
+    check("crying: the alert reaches ntfy.sh", msg is not None)
+    if msg:
+        room = (await n.text_content("#ncode")).replace("-", "")
+        sent = json.dumps(msgs)
+        name = "Robin"
+        check("only the alert text, title and tag leave the house (no room code or phone name)",
+              msg.get("title") == "Lullo" and room.lower() not in sent.lower() and name not in sent,
+              f"title={msg.get('title')} tags={msg.get('tags')} priority={msg.get('priority')}")
+        check("crying alerts use high priority", msg.get("priority", 3) >= 4, str(msg.get("priority")))
+    await n.evaluate("window.__lullo.setSt('quiet')")
+    check("no script errors", not errors, "; ".join(errors[:3]))
+    await nctx.close()
+    await pctx.close()
+
+
+SCALE_STALLS = """(()=>{const g=RTCRtpSender.prototype.getStats;RTCRtpSender.prototype.getStats=async function(){const r=await g.call(this);
+  const e=(this.getParameters().encodings||[])[0];if(!e||e.scaleResolutionDownBy!==2)return r;
+  const m=new Map();r.forEach((v,k)=>m.set(k,v.type==='outbound-rtp'?{...v,framesSent:7}:v));return m}})()"""
+
+
+async def test_saver(browser):
+    """Data saver in an engine that stops sending video when it is asked to scale the resolution down (seen in WebKit)."""
+    print("\n== Data saver falls back when scaling stops the video ==")
+    nctx = await context(browser)
+    await nctx.add_init_script(SCALE_STALLS)
+    pctx = await context(browser, 390, 844)
+    n, p = await nctx.new_page(), await pctx.new_page()
+    await start_nursery(n)
+    await connect_phone(p, n)
+    await p.click("[data-tab=set]")
+    await p.click("#qSw")
+    enc = "(()=>{const q=window.__lullo.authed()[0];const s=q.call.peerConnection.getSenders().find(x=>x.track&&x.track.kind==='video');return s.getParameters().encodings[0]})()"
+    fell = await wait_for(n, "window.__lullo.authed()[0].noScale===true", 15000)
+    e = await n.evaluate(enc)
+    check("when no frames go out, Data saver drops the scaling and keeps the bitrate and frame-rate limits",
+          fell and e.get("scaleResolutionDownBy", 1) == 1 and e.get("maxBitrate") == 250000 and e.get("maxFramerate") == 15, str(e))
+    await p.click("#qSw")
+    await p.wait_for_timeout(1500)
+    e = await n.evaluate(enc)
+    check("turning Data saver off restores full quality", "maxBitrate" not in e and e.get("scaleResolutionDownBy", 1) == 1, str(e))
+    await nctx.close()
+    await pctx.close()
+    nctx, pctx = await context(browser), await context(browser, 390, 844)
+    n, p = await nctx.new_page(), await pctx.new_page()
+    await start_nursery(n)
+    await connect_phone(p, n)
+    await p.click("[data-tab=set]")
+    await p.click("#qSw")
+    await p.wait_for_timeout(8000)
+    e = await n.evaluate(enc)
+    check("in an engine that scales normally, Data saver halves the resolution and stays that way",
+          e.get("scaleResolutionDownBy") == 2 and not await n.evaluate("!!window.__lullo.authed()[0].noScale"), str(e))
+    await nctx.close()
+    await pctx.close()
+    # an iPad nursery (Safari's engine): never asked to scale, only to cap bitrate and frame rate (F28)
+    nctx, pctx = await context(browser, ua=IPAD_UA), await context(browser, 390, 844)
+    n, p = await nctx.new_page(), await pctx.new_page()
+    await start_nursery(n)
+    await connect_phone(p, n)
+    await p.click("[data-tab=set]")
+    await p.click("#qSw")
+    await p.wait_for_timeout(2500)
+    e = await n.evaluate(enc)
+    check("an iPad nursery caps bitrate and frame rate for Data saver without scaling the resolution",
+          e.get("scaleResolutionDownBy", 1) == 1 and e.get("maxBitrate") == 250000 and e.get("maxFramerate") == 15, str(e))
+    await nctx.close()
+    await pctx.close()
+
+
 TESTS = {"ipad": test_ipad, "pairing": test_pairing, "camera": test_camera, "update": test_update, "security": test_security,
-         "extras": test_extras, "attacks": test_attacks, "fake": test_fake_nursery, "health": test_health, "data": test_data}
-EXTRA = {"live": test_live}
+         "extras": test_extras, "attacks": test_attacks, "fake": test_fake_nursery, "health": test_health, "data": test_data,
+         "a11y": test_a11y, "mobile": test_mobile, "outage": test_outage, "preview": test_preview, "stall": test_stall,
+         "saver": test_saver}
+EXTRA = {"live": test_live, "network": test_network, "ntfy": test_ntfy_live}
 
 
 async def main(selected):

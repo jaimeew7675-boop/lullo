@@ -38,13 +38,13 @@ No custom cryptography: only WebCrypto ECDSA P-256 with SHA-256, HMAC-SHA-256 an
 
 Every connection, first pairing or reconnection, runs the same handshake over the PeerJS data channel (JSON serialization only):
 
-1. **Nursery → phone:** `chal {v:1, n: 16 random bytes, pk: nursery public key}`.
+1. **Nursery → phone:** `chal {v:2, n: 16 random bytes, pk: nursery public key}`. Protocol version 2 (from 2026.12.06) means media is held back until each call is verified (see Media binding). A phone refuses a nursery that offers another version and says the nursery needs updating; the nursery refuses an older phone with `deny {why:'update'}`, which does not count towards the lockout.
 2. The phone checks the nursery key:
    - paired before: it must equal the pinned key;
    - QR invite: its id must equal `f` from the link;
    - typed invite: accepted for now, but the nursery must prove it knows the invite in step 4.
    If the check fails, the phone sends nothing at all.
-3. **Phone → nursery:** `auth {v:1, n: phone nonce, pk, sig, name, inv?}` where
+3. **Phone → nursery:** `auth {v:2, n: phone nonce, pk, sig, name, inv?}` where
    `T = "lullo-auth-1|" + room | nursery nonce | phone nonce | nursery key | phone key | nursery DTLS fingerprint | phone DTLS fingerprint`,
    `sig = ECDSA(phone key, "P|" + T)` and, when pairing, `inv = HMAC(invite secret, "INV|" + T)`.
 4. The nursery recomputes `T` from its own view of the connection and verifies the signature. Then:
@@ -65,10 +65,11 @@ Before authentication the nursery sends only `chal`, `wait` and `deny`. Any othe
 
 ## Media binding
 
-Video and talk-back are separate WebRTC connections (PeerJS calls). After a call connects, the side that placed it sends `mfp {id, l, r}` (its own and the other side's DTLS fingerprint for that call) over the authenticated data channel. The receiver compares them with what it sees:
+Video and talk-back are separate WebRTC connections (PeerJS calls). After a call connects, the side that placed it sends `mfp {id, l, r}` (its own and the other side's DTLS fingerprint for that call) over the authenticated data channel. The receiver compares them with what it sees and, on a match, echoes `mfp` back with its own view:
 
+- **No media before verification (protocol 2):** the caller places the call with its tracks detached (`RTCRtpSender.replaceTrack(null)`), so the camera, microphone or talk-back microphone sends **no media at all** until the other side has confirmed the fingerprints. Only after the confirming `mfp` echo does the caller attach the real tracks. If the fingerprints don't match, the call is closed and nothing was ever sent. A hostile signalling server that answers a call itself therefore receives no audio or video (`attacks`: 0 media bytes before verification). Before 2026.12.06 the first packets could flow before the check (F25).
 - the phone shows the nursery's video only after a match, and drops the call otherwise;
-- the nursery plays talk-back only after a match, only from a device with talk permission, only while that device holds Talk, and for at most 60 seconds at a time.
+- the nursery plays talk-back only after a match, only from a device with talk permission, only while that device holds Talk, and for at most 60 seconds at a time. The phone pings every second while talking; if those stop for 3.5 s (the phone vanished), the nursery stops talk-back and resumes cry detection after 3 s (F24).
 
 The nursery only places a video call to an authenticated phone. It answers calls only from authenticated phones with talk permission. The phone answers calls only from the nursery's id and only after authentication.
 
@@ -117,8 +118,9 @@ GitHub Pages can't set response headers, so these are **not available**: `Permis
 ## Health and reliability
 
 - The nursery sends `hb {cam, mic, vis, bat, chg}` every 2 seconds. The phone shows **Sound unavailable** instead of "Quiet" when the microphone has stopped, warns when the camera stops, when the nursery page isn't on screen, and when the nursery battery is low (where the browser reports it). It chimes when monitoring becomes degraded.
-- The phone watches its decoded frame count: no new frames for 6 seconds shows **Video frozen** and greys the picture with a "Not live" label. The same label shows while reconnecting, so a still image is never presented as live.
-- Connection states on the phone: Connecting, Authenticating, Waiting for approval, Connected, Degraded, Reconnecting, Not connected.
+- The phone watches its decoded frame count: no new frames for 6 seconds, or no verified video call for 8 seconds while connected, shows **Video frozen** and greys the picture with a "Not live" label. The same label shows while reconnecting, so a still image is never presented as live.
+- Connection states on the phone: Connecting, Authenticating, Waiting for approval, Connected, Degraded, Reconnecting, Not connected, Monitoring interrupted, Can't hear the nursery. Settings › Connection details shows the link, direct or relayed path, round trip, frames, packet loss and the nursery's version (`info.ver`), all from the phone's own view; nothing extra is collected or sent anywhere.
+- **Signalling outages (F26):** the PeerJS server is needed only to set up connections. If it drops, the nursery and phones keep their live peer-to-peer connections and reconnect to the server in the background (every 5 s; 8 s after `unavailable-id`). Before 2026.12.06 a signalling outage destroyed the session (`outage` test group). While the server is unreachable, new calls (a camera change, talk-back) can't be set up: the nursery places video calls again when it reconnects, and the phone's Talk says it isn't available meanwhile.
 - Updates never reload a device that is monitoring or watching.
 
 ## Locked-phone alerts (ntfy)
@@ -126,7 +128,8 @@ GitHub Pages can't set response headers, so these are **not available**: `Permis
 - Topics are `lullo-` + 26 random characters (about 129 bits), made on the phone. **New topic** replaces it.
 - Only authenticated devices with alert permission can register a topic. A device's topic is deleted when it is removed or expires. Topics are never sent to other phones.
 - Alerts are rate-limited (once a minute while crying). The text is fixed: "Crying in the nursery".
-- The phone shows whether the nursery could **hand the alert to ntfy**. It says plainly that delivery to the phone can't be confirmed.
+- Each phone sees only **its own** alert status (`info.push`: on/off, time, handed to ntfy or failed, test or real); never another phone's. It says plainly that delivery to the phone can't be confirmed. A failed alert is retried once after 15 s.
+- **Send a test** asks the nursery (message `ptest`, permission `push`, one per 30 s) to send a test through the same path as real alerts, so a passing test also proves the nursery can reach ntfy.
 
 ## Physical safety
 

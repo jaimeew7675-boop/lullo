@@ -25,7 +25,7 @@ Lullo does not encrypt `localStorage` or IndexedDB itself. They are protected by
 | **GitHub Pages** (jaimeew7675-boop.github.io) | Serves the app. | Your IP address and browser when you open or update Lullo. No pairing codes: invite secrets stay in the part of the link after `#`, which browsers never send. |
 | **PeerJS cloud** (0.peerjs.com) | Lets the two devices find each other. | Device ids (including the room code), IP addresses, connection times and connection set-up data (network addresses and encryption fingerprints). Never video, sound, history or settings. |
 | **STUN** (Google) and **TURN relay** (PeerJS, or your own if you set one) | Helps devices connect through home routers and mobile networks. | IP addresses and traffic volume. A relay forwards encrypted media it cannot read. |
-| **ntfy.sh** (only if you turn on Locked-phone alerts) | Sends a notification to your locked phone. | The nursery's IP address, your random topic and the text "Crying in the nursery". Anyone who knows your topic can read those alerts, so keep it private. Use **New topic** to replace it. |
+| **ntfy.sh** (only if you turn on Locked-phone alerts) | Sends a notification to your locked phone. | The nursery's IP address, your random topic and the text "Crying in the nursery" (or "Still crying after 3 minutes", or a test message when you tap Send a test). Anyone who knows your topic can read those alerts, so keep it private. Use **New topic** to replace it. ntfy accepting an alert doesn't prove it reached your phone. |
 
 Fonts and libraries are served with the app. No CDN, font service or analytics service is contacted.
 
@@ -53,4 +53,4 @@ Lullo is used by parents and caregivers. It has no accounts and collects no pers
 
 ## Changes
 
-This notice describes version `2026.12.04-3`. Changes are recorded in the repository history.
+This notice describes version `2026.12.04-3` (live) and the release candidate `2026.12.06-2`, which sends nothing new off the device: the Connection details panel is computed on the phone, and the nursery's version is sent only to paired phones. A test copy in a `/preview/` folder keeps its data separate from the live app. Changes are recorded in `CHANGELOG.md` and the repository history.

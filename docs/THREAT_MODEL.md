@@ -185,6 +185,48 @@ Physical access to an unlocked, paired device; compromise of the operating syste
 
 - **Fix (2026.12.04-3):** every `style="…"` attribute was replaced by CSS classes or set from script through the CSSOM (allowed by CSP). The policy is now `style-src 'self' 'sha256-…'`: only the page's own `<style>` block applies. **Verification:** `security`: injected style attributes and `<style>` elements are blocked; the page's own styles still apply.
 
+## Findings from Phase 4 (release candidate 2026.12.06-2)
+
+### F24. Talk-back stayed on after a talking phone vanished — Low/Medium, Confirmed, Fixed
+
+- **Issue:** if a phone dropped off the network while holding Talk, the nursery kept talk-back routed and cry detection paused until the phone's data connection timed out (up to 15 s), and the headless CI browser showed it could last longer. Found because CI failed on every run of the `health` talk-back test.
+- **Fix:** the phone pings every second while talking; the nursery stops talk-back after 3.5 s without a message from that phone and resumes cry detection 3 s later. **Verification:** `health`: talk-back stops on disconnect (condition-based, both browsers).
+
+### F25. Camera and microphone media flowed before the call was verified — High (against a hostile signalling server), Confirmed, Fixed
+
+- **Issue:** the session binding (`mfp`, F7) dropped a mismatched call, but only after it connected, so the first media packets (camera and microphone, or talk-back) could reach whoever answered the call. Exploiting it needs control of the signalling server (or the PeerJS cloud being compromised) and the room code, but the cost of being wrong is nursery audio and video.
+- **Fix:** calls are placed with tracks detached and the real tracks are attached only after the other side confirms the fingerprints (protocol version 2). **Verification:** `attacks`: an answering attacker receives 0 media bytes before verification; a forged binding never gets media; talk-back holds the phone's microphone back the same way; old-protocol devices are refused with an update message.
+
+### F26. A signalling-server outage ended live monitoring sessions — High (reliability), Confirmed, Fixed
+
+- **Issue:** when the PeerJS server dropped, the nursery's and phone's error handlers destroyed their peers, closing working peer-to-peer video. A parent would see the connection lost alarm although the network between the devices was fine.
+- **Fix:** both sides keep existing connections and reconnect to the server in the background. **Verification:** `outage`: the PeerJS server is killed for 40 s; the phone stays connected with live video throughout, and a new phone can pair once it is back.
+
+### Notification status shared across phones — Low, Confirmed, Fixed
+
+- **Issue:** the nursery kept one "last alert" status and sent it to any phone with alerts on, so one phone could see that another phone's alert went out (or failed), and a phone could read "handed to ntfy" for an alert that was not its own. The phone's Send a test also went from the phone, so it did not prove the nursery could reach ntfy.
+- **Fix:** status per device; tests sent by the nursery (`ptest`). **Verification:** `extras`: no cross-phone status, test through the nursery, rate limit, failure shown and retried once; `attacks`: viewer can't send tests.
+
+### F27. A phone whose first connection attempt stalled stayed on "Connecting" forever — Medium (reliability), Confirmed, Fixed
+
+- **Issue:** the phone retried only after it had been connected once, or when a first attempt closed. If the first attempt simply never answered (a lost signalling message, a slow phone, a network hiccup), it showed "Connecting to the nursery…" with no retry. Found when two final-regression runs on a heavily loaded machine each had a phone stuck there.
+- **Fix:** a first attempt with no progress for 15 s is rebuilt, with "Still trying to reach the nursery". **Verification:** `stall`: the phone's first connection is made to hang on purpose; it recovers by itself, is accepted and gets video. Without the fix the same test fails.
+
+### F28. Data saver could freeze the video in WebKit (the engine of Safari) — Medium (reliability), Confirmed in WebKit, Fixed
+
+- **Issue:** found by the new cross-browser test (`tests/compat.py`). Data saver asks the nursery's browser to halve the video resolution (`scaleResolutionDownBy: 2`). In Playwright's WebKit the video encoder sometimes stopped sending frames after that request, so a phone with Data saver on kept the last picture (after 8 s it showed Video frozen). Whether Safari on an iPad does the same is NOT VERIFIED; the iPad is the usual nursery.
+- **Fix:** a nursery running WebKit (Safari, any browser on iPad/iPhone) is never asked to scale the resolution; Data saver caps bitrate and frame rate only. Other engines still scale, and if no frames go out to that phone within 3 s the nursery drops the scaling and keeps the caps. A first fix (fallback only) still stalled WebKit for 3 s and, in the loaded test machine, coincided with WebKit page freezes, so it was replaced. **Verification:** `saver` (an iPad nursery is never asked to scale; an engine that stalls on scaling falls back; a normal engine keeps scaling), `compat` (video keeps playing with Data saver on in every engine pair; the WebKit nursery requests 250 kbit/s and 15 fps). Playwright's Linux WebKit does not enforce the bitrate cap, so the real saving on an iPad is manual test 1.10.
+
+### Independent review of the release candidate (6 December 2026)
+
+A separate reviewer read the Phase 4 changes without the author's reasoning. It found no Critical, High or Medium issue; the media hold-back, call binding and outage handling held up. Its Low and Info findings, all fixed on the release candidate:
+
+- **R1 (Low):** the Send a test limit was kept per connection, so a paired phone reconnecting in a loop could make the nursery post many tests and use up ntfy.sh's per-IP allowance, which real alerts also need. Now one per 30 s per device across reconnections and at most 6 an hour per nursery (`extras`).
+- **R2 (Low, rollout):** a phone still on protocol 1 drops the new nursery's challenge silently, so it alarms "Not connected" instead of saying it needs an update. Old code can't be changed; the release notes and deployment guide say to update both devices together.
+- **R3 (Low):** during a signalling outage a new call (camera change, talk-back) threw an error: video could stop with the last picture still looking live, and Talk failed silently. Calls are now only placed while the server is connected, re-placed when it returns; the phone shows Video frozen after 8 s without verified video; Talk explains it isn't available (`outage`).
+- **R4 (Low/Info):** the preview's separation is by storage names on a shared origin, and was decided from the address. It is now a build-time flag set by `tools/make-preview.sh`; the deployment guide states that a preview is as trusted as the live app.
+- **R5, R6 (Info):** the nursery now tells the phone when it ends talk-back by itself; stale per-device alert status is cleared on topic change, removal and Remove all phones.
+
 ## Status after the security passes (version 2026.12.04-3)
 
 | Finding | Severity | Status | Evidence |
@@ -212,3 +254,12 @@ Physical access to an unlocked, paired device; compromise of the operating syste
 | F21 Offline guessing of typed invites by a fake nursery | Low | **Mitigated** (10-character codes, 2.5 min wait limit) | `extras`, `fake` |
 | F22 Page integrity depends on the GitHub account | Medium | **Open** (infrastructure) | |
 | F23 `style-src 'unsafe-inline'` | Low | **Fixed** | `security`: injected styles blocked |
+| F24 Talk-back held after the phone vanished | Low/Medium | **Fixed** (RC) | `health` |
+| F25 Media before call verification | High | **Fixed** (RC) | `attacks`: 0 media bytes before verification |
+| F26 Signalling outage ended sessions | High (reliability) | **Fixed** (RC) | `outage` |
+| Alert status shared across phones | Low | **Fixed** (RC) | `extras`, `attacks` |
+| R1–R6 from the independent review | Low/Info | **Fixed** (RC; R2 documented) | `extras`, `outage`, `preview` |
+| F27 First connection attempt could stall forever | Medium (reliability) | **Fixed** (RC) | `stall` |
+| F28 Data saver could freeze video in WebKit | Medium (reliability) | **Fixed** (RC); Safari on iPad not verified | `saver`, `compat` |
+
+Findings F24–F28 are fixed on the release candidate (`phase-4-rc`), not yet on the live site, which runs 2026.12.04-3.
