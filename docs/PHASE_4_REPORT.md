@@ -13,7 +13,7 @@ Lullo is not a medical device and does not monitor breathing. It does not preven
 - **Notifications:** test alerts go through the nursery like real ones; each phone sees only its own status (configured / handed to ntfy / failed / no alert yet / off); one retry; abuse limits.
 - **Accessibility and mobile:** axe-core WCAG 2.1 AA clean on every screen; 44 px targets; screen-reader announcements; iPhone landscape fixed.
 - **Testing:** new groups `a11y`, `mobile`, `outage`, `preview`, `stall`, `network`; real-time endurance runs of 60.1 and 110.1 minutes passed; performance compared with production; CI green, including network impairment with `tc netem`.
-- **After the first report** (section 25): cross-browser testing in Firefox, WebKit and Edge found and fixed F28 (Data saver could freeze the video in WebKit); a real alert was delivered to ntfy.sh; a second full regression ran on `4bd34d8`; a 4-hour real-time endurance run passed (an 8-hour run is in progress).
+- **After the first report** (section 25): cross-browser testing in Firefox, WebKit and Edge found and fixed F28 (Data saver could freeze the video in WebKit); a real alert was delivered to ntfy.sh; a second full regression ran on `4bd34d8`; 4-hour (2 phones) and 8-hour (3 phones) real-time endurance runs passed.
 - **Not done (needs the owner):** physical-device tests, GitHub repository settings, approval to deploy a preview, approval to release.
 
 ## 2. Reconciliation (4A)
@@ -67,7 +67,7 @@ Settings › **Connection details** on the phone: link state, Direct or Relayed 
 
 ## 7. Endurance (4D)
 
-**PASS: 60.1 minutes real wall-clock time**, 2 phones, scripted night (sounds, light, cries, care log, background phone, reloading phone), no leaks, no errors, live at every sample. A second run on the release-candidate code (`84ff1af`, `2026.12.06-2`; the only later change is the F27 first-connection retry) **also PASSED: 110.1 minutes real wall-clock time**, all 11 checks, live at all 110 samples, the second phone reloaded and rejoined 11 times, nursery heap 2.9–3.8 MB with no growth trend. A **4-hour run (240.1 minutes) also PASSED** on `37307a5` (section 25); an 8-hour run with 3 phones is in progress. No test was shortened and described as longer.
+**PASS: 60.1 minutes real wall-clock time**, 2 phones, scripted night (sounds, light, cries, care log, background phone, reloading phone), no leaks, no errors, live at every sample. A second run on the release-candidate code (`84ff1af`, `2026.12.06-2`; the only later change is the F27 first-connection retry) **also PASSED: 110.1 minutes real wall-clock time**, all 11 checks, live at all 110 samples, the second phone reloaded and rejoined 11 times, nursery heap 2.9–3.8 MB with no growth trend. A **4-hour run (240.1 minutes) and an 8-hour run with 3 phones (480.1 minutes) also PASSED** on `37307a5` (section 25). No test was shortened and described as longer.
 
 ## 8. Mobile and Home Screen app (4E)
 
@@ -229,7 +229,7 @@ Branch `phase-4-rc`, version `2026.12.06-4` (commit `4bd34d8`). Draft pull reque
 - **Open findings:** F15 (`main` not protected; owner setting) and F22 (the page's integrity depends on the GitHub account; infrastructure).
 - **Third-party services:** the free PeerJS cloud (no availability promise; a hostile server could block but, after F25, not watch), ntfy.sh (delivery not guaranteed; topic is a bearer secret).
 - **Old phones during the upgrade** alarm "Not connected" until they update (R2): update the nursery and phones together.
-- **Endurance:** 4 hours of real time measured in a browser (an 8-hour run is in progress); no real overnight run on the iPad and iPhone.
+- **Endurance:** 8 hours of real time measured in a browser on Linux with fake media; no real overnight run on the iPad and iPhone.
 - **WebKit is not Safari on iOS:** Playwright's WebKit found F28, but Safari on the iPad and iPhone may behave differently (autoplay, Data saver, lock screen).
 
 ## 22. Owner actions
@@ -290,7 +290,7 @@ Branch `phase-4-rc`, version `2026.12.06-4` (commit `4bd34d8`). Draft pull reque
 
 No test was removed or loosened. Full list: `docs/SECURITY_TEST_RESULTS.md`.
 
-**Endurance.** Run 3: **240.1 minutes of real time, 2 phones, PASS on all 11 checks**, live at all 240 samples, the second phone reloaded and rejoined 24 times, nursery heap 2.8–3.8 MB with no growth. Run 4 (8 hours, 3 phones) is in progress. Details: `docs/PERFORMANCE_REPORT.md`.
+**Endurance.** Run 3: **240.1 minutes of real time, 2 phones, PASS on all 11 checks**, live at all 240 samples, the second phone reloaded and rejoined 24 times, nursery heap 2.8–3.8 MB with no growth. Run 4: **480.1 minutes (8 hours), 3 phones, PASS on all 12 checks**, live at all 480 samples, no phone ever lost, nursery heap 2.9–3.9 MB with no growth, at most 6 peer connections (2 per phone). Details: `docs/PERFORMANCE_REPORT.md`.
 
 **Readiness changes:** browser compatibility and notification reliability have more evidence but stay **PARTIAL** (Safari on iOS and delivery to a locked phone need the owner's devices); monitoring reliability stays **PARTIAL** for the same reason. The release decisions in section 24 are unchanged.
 

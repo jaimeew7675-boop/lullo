@@ -36,7 +36,7 @@ An earlier 3-phone measurement (nursery 10.3%) was discarded: it ran while anoth
 | 1 | `6305f65` (`2026.12.06-1`, before the independent-review fixes) | **60.1 minutes** | 2 | **PASS**, all 11 checks |
 | 2 | `84ff1af` (`2026.12.06-2`, release candidate; the final commit adds only the F27 first-connection retry) | **110.1 minutes** | 2 | **PASS**, all 11 checks |
 | 3 | `37307a5` (`2026.12.06-3`; the release candidate `4bd34d8` changes only Data saver in WebKit, which this Chromium run doesn't use) | **240.1 minutes** (4 hours) | 2 | **PASS**, all 11 checks |
-| 4 | `37307a5`, as run 3 | 8 hours requested | 3 | **Running** at the time of writing; result added when it ends |
+| 4 | `37307a5`, as run 3 | **480.1 minutes** (8 hours) | 3 | **PASS**, all 12 checks |
 
 **Run 1 details (60.1 min):**
 
@@ -62,6 +62,14 @@ An earlier 3-phone measurement (nursery 10.3%) was discarded: it ran while anoth
 - Open peer connections on the nursery: at most 4; 1 AudioContext; 5–6 interval timers; at most 1 pending timeout. No script or console errors.
 - Nursery main-thread CPU **15.5%** of one core, against 2.3% in run 2: runs 3 and 4 shared the 4-core machine for their whole length (5 browser pages streaming video), and the final regressions ran beside them. Compare it only with itself; the leak checks don't depend on it.
 - An earlier start of run 3 was stopped after 4 minutes and started again; it is not counted.
+
+**Run 4 details (480.1 min, 8 hours, 3 phones):**
+
+- Live at all 480 samples: all three phones authenticated with video frames advancing and none ever marked lost; the reloading phone rejoined within 60 s each time (every 10 minutes).
+- Nursery heap 2.9–3.9 MB (3.72 MB after warm-up → 3.24 MB at the end); phone heaps 1.8–3.4 MB, each ending within 1.5× of its warm-up value; nursery DOM nodes 1,623–1,789 (1,703 after warm-up → 1,789).
+- Open peer connections on the nursery: at most 6 (2 per phone); 1 AudioContext; 5–6 interval timers; at most 1 pending timeout. No script or console errors.
+- Nursery main-thread CPU 13.2% of one core, on the same shared, loaded machine as run 3 (the Phase 5 regression and a second endurance run ran beside it); compare it only with itself.
+- Raw results: `docs/evidence/endurance-480m-37307a5.json`.
 
 An earlier attempt at run 1 was stopped at 17 minutes and discarded: the script didn't tap Watch the nursery after reloading, so from minute 10 only one phone was really being tested. The script now does, and fails the run if a phone doesn't rejoin within 60 s.
 
