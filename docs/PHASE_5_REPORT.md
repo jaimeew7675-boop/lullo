@@ -1,6 +1,6 @@
 # Phase 5 report: interface and parent experience overhaul
 
-Version `2026.12.06-8`, branch `phase-5-ui`, built on the Phase 4 release candidate (`phase-4-rc`, `2026.12.06-4`, commit `4bd34d8`). Not released: production (`main`) is unchanged.
+Version `2026.12.06-8`, branch `phase-5-ui`, built on the Phase 4 release candidate (`phase-4-rc`, `2026.12.06-4`, commit `4bd34d8`). Not released: production (`main`) is unchanged. Draft PR: [jaimeew7675-boop/lullo#6](https://github.com/jaimeew7675-boop/lullo/pull/6) (base `phase-4-rc`).
 
 Lullo is not a medical device and does not monitor breathing. Phase 5 changed how Lullo looks and is organised; it did not change what it detects, how devices pair, or who may do what.
 
