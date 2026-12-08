@@ -2514,6 +2514,7 @@ async def test_care(browser):
 
     # ---- nursery backup and restore; a reloaded nursery keeps everything ----
     cnt = await n.evaluate(LIVE + ".length")
+    ids_before = await n.evaluate(LIVE + ".map(r=>r.id+':'+r.k)")
     async with n.expect_download() as dl:
         await n.click("#nBak")
     bk = json.loads(Path(await (await dl.value).path()).read_text())
@@ -2521,7 +2522,8 @@ async def test_care(browser):
     await n.reload()
     await resume(n)
     await wait_for(n, "window.__lullo.CS&&window.__lullo.CS.ok", 15000)
-    check("a reloaded nursery keeps all care data", await n.evaluate(LIVE + ".length") == cnt)
+    ids_after = await n.evaluate(LIVE + ".map(r=>r.id+':'+r.k)")
+    check("a reloaded nursery keeps all care data", len(ids_after) == cnt, f"{len(ids_after)} of {cnt}; missing {sorted(set(ids_before) - set(ids_after))[:6]}")
     await wait_for(a, "window.__lullo.C.auth&&!window.__lullo.C.lost&&window.__lullo.PC.ok", 60000)
 
     # ---- removing a phone deletes its copy; temporary access that ends does too ----
@@ -2531,7 +2533,8 @@ async def test_care(browser):
     await raw(a, {"t": "revoke", "id": bid_dev})
     wiped = await wait_for(b, "window.__lullo.PC.recs.size===0", 10000)
     idbn = await b.evaluate("new Promise(r=>{const q=indexedDB.open('lullo');q.onsuccess=()=>{const t=q.result.transaction('pcare').objectStore('pcare').count();t.onsuccess=()=>r(t.result)}})")
-    check("a removed phone deletes its copy of the care history", has > 0 and wiped and idbn == 0 and await b.evaluate("localStorage.getItem('lullo-cmeta')") in (None, "null"), f"{has} → idb {idbn}")
+    cm = await b.evaluate("localStorage.getItem('lullo-cmeta')")
+    check("a removed phone deletes its copy of the care history", has > 0 and wiped and idbn == 0 and cm in (None, "null"), f"{has} → idb {idbn}, wiped {wiped}, cmeta {str(cm)[:60]}")
     tctx = await context(browser, 390, 844)
     t = await tctx.new_page()
     await connect_phone(t, n, "temp")
