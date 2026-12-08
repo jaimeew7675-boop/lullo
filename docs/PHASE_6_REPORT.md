@@ -169,7 +169,7 @@ All of these are stated in PRIVACY.md and in the app.
 | Run | Result |
 |---|---|
 | Every group in Playwright Chromium (`bash tests/run.sh`) | **418/418** (`care` 88; other groups 330) |
-COMPAT_ROW
+| Cross-browser: every pair of Chromium, Firefox and WebKit (`bash tests/run.sh compat`), now with a care check in each | **172/172** |
 | Vendored libraries, secret scan with history, `npm audit`, CSP hashes | all pass |
 
 Bugs the tests found and the fixes are in [PHASE_6_TEST_RESULTS.md](PHASE_6_TEST_RESULTS.md#bugs-found-by-the-tests-and-fixed). The ones that would have reached caregivers:
