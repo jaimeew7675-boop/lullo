@@ -12,7 +12,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%2315111b'/%3E%3Cpath d='M40 12a22 22 0 1 0 14 34A18 18 0 0 1 40 12z' fill='%23ffb385'/%3E%3C/svg%3E">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-F/FY3739Hg3hMfYGFyF3eqZFyd8DpVBaj/5qX3HNt5Y='; style-src 'self' 'sha256-B/rGHBH9QIpSLkR4RGmBDAn5aO/Rtb2PoTkWcWYpiHU='; font-src 'self'; frame-src 'none'; worker-src 'none'; manifest-src 'self'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self' https://0.peerjs.com wss://0.peerjs.com https://ntfy.sh http://127.0.0.1:* ws://127.0.0.1:* http://localhost:* ws://localhost:*; object-src 'none'; base-uri 'none'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-61QV6+Z3C8+oVztXpO6HaS60KdRuOQKAosgQpkPvQbA='; style-src 'self' 'sha256-B/rGHBH9QIpSLkR4RGmBDAn5aO/Rtb2PoTkWcWYpiHU='; font-src 'self'; frame-src 'none'; worker-src 'none'; manifest-src 'self'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self' https://0.peerjs.com wss://0.peerjs.com https://ntfy.sh http://127.0.0.1:* ws://127.0.0.1:* http://localhost:* ws://localhost:*; object-src 'none'; base-uri 'none'; form-action 'self'">
 <title>Lullo Baby Monitor</title>
 <meta name="description" content="A private baby monitor for the devices you already own: live video and sound, cry alerts, soothing sounds and a shared care log. No account, nothing recorded. Not a medical device.">
 <meta property="og:type" content="website">
@@ -2034,7 +2034,7 @@ const dayOf=t=>{const d=new Date(t),y=new Date();if(d.toDateString()===y.toDateS
    (localStorage) that is sent one operation at a time once connected; the nursery answers cok or cno. A refused change is
    never dropped silently: a conflict is kept until the caregiver applies or discards it. The copy is deleted when this
    phone is removed, when temporary access ends, or with Delete all data. */
-const PC={tries:new Map(),recs:new Map(),ep:'',seq:0,ret:365,off:0,room:'',ok:false,q:[],fl:null,conf:[],stage:null,v:null,dirty:new Set(),full:false,saveT:0,stErr:0,loaded:false,err:''};
+const PC={tries:new Map(),recs:new Map(),ep:'',seq:0,ret:365,off:0,room:'',ok:false,q:[],fl:null,conf:[],stage:null,v:null,dirty:new Set(),full:false,saveT:0,stErr:0,loaded:false,err:'',lg:false};
 const cnow=()=>Date.now()+PC.off;
 const newId=()=>rcode(16),newOp=()=>rcode(12);
 const crole=()=>C.role||((store.get('pair',null)||{}).role)||'';
@@ -2551,6 +2551,8 @@ $('#pform').onsubmit=e=>{e.preventDefault();const code=clean($('#pcode').value),
  if(inv.length!==10&&!(pr&&pr.room===code)){$('#pmsg').textContent='Add the 10-character invite code shown under the room code on the nursery screen.';return}
  connect(code,inv.length===10?inv:'')};
 function pSecond(){const t=Date.now();C.tick++;$('#pclock').textContent=' · '+fmt(t);if(NS.on)nsTick();
+ /* the older-nursery fallback starts 5 s after pairing with no message to redraw on, so redraw when it changes */
+ {const lg=legacyCare();if(lg!==PC.lg){PC.lg=lg;PC.v=null;renderCare();renderHome()}}
  /* no fresh sound levels (lost, not yet connected, microphone off): the meter falls flat and says so, it never keeps moving */
  const nd=!C.auth||C.lost||!micOk()||t-(C.lvAt||0)>2500;if(nd){pMeter.set(0,C.c,C.s);nsMeter.set(0,C.c,C.s)}const ndl=$('#noData');ndl.hidden=!nd;ndl.textContent=C.auth&&!C.lost&&!micOk()?'Sound unavailable':'No sound data';
  leftTick();cTick();if(C.tick%5===0)remCheck();
@@ -2737,7 +2739,7 @@ document.addEventListener('focusin',e=>{const el=e.target,m=$('#pmain');if(m.hid
    On open, on return to the app and every 10 min, compare with the server.
    Idle: reload into the new version straight away.
    Monitoring or watching: never cut the stream; update the moment the session ends, or on tap. */
-const VER='2026.12.08-5';
+const VER='2026.12.08-6';
 if(PREVIEW){$('#testV').hidden=false;document.title='TEST · '+document.title}
 $('#verH').textContent='Version '+VER+(PREVIEW?' (test version)':'');$('#verS').textContent='Version '+VER+'.';
 let pendingVer=null;

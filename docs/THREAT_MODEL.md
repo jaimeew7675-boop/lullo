@@ -243,7 +243,7 @@ Phase 5 changed how Lullo looks and is organised. Pairing, keys, invites, the ha
 - **Issue (pre-existing, Phase 4):** the picture's container and the "Not live" label both used the class name `stale`, so when the video went stale (a lost connection or frozen video) the picture shrank to a small box. The Not live label and the lost-connection warning still showed. Found during the Phase 5 review (commit 5409662).
 - **Fix:** the container's state class is `is-stale`. **Verification:** `ui`: with the connection lost, the picture keeps its size and shows Not live. The live site (`2026.12.04-3`) and the Phase 4 candidate still have it; fixing it on `phase-4-rc` is the owner's choice.
 
-## Phase 6 (care tracker, 2026.12.08-5)
+## Phase 6 (care tracker, 2026.12.08-6)
 
 Phase 6 turns the care log into a care diary shared between caregivers: feeds with timers, bottles, pumping, a milk inventory, diapers, sleep, growth, activities, appointments, reminders, notes and handoffs. Design: `docs/CARE_DATA_ARCHITECTURE.md`. Pairing, keys, the handshake, media hold-back, the CSP (apart from the two hashes) and the libraries are unchanged. What it added, and how each part is held:
 

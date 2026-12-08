@@ -1,6 +1,6 @@
 # Phase 6 screenshots
 
-Version `2026.12.08-4`, branch `phase-6-care` (`2026.12.08-5` changes only how a removed phone deletes its copy, which nothing on these screens shows). The care diary on a phone (390×844), a tablet (820×1180) and a desktop (1440×900), plus the nursery's Care history card.
+Version `2026.12.08-4`, branch `phase-6-care` (`2026.12.08-5` and `-6` change only how a removed phone deletes its copy and when the older-nursery notice is drawn; neither shows on these screens). The care diary on a phone (390×844), a tablet (820×1180) and a desktop (1440×900), plus the nursery's Care history card.
 
 **How they were made:** `python3 tools/care-screenshots.py docs/screenshots/phase-6` (servers as in `tests/run.sh`). The setup is:
 - headless Chromium on Linux with Chrome's **fake camera** (the green test pattern) and **fake microphone**, and a local PeerJS server
