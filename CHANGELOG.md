@@ -4,7 +4,7 @@ Versions are the app's `VER` (date and a counter). Lullo is not a medical device
 
 ## 2026.12.08-6: Phase 6 care diary (production, released 8 December 2026)
 
-Released on 8 December 2026 with the owner's approval (pull request [jaimeew7675-boop/lullo#8](https://github.com/jaimeew7675-boop/lullo/pull/8)). Not verified on real devices: test 12 in `docs/MANUAL_DEVICE_TESTING.md` is still to be run. On first load the nursery moves the old care log into the new diary; after the update, take a care backup on the nursery (dashboard, Care history, Back up).
+Released on 8 December 2026 with the owner's approval (pull request [jaimeew7675-boop/lullo#8](https://github.com/jaimeew7675-boop/lullo/pull/8)). Served by GitHub Pages within a minute of the merge (`52f9e15`); on the live site the live test passed 7/7 through the real PeerJS cloud and the release check workflow was green. Not verified on real devices: test 12 in `docs/MANUAL_DEVICE_TESTING.md` is still to be run. On first load the nursery moves the old care log into the new diary; after the update, take a care backup on the nursery (dashboard, Care history, Back up).
 
 Care becomes a care diary shared between caregivers, stored on the nursery and copied to every phone allowed to see history. Lullo is not a medical device and does not monitor breathing; the diary records what caregivers enter and never diagnoses.
 
