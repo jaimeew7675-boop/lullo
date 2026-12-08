@@ -160,6 +160,30 @@ async def run_pair(pw, ne, pe):
         check(f"{tag}: nursery sound arrives", heard, d)
         check(f"{tag}: sound level messages arrive", await wait_for(p, "window.__lullo.C.c>0", 5000))
 
+        # care diary (Phase 6): the nursery keeps it in IndexedDB, the phone keeps a copy in IndexedDB too
+        await p.click("[data-tab=care]")
+        synced = await wait_for(p, "window.__lullo.PC.ok", 10000)
+        await p.click("#cDock [data-q=diaper]")
+        await p.click("#cpickL [data-i='0']")
+        diaper = await wait_for(n, "[...window.__lullo.CS.recs.values()].some(r=>r.k==='diaper'&&!r.del)", 8000)
+        await p.click("#cdL")
+        timing = await wait_for(n, "[...window.__lullo.CS.recs.values()].some(r=>r.k==='breast'&&r.e===0)", 8000)
+        await p.wait_for_timeout(1200)
+        await p.click("#cTim [data-ca=tmr][data-a=stop]")
+        fed = await wait_for(n, "[...window.__lullo.CS.recs.values()].some(r=>r.k==='breast'&&r.e>0)", 8000)
+        on_phone = await wait_for(p, "[...window.__lullo.PC.recs.values()].filter(r=>!r.del&&(r.k==='diaper'||r.k==='breast'&&r.e>0)).length===2", 8000)
+        idb = "st=>new Promise(r=>{const q=indexedDB.open('lullo');q.onsuccess=()=>{try{const t=q.result.transaction(st).objectStore(st).count();t.onsuccess=()=>r(t.result);t.onerror=()=>r(-1)}catch(e){r(-2)}};q.onerror=()=>r(-3)})"
+        n_idb = p_idb = 0
+        for _ in range(20):
+            n_idb, p_idb = await n.evaluate(idb, "care"), await p.evaluate(idb, "pcare")
+            if n_idb >= 2 and p_idb >= 2:
+                break
+            await p.wait_for_timeout(250)
+        check(f"{tag}: care diary: a diaper and a timed feed are saved on the nursery and copied to the phone",
+              synced and diaper and timing and fed and on_phone and n_idb >= 2 and p_idb >= 2,
+              f"synced {synced}, diaper {diaper}, timer {timing}, finished {fed}, phone {on_phone}, nursery db {n_idb}, phone db {p_idb}")
+        await p.click("[data-tab=soothe]")
+
         await n.evaluate("window.__lullo.N.hi=window.__lullo.N.mid=window.__lullo.N.low=0;window.__lullo.setSt('cry')")
         cried = await wait_for(p, "/Crying/.test(document.querySelector('#pH').textContent)", 5000)
         check(f"{tag}: phone shows Crying", cried, await p.text_content("#pH"))
