@@ -83,7 +83,7 @@ Lullo is not a medical device and does not monitor breathing. No phase changes t
 - **Acceptance criteria:** entries sync to every permitted phone; export works offline; data deletion removes everything. Met in automated tests (`care` group); see `docs/PHASE_6_TEST_RESULTS.md`.
 - **Security requirements:** new message types each need a schema, a permission (`NEED`) and a test; history permission respected; message size under 16 KB. Met: `docs/THREAT_MODEL.md` (Phase 6).
 - **Testing:** schema and permission tests for every new message; data deletion tests; offline, conflict, migration and storage-failure tests.
-- **Complexity:** Medium–High. **Status:** Built on branch `phase-6-care` (`2026.12.08-2`), awaiting the owner's review and real-device checks; not released. **Blockers:** none.
+- **Complexity:** Medium–High. **Status:** Built on branch `phase-6-care` (`2026.12.08-3`), awaiting the owner's review and real-device checks; not released. **Blockers:** none.
 - **Not verified:** real iPhone/iPad behaviour (Safari storage limits, printing to PDF, the share sheet, timers after the phone sleeps). See `docs/MANUAL_DEVICE_TESTING.md`.
 
 ## Phase 7: Lullo Intelligence

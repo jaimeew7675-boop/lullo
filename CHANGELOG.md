@@ -2,7 +2,7 @@
 
 Versions are the app's `VER` (date and a counter). Lullo is not a medical device and does not monitor breathing.
 
-## 2026.12.08-2: Phase 6 care diary (not released; branch `phase-6-care`)
+## 2026.12.08-3: Phase 6 care diary (not released; branch `phase-6-care`)
 
 Care becomes a care diary shared between caregivers, stored on the nursery and copied to every phone allowed to see history. Lullo is not a medical device and does not monitor breathing; the diary records what caregivers enter and never diagnoses.
 
