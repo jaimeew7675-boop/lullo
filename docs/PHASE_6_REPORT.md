@@ -22,7 +22,7 @@ Lullo is not a medical device and does not monitor breathing. Phase 6 records wh
   - Revoked and expired phones can't sync. A removed phone deletes its copy when the nursery refuses it, and an expired phone deletes it when its time runs out.
   - ntfy reminders carry no details.
   - No new outside service was added. The CSP changed only in its two hashes.
-- **Tests:** a new `care` group (RESULTS_CARE) plus the full regression (RESULTS_FULL). Details: [PHASE_6_TEST_RESULTS.md](PHASE_6_TEST_RESULTS.md).
+- **Tests:** a new `care` group (88 checks) and the full regression: **418/418** in Chromium. The tests found six app bugs during development, all fixed (listed in the test results), and no check was loosened. Details: [PHASE_6_TEST_RESULTS.md](PHASE_6_TEST_RESULTS.md).
 - **Not verified:** nothing has run on a real iPhone, iPad or Android device ([MANUAL_DEVICE_TESTING.md](MANUAL_DEVICE_TESTING.md), test 12).
 
 ## What was built
@@ -166,7 +166,21 @@ All of these are stated in PRIVACY.md and in the app.
 
 ## Automated test results
 
-RESULTS_TABLE
+| Run | Result |
+|---|---|
+| Every group in Playwright Chromium (`bash tests/run.sh`) | **418/418** (`care` 88; other groups 330) |
+COMPAT_ROW
+| Vendored libraries, secret scan with history, `npm audit`, CSP hashes | all pass |
+
+Bugs the tests found and the fixes are in [PHASE_6_TEST_RESULTS.md](PHASE_6_TEST_RESULTS.md#bugs-found-by-the-tests-and-fixed). The ones that would have reached caregivers:
+- an acknowledged handoff note vanished after the nursery reloaded
+- a handoff acknowledgement could block a phone's queue of unsent changes
+- Add milk was refused
+- after a nursery storage failure, a queued entry was re-sent only when something else happened
+- an older phone's future-dated log entry was stored as "now" (F30)
+- "Awake since" could show the wrong time
+
+All were fixed before this pull request.
 
 ## Performance
 
