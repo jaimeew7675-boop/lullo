@@ -1,6 +1,6 @@
 # Phase 6 report: care tracker
 
-Version `2026.12.08-3`, branch `phase-6-care`, built on production `2026.12.06-8` (`main` at `6d5c80e`). **Not released.** The pull request waits for the owner's review and approval; nothing was merged or deployed, and the preview was not published.
+Version `2026.12.08-4`, branch `phase-6-care`, built on production `2026.12.06-8` (`main` at `6d5c80e`). **Not released.** The pull request waits for the owner's review and approval; nothing was merged or deployed, and the preview was not published.
 
 Lullo is not a medical device and does not monitor breathing. Phase 6 records what caregivers log. It doesn't infer sleep, judge milk safety, calculate growth percentiles or make medical assessments.
 
@@ -141,7 +141,7 @@ Design: [CARE_DATA_ARCHITECTURE.md](CARE_DATA_ARCHITECTURE.md).
 
 ## Security review
 
-The full list is in [THREAT_MODEL.md](THREAT_MODEL.md#phase-6-care-tracker-20261208-3). In short:
+The full list is in [THREAT_MODEL.md](THREAT_MODEL.md#phase-6-care-tracker-20261208-4). In short:
 
 | Area | How it is held | Test |
 |---|---|---|
@@ -214,7 +214,7 @@ PERF_NOTES
 
 ## Migration
 
-- **Nursery:** on first load of `2026.12.08-3`, IndexedDB is upgraded to version 2 and the old `lullo-log` is copied in, then removed. Pairings, keys, prefs, events and movement history are unchanged.
+- **Nursery:** on first load of `2026.12.08-4`, IndexedDB is upgraded to version 2 and the old `lullo-log` is copied in, then removed. Pairings, keys, prefs, events and movement history are unchanged.
 - **Phones:** no migration. A phone with history permission builds its copy from the nursery on the next connection.
 - **Order:** devices update themselves through the existing auto-update; a monitoring session finishes first. Phones and nursery can update in either order (see "Older versions").
 

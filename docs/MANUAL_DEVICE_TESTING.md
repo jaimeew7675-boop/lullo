@@ -154,7 +154,7 @@ Use the preview copy (see `docs/DEPLOYMENT_GUIDE.md`) or a local copy; don't tes
 | 11.12 | Computer browser 1440 px wide | Sidebar on the left, picture in the middle, section on the right | | NOT VERIFIED | | |
 | 11.13 | iPhone SE or another small phone, with the iPad (two cameras) as the nursery: Home | Toolbar shows two rows (4 + 3 buttons, including Switch camera); nothing scrolls sideways; Talk is on screen | | NOT VERIFIED | | |
 
-## Test 12: Phase 6 care diary (`2026.12.08-3`)
+## Test 12: Phase 6 care diary (`2026.12.08-4`)
 
 Use the preview copy or a local copy; don't test on the live site until it is released. Use made-up entries, then Clear care history afterwards if you want a clean diary.
 
