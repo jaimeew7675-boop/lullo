@@ -200,17 +200,25 @@ PERF_NOTES
 
 ## Remaining real-device testing
 
-[MANUAL_DEVICE_TESTING.md](MANUAL_DEVICE_TESTING.md), test 12 (12.1–12.11), all NOT VERIFIED:
+[MANUAL_DEVICE_TESTING.md](MANUAL_DEVICE_TESTING.md), test 12. All items are NOT VERIFIED:
 
-1. Breastfeeding timer on an iPhone: lock the phone mid-feed, unlock, and check the time.
-2. Two phones logging at once, with one in airplane mode, then reconnecting.
-3. Milk: pump into the fridge, use part from the other phone, thaw from the freezer.
-4. Reminders with the phone unlocked (toast and chime) and locked (ntfy).
-5. CSV opened in Numbers and Excel, and printing or Save as PDF from iOS Safari.
-6. Home Screen app on iOS (separate storage): pairing again, then the care copy.
-7. Old phone (`2026.12.06-8`) with the new nursery, and the reverse.
-8. VoiceOver on the Care views and dialogs.
-9. Monitoring for a night while logging care: alerts, Talk and the Nightstand.
+| # | Test |
+|---|---|
+| 12.1 | A breastfeeding timer through a locked iPhone |
+| 12.2 | Two phones seeing the same timer |
+| 12.3 | Airplane mode, then reconnecting without duplicates |
+| 12.4 | CSV and printing or Save as PDF from iOS |
+| 12.5 | Back up and Restore on the iPad |
+| 12.6 | Units on two phones |
+| 12.7 | The Night theme in a dark room |
+| 12.8 | VoiceOver on Care |
+| 12.9 | Removing a phone that has the diary open |
+| 12.10 | Crying while logging care |
+| 12.11 | A reminder through ntfy on a locked phone |
+
+Also worth a look on the owner's devices:
+- an old phone still on `2026.12.06-8` with the new nursery, and the reverse
+- the Home Screen app on iOS: its separate storage means pairing again, and then its own copy of the diary
 
 ## Migration
 
