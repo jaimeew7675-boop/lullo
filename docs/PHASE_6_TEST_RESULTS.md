@@ -45,6 +45,8 @@ Each was fixed in the app or the test, and the affected groups were rerun. No ch
 | `care` | Several expectations were wrong: the daylight-saving sum (8 h, not 9), the action name, the CSV range and print completion | Test bugs | Corrected to what the app should do |
 | Screenshot review | "Awake since" used the sleep that started last, not the one that ended last; Today said "No sleep yet" when there was sleep | App bug (phone) | Fixed |
 | Screenshot review | A running timer filled the first screen of every Care view on phones | Design | One-line timer outside Today and its own view |
+| `care` in CI (GitHub runner, not seen locally) | A phone removed less than half a second after its last change kept a small note on the phone: the room code and its sync position, no care entries. The phone's delayed save of its copy ran after the wipe | App bug (phone, `2026.12.08-4`) | The wipe cancels any pending save (`2026.12.08-5`). The test now sends a change just before the removal, so it hits this case every time: it failed on `-4` locally and passes on `-5` |
+| `care` in CI (once in two runs) | The check that a new phone works with an older nursery failed once without saying which step | Test (no details) | The check now reports each step (paired, notice shown, entry logged) and allows 30 s to pair on a slow runner, like the other pairing steps |
 
 ## Earlier runs
 

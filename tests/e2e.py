@@ -2559,6 +2559,9 @@ async def test_care(browser):
     await wait_for(b, "window.__lullo.C.auth&&window.__lullo.PC.ok", 60000)
     bid_dev = await b.evaluate("window.__lullo.C.me")
     has = await b.evaluate("window.__lullo.PC.recs.size")
+    # a change arrives just before the removal, so the phone's delayed save of its copy is still pending when it is wiped
+    await raw(a, {"t": "cput", "op": "WIPERACE02", "r": {"id": "WIPERACE00000001", "k": "note", "t": await a.evaluate("Date.now()-1000"), "n": "before removal"}})
+    await wait_for(b, "window.__lullo.PC.recs.has('WIPERACE00000001')", 5000)
     await raw(a, {"t": "revoke", "id": bid_dev})
     wiped = await wait_for(b, "window.__lullo.PC.recs.size===0", 10000)
     idbn = await b.evaluate("new Promise(r=>{const q=indexedDB.open('lullo');q.onsuccess=()=>{const t=q.result.transaction('pcare').objectStore('pcare').count();t.onsuccess=()=>r(t.result)}})")
@@ -2651,12 +2654,13 @@ async def test_care(browser):
         await p.goto((await invite_link(on, "parent")).replace(ob, BASE))  # the invite opens this version on the phone
         if await wait_for(on, "!!document.querySelector('#pendL [data-acc]')", 30000):
             await on.click("#pendL [data-acc]")
-        await wait_for(p, "window.__lullo.C.auth", 15000)
+        pauth = await wait_for(p, "window.__lullo.C.auth", 30000)
         await p.click("#nav [data-tab=care]")
-        legacy = await wait_for(p, "!document.querySelector('#cOld').hidden", 12000)
+        legacy = await wait_for(p, "!document.querySelector('#cOld').hidden", 15000)
         await p.click("#cDock [data-q=diaper]")
-        logged = await wait_for(on, "window.__lullo.N.log.some(x=>x.k==='diaper')", 5000)
-        check("with a nursery that hasn't updated, the phone says so and still logs feeds, diapers and sleep", legacy and logged)
+        logged = await wait_for(on, "window.__lullo.N.log.some(x=>x.k==='diaper')", 8000)
+        check("with a nursery that hasn't updated, the phone says so and still logs feeds, diapers and sleep", pauth and legacy and logged,
+              f"auth {pauth}, notice {legacy}, logged {logged}, nursery log {await on.evaluate('(window.__lullo.N.log||[]).map(x=>x.k)')}, phone ok {await p.evaluate('window.__lullo.PC.ok')}")
         ophctx = await context(browser, 390, 844)
         op_ = await ophctx.new_page()
         await op_.goto((await invite_link(n, "parent")).replace(BASE, ob))  # the invite opened on a phone still on the old version

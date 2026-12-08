@@ -1,6 +1,6 @@
 # Phase 6 report: care tracker
 
-Version `2026.12.08-4`, branch `phase-6-care`, built on production `2026.12.06-8` (`main` at `6d5c80e`). **Not released.** The pull request waits for the owner's review and approval; nothing was merged or deployed, and the preview was not published.
+Version `2026.12.08-5`, branch `phase-6-care`, built on production `2026.12.06-8` (`main` at `6d5c80e`). **Not released.** The pull request waits for the owner's review and approval; nothing was merged or deployed, and the preview was not published.
 
 Lullo is not a medical device and does not monitor breathing. Phase 6 records what caregivers log. It doesn't infer sleep, judge milk safety, calculate growth percentiles or make medical assessments.
 
@@ -22,7 +22,7 @@ Lullo is not a medical device and does not monitor breathing. Phase 6 records wh
   - Revoked and expired phones can't sync. A removed phone deletes its copy when the nursery refuses it, and an expired phone deletes it when its time runs out.
   - ntfy reminders carry no details.
   - No new outside service was added. The CSP changed only in its two hashes.
-- **Tests:** a new `care` group (88 checks) and the full regression: **418/418** in Chromium. The tests found six app bugs during development, all fixed (listed in the test results), and no check was loosened. Details: [PHASE_6_TEST_RESULTS.md](PHASE_6_TEST_RESULTS.md).
+- **Tests:** a new `care` group (88 checks) and the full regression: **418/418** in Chromium. The tests found seven app bugs during development, all fixed (listed in the test results), and no check was loosened. Details: [PHASE_6_TEST_RESULTS.md](PHASE_6_TEST_RESULTS.md).
 - **Not verified:** nothing has run on a real iPhone, iPad or Android device ([MANUAL_DEVICE_TESTING.md](MANUAL_DEVICE_TESTING.md), test 12).
 
 ## What was built
@@ -141,7 +141,7 @@ Design: [CARE_DATA_ARCHITECTURE.md](CARE_DATA_ARCHITECTURE.md).
 
 ## Security review
 
-The full list is in [THREAT_MODEL.md](THREAT_MODEL.md#phase-6-care-tracker-20261208-4). In short:
+The full list is in [THREAT_MODEL.md](THREAT_MODEL.md#phase-6-care-tracker-20261208-5). In short:
 
 | Area | How it is held | Test |
 |---|---|---|
@@ -180,6 +180,7 @@ Bugs the tests found and the fixes are in [PHASE_6_TEST_RESULTS.md](PHASE_6_TEST
 - after a nursery storage failure, a queued entry was re-sent only when something else happened
 - an older phone's future-dated log entry was stored as "now" (F30)
 - "Awake since" could show the wrong time
+- a removed phone could keep a small note with the room code (no care entries) if it was removed within half a second of a change
 
 All were fixed before this pull request.
 
@@ -236,7 +237,7 @@ Also worth a look on the owner's devices:
 
 ## Migration
 
-- **Nursery:** on first load of `2026.12.08-4`, IndexedDB is upgraded to version 2 and the old `lullo-log` is copied in, then removed. Pairings, keys, prefs, events and movement history are unchanged.
+- **Nursery:** on first load of `2026.12.08-5`, IndexedDB is upgraded to version 2 and the old `lullo-log` is copied in, then removed. Pairings, keys, prefs, events and movement history are unchanged.
 - **Phones:** no migration. A phone with history permission builds its copy from the nursery on the next connection.
 - **Order:** devices update themselves through the existing auto-update; a monitoring session finishes first. Phones and nursery can update in either order (see "Older versions").
 
