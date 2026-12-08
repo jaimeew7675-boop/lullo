@@ -3,9 +3,9 @@
 This is the maintained plan for Lullo. Update it whenever a phase changes status.
 
 **Status words:** Implemented (built and covered by automated tests), Verified (also confirmed by the owner on real devices), In progress, Planned, Blocked.
-Automated browser tests are not real-device verification. As of 7 December 2026 **no feature is marked Verified**, because the physical-device checklist in `docs/MANUAL_DEVICE_TESTING.md` has not been run yet. Phases 4 and 5 were released on 7 December 2026 by the owner's decision with that checklist still outstanding.
+Automated browser tests are not real-device verification. As of 8 December 2026 **no feature is marked Verified**, because the physical-device checklist in `docs/MANUAL_DEVICE_TESTING.md` has not been run yet. Phases 4 and 5 were released on 7 December 2026 and Phase 6 on 8 December 2026 by the owner's decision with that checklist still outstanding.
 
-**Production:** `2026.12.06-8` (Phase 5, released 7 December 2026) at https://jaimeew7675-boop.github.io/lullo/.
+**Production:** `2026.12.08-6` (Phase 6, released 8 December 2026) at https://jaimeew7675-boop.github.io/lullo/.
 
 Lullo is not a medical device and does not monitor breathing. No phase changes that. Intelligent features (Phase 7) are estimates and observations, never diagnoses or guarantees.
 
@@ -15,8 +15,8 @@ Lullo is not a medical device and does not monitor breathing. No phase changes t
 | 2 | Expanded monitoring | Implemented; on production; not Verified |
 | 3 | Security overhaul | Implemented; on production since `2026.12.04-3` (6 Dec 2026); not Verified |
 | 4 | Release verification | Implemented; released 7 Dec 2026 (`2026.12.06-4`); not Verified (owner device tests outstanding) |
-| 5 | Complete UI/UX overhaul | Implemented; on production since 7 Dec 2026 (`2026.12.06-8`); not Verified (owner device tests outstanding) |
-| 6 | Advanced baby care | Planned |
+| 5 | Complete UI/UX overhaul | Implemented; released 7 Dec 2026 (`2026.12.06-8`); not Verified (owner device tests outstanding) |
+| 6 | Advanced baby care | Implemented; released 8 Dec 2026 (`2026.12.08-6`); not Verified (owner device tests outstanding) |
 | 7 | Lullo Intelligence | Planned |
 | 8 | Advanced monitoring | Planned (some parts already exist) |
 | 9 | Independent infrastructure | Planned; needs owner decision on spending |
@@ -78,12 +78,13 @@ Lullo is not a medical device and does not monitor breathing. No phase changes t
 ## Phase 6: Advanced baby care
 
 - **Objective:** a useful, private care diary shared between caregivers.
-- **Features:** [ ] breastfeeding timers · [ ] last feeding side · [ ] bottle tracking · [ ] pumping tracker · [ ] breast milk inventory · [ ] diaper tracking (basic logging exists) · [ ] sleep tracking (basic log exists) · [ ] growth measurements · [ ] tummy time · [ ] caregiver handoffs · [ ] appointment reminders · [ ] local care-report export (file on the device; nothing uploaded)
-- **Dependencies:** Phase 5 layout; storage limits (localStorage) may need IndexedDB.
-- **Acceptance criteria:** entries sync to every permitted phone; export works offline; data deletion removes everything.
-- **Security requirements:** new message types each need a schema, a permission (`NEED`) and a test; history permission respected; message size under 16 KB.
-- **Testing:** schema and permission tests for every new message; data deletion tests.
-- **Complexity:** Medium–High. **Status:** Planned. **Blockers:** Phase 5.
+- **Features:** [x] breastfeeding timers · [x] last feeding side · [x] bottle tracking · [x] pumping tracker · [x] breast milk inventory · [x] diaper tracking · [x] sleep tracking (logged only) · [x] growth measurements (no percentiles) · [x] tummy time and activities · [x] caregiver handoffs · [x] appointments, vaccinations and reminders · [x] local care-report export (CSV, printable report; nothing uploaded) · [x] IndexedDB storage, offline queue, sync, retention, backup and restore
+- **Dependencies:** Phase 5 layout. Done.
+- **Acceptance criteria:** entries sync to every permitted phone; export works offline; data deletion removes everything. Met in automated tests (`care` group); see `docs/PHASE_6_TEST_RESULTS.md`.
+- **Security requirements:** new message types each need a schema, a permission (`NEED`) and a test; history permission respected; message size under 16 KB. Met: `docs/THREAT_MODEL.md` (Phase 6).
+- **Testing:** schema and permission tests for every new message; data deletion tests; offline, conflict, migration and storage-failure tests.
+- **Complexity:** Medium–High. **Status:** Implemented; released 8 Dec 2026 (`2026.12.08-6`), not Verified. Report: `docs/PHASE_6_REPORT.md`. **Blockers:** owner device tests (`docs/MANUAL_DEVICE_TESTING.md`, test 12).
+- **Not verified:** real iPhone/iPad behaviour (Safari storage limits, printing to PDF, the share sheet, timers after the phone sleeps). See `docs/MANUAL_DEVICE_TESTING.md`.
 
 ## Phase 7: Lullo Intelligence
 

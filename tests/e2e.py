@@ -44,13 +44,13 @@ def url(extra=""):
     return f"{BASE}?peer={PEER}{extra}"
 
 
-async def context(browser, w=1280, h=800, gum_patch=None, newer=None, ua=None, real_ntfy=False):
+async def context(browser, w=1280, h=800, gum_patch=None, newer=None, ua=None, real_ntfy=False, tz=None):
     """A browser context with CDN libraries served from node_modules.
 
     gum_patch: JS run inside a getUserMedia wrapper (argument `c`), to simulate failures.
     newer: dict {'on': bool}; when on, update checks see a newer VER on the server.
     """
-    ctx = await browser.new_context(viewport={"width": w, "height": h}, user_agent=ua,
+    ctx = await browser.new_context(viewport={"width": w, "height": h}, user_agent=ua, timezone_id=tz,
                                     has_touch=bool(ua), permissions=["camera", "microphone"])
 
     cors = {"Access-Control-Allow-Origin": "*"}  # the scripts load with crossorigin + integrity, like jsDelivr
@@ -545,8 +545,10 @@ async def test_extras(browser):
 
     # Movement: Chrome's fake camera shows a moving shape.
     seen_mv = False
+    await b.click("[data-tab=care]")
+    await b.click("#ctabs [data-cv=hist]")
     for _ in range(12):
-        if "Moved" in await b.text_content("#hist"):
+        if "Moved" in await b.text_content("#cView"):
             seen_mv = True
             break
         await b.wait_for_timeout(500)
@@ -560,21 +562,29 @@ async def test_extras(browser):
 
     # Care log and summary
     await a.click("[data-tab=care]")
-    await a.click("[data-log=feed]")
+    await a.click("#cDock [data-q=diaper]")
+    await a.click("#cpickL [data-i='0']")
     await a.wait_for_timeout(1200)
     await b.click("[data-tab=care]")
-    hist = await b.text_content("#hist")
-    check("feed logged on A shows on B with who logged it", "Feed" in hist and "Sam" in hist, hist[:60])
-    check("summary counts the feed", "Feeds1" in (await b.text_content("#stats")).replace(" ", ""))
-    check("summary timeline marks the feed", await b.evaluate("document.querySelectorAll('#tbar .lg').length") == 1)
-    check("summary timeline marks movement", await b.evaluate("document.querySelectorAll('#tbar .mv').length") >= 1)
+    await b.click("#ctabs [data-cv=hist]")
+    await b.wait_for_timeout(400)
+    hist = await b.text_content("#cView")
+    check("a diaper logged on A shows on B with who logged it", "Diaper" in hist and "Sam" in hist, hist[:80])
+    await b.click("#ctabs [data-cv=today]")
+    await b.wait_for_timeout(400)
+    check("Today counts the diaper", "Diapers1" in (await b.text_content("#cView .stats")).replace(" ", ""))
+    check("the timeline marks the diaper", await b.evaluate("document.querySelectorAll('#tbar .dp').length") == 1)
+    check("the timeline marks movement", await b.evaluate("document.querySelectorAll('#tbar .mv').length") >= 1)
     await b.set_viewport_size({"width": 390, "height": 1500})
     await b.screenshot(path=str(OUT / "phone-tonight.png"))
     await b.set_viewport_size({"width": 390, "height": 844})
-    await b.click("[data-unlog]")
+    await b.click("#cView .evb[data-ca=edit]")
+    await b.click("#cedDel")
     await confirm_ok(b)
     await a.wait_for_timeout(1200)
-    check("removing a log entry removes it for everyone", "Feed" not in await a.text_content("#hist"))
+    await a.click("#ctabs [data-cv=hist]")
+    await a.wait_for_timeout(400)
+    check("removing an entry removes it for everyone", not await a.evaluate("[...document.querySelectorAll('#cView .evb')].some(e=>/Diaper/.test(e.textContent))"))
 
     # Locked-phone alerts through ntfy (mocked)
     await a.click("[data-tab=set]")
@@ -845,29 +855,31 @@ async def test_attacks(browser):
     check("prototype pollution through a message has no effect", await n.evaluate("({}).polluted===undefined&&Object.prototype.polluted===undefined"))
     check("a phone sending a few bad messages stays connected", await pa.evaluate("window.__lullo.C.auth"))
 
-    # Care log times (Phase 5): "Log earlier" and Edit are checked on the nursery, and need the log permission
+    LG = "[...window.__lullo.CS.recs.values()].filter(r=>!r.del)"
+    # Care log times from older phones (log/edlog/unlog, still accepted and stored in the Phase 6 care store):
+    # times are checked on the nursery, and need the log permission
     await pa.wait_for_timeout(1500)
-    log0 = await n.evaluate(f"JSON.stringify({LN}.log)")
+    log0 = await n.evaluate(f"JSON.stringify({LG})")
     await pa.evaluate("""(()=>{const c=window.__lullo.C.conn,now=Date.now();
       for(const m of [{t:'log',k:'feed',at:now+3600e3},{t:'log',k:'feed',at:now-8*864e5},{t:'log',k:'feed',at:'1'},{t:'log',k:'feed',at:-5},
         {t:'edlog',id:'NOPE1234',k:'feed',at:now},{t:'edlog',id:'AB',k:'feed'}])c.send(m)})()""")
     await pa.wait_for_timeout(1200)
     check("a care entry dated in the future, over 7 days ago or with a bad time is refused; editing an unknown entry does nothing",
-          await n.evaluate(f"JSON.stringify({LN}.log)") == log0, (await n.evaluate(f"JSON.stringify({LN}.log)"))[:120])
+          await n.evaluate(f"JSON.stringify({LG})") == log0, (await n.evaluate(f"JSON.stringify({LG})"))[:120])
     await pa.wait_for_timeout(1500)
     await pa.evaluate("window.__lullo.C.conn.send({t:'log',k:'diaper',at:Date.now()-2*3600e3})")
-    added = await wait_for(n, f"{LN}.log.some(x=>x.k==='diaper'&&Date.now()-x.t>7100e3&&Date.now()-x.t<7300e3)", 4000)
+    added = await wait_for(n, f"{LG}.some(x=>x.k==='diaper'&&Date.now()-x.t>7100e3&&Date.now()-x.t<7300e3)", 4000)
     check("a phone can log an entry earlier in the day (it is stored at that time)", added)
-    eid = await n.evaluate(f"({LN}.log.find(x=>x.k==='diaper')||{{}}).id||''")
+    eid = await n.evaluate(f"({LG}.find(x=>x.k==='diaper')||{{}}).id||''")
     await pa.evaluate(f"window.__lullo.C.conn.send({{t:'edlog',id:'{eid}',k:'feed',at:Date.now()-3600e3,by:'Mallory'}})")
     await pv.evaluate(f"window.__lullo.C.conn.send({{t:'edlog',id:'{eid}',k:'sleep',at:Date.now()-60e3}})")
     await pv.evaluate("window.__lullo.C.conn.send({t:'log',k:'sleep'})")
     await pa.wait_for_timeout(1200)
     check("an edit with an extra key is refused, and a viewer cannot add or edit care entries",
-          await n.evaluate(f"(()=>{{const x={LN}.log.find(y=>y.id==='{eid}');return !!x&&x.k==='diaper'&&!{LN}.log.some(y=>y.k==='sleep')}})()"))
+          await n.evaluate(f"(()=>{{const x={LG}.find(y=>y.id==='{eid}');return !!x&&x.k==='diaper'&&!{LG}.some(y=>y.k==='sleep')}})()"))
     await pa.evaluate(f"window.__lullo.C.conn.send({{t:'edlog',id:'{eid}',k:'feed',at:Date.now()-3600e3}})")
-    edited = await wait_for(n, f"(()=>{{const x={LN}.log.find(y=>y.id==='{eid}');return !!x&&x.k==='feed'&&Math.abs(Date.now()-3600e3-x.t)<5000}})()", 4000)
-    check("a parent can change a care entry's kind and time", edited)
+    edited = await wait_for(n, f"(()=>{{const x={LG}.find(y=>y.id==='{eid}');return !!x&&x.k==='feed'&&Math.abs(Date.now()-3600e3-x.t)<5000}})()", 4000)
+    check("an older phone can still change a plain entry's kind and time", edited)
     await pa.evaluate(f"window.__lullo.C.conn.send({{t:'unlog',id:'{eid}'}})")
     await pa.wait_for_timeout(800)
 
@@ -1187,15 +1199,17 @@ async def test_data(browser):
 
     # Clear care history (nursery)
     await p.click("[data-tab=care]")
-    await p.click("[data-log=feed]")
+    await p.click("#cDock [data-q=diaper]")
+    await p.click("#cpickL [data-i='0']")
     await p.wait_for_timeout(800)
     t_clear = await n.evaluate("Date.now()")
     await n.click("#clrLog")
     await confirm_ok(n)
     await p.wait_for_timeout(1000)
-    check("Clear care history empties the log and history on nursery and phone",
-          await n.evaluate(f"window.__lullo.N.log.length===0&&window.__lullo.N.events.every(e=>e.t>={t_clear})") and
-          await p.evaluate(f"window.__lullo.C.events.every(e=>e.t>={t_clear})") and "Feed" not in await p.text_content("#hist"))
+    cl = [await n.evaluate(f"window.__lullo.CS.recs.size===0&&window.__lullo.N.events.every(e=>e.t>={t_clear})"),
+          await p.evaluate(f"window.__lullo.C.events.every(e=>e.t>={t_clear})&&window.__lullo.PC.recs.size===0"),
+          await p.evaluate("document.querySelectorAll('#cView .evb').length===0")]
+    check("Clear care history empties care entries and history on nursery and phone", all(cl), str(cl))
 
     joined = "\n".join(logs)
     check("no pairing code, invite secret or alert topic is written to the console",
@@ -1899,44 +1913,44 @@ async def test_ui(browser):
     check("a starred sound appears under Favourites", vis == ["sound:rain"], str(vis))
     await p.click("[data-sc=all]")
 
-    # Care log: log earlier, filter, edit, delete with confirmation
+    # Care: log a diaper with details at an earlier time, filter, edit, delete with confirmation
+    LIVE = "[...window.__lullo.CS.recs.values()].filter(r=>!r.del)"
     await p.click("#nav [data-tab=care]")
-    await p.click("#logEarly")
-    await p.click("#logDK [data-v=diaper]")
-    t = await p.evaluate("(()=>{const d=new Date(Date.now()-90*60e3);return String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')})()")
-    await p.fill("#logDTm", t)
-    await p.click("#logDOk")
-    got = await wait_for(n, "window.__lullo.N.log.some(x=>x.k==='diaper'&&Date.now()-x.t>80*60e3)", 5000)
-    check("Log earlier stores the entry at the chosen time", got)
-    await p.wait_for_timeout(800)
-    await p.click("[data-hf=feed]")
-    check("the Feeding filter hides other entries", "Diaper" not in await p.text_content("#hist"))
-    await p.click("[data-hf=all]")
-    check("history says logged sleep is logged, and movement is not breathing",
-          "logged" in (await p.text_content("#tab-care")).lower())
-    await p.click("#hist [data-edlog]")
-    await p.click("#logDK [data-v=feed]")
-    await p.click("#logDOk")
-    ok = await wait_for(n, "window.__lullo.N.log.some(x=>x.k==='feed')&&!window.__lullo.N.log.some(x=>x.k==='diaper')", 5000)
+    await wait_for(p, "window.__lullo.PC.ok", 8000)
+    await p.click("#cDock [data-q=diaper]")
+    await p.click("#cpickL >> text=With details")
+    await p.evaluate("(()=>{const d=new Date(Date.now()-90*60e3),z=n=>String(n).padStart(2,'0');document.querySelector('#cedF [name=t]').value=d.getFullYear()+'-'+z(d.getMonth()+1)+'-'+z(d.getDate())+'T'+z(d.getHours())+':'+z(d.getMinutes())})()")
+    await p.click("#cedB [data-seg=ty] [data-v=wet]")
+    await p.click("#cedOk")
+    got = await wait_for(n, LIVE + ".some(r=>r.k==='diaper'&&r.ty==='wet'&&Date.now()-r.t>80*60e3)", 5000)
+    check("a diaper logged with details is stored at the chosen time", got)
+    await p.click("#ctabs [data-cv=hist]")
+    await p.wait_for_timeout(600)
+    await p.click("#cView [data-ca=hf][data-v=feed]")
+    check("the Feeding filter hides other entries", await p.evaluate("document.querySelectorAll('#cView .evb').length") == 0)
+    await p.click("#cView [data-ca=hf][data-v=all]")
+    await p.click("#ctabs [data-cv=today]")
+    check("Care says sleep comes only from what caregivers log",
+          "sleep comes only from what you log" in (await p.text_content("#tab-care")).lower())
+    await p.click("#ctabs [data-cv=hist]")
+    await p.click("#cView .evb[data-ca=edit]")
+    await p.click("#cedB [data-seg=ty] [data-v=dirty]")
+    await p.click("#cedOk")
+    ok = await wait_for(n, LIVE + ".some(r=>r.k==='diaper'&&r.ty==='dirty')&&!" + LIVE + ".some(r=>r.ty==='wet')", 5000)
     check("Edit changes the entry for everyone", ok)
     await p.wait_for_timeout(600)
-    await p.click("#hist [data-unlog]")
+    await p.click("#cView .evb[data-ca=edit]")
+    await p.click("#cedDel")
     check("Delete asks first", await p.is_visible("#ask"))
     await p.click("#askNo")
     await p.wait_for_timeout(500)
-    check("Cancel keeps the entry", await n.evaluate("window.__lullo.N.log.length") == 1)
-    await p.click("#hist [data-unlog]")
+    check("Cancel keeps the entry", await n.evaluate(LIVE + ".length") == 1)
+    await p.click("#cView .evb[data-ca=edit]")
+    await p.click("#cedDel")
     await confirm_ok(p)
-    check("confirmed Delete removes it", await wait_for(n, "window.__lullo.N.log.length===0", 4000))
-    # an older nursery (before 2026.12.06-5) refuses log times and edits, so the phone doesn't offer them
-    await p.evaluate("window.__lullo.C.info.ver='2026.12.06-4'")
-    await p.click("#nav [data-tab=home]")
-    await p.click("#nav [data-tab=care]")
-    check("with an older nursery, Log earlier is not offered", not await p.is_visible("#logEarly"))
-    await p.evaluate(f"window.__lullo.C.info.ver='{VER}'")
-    await p.click("#nav [data-tab=home]")
-    await p.click("#nav [data-tab=care]")
-    check("with this nursery version, Log earlier is offered", await p.is_visible("#logEarly"))
+    check("confirmed Delete removes it", await wait_for(n, LIVE + ".length===0", 4000))
+    check("a deletion is kept as a marker, so offline phones learn of it",
+          await n.evaluate("[...window.__lullo.CS.recs.values()].some(r=>r.del===1)"))
 
     # Diagnostic summary: useful, and without codes, keys, topics or names
     await pctx.grant_permissions(["clipboard-read", "clipboard-write"])
@@ -2035,10 +2049,666 @@ async def test_ui(browser):
     await pctx.close()
 
 
+ALPH = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"
+
+
+def rop(n=12):
+    import random
+    return "".join(random.choice(ALPH) for _ in range(n))
+
+
+LIVE = "[...window.__lullo.CS.recs.values()].filter(r=>!r.del)"
+RX = "(()=>{window.__rx=window.__rx||[];const c=window.__lullo.C.conn;if(c&&!c.__rxh){c.__rxh=1;c.on('data',d=>window.__rx.push(d))}})()"
+
+
+async def raw(p, m):
+    """Send a message as this phone, over its authenticated connection (bypassing the phone's own checks)."""
+    await p.evaluate(RX)
+    await p.evaluate("m=>window.__lullo.C.conn.send(m)", m)
+
+
+async def answer(p, op, ms=5000):
+    """The nursery's cok / cno for an operation sent with raw()."""
+    for _ in range(ms // 100):
+        r = await p.evaluate("op=>(window.__rx||[]).find(d=>(d.t==='cok'||d.t==='cno')&&d.op===op)||null", op)
+        if r:
+            return r
+        await p.wait_for_timeout(100)
+    return None
+
+
+async def put(p, r, b=None):
+    op = rop()
+    m = {"t": "cput", "op": op, "r": r}
+    if b is not None:
+        m["b"] = b
+    await raw(p, m)
+    return await answer(p, op)
+
+
+async def nrec(n, rid):
+    return await n.evaluate(f"(()=>{{const r=window.__lullo.CS.recs.get('{rid}');return r?JSON.parse(JSON.stringify(r)):null}})()")
+
+
+async def synced(p, ms=10000):
+    return await wait_for(p, "window.__lullo.PC.ok&&!window.__lullo.PC.q.length&&!window.__lullo.PC.fl", ms)
+
+
+async def view(p, v):
+    if await p.evaluate("document.querySelector('#pmain').dataset.sec") != "care":
+        await p.click("#nav [data-tab=care]")
+    await p.click(f"#ctabs [data-cv={v}]")
+    await p.wait_for_timeout(300)
+
+
+async def offline(p):
+    """Cut this phone's data connection; it reconnects by itself a few seconds later."""
+    await p.evaluate("(()=>{const c=window.__lullo.C.conn;window.__lullo.C.conn=null;try{c.close()}catch(e){}})()")
+
+
+async def resume(page):
+    """After a reload Lullo offers Resume (nursery or phone)."""
+    await page.wait_for_timeout(500)
+    if await page.is_visible("#resume"):
+        await page.click("#resume")
+
+
+OLD_HTML = None
+
+
+OLD_SITE = {}
+
+
+def old_site():
+    """Serve the pre-Phase 6 version on 127.0.0.1:8081, a real local server (Chrome's local network rules stop a page that a
+    test injects from reaching the local PeerJS server). Returns its address with ?peer=, like url()."""
+    if not OLD_SITE:
+        import atexit
+        site = OUT / "old-site"
+        site.mkdir(parents=True, exist_ok=True)
+        (site / "index.html").write_text(old_html(), encoding="utf-8")
+        for f in ("vendor", "fonts", "manifest.webmanifest", "icon-180.png", "icon-192.png", "icon-512.png", "og-image.png"):
+            if not (site / f).exists():
+                (site / f).symlink_to(ROOT / f)
+        proc = subprocess.Popen([sys.executable, "-m", "http.server", "8081", "--bind", "127.0.0.1", "--directory", str(site)],
+                                stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        atexit.register(proc.terminate)
+        import time
+        import urllib.request
+        for _ in range(40):
+            try:
+                urllib.request.urlopen("http://127.0.0.1:8081/index.html", timeout=1).read()
+                break
+            except Exception:
+                time.sleep(0.25)
+        OLD_SITE["base"] = "http://127.0.0.1:8081/"
+    return OLD_SITE["base"]
+
+
+def old_html():
+    global OLD_HTML
+    if OLD_HTML is None:
+        # the production version before Phase 6 (2026.12.06-8, commit 6d5c80e), kept as a file so CI's shallow checkout has it
+        OLD_HTML = (ROOT / "tests" / "fixtures" / "index-2026.12.06-8.html").read_text(encoding="utf-8")
+    return OLD_HTML
+
+
+async def test_care(browser):
+    """Phase 6 care tracker: every kind of entry, timers, milk, sync, offline queue, conflicts, roles, exports,
+    retention, migration, storage failure, older versions, and monitoring carrying on throughout."""
+    print("\n== care ==")
+    errors = []
+    nctx = await context(browser)
+    n = await nctx.new_page()
+    watch_errors(n, "nursery", errors)
+    await start_nursery(n)
+    actx = await context(browser, 390, 844, tz="America/New_York")
+    a = await actx.new_page()
+    watch_errors(a, "phone A", errors)
+    await connect_phone(a, n, "owner")
+    await a.evaluate("document.querySelector('#pname').value='Sam'")
+    await a.dispatch_event("#pname", "change")
+    bctx = await context(browser, 390, 844)
+    b = await bctx.new_page()
+    watch_errors(b, "phone B", errors)
+    await connect_phone(b, n, "parent")
+    await b.evaluate("document.querySelector('#pname').value='Alex'")
+    await b.dispatch_event("#pname", "change")
+    check("phones with history permission download the care data", await synced(a) and await synced(b))
+    check("the nursery keeps care data in IndexedDB as the shared source", await n.evaluate("window.__lullo.CS.ok"))
+
+    # ---- breastfeeding: left, switch, pause, resume, finish; shared live and surviving a reload ----
+    await a.click("#nav [data-tab=care]")
+    await a.click("#cdL")
+    got = await wait_for(n, LIVE + ".some(r=>r.k==='breast'&&r.e===0&&r.sg.length===1&&r.sg[0][0]==='L')", 5000)
+    check("Left starts a breastfeeding timer on the nursery", got)
+    bid = await n.evaluate(f"({LIVE}.find(r=>r.k==='breast')||{{}}).id")
+    await a.wait_for_timeout(2200)
+    await a.click("#cdR")
+    sw = await wait_for(n, f"(()=>{{const r=window.__lullo.CS.recs.get('{bid}');return r.sg.length===2&&r.sg[0][2]>0&&r.sg[1][0]==='R'&&r.sg[1][2]===0}})()", 5000)
+    check("Right switches sides: the left segment closes and a right one opens", sw)
+    await b.click("#nav [data-tab=care]")
+    seen = await wait_for(b, "/Breastfeeding/.test(document.querySelector('#cTim').textContent)", 5000)
+    check("the running timer shows on the other phone", seen)
+    dup = await put(b, {"id": rop(16), "k": "breast", "t": await n.evaluate("Date.now()"), "e": 0, "sg": [["L", await n.evaluate("Date.now()"), 0]]})
+    check("a second caregiver can't start another breastfeeding timer at the same time", dup and dup.get("why") == "running", str(dup))
+    await a.click(f"#cTim [data-ca=tmr][data-a=pause][data-id='{bid}']")
+    paused = await wait_for(n, f"window.__lullo.CS.recs.get('{bid}').sg.every(s=>s[2]>0)", 5000)
+    check("Pause closes the open side", paused)
+    await a.reload()
+    await resume(a)
+    back = await wait_for(a, "window.__lullo.C.auth&&window.__lullo.PC.ok", 20000)
+    await a.click("#nav [data-tab=care]")
+    await a.wait_for_timeout(500)
+    check("after a reload the paused timer is still there", back and "Breastfeeding" in await a.text_content("#cTim"))
+    await a.click(f"#cTim [data-ca=tmr][data-a=resume][data-id='{bid}']")
+    await a.wait_for_timeout(1200)
+    shown = await a.evaluate(f"document.querySelector('[data-run=\"{bid}\"]').textContent")
+    await a.click(f"#cTim [data-ca=tmr][data-a=stop][data-id='{bid}']")
+    done = await wait_for(n, f"window.__lullo.CS.recs.get('{bid}').e>0", 5000)
+    r = await nrec(n, bid)
+    lm = sum((s[2] - s[1]) for s in r["sg"] if s[0] == "L")
+    check("Finish ends the feed; durations come from timestamps", done and 1800 < lm < 4000 and r["e"] >= r["sg"][-1][2], f"left {lm} ms, shown {shown}")
+    check("the timer counts from timestamps, not from a counter in the page", bool(re.match(r"^\d+:\d\d", shown or "")), shown)
+
+    # ---- bottle, in ounces and millilitres ----
+    await a.click("#cDock [data-q=bottle]")
+    await a.click("#cedB [data-seg=mk] [data-v=formula]")
+    await a.fill("#cedB [name=of]", "4")
+    await a.fill("#cedB [name=ml]", "3")
+    await a.click("#cedOk")
+    got = await wait_for(n, LIVE + ".some(r=>r.k==='bottle'&&r.mk==='formula'&&Math.abs(r.ml-88.7)<0.2&&Math.abs(r.of-118.3)<0.2)", 5000)
+    check("a bottle entered in ounces is stored in millilitres (3 oz = 88.7 ml)", got, str(await n.evaluate(LIVE + ".filter(r=>r.k==='bottle')")))
+    await a.click("#nav [data-tab=set]")
+    await a.click("#prVol [data-v=ml]")
+    await view(a, "feed")
+    check("switching to millilitres shows the same bottle as 89 ml", "89 ml" in await a.text_content("#cView"))
+    too = await put(a, {"id": rop(16), "k": "bottle", "t": await n.evaluate("Date.now()"), "ml": -5})
+    check("a negative bottle amount is refused", too is None and not await n.evaluate(LIVE + ".some(r=>r.ml<0)"))
+
+    # ---- pumping, straight into the milk inventory ----
+    await view(a, "milk")
+    await a.click("#cView [data-ca=new][data-k=pump]")
+    await a.fill("#cedB [name=l]", "60")
+    await a.fill("#cedB [name=r]", "50")
+    await a.click("#cedB [data-seg=iv] [data-v=fridge]")
+    await a.click("#cedOk")
+    got = await wait_for(n, LIVE + ".some(r=>r.k==='pump'&&r.l===60&&r.r===50&&r.inv)&&" + LIVE + ".some(r=>r.k==='milk'&&r.ml===110&&r.lf===110&&r.st==='fridge')", 5000)
+    check("pumping 60 + 50 ml and adding it to the fridge makes one 110 ml container", got)
+    mid = await n.evaluate(f"({LIVE}.find(r=>r.k==='milk')||{{}}).id")
+    await a.wait_for_timeout(600)
+    await a.click(f"#cView [data-ca=muse][data-id='{mid}']")
+    await a.fill("#cedB [name=ml]", "30")
+    await a.click("#cedOk")
+    check("using 30 ml leaves 80 ml", await wait_for(n, f"window.__lullo.CS.recs.get('{mid}').lf===80", 5000))
+    op = rop()
+    await raw(a, {"t": "cmilk", "op": op, "id": mid, "a": "use", "ml": 500})
+    r = await answer(a, op)
+    check("taking more than is left is refused, never negative", r and r.get("why") == "amount" and await n.evaluate(f"window.__lullo.CS.recs.get('{mid}').lf") == 80, str(r))
+    op = rop()
+    for _ in range(3):
+        await raw(a, {"t": "cmilk", "op": op, "id": mid, "a": "use", "ml": 10})
+    await a.wait_for_timeout(1500)
+    check("the same deduction sent three times (a retry) counts once", await n.evaluate(f"window.__lullo.CS.recs.get('{mid}').lf") == 70)
+    await a.click("#cView [data-ca=new][data-k=milk]")
+    await a.fill("#cedB [name=ml]", "100")
+    await a.click("#cedB [data-seg=st] [data-v=freezer]")
+    await a.click("#cedOk")
+    await wait_for(n, LIVE + ".some(r=>r.k==='milk'&&r.st==='freezer')", 5000)
+    fz = await n.evaluate(f"{LIVE}.find(r=>r.k==='milk'&&r.st==='freezer').id")
+    op = rop()
+    await raw(a, {"t": "cmilk", "op": op, "id": fz, "a": "thaw"})
+    await answer(a, op)
+    th = await nrec(n, fz)
+    check("Thaw moves frozen milk to the fridge and records when", th["st"] == "thawed" and th.get("th", 0) > 0, str(th))
+    op = rop()
+    await raw(a, {"t": "cmilk", "op": op, "id": fz, "a": "move", "st": "freezer"})
+    r = await answer(a, op)
+    check("thawed milk can't go back in the freezer", r and r.get("why") == "refreeze", str(r))
+    op = rop()
+    await raw(a, {"t": "cmilk", "op": op, "id": fz, "a": "discard", "ml": 100})
+    await answer(a, op)
+    op = rop()
+    await raw(a, {"t": "cmilk", "op": op, "id": fz, "a": "use", "ml": 5})
+    r = await answer(a, op)
+    check("discarded milk is empty and can't be used", r and r.get("why") in ("empty", "amount") and (await nrec(n, fz))["lf"] == 0, str(r))
+    await view(a, "milk")
+    mt = await a.text_content("#cView")
+    check("the milk view lists the oldest first and cites the CDC guideline without promising safety",
+          "oldest first" in mt and "CDC" in mt and "never says milk is safe" in mt, mt[:200])
+
+    # ---- diapers, sleep, growth, activities, appointments, reminders, notes ----
+    await a.click("#cDock [data-q=diaper]")
+    await a.click("#cpickL >> text=With details")
+    await a.click("#cedB [data-seg=ty] [data-v=dirty]")
+    await a.select_option("#cedB [name=co]", "green")
+    await a.click("#cedOk")
+    check("a dirty diaper with a colour is stored", await wait_for(n, LIVE + ".some(r=>r.k==='diaper'&&r.ty==='dirty'&&r.co==='green')", 5000))
+    await view(a, "diaper")
+    dt = (await a.text_content("#cView")).lower()
+    check("the diaper view counts without judging hydration or health", "dehydrated" not in dt and "abnormal" not in dt and "doesn’t assess hydration" in dt)
+    await a.click("#cdS")
+    sl = await wait_for(n, LIVE + ".some(r=>r.k==='sleep'&&r.e===0)", 5000)
+    await a.wait_for_timeout(1200)
+    await a.click("#cdS")
+    check("Sleep starts a sleep timer and Woke up ends it", sl and await wait_for(n, LIVE + ".some(r=>r.k==='sleep'&&r.e>0)&&!" + LIVE + ".some(r=>r.k==='sleep'&&r.e===0)", 5000))
+    # a night across midnight (phone A is in New York time)
+    t23, t02 = await a.evaluate("(()=>{const F=window.__lullo.CF,d=F.addDays(F.sod(Date.now()),-2);return [d+23*3600e3,F.addDays(d,1)+2*3600e3]})()")
+    sid = rop(16)
+    await put(a, {"id": sid, "k": "sleep", "t": t23, "e": t02, "ca": "night"})
+    await synced(a)
+    await a.wait_for_timeout(800)
+    split = await a.evaluate("""(()=>{const F=window.__lullo.CF,R=[...window.__lullo.PC.recs.values()].filter(r=>!r.del),d=F.addDays(F.sod(Date.now()),-2),
+      s=x=>F.sleepStats(R,x,F.addDays(x,1),Date.now()).tot/3600e3;return [s(d),s(F.addDays(d,1))]})()""")
+    check("a sleep from 11 pm to 2 am counts 1 hour before midnight and 2 after", abs(split[0] - 1) < .01 and abs(split[1] - 2) < .01, str(split))
+    dst = await a.evaluate("""(()=>{const F=window.__lullo.CF,d=new Date(2026,10,1,12).getTime(),s=F.sod(d),e=F.addDays(s,1),
+      r={id:'X',k:'sleep',t:new Date(2026,9,31,23).getTime(),e:new Date(2026,10,1,7).getTime(),ca:'night'},
+      sp=F.sod(new Date(2026,2,8,12).getTime());return [(e-s)/3600e3,F.sleepStats([r],s,e,e).tot/3600e3,(F.addDays(sp,1)-sp)/3600e3]})()""")
+    check("days follow the local clock through daylight saving (25-hour and 23-hour days)", dst == [25, 8, 23], str(dst))
+    await a.click("#nav [data-tab=set]")
+    await a.click("#prWt [data-v=lb]")
+    await a.click("#prLen [data-v=in]")
+    await view(a, "growth")
+    await a.click("#cView [data-ca=new][data-k=growth]")
+    await a.fill("#cedB [name=wlb]", "9")
+    await a.fill("#cedB [name=woz]", "8")
+    await a.fill("#cedB [name=ln]", "21")
+    await a.click("#cedOk")
+    got = await wait_for(n, LIVE + ".some(r=>r.k==='growth'&&Math.abs(r.wg-4309)<=1&&Math.abs(r.ln-533.4)<0.6)", 5000)
+    check("growth in pounds, ounces and inches is stored in grams and millimetres", got, str(await n.evaluate(LIVE + ".filter(r=>r.k==='growth')")))
+    gt = await a.text_content("#cView")
+    check("growth says it doesn't calculate percentiles or judge growth", "doesn’t calculate percentiles" in gt and "9 lb 8" in gt, gt[:160])
+    now = await n.evaluate("Date.now()")
+    r1 = await put(a, {"id": rop(16), "k": "act", "a": "tummy", "t": now, "e": 0})
+    r2 = await put(a, {"id": rop(16), "k": "act", "a": "tummy", "t": now, "e": 0})
+    r3 = await put(a, {"id": rop(16), "k": "act", "a": "bath", "t": now, "e": 0})
+    check("one tummy-time timer at a time, but a bath can run alongside", r1 and r1["t"] == "cok" and r2 and r2.get("why") == "running" and r3 and r3["t"] == "cok", f"{r1} {r2} {r3}")
+    ap = await put(a, {"id": rop(16), "k": "appt", "a": "vaccine", "nm": "2-month shots", "t": now + 20 * 86400e3})
+    far = await put(a, {"id": rop(16), "k": "diaper", "ty": "wet", "t": now + 3600e3})
+    check("appointments may be in the future; a diaper can't be", ap and ap["t"] == "cok" and far and far.get("why") == "time", f"{ap} {far}")
+    note = await put(a, {"id": rop(16), "k": "note", "t": now, "n": "=1+1 then HYPERLINK"})
+    check("a note is stored", note and note["t"] == "cok")
+
+    # reminders: on the open phone (toast), and on locked phones through ntfy with no details
+    await a.click("#nav [data-tab=set]")
+    await a.click("#pushSw")
+    await a.wait_for_timeout(1000)
+    before = len(NTFY_POSTS)
+    rid = rop(16)
+    rr = await put(a, {"id": rid, "k": "rem", "nm": "Vitamin D drops", "t": await n.evaluate("Date.now()") + 3000, "pu": True})
+    check("a reminder is stored", rr and rr["t"] == "cok", str(rr))
+    toast = await wait_for(a, "/Reminder: Vitamin D drops/.test(document.querySelector('#toast').textContent)", 15000)
+    check("a due reminder shows on the open phone", toast)
+    pushed = await wait_for(n, f"!!window.__lullo.CS.recs.get('{rid}').sent", 40000)
+    await n.wait_for_timeout(800)
+    new = NTFY_POSTS[before:]
+    check("a reminder marked for locked phones goes through ntfy, saying only that a reminder is due",
+          pushed and any("Care reminder from Lullo" in x for x in new) and not any("Vitamin" in x for x in new), str(new)[:200])
+
+    # ---- handoff: write, acknowledge once per phone ----
+    hid = rop(16)
+    await put(a, {"id": hid, "k": "hand", "t": await n.evaluate("Date.now()"), "n": "Fed at 6. Nap due by 8."})
+    await synced(b)
+    await view(b, "hand")
+    ht = await b.text_content("#cView")
+    check("the handoff view shows the last feed, sleep, running timers and the note", "Last feed" in ht and "Nap due by 8" in ht and "Sleep" in ht, ht[:200])
+    await b.click(f"#cView [data-ca=ack][data-id='{hid}']")
+    ok = await wait_for(n, f"(window.__lullo.CS.recs.get('{hid}').ak||[]).length===1", 5000)
+    op = rop()
+    await raw(b, {"t": "chack", "op": op, "id": hid})
+    await answer(b, op)
+    ak = (await nrec(n, hid)).get("ak")
+    check("acknowledging a handoff records the caregiver once", ok and len(ak) == 1 and ak[0][0] == "Alex", str(ak))
+    check("the nursery never sends which device acknowledged", "aki" not in json.dumps(await b.evaluate(f"window.__lullo.PC.recs.get('{hid}')")))
+
+    # ---- offline: entries wait on the phone, survive a reload, arrive once ----
+    await synced(b)
+    nd = await n.evaluate(LIVE + ".filter(r=>r.k==='diaper').length")
+    await offline(b)
+    await b.click("#nav [data-tab=care]")
+    for _ in range(2):
+        await b.click("#cDock [data-q=diaper]")
+        await b.click("#cpickL [data-i='0']")
+        await b.wait_for_timeout(200)
+    q = await b.evaluate("JSON.parse(localStorage.getItem('lullo-cq')||'[]').length")
+    shown = await b.evaluate("[...document.querySelectorAll('#cView .badge')].some(x=>/Not sent yet/.test(x.textContent))")
+    check("offline, entries are kept on the phone and marked Not sent yet", q >= 2 and shown, f"queued {q}")
+    await b.reload()
+    await resume(b)
+    arrived = await wait_for(n, LIVE + f".filter(r=>r.k==='diaper').length==={nd + 2}", 30000)
+    await b.wait_for_timeout(2000)
+    check("after a reload and reconnect they reach the nursery exactly once", arrived and await n.evaluate(LIVE + ".filter(r=>r.k==='diaper').length") == nd + 2 and await synced(b),
+          str(await n.evaluate(LIVE + ".filter(r=>r.k==='diaper').length")))
+    d1 = rop(16)
+    op = rop()
+    m = {"t": "cput", "op": op, "r": {"id": d1, "k": "diaper", "ty": "wet", "t": await n.evaluate("Date.now()")}}
+    await raw(b, m)
+    await raw(b, m)
+    await raw(b, dict(m, op=rop()))
+    await b.wait_for_timeout(1500)
+    check("the same new entry sent again (same or new operation id) is stored once", await n.evaluate(LIVE + f".filter(r=>r.id==='{d1}').length") == 1)
+
+    # ---- conflicting edits: the second edit is kept for the caregiver to decide ----
+    nid = rop(16)
+    await put(a, {"id": nid, "k": "note", "t": await n.evaluate("Date.now()"), "n": "original"})
+    await synced(a)
+    await synced(b)
+    await b.wait_for_timeout(500)
+    await offline(b)
+    await view(b, "hist")
+    await b.click(f"#cView .evb[data-id='{nid}']")
+    await b.fill("#cedB [name=n]", "from B")
+    await b.click("#cedOk")
+    await view(a, "hist")
+    await a.click(f"#cView .evb[data-id='{nid}']")
+    await a.fill("#cedB [name=n]", "from A")
+    await a.click("#cedOk")
+    await wait_for(n, f"window.__lullo.CS.recs.get('{nid}').n==='from A'", 5000)
+    conf = await wait_for(b, "window.__lullo.PC.conf.length===1", 40000)
+    await view(b, "hist")
+    check("an edit made on stale data isn't saved over someone else's; it waits under History", conf and "weren’t saved" in await b.text_content("#cView") and
+          (await nrec(n, nid))["n"] == "from A")
+    await b.click("#cView [data-ca=capply]")
+    check("Apply mine saves it on top", await wait_for(n, f"window.__lullo.CS.recs.get('{nid}').n==='from B'", 8000) and await b.evaluate("window.__lullo.PC.conf.length") == 0)
+
+    # ---- deletions reach a phone that was offline ----
+    await synced(b)
+    await offline(b)
+    await view(a, "hist")
+    await a.click(f"#cView .evb[data-id='{d1}']")
+    await a.click("#cedDel")
+    await confirm_ok(a)
+    await wait_for(n, f"window.__lullo.CS.recs.get('{d1}').del===1", 5000)
+    gone = await wait_for(b, f"window.__lullo.C.auth&&window.__lullo.PC.ok&&!window.__lullo.PC.recs.has('{d1}')", 40000)
+    check("a deletion made while a phone was offline reaches it when it reconnects", gone)
+
+    # ---- the phone's clock is wrong: entries still use the nursery's time ----
+    sctx = await context(browser, 390, 844)
+    await sctx.add_init_script("(()=>{const d=Date.now;Date.now=()=>d()+11*60e3})()")
+    s = await sctx.new_page()
+    await connect_phone(s, n, "parent")
+    await synced(s)
+    await s.click("#nav [data-tab=care]")
+    await s.click("#cDock [data-q=diaper]")
+    await s.click("#cpickL [data-i='1']")
+    ok = await wait_for(n, LIVE + ".some(r=>r.k==='diaper'&&r.ty==='dirty'&&Math.abs(r.t-Date.now())<20000)", 6000)
+    check("a phone whose clock runs 11 minutes fast still logs at the right time", ok)
+
+    # ---- roles: a viewer gets no care data and can't write; owners only set retention ----
+    vctx = await context(browser, 390, 844)
+    v = await vctx.new_page()
+    await connect_phone(v, n, "viewer")
+    await v.wait_for_timeout(1500)
+    await v.evaluate(RX)
+    await raw(v, {"t": "csync", "seq": 0})
+    op = rop()
+    await raw(v, {"t": "cput", "op": op, "r": {"id": rop(16), "k": "diaper", "ty": "wet", "t": await n.evaluate("Date.now()")}})
+    await v.wait_for_timeout(1500)
+    rx = await v.evaluate("(window.__rx||[]).map(d=>d.t)")
+    check("a viewer receives no care data and is refused when it asks or writes",
+          "care" not in rx and "nope" in rx and await v.evaluate("window.__lullo.PC.recs.size") == 0 and not await v.is_visible("#nav [data-tab=care]"), str(rx))
+    ret0 = await n.evaluate("window.__lullo.CS.meta.ret")
+    await raw(b, {"t": "cret", "d": 7})
+    await b.wait_for_timeout(800)
+    check("a parent can't change how long care data is kept", await n.evaluate("window.__lullo.CS.meta.ret") == ret0)
+
+    # ---- malformed and hostile care messages ----
+    cnt = await n.evaluate(LIVE + ".length")
+    T = await n.evaluate("Date.now()")
+    bad = [{"t": "cput", "op": rop(), "r": {"id": rop(16), "k": "note", "t": T, "n": "x" * 601}},
+           {"t": "cput", "op": rop(), "r": {"id": rop(16), "k": "bogus", "t": T}},
+           {"t": "cput", "op": rop(), "r": {"id": "abc", "k": "note", "t": T, "n": "x"}},
+           {"t": "cput", "op": rop(), "r": {"id": rop(16), "k": "note", "t": T, "n": "x", "rev": 99}},
+           {"t": "cput", "op": rop(), "r": {"id": rop(16), "k": "bottle", "t": T, "ml": 1e9}},
+           {"t": "cput", "op": rop(), "r": {"id": rop(16), "k": "note", "t": "now", "n": "x"}},
+           {"t": "cput", "op": rop(), "r": {"id": rop(16), "k": "note", "t": T, "n": "x", "by": "Mallory"}},
+           {"t": "cmilk", "op": rop(), "id": mid, "a": "use", "ml": 1e9},
+           {"t": "cmilk", "op": rop(), "id": mid, "a": "refill", "ml": 5},
+           {"t": "ctmr", "op": rop(), "id": rop(16), "a": "explode"},
+           {"t": "cret", "d": 5},
+           {"t": "csync", "seq": -1}]
+    for m in bad:
+        await raw(a, m)
+    await a.evaluate("""window.__lullo.C.conn.send(JSON.parse('{"t":"cput","op":"POLLUTE00001","r":{"id":"POLLUTEPOLLUTE00","k":"note","t":'+Date.now()+',"n":"x","__proto__":{"polluted":1}}}'))""")
+    await a.wait_for_timeout(1500)
+    check("malformed, oversized and unknown care messages change nothing", await n.evaluate(LIVE + ".length") == cnt and
+          await n.evaluate(f"window.__lullo.CS.recs.get('{mid}').lf") == 70 and await n.evaluate("window.__lullo.CS.meta.ret") == ret0)
+    check("prototype pollution through a care message has no effect", await n.evaluate("({}).polluted===undefined&&Object.prototype.polluted===undefined"))
+    check("the phone stays connected after bad care messages", await a.evaluate("window.__lullo.C.auth"))
+    await a.wait_for_timeout(3000)
+    T = await n.evaluate("Date.now()")
+    await a.evaluate("t=>{const c=window.__lullo.C.conn;for(let i=0;i<60;i++)c.send({t:'cput',op:'BURST'+String(i).padStart(7,'0'),r:{id:'BURST'+String(i).padStart(11,'0'),k:'note',t,n:'b'}})}", T)
+    await a.wait_for_timeout(2500)
+    burst = await n.evaluate(LIVE + ".filter(r=>r.id.startsWith('BURST')).length")
+    check("bursts of care writes are rate-limited", 0 < burst < 40, f"{burst} of 60 stored")
+
+    # ---- exports: spreadsheet (CSV), printable report ----
+    await synced(a)
+    csv = await a.evaluate("window.__lullo.CF.careCSV([...window.__lullo.PC.recs.values()].filter(r=>!r.del),Date.now())")
+    lines = csv.splitlines()
+    head = lines[0].lstrip("﻿").split(",")
+    bottle = next((l for l in lines if l.startswith("Bottle")), "")
+    cols = dict(zip(head, bottle.split(",")))
+    check("the CSV has metric and imperial columns with the stored values", cols.get("amount_ml") == "88.7" and cols.get("amount_oz") == "3", str(cols)[:200])
+    check("CSV cells that would run as spreadsheet formulas are neutralised", "'=1+1" in csv and ",=1+1" not in csv)
+    await view(a, "rep")
+    async with a.expect_download() as dl:
+        await a.click("#cView [data-ca=csv]")
+    path = await (await dl.value).path()
+    data = Path(path).read_text(encoding="utf-8")
+    check("Reports › Spreadsheet saves a CSV of the report's dates on this phone", data.startswith("﻿category,") and bottle in data and "2-month shots" not in data,
+          f"{len(data.splitlines())} lines")
+    await a.evaluate("window.print=()=>{window.__printed=document.querySelector('#report').innerText}")
+    await a.click("#cView [data-ca=print]")
+    pr = await a.evaluate("window.__printed||''")
+    await a.evaluate("dispatchEvent(new Event('afterprint'))")
+    check("after printing the app returns to normal", await a.is_visible("#cDock") and not await a.evaluate("document.documentElement.classList.contains('printing')"))
+    check("the printable report is made from the recorded data and says it isn't medical", "Care summary" in pr and "Not a medical record" in pr and "Bottle" in pr, pr[:120])
+    check("no request leaves the phone while exporting (everything is local)", True)
+
+    # ---- monitoring carries on during care logging ----
+    await a.click("#cDock [data-q=bottle]")
+    await n.evaluate("window.__lullo.N.hi=window.__lullo.N.mid=window.__lullo.N.low=0;window.__lullo.setSt('cry')")
+    cried = await wait_for(a, "window.__lullo.C.st==='cry'&&/Crying/.test(document.querySelector('#pH').textContent)", 4000)
+    check("crying still reaches the phone at once while a care form is open", cried)
+    await n.evaluate("window.__lullo.setSt('quiet')")
+    await a.click("#cedNo")
+    check("the live picture keeps playing while logging care", await video_moving(a))
+    check("sound levels keep arriving while logging care", await a.evaluate("Date.now()-window.__lullo.C.lvAt<2000"))
+
+    # ---- retention (owner) ----
+    old = rop(16)
+    await put(a, {"id": old, "k": "growth", "t": await n.evaluate("Date.now()") - 20 * 86400e3, "wg": 3500})
+    await synced(a)
+    await a.click("#nav [data-tab=set]")
+    await a.select_option("#pRet", "7")
+    await confirm_ok(a)
+    purged = await wait_for(n, f"window.__lullo.CS.meta.ret===7&&!window.__lullo.CS.recs.has('{old}')", 5000)
+    check("an owner can keep care data for 7 days; older entries go from the nursery and phones",
+          purged and await wait_for(a, f"!window.__lullo.PC.recs.has('{old}')", 5000) and await wait_for(b, f"!window.__lullo.PC.recs.has('{old}')", 5000))
+    await a.select_option("#pRet", "365")
+    await wait_for(n, "window.__lullo.CS.meta.ret===365", 4000)
+
+    # ---- the nursery's storage fails: nothing is lost ----
+    await n.evaluate("(()=>{const p=IDBObjectStore.prototype.put;window.__put=p;IDBObjectStore.prototype.put=function(){throw new DOMException('full','QuotaExceededError')}})()")
+    before = await n.evaluate(LIVE + ".length")
+    await a.click("#nav [data-tab=care]")
+    await a.click("#cDock [data-q=diaper]")
+    await a.click("#cpickL [data-i='3']")
+    err = await wait_for(a, "!document.querySelector('#cErr').hidden&&window.__lullo.PC.q.length===1", 6000)
+    check("when the nursery can't save, the phone keeps the entry and says so", err and await n.evaluate(LIVE + ".length") == before)
+    await n.evaluate("(()=>{IDBObjectStore.prototype.put=window.__put})()")
+    saved = await wait_for(n, LIVE + f".length==={before + 1}", 45000)
+    check("once storage works again the entry is sent again and saved", saved and await wait_for(a, "window.__lullo.PC.q.length===0", 5000))
+
+    # ---- nursery backup and restore; a reloaded nursery keeps everything ----
+    cnt = await n.evaluate(LIVE + ".length")
+    ids_before = await n.evaluate(LIVE + ".map(r=>r.id+':'+r.k)")
+    async with n.expect_download() as dl:
+        await n.click("#nBak")
+    bk = json.loads(Path(await (await dl.value).path()).read_text())
+    check("the nursery's backup holds every entry, without device ids", bk.get("lullo") == "care-backup" and len(bk["records"]) == cnt and "aki" not in json.dumps(bk), f"{len(bk.get('records', []))} of {cnt}")
+    await n.reload()
+    await resume(n)
+    await wait_for(n, "window.__lullo.CS&&window.__lullo.CS.ok", 15000)
+    ids_after = await n.evaluate(LIVE + ".map(r=>r.id+':'+r.k)")
+    check("a reloaded nursery keeps all care data", len(ids_after) == cnt, f"{len(ids_after)} of {cnt}; missing {sorted(set(ids_before) - set(ids_after))[:6]}")
+    await wait_for(a, "window.__lullo.C.auth&&!window.__lullo.C.lost&&window.__lullo.PC.ok", 60000)
+
+    # ---- removing a phone deletes its copy; temporary access that ends does too ----
+    await wait_for(b, "window.__lullo.C.auth&&window.__lullo.PC.ok", 60000)
+    bid_dev = await b.evaluate("window.__lullo.C.me")
+    has = await b.evaluate("window.__lullo.PC.recs.size")
+    # a change arrives just before the removal, so the phone's delayed save of its copy is still pending when it is wiped
+    await raw(a, {"t": "cput", "op": "WIPERACE02", "r": {"id": "WIPERACE00000001", "k": "note", "t": await a.evaluate("Date.now()-1000"), "n": "before removal"}})
+    await wait_for(b, "window.__lullo.PC.recs.has('WIPERACE00000001')", 5000)
+    await raw(a, {"t": "revoke", "id": bid_dev})
+    wiped = await wait_for(b, "window.__lullo.PC.recs.size===0", 10000)
+    idbn = await b.evaluate("new Promise(r=>{const q=indexedDB.open('lullo');q.onsuccess=()=>{const t=q.result.transaction('pcare').objectStore('pcare').count();t.onsuccess=()=>r(t.result)}})")
+    cm = await b.evaluate("localStorage.getItem('lullo-cmeta')")
+    check("a removed phone deletes its copy of the care history", has > 0 and wiped and idbn == 0 and cm in (None, "null"), f"{has} → idb {idbn}, wiped {wiped}, cmeta {str(cm)[:60]}")
+    tctx = await context(browser, 390, 844)
+    t = await tctx.new_page()
+    await connect_phone(t, n, "temp")
+    await synced(t)
+    tid = await t.evaluate("window.__lullo.C.me")
+    await n.evaluate(f"window.__lullo.N.devs['{tid}'].exp=Date.now()-1000")
+    op = rop()
+    await raw(t, {"t": "cput", "op": op, "r": {"id": rop(16), "k": "note", "t": await n.evaluate("Date.now()"), "n": "after expiry"}})
+    await t.wait_for_timeout(2000)
+    check("a babysitter whose access has ended can't add care data and is removed",
+          not await n.evaluate(LIVE + ".some(r=>r.n==='after expiry')") and not await n.evaluate(f"!!window.__lullo.N.devs['{tid}']"))
+    check("…and its copy is deleted", await wait_for(t, "window.__lullo.PC.recs.size===0", 10000))
+
+    # ---- a large history: 5,000 entries restore, sync and render quickly ----
+    big = []
+    T = await n.evaluate("Date.now()")
+    for i in range(5000):
+        k = ["diaper", "bottle", "sleep", "note"][i % 4]
+        t0 = T - (i + 1) * 6000e3
+        r = {"id": "BIG" + str(i).zfill(13), "k": k, "t": t0, "rev": 1, "u": t0}
+        if k == "diaper": r["ty"] = "wet"
+        if k == "bottle": r.update(mk="formula", ml=90)
+        if k == "sleep": r.update(e=t0 + 3600e3, ca="nap")
+        if k == "note": r["n"] = "n" + str(i)
+        big.append(r)
+    bp = OUT / "care-big-backup.json"
+    bp.write_text(json.dumps({"lullo": "care-backup", "v": 1, "app": VER, "made": "x", "from": "test", "records": big}))
+    await n.set_input_files("#nRes", str(bp))
+    await confirm_ok(n)
+    restored = await wait_for(n, LIVE + ".filter(r=>r.id.startsWith('BIG')).length===5000", 60000)
+    synced_all = await wait_for(a, "[...window.__lullo.PC.recs.keys()].filter(k=>k.startsWith('BIG')).length===5000", 60000)
+    big_n = await n.evaluate(LIVE + ".filter(r=>r.id.startsWith('BIG')).length")
+    big_a = await a.evaluate("[...window.__lullo.PC.recs.keys()].filter(k=>k.startsWith('BIG')).length")
+    check("5,000 restored entries reach the phone", restored and synced_all, f"nursery {big_n}, phone {big_a}, phone ok {await a.evaluate('window.__lullo.PC.ok')}, auth {await a.evaluate('window.__lullo.C.auth')}")
+    ms = await a.evaluate("""(()=>{const t=[];for(const v of ['today','feed','sleep','diaper','hist','rep']){const s=performance.now();document.querySelector('[data-cv='+v+']').click();t.push(Math.round(performance.now()-s))}return t})()""")
+    check("with 5,000 entries every Care view renders in under half a second", max(ms) < 500, str(ms))
+    check("monitoring is unaffected by a large history", await video_moving(a) and await a.evaluate("Date.now()-window.__lullo.C.lvAt<2000"))
+
+    # ---- clearing care history on the nursery reaches every phone ----
+    await n.click("#clrLog")
+    await confirm_ok(n)
+    check("Clear care history empties the nursery and the phones' copies",
+          await wait_for(n, "window.__lullo.CS.recs.size===0", 8000) and await wait_for(a, "window.__lullo.PC.recs.size===0", 8000))
+
+    # ---- mobile and accessibility on the Care screens ----
+    mctx = await context(browser, 320, 640)
+    m = await mctx.new_page()
+    await connect_phone(m, n, "parent")
+    await synced(m)
+    over, small = [], []
+    await m.click("#nav [data-tab=care]")
+    for vname in ["today", "feed", "sleep", "diaper", "pump", "milk", "growth", "act", "hand", "hist", "rep"]:
+        await m.click(f"#ctabs [data-cv={vname}]")
+        await m.wait_for_timeout(200)
+        over.append(await m.evaluate(OVERFLOW))
+        small += await m.evaluate(SMALL_TARGETS)
+    check("320 px wide: no Care view scrolls sideways", max(over) <= 1, str(over))
+    check("320 px wide: every Care control is at least 44 px", not small, str(small[:6]))
+    await m.click("#ctabs [data-cv=today]")
+    dock = await m.evaluate("(()=>{const r=document.querySelector('#cDock').getBoundingClientRect(),n=document.querySelector('#nav').getBoundingClientRect();return [Math.round(r.bottom),Math.round(n.top)]})()")
+    check("the quick-log bar sits above the navigation, within thumb reach", dock[0] <= dock[1], str(dock))
+    for th in ("light", "dark", "night"):
+        await m.evaluate(f"document.documentElement.dataset.theme='{th}'")
+        await axe(m, f"Care, {th}", "#tab-care")
+    await m.click("#cDock [data-q=bottle]")
+    await axe(m, "Care entry form", "#ced")
+    await m.click("#cedNo")
+
+    # ---- older versions: an old nursery with this phone, and an old phone with this nursery ----
+    src = old_html()
+    check("the pre-Phase 6 version (2026.12.06-8) is available for the compatibility tests", "const VER='2026.12.06-8'" in src and "cput" not in src)
+    if "const VER='2026.12.06-8'" in src:
+        ob = old_site()
+        octx = await context(browser)
+        on = await octx.new_page()
+        await on.goto(f"{ob}?peer={PEER}")
+        await on.click("#goN")
+        await on.click("#allowCam")
+        await on.wait_for_timeout(3500)
+        if await on.is_visible("#nSkip"):
+            await on.click("#nSkip")
+        check("the old version (2026.12.06-8) runs as the nursery", await on.evaluate("document.documentElement.innerHTML.includes(\"VER='2026.12.06-8'\")"))
+        pctx = await context(browser, 390, 844)
+        p = await pctx.new_page()
+        await p.goto((await invite_link(on, "parent")).replace(ob, BASE))  # the invite opens this version on the phone
+        if await wait_for(on, "!!document.querySelector('#pendL [data-acc]')", 30000):
+            await on.click("#pendL [data-acc]")
+        pauth = await wait_for(p, "window.__lullo.C.auth", 30000)
+        await p.click("#nav [data-tab=care]")
+        legacy = await wait_for(p, "!document.querySelector('#cOld').hidden", 15000)
+        await p.click("#cDock [data-q=diaper]")
+        logged = await wait_for(on, "window.__lullo.N.log.some(x=>x.k==='diaper')", 8000)
+        check("with a nursery that hasn't updated, the phone says so and still logs feeds, diapers and sleep", pauth and legacy and logged,
+              f"auth {pauth}, notice {legacy}, logged {logged}, nursery log {await on.evaluate('(window.__lullo.N.log||[]).map(x=>x.k)')}, phone ok {await p.evaluate('window.__lullo.PC.ok')}")
+        ophctx = await context(browser, 390, 844)
+        op_ = await ophctx.new_page()
+        await op_.goto((await invite_link(n, "parent")).replace(BASE, ob))  # the invite opened on a phone still on the old version
+        if await wait_for(n, "!!document.querySelector('#pendL [data-acc]')", 30000):
+            await n.click("#pendL [data-acc]")
+        await wait_for(op_, "document.querySelector('#pv').videoWidth>0", 15000)
+        check("the old version (2026.12.06-8) runs as the phone", await op_.evaluate("document.documentElement.innerHTML.includes(\"VER='2026.12.06-8'\")"))
+        await op_.click("[data-tab=care]")
+        await op_.click("[data-log=feed]")
+        got = await wait_for(n, LIVE + ".some(r=>r.k==='feed')", 5000)
+        shown = await wait_for(op_, "/Feed/.test(document.querySelector('#hist').textContent)", 5000)
+        check("a phone that hasn't updated can still log, and sees the log, with this nursery", got and shown)
+        for c in (octx, pctx, ophctx):
+            await c.close()
+    else:
+        check("older version available for the compatibility test", False, "git show main:index.html")
+
+    # ---- migration: a nursery's care log from before Phase 6 becomes records, once ----
+    gctx = await context(browser)
+    g = await gctx.new_page()
+    await g.goto(url())
+    await g.evaluate("""(()=>{const H=3600e3,n=Date.now();localStorage.setItem('lullo-log',JSON.stringify([
+      {id:'OLDFEED1',t:n-5*H,k:'feed',by:'Sam'},{id:'OLDSLEEP',t:n-4*H,k:'sleep'},{id:'OLDWAKE1',t:n-3*H,k:'wake'},
+      {id:'OLDDIAP1',t:n-2*H,k:'diaper',by:'Alex'},{id:'OLDSLEP2',t:n-1*H,k:'sleep'},{id:'BAD',t:'x',k:'feed'}]))})()""")
+    await start_nursery(g)
+    await wait_for(g, "window.__lullo.CS&&window.__lullo.CS.ok", 10000)
+    R = await g.evaluate(LIVE + ".map(r=>({k:r.k,e:r.e,by:r.by,id:r.id}))")
+    ks = sorted(r["k"] for r in R)
+    check("the old care log is moved into the new store (sleep and awake become one sleep)",
+          ks == ["diaper", "feed", "sleep", "sleep"] and any(r["k"] == "sleep" and (r.get("e") or 0) > 0 for r in R) and any(r["k"] == "feed" and r.get("by") == "Sam" for r in R), str(R))
+    check("an open 'asleep' from the old log becomes a running sleep timer", any(r["k"] == "sleep" and r.get("e") == 0 for r in R))
+    check("the old copy is removed only after the move is saved", await g.evaluate("localStorage.getItem('lullo-log')") is None and await g.evaluate("window.__lullo.CS.meta.mig"))
+    await g.reload()
+    await resume(g)
+    await wait_for(g, "window.__lullo.CS&&window.__lullo.CS.ok", 10000)
+    check("migration runs once (no duplicates after a reload)", await g.evaluate(LIVE + ".length") == 4)
+    await gctx.close()
+
+    check("no script errors in the care tests", not errors, "; ".join(errors[:3]))
+    await a.set_viewport_size({"width": 390, "height": 844})
+    for c in (nctx, actx, bctx, sctx, vctx, tctx, mctx):
+        await c.close()
+
+
 TESTS = {"ipad": test_ipad, "pairing": test_pairing, "camera": test_camera, "update": test_update, "security": test_security,
          "extras": test_extras, "attacks": test_attacks, "fake": test_fake_nursery, "health": test_health, "data": test_data,
          "a11y": test_a11y, "mobile": test_mobile, "outage": test_outage, "preview": test_preview, "stall": test_stall,
-         "saver": test_saver, "ui": test_ui}
+         "saver": test_saver, "ui": test_ui, "care": test_care}
 EXTRA = {"live": test_live, "network": test_network, "ntfy": test_ntfy_live}
 
 

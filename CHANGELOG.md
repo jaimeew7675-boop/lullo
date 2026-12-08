@@ -2,7 +2,32 @@
 
 Versions are the app's `VER` (date and a counter). Lullo is not a medical device and does not monitor breathing.
 
-## 2026.12.06-8: Phase 5 interface overhaul (production, released 7 December 2026)
+## 2026.12.08-6: Phase 6 care diary (production, released 8 December 2026)
+
+Released on 8 December 2026 with the owner's approval (pull request [jaimeew7675-boop/lullo#8](https://github.com/jaimeew7675-boop/lullo/pull/8)). Not verified on real devices: test 12 in `docs/MANUAL_DEVICE_TESTING.md` is still to be run. On first load the nursery moves the old care log into the new diary; after the update, take a care backup on the nursery (dashboard, Care history, Back up).
+
+Care becomes a care diary shared between caregivers, stored on the nursery and copied to every phone allowed to see history. Lullo is not a medical device and does not monitor breathing; the diary records what caregivers enter and never diagnoses.
+
+**Caregiver phone (Care)**
+- Views: Today, Feeding, Sleep, Diapers, Pumping, Milk, Growth, Activities, Handoff, History and Reports, with a quick-log bar (Left, Right, Bottle, Diaper, Sleep, More) within thumb reach.
+- Breastfeeding timers for each side: switch, pause, resume, finish; last side, time per side and in total, time since the last feed. Timers are stored as timestamps on the nursery, so they keep running through reloads, lost connections and a closed app, and every phone sees them.
+- Bottles (breast milk, formula or mixed; offered and taken; ml or oz), pumping (left, right or both, with a timer, optionally straight into stored milk), a milk inventory (room, fridge, freezer, thawed; oldest first; use, thaw, move, discard; never below zero; the CDC's storage guideline shown for reference with a note that Lullo can't tell whether milk is safe).
+- Diapers (wet, dirty, both, dry; optional colour and texture), sleep (timer or manual, nap or night; sessions across midnight split correctly by day), growth (weight, length, head; metric or imperial; a chart, no percentiles), tummy time and other activities with timers, appointments and vaccinations you enter, reminders, notes and a caregiver handoff with acknowledgement.
+- Every entry can be added later, edited and deleted (with confirmation). Charts for days, weeks and months; tap for details; date navigation and timeline zoom.
+- Reports: 7, 30 or 90 days or a chosen range, spreadsheet (CSV, metric and imperial columns), printable report (print or save as PDF) for a paediatrician, made on the phone.
+- Offline: entries are kept on the phone (marked Not sent yet) and sent when it reconnects, once. If two caregivers change the same entry, the later change is kept under History to apply or discard.
+- Settings › Care: units, how long care data is kept (owners), and the copy on this phone.
+- Home and Nightstand show the last feed (with side), last diaper, sleep or awake window and running timers.
+
+**Nursery**
+- Keeps the care diary in IndexedDB (the shared copy), moves the old 7-day care log into it once, and adds Back up and Restore (a file on the nursery) and a retention choice. Clear care history clears it everywhere.
+- Due reminders marked for locked phones send "Care reminder from Lullo. Open Lullo to see it." through ntfy (no details).
+
+**Older versions:** phones that haven't updated still log feeds, diapers and sleep with this nursery; this phone says when the nursery needs updating and keeps the basic log working.
+
+**Security:** seven new phone → nursery messages and three nursery → phone messages, each with a schema, a permission and tests; viewers get no care data; a babysitter whose access has ended is removed at its next message; a removed phone deletes its copy. See `docs/THREAT_MODEL.md` (Phase 6) and `docs/CARE_DATA_ARCHITECTURE.md`.
+
+## 2026.12.06-8: Phase 5 interface overhaul (released 7 December 2026; replaced by 2026.12.08-6)
 
 2026.12.06-5 to -7 were intermediate builds of this list. The final regression and CI found, and -6 to -8 fix:
 

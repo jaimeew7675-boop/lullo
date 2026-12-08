@@ -3,9 +3,11 @@
 A two-device baby monitor that runs in the browser.
 
 - **Nursery (iPad, tablet or computer with a webcam):** open the site, tap **Set up nursery** and follow the four steps: allow camera and microphone, check the picture, place it safely, invite a caregiver.
-- **Phone (caregiver):** scan the invite QR code shown on the iPad, then tap **Accept** on the iPad. You get live video and sound, cry alerts, talk-back, soothing sounds and a night light played on the iPad, a shared care log, and a dim **Nightstand** view for the bedside.
+- **Phone (caregiver):** scan the invite QR code shown on the iPad, then tap **Accept** on the iPad. You get live video and sound, cry alerts, talk-back, soothing sounds and a night light played on the iPad, a shared care diary, and a dim **Nightstand** view for the bedside.
 
 The caregiver app has five sections: Home, Monitor, Soothe, Care and Settings, in Light, Dark or Night themes, with larger text and reduced motion if you want them.
+
+**Care** is a diary the caregivers share: breastfeeding timers (left/right, pause, switch), bottles, pumping, a breast-milk inventory, diapers, sleep, growth, tummy time and other activities, appointments, reminders, notes and handoff summaries, with charts, a CSV export and a printable report. The nursery device keeps the shared copy (in its browser storage, never on a server); phones keep a copy that works offline and catches up when they reconnect. Viewers see no care data. Care never interrupts the live picture or alerts. It records what you log; it doesn't infer sleep, judge milk safety or make medical assessments.
 
 Each invite works once, for 10 minutes. Each phone gets its own access (Owner, Parent, Babysitter for 12 hours, or Viewer) and can be removed on its own.
 
@@ -39,4 +41,5 @@ More documents:
 - [docs/DEPLOYMENT_GUIDE.md](docs/DEPLOYMENT_GUIDE.md): previews, releases and rollback.
 - [docs/ROADMAP.md](docs/ROADMAP.md): what is planned.
 - [docs/DESIGN_SYSTEM.md](docs/DESIGN_SYSTEM.md), [docs/UI_ARCHITECTURE.md](docs/UI_ARCHITECTURE.md), [docs/ACCESSIBILITY.md](docs/ACCESSIBILITY.md): how the interface is built.
-- [docs/PHASE_5_REPORT.md](docs/PHASE_5_REPORT.md): the latest report (interface overhaul); [docs/PHASE_4_REPORT.md](docs/PHASE_4_REPORT.md): security and reliability verification.
+- [docs/CARE_DATA_ARCHITECTURE.md](docs/CARE_DATA_ARCHITECTURE.md): how the care diary is stored and synced.
+- [docs/PHASE_6_REPORT.md](docs/PHASE_6_REPORT.md): the latest report (care tracker); [docs/PHASE_5_REPORT.md](docs/PHASE_5_REPORT.md): interface overhaul; [docs/PHASE_4_REPORT.md](docs/PHASE_4_REPORT.md): security and reliability verification.
