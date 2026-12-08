@@ -12,7 +12,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%2315111b'/%3E%3Cpath d='M40 12a22 22 0 1 0 14 34A18 18 0 0 1 40 12z' fill='%23ffb385'/%3E%3C/svg%3E">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-n9r7R9NGoNw125VHOT9LyhqvsmxbC2SyCYiM/cAhKBY='; style-src 'self' 'sha256-BqxUoKvg4MMTuM9mUno2w3SaFg0/F1cWw6W4Tau7x6w='; font-src 'self'; frame-src 'none'; worker-src 'none'; manifest-src 'self'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self' https://0.peerjs.com wss://0.peerjs.com https://ntfy.sh http://127.0.0.1:* ws://127.0.0.1:* http://localhost:* ws://localhost:*; object-src 'none'; base-uri 'none'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-aSfanJ7iAHzrPFyQvNyPRMUsNTsHDQEbSdhB08uq+3w='; style-src 'self' 'sha256-6jTekcImHKFveh87w1WxaO8SUlT+imwppJb/Wryj4gQ='; font-src 'self'; frame-src 'none'; worker-src 'none'; manifest-src 'self'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self' https://0.peerjs.com wss://0.peerjs.com https://ntfy.sh http://127.0.0.1:* ws://127.0.0.1:* http://localhost:* ws://localhost:*; object-src 'none'; base-uri 'none'; form-action 'self'">
 <title>Lullo Baby Monitor</title>
 <meta name="description" content="A private baby monitor for the devices you already own: live video and sound, cry alerts, soothing sounds and a shared care log. No account, nothing recorded. Not a medical device.">
 <meta property="og:type" content="website">
@@ -548,7 +548,106 @@ body.has-nav .testv{bottom:calc(var(--nav) + 6px + env(safe-area-inset-bottom))}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 html:not(.ready) *,html:not(.ready) *::before,html:not(.ready) *::after{transition:none!important}
 [data-motion=reduce] *{animation:none!important;transition:none!important}
-@media print{.nav,.watch,#toast,#upd{display:none!important}}
+/* care tracker (Phase 6) */
+input[type=number],input[type=date],input[type=datetime-local]{width:100%;min-height:48px;padding:0 14px;border-radius:var(--r2);border:1px solid var(--line);background:var(--bg);color:var(--ink);font-size:1rem;font-weight:600;color-scheme:dark}
+[data-theme=light] input[type=number],[data-theme=light] input[type=date],[data-theme=light] input[type=datetime-local]{color-scheme:light}
+textarea{padding:10px 14px;min-height:88px;resize:vertical;font-family:inherit}
+.sheet{width:min(520px,calc(100% - 24px));max-height:calc(100dvh - 24px);overflow:auto}
+.fgrid{display:grid;gap:12px;margin-top:12px}
+.fgrid .set{padding:8px 0}
+.frow{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.pks{display:grid;gap:8px;margin-top:12px}
+.pk{display:flex;align-items:center;gap:12px;min-height:56px;padding:8px 14px;border-radius:var(--r2);border:1px solid var(--line);background:var(--p2);color:var(--ink);text-align:left;font-weight:700;font-size:1rem;cursor:pointer}
+.pk .ic{width:22px;height:22px;color:var(--deep-t);flex:none}
+.pk small{display:block;font-weight:600;font-size:.8rem;color:var(--mute)}
+.ctabs{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin-top:12px;padding-bottom:4px}
+.cview{display:grid;gap:12px;margin-top:12px}
+.cview>.row{flex-wrap:wrap}
+.chd2{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:8px}
+.chd2 h4{margin:0}
+.dnav{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.dnav b{font-family:"Young Serif",serif;font-weight:400;font-size:1.25rem}
+.dnav .small{flex:1}
+.dnav .btn{width:44px;padding:0}
+.tlc{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.tlc .seg{flex:1 1 220px}
+.tlc .btn{width:44px;padding:0}
+.sp{flex:1}
+.tcards{display:grid;gap:10px;margin-top:12px}
+.tcards:empty{display:none}
+.tcard{display:grid;gap:8px;border-color:color-mix(in srgb,var(--glow) 55%,var(--line))}
+.tcard.paused{border-color:var(--line)}
+.tt{display:flex;align-items:center;gap:10px;border:0;background:none;color:var(--ink);text-align:left;font-weight:800;font-size:1rem;padding:0;min-height:44px;cursor:pointer}
+.tt .ic{width:22px;height:22px;color:var(--glow-t);flex:none}
+.tt small{display:block;font-weight:600;font-size:.8rem;color:var(--mute)}
+.tbig{font-family:"Young Serif",serif;font-size:2.2rem;line-height:1;font-variant-numeric:tabular-nums}
+.tside{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.tside>*{display:grid;gap:2px;padding:8px 12px;border-radius:var(--r2);background:var(--p2)}
+.tside b{font-variant-numeric:tabular-nums;font-size:1.1rem}
+.tcard .row{flex-wrap:wrap}
+.evb{width:100%;background:none;border-left:0;border-right:0;border-bottom:0;color:var(--ink);text-align:left;cursor:pointer;font:inherit;min-height:52px}
+.evb:hover{background:color-mix(in srgb,var(--p2) 50%,transparent)}
+.ev .k-breast,.ev .k-bottle,.ev .k-feed,.ev .k-pump,.ev .k-milk{color:var(--glow-t)}
+.ev .k-sleep,.ev .k-wake,.ev .k-growth{color:var(--deep-t)}
+.ev .k-diaper,.ev .k-act,.ev .k-appt,.ev .k-note,.ev .k-rem,.ev .k-hand,.ev .k-start{color:var(--ink)}
+.lane .fd{background:var(--glow)}
+.lane .fd.b{width:4px;min-width:4px;background:var(--glow-t)}
+.lane .dp{width:4px;min-width:4px}
+.lane .pp{background:color-mix(in srgb,var(--glow) 55%,transparent);min-width:4px}
+.lane .ac{background:var(--ok-t);min-width:4px}
+.lane .wk{width:4px;min-width:4px;background:var(--deep-t)}
+.lane{cursor:pointer}
+.chart{margin:0;display:grid;gap:6px}
+.chart figcaption{display:grid;gap:2px}
+.chart svg{width:100%;height:auto;max-height:240px;display:block;overflow:visible}
+.chart .ax{stroke:var(--line);stroke-width:1;fill:none}
+.chart .tx{fill:var(--mute);font-size:10px;font-family:inherit;font-weight:700}
+.chart .hit{fill:transparent;cursor:pointer}
+.chart .hit:hover{fill:color-mix(in srgb,var(--ink) 8%,transparent)}
+.chart .ln{fill:none;stroke:var(--deep-t);stroke-width:2}
+.chart .pt{fill:var(--deep-t)}
+.c1{fill:var(--deep-t);background:var(--deep-t)}
+.c2{fill:var(--glow-t);background:var(--glow-t)}
+.c3{fill:var(--rose-t);background:var(--rose-t)}
+.c4{fill:var(--mute);background:var(--mute)}
+.mlist{list-style:none;margin:0;padding:0;display:grid}
+.mk{display:grid;gap:8px;padding:10px 0;border-top:1px solid var(--line)}
+.mk:first-child{border-top:0;padding-top:0}
+.mk .row{flex-wrap:wrap;gap:6px}
+.mk .btn{min-height:44px;padding:0 12px;font-size:.86rem}
+.warnt{color:var(--rose-t);font-weight:800}
+.warnc{border-color:var(--rose)}
+dl.hand{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px 14px;margin:0}
+dl.hand dt{font-size:.8rem;font-weight:800;color:var(--mute);padding-top:2px}
+dl.hand dd{margin:0;font-weight:700}
+.hnote{padding:10px 12px;border-radius:var(--r2);background:var(--p2);white-space:pre-wrap;overflow-wrap:anywhere}
+.rtab{width:100%;border-collapse:collapse;font-size:.88rem}
+.rtab th,.rtab td{text-align:left;padding:6px 8px;border-top:1px solid var(--line);vertical-align:top}
+.rtab th{font-size:.76rem;color:var(--mute);font-weight:800}
+.rwrap{overflow-x:auto}
+.cdock{position:sticky;z-index:20;bottom:calc(var(--nav) + 10px + env(safe-area-inset-bottom,0px));display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:4px;margin-top:14px;padding:4px;border-radius:var(--r3);border:1px solid var(--line);background:color-mix(in srgb,var(--p1) 94%,transparent);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);box-shadow:var(--shadow)}
+.cdock button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:56px;min-width:44px;padding:2px;border:0;border-radius:14px;background:none;color:var(--ink);font-size:.72rem;font-weight:800;cursor:pointer}
+.cdock button .ic{width:22px;height:22px;color:var(--glow-t)}
+.cdock button[aria-pressed=true]{background:var(--glow);color:var(--on-glow)}
+.cdock button[aria-pressed=true] .ic{color:var(--on-glow)}
+[data-theme=night] .cdock button[aria-pressed=true]{background:var(--p2);color:var(--glow-t);box-shadow:inset 0 0 0 1px var(--glow-t)}
+[data-theme=night] .cdock button[aria-pressed=true] .ic{color:var(--glow-t)}
+#report{display:none}
+@media(min-width:1024px){.cdock{bottom:12px}}
+@media(min-width:640px){.tcards{grid-template-columns:repeat(auto-fill,minmax(280px,1fr))}}
+@media(max-width:380px){.frow{grid-template-columns:minmax(0,1fr)}.tbig{font-size:1.9rem}}
+html.printing body>*:not(#report){display:none!important}
+html.printing #report{display:block;color:#000;background:#fff;font-family:"Nunito Sans",sans-serif;padding:0}
+html.printing,html.printing body{background:#fff!important}
+#report h1,#report h2{font-family:"Young Serif",serif;font-weight:400;color:#000}
+#report h1{font-size:22pt}#report h2{font-size:14pt;margin-top:14pt}
+#report p,#report li,#report td,#report th{color:#000;font-size:10pt}
+#report .rtab th,#report .rtab td{border-top:1px solid #bbb}
+#report .chart{break-inside:avoid;margin:10pt 0}
+#report .chart svg{max-height:200px}
+#report .chart .tx{fill:#333}#report .chart .ax{stroke:#999}#report .chart .ln{stroke:#333}#report .chart .pt,#report .c1{fill:#4a55b8}#report .c2{fill:#c46a2e}#report .c3{fill:#b8384a}#report .c4{fill:#777}
+#report .cho,#report .vh{display:none}
+@media print{.nav,.watch,#toast,#upd,.cdock,dialog{display:none!important}}
 </style>
 </head>
 <body>
@@ -714,6 +813,13 @@ html:not(.ready) *,html:not(.ready) *::before,html:not(.ready) *::after{transiti
     <div class="mt8 row"><button class="btn" id="newInv"><svg class="ic" aria-hidden="true"><use href="#i-plus"/></svg>New invite</button><button class="btn" id="copyL"><svg class="ic" aria-hidden="true"><use href="#i-copy"/></svg>Copy invite link</button></div>
    </div>
    <div class="card nc d-only"><div class="chd"><svg class="ic" aria-hidden="true"><use href="#i-users"/></svg><h3>Paired phones</h3><span class="badge" id="devN">0</span></div><ul class="fam" id="devL"></ul></div>
+   <div class="card nc d-only" id="nCare"><div class="chd"><svg class="ic" aria-hidden="true"><use href="#i-heart"/></svg><h3>Care history</h3></div>
+    <p class="sub" id="nCareS">Starting…</p>
+    <label class="mt10 dsel"><span class="small">Keep care entries for</span><select id="nRet"><option value="7">7 days</option><option value="30">30 days</option><option value="90">90 days</option><option value="365">1 year</option><option value="730">2 years</option><option value="0">Until deleted</option></select></label>
+    <p class="mt6 small">Older entries are deleted here and on every phone. Running timers, reminders not done and stored milk still left are kept.</p>
+    <div class="mt10 row"><button class="btn" id="nBak"><svg class="ic" aria-hidden="true"><use href="#i-dl"/></svg>Back up</button><label class="btn" id="nResL"><svg class="ic" aria-hidden="true"><use href="#i-ul"/></svg>Restore<input type="file" id="nRes" accept=".json,application/json" class="vh"></label></div>
+    <p class="mt6 small" id="nResT" role="status">A backup is a file of the care entries, made on this device. Keep it private. Restoring adds its entries and keeps newer ones already here.</p>
+   </div>
    <details class="card adv nc d-only"><summary>Placement and setup tips</summary><ul class="mt8 tips" id="tips2"></ul></details>
    <div class="card nc d-only zone"><h3>Stop or reset</h3>
     <div class="row"><button class="btn" id="offN"><svg class="ic" aria-hidden="true"><use href="#i-power"/></svg>Turn off nursery</button><button class="btn" id="clrLog">Clear care history</button><button class="btn danger" id="revAll">Remove all phones</button></div>
@@ -790,7 +896,7 @@ html:not(.ready) *,html:not(.ready) *::before,html:not(.ready) *::after{transiti
       <button data-qa="sleep" class="q-log" id="qaSleep"><svg class="ic" aria-hidden="true"><use href="#i-bed"/></svg><span>Log sleep</span></button>
       <button data-qa="stand"><svg class="ic" aria-hidden="true"><use href="#i-clock"/></svg>Nightstand</button>
      </div></div>
-     <div class="card" data-card="care" id="careC"><h4>Last care</h4><div class="facts" id="facts"></div></div>
+     <div class="card" data-card="care" id="careC"><h4>Last care</h4><div class="facts" id="facts"></div><div class="cats mt8" id="hTim" hidden></div></div>
      <div class="card" data-card="alerts"><h4>Recent alerts</h4><ul class="mini" id="recent"></ul></div>
      <div class="card" data-card="sound" id="soundC"><h4>Soothing</h4><div id="hSound"></div></div>
      <div class="card" data-card="health"><h4>Nursery and connection</h4><div class="hl" id="hHealth"></div></div>
@@ -824,17 +930,22 @@ html:not(.ready) *,html:not(.ready) *::before,html:not(.ready) *::after{transiti
    </div>
    <!-- CARE -->
    <div class="panel" id="tab-care">
-    <div class="ptitle"><h2>Care</h2></div>
-    <div class="card"><b>Log it</b><p class="sub">Tap to note it now. Everyone paired with the nursery sees the log.</p><div class="logb" id="logb"></div><button class="mt8 link" id="logEarly">Log something earlier…</button></div>
-    <div class="card">
-     <div class="lbl"><b>Last 12 hours</b><span class="sub" id="sumR"></span></div>
-     <div class="lanes" id="tbar"></div>
-     <div class="tlx"><span id="tl0"></span><span id="tl1"></span><span>Now</span></div>
-     <div class="legend small"><span><i class="bg-rose"></i>Crying (detected)</span><span><i class="bg-glow"></i>Fussing (detected)</span><span><i class="bg-mute"></i>Movement (detected)</span><span><i class="bg-sleep"></i>Asleep (logged)</span><span><i class="bg-ink w3"></i>Feed or diaper (logged)</span></div>
-     <p class="mt8 small">Sleep comes only from what you log. Lullo never guesses sleep from silence or stillness.</p>
+    <div class="ptitle"><h2>Care</h2><button class="btn ghost" id="cRepB"><svg class="ic" aria-hidden="true"><use href="#i-chart"/></svg>Reports</button></div>
+    <p class="note" id="cOld" hidden><svg class="ic" aria-hidden="true"><use href="#i-help"/></svg><span><b>The nursery is running an older Lullo.</b> Feeds, diapers and sleep can still be logged. For timers, bottles, pumping, milk, growth and reports, update Lullo on the nursery: reload it when no one is watching.</span></p>
+    <p class="banner" id="cErr" role="alert" hidden></p>
+    <p class="small" id="cQ" role="status" hidden></p>
+    <div class="cats ctabs" id="ctabs" role="group" aria-label="Care views"></div>
+    <div class="tcards" id="cTim"></div>
+    <div class="cview" id="cView"></div>
+    <div class="cdock" id="cDock" role="group" aria-label="Quick log">
+     <button data-q="L" id="cdL" aria-pressed="false"><svg class="ic" aria-hidden="true"><use href="#i-drop"/></svg><span>Left</span></button>
+     <button data-q="R" id="cdR" aria-pressed="false"><svg class="ic" aria-hidden="true"><use href="#i-drop"/></svg><span>Right</span></button>
+     <button data-q="bottle"><svg class="ic" aria-hidden="true"><use href="#i-bottle"/></svg><span>Bottle</span></button>
+     <button data-q="diaper"><svg class="ic" aria-hidden="true"><use href="#i-diaper"/></svg><span>Diaper</span></button>
+     <button data-q="sleep" id="cdS" aria-pressed="false"><svg class="ic" aria-hidden="true"><use href="#i-bed"/></svg><span>Sleep</span></button>
+     <button data-q="more"><svg class="ic" aria-hidden="true"><use href="#i-plus"/></svg><span>More</span></button>
     </div>
-    <div class="stats" id="stats"></div>
-    <div class="card"><div class="cats" id="hfilt" role="group" aria-label="Show"></div><div class="mt10" id="hist"></div></div>
+    <p class="small">Lullo is not a medical device and does not monitor breathing. Care entries are what caregivers record; summaries aren’t medical advice.</p>
    </div>
    <!-- SETTINGS -->
    <div class="panel" id="tab-set">
@@ -868,6 +979,16 @@ html:not(.ready) *,html:not(.ready) *::before,html:not(.ready) *::after{transiti
       <details class="mt8 adv"><summary>Troubleshooting and limits</summary><ul class="tips"><li>Alerts come from the nursery, so it must be on and online.</li><li>Lullo can only see that ntfy accepted an alert, not that it reached your phone. Send a test after setting up.</li><li>In ntfy, allow notifications and set the topic to make a sound.</li><li>Alerts are sent for crying, at most once a minute, and to everyone after 3 minutes of crying.</li></ul></details>
      </div>
     </div>
+    <div class="sgrp" id="g-care"><h3><svg class="ic" aria-hidden="true"><use href="#i-heart"/></svg>Care tracker</h3>
+     <div class="card">
+      <div class="db set"><b>Volumes</b><div class="mt6 seg" id="prVol" role="group" aria-label="Volumes"></div></div>
+      <div class="db set"><b>Weight</b><div class="mt6 seg" id="prWt" role="group" aria-label="Weight"></div></div>
+      <div class="db set"><b>Length</b><div class="mt6 seg" id="prLen" role="group" aria-label="Length"></div></div>
+      <div class="db set" id="pRetRow" hidden><label class="dsel"><b>Keep care entries for</b><select id="pRet"><option value="7">7 days</option><option value="30">30 days</option><option value="90">90 days</option><option value="365">1 year</option><option value="730">2 years</option><option value="0">Until deleted</option></select></label><p class="small mt6">For everyone: older entries are deleted on the nursery and on every phone. Owners only.</p></div>
+      <div class="set"><div><b>Reports and exports</b><p class="sub">Summaries, spreadsheet, printable report and backup, made on this phone.</p></div><button class="btn" id="cRepG">Open</button></div>
+      <div class="set"><div><b>Copy on this phone</b><p class="sub" id="cCopyS"></p></div><button class="btn" id="cCopyX">Delete copy</button></div>
+     </div>
+    </div>
     <div class="sgrp" id="g-look"><h3><svg class="ic" aria-hidden="true"><use href="#i-sun"/></svg>Appearance</h3>
      <div class="card">
       <div class="db set"><b>Theme</b><div class="mt6 seg" id="prTheme" role="group" aria-label="Theme"></div></div>
@@ -898,9 +1019,9 @@ html:not(.ready) *,html:not(.ready) *::before,html:not(.ready) *::after{transiti
     </div>
     <div class="sgrp" id="g-priv"><h3><svg class="ic" aria-hidden="true"><use href="#i-lock"/></svg>Privacy and security</h3>
      <div class="card">
-      <ul class="tips"><li>Video and sound go directly between your devices, encrypted.</li><li>This phone keeps its own key, its name, its settings and, if you turn them on, its alert topic. Care history stays on the nursery.</li><li>Nothing is recorded.</li></ul>
+      <ul class="tips"><li>Video and sound go directly between your devices, encrypted.</li><li>This phone keeps its own key, its name, its settings and, if you turn them on, its alert topic. The nursery keeps the care history; phones allowed to see it keep a copy so Care works offline.</li><li>Nothing is recorded.</li></ul>
       <p class="mt8 small links"><a href="https://github.com/jaimeew7675-boop/lullo/blob/main/PRIVACY.md" target="_blank" rel="noopener noreferrer">Privacy notice</a> · <a href="https://github.com/jaimeew7675-boop/lullo/blob/main/SECURITY.md" target="_blank" rel="noopener noreferrer">Security</a></p>
-      <details class="mt8 adv"><summary>Delete data</summary><p class="sub">Deletes this phone's pairing, key, settings, name, alert topic and relay details. The nursery keeps its own list until an owner removes this phone.</p><button class="mt8 btn danger" id="wipeP">Delete all Lullo data on this phone</button></details>
+      <details class="mt8 adv"><summary>Delete data</summary><p class="sub">Deletes this phone's pairing, key, settings, name, alert topic, relay details and its copy of the care history. The nursery keeps its own list and care history until an owner removes this phone or clears the history. Files you exported or shared aren't affected.</p><button class="mt8 btn danger" id="wipeP">Delete all Lullo data on this phone</button></details>
      </div>
     </div>
     <div class="sgrp" id="g-help"><h3><svg class="ic" aria-hidden="true"><use href="#i-help"/></svg>Help and diagnostics</h3>
@@ -974,7 +1095,9 @@ html:not(.ready) *,html:not(.ready) *::before,html:not(.ready) *::after{transiti
 
 <dialog id="ask" aria-labelledby="askT"><h3 id="askT"></h3><p class="sub" id="askB"></p><div class="row"><button class="btn" id="askNo">Cancel</button><button class="btn main" id="askOk">OK</button></div></dialog>
 <dialog id="custD" aria-labelledby="custT"><h3 id="custT">Customize Home</h3><p class="sub">Show, hide and reorder the cards on Home. Warnings about the connection, camera and microphone always show.</p><ul class="mt10 cust" id="custL"></ul><div class="row"><button class="btn" id="custR">Reset</button><button class="btn main" id="custX">Done</button></div></dialog>
-<dialog id="logD" aria-labelledby="logDT"><h3 id="logDT">Log something earlier</h3><p class="sub" id="logDS">Choose what and when. Times up to 12 hours ago.</p><div class="mt10 seg" id="logDK" role="group" aria-label="What"></div><label class="mt10 dsel"><span class="small">Time</span><input type="time" id="logDTm"></label><div class="row"><button class="btn danger" id="logDDel" hidden>Delete</button><button class="btn" id="logDNo">Cancel</button><button class="btn main" id="logDOk">Save</button></div></dialog>
+<dialog id="ced" class="sheet" aria-labelledby="cedT"><form id="cedF" novalidate><h3 id="cedT">Entry</h3><p class="small" id="cedM"></p><div class="fgrid" id="cedB"></div><div class="row"><button type="button" class="btn danger" id="cedDel" hidden>Delete</button><button type="button" class="btn" id="cedNo">Cancel</button><button type="submit" class="btn main" id="cedOk">Save</button></div></form></dialog>
+<dialog id="cpick" class="sheet" aria-labelledby="cpickT"><h3 id="cpickT">Log</h3><div class="pks" id="cpickL"></div><div class="row"><button class="btn" id="cpickX">Cancel</button></div></dialog>
+<div id="report" aria-hidden="true"></div>
 <audio id="talkA" playsinline autoplay muted></audio>
 <button id="upd" hidden>A new version of Lullo is ready · Tap to update</button>
 <div id="toast" role="status" aria-live="polite"></div>
@@ -1012,7 +1135,9 @@ const I={mic:'M12 3a3 3 0 0 1 3 3v6a3 3 0 0 1-6 0V6a3 3 0 0 1 3-3zM5 11a7 7 0 0 
  lock:'M6 11h12v10H6zM8 11V8a4 4 0 0 1 8 0v3',phone:'M8 2h8a1 1 0 0 1 1 1v18a1 1 0 0 1-1 1H8a1 1 0 0 1-1-1V3a1 1 0 0 1 1-1zM11 18h2',tablet:'M5 3h14a1 1 0 0 1 1 1v16a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1zM11 18h2',
  laptop:'M5 5h14v10H5zM2 19h20',move:'M3 8h6M2 12h7M3 16h6M14 6a6 6 0 1 1 0 12',unlink:'M10 14a4 4 0 0 0 5.6 0l3-3a4 4 0 0 0-5.6-5.6M14 10a4 4 0 0 0-5.6 0l-3 3a4 4 0 0 0 5.6 5.6M3 3l18 18',
  link:'M10 14a4 4 0 0 0 5.6 0l3-3a4 4 0 0 0-5.6-5.6l-1 1M14 10a4 4 0 0 0-5.6 0l-3 3a4 4 0 0 0 5.6 5.6l1-1',layout:'M3 4h18v16H3zM3 10h18M10 10v10',grid:'M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z',
- qr:'M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h2v2h-2zM18 18h2v2h-2zM14 18h2M18 14h2',power:'M12 3v9M6.3 6.3a8 8 0 1 0 11.4 0',saver:'M4 18h16M7 14v4M12 10v8M17 6v12'};
+ qr:'M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h2v2h-2zM18 18h2v2h-2zM14 18h2M18 14h2',power:'M12 3v9M6.3 6.3a8 8 0 1 0 11.4 0',saver:'M4 18h16M7 14v4M12 10v8M17 6v12',
+ drop:'M12 3s6 6.5 6 11a6 6 0 0 1-12 0c0-4.5 6-11 6-11z',pump:'M8 3h8v5l3 3v3H5v-3l3-3zM12 14v4M9 21h6M12 18v3',ruler:'M3 16L16 3l5 5L8 21zM7 12l2 2M10 9l2 2M13 6l2 2',cal:'M4 6h16v14H4zM4 10h16M8 3v5M16 3v5',note:'M6 3h9l4 4v14H6zM14 3v5h5M9 13h7M9 17h5',hand:'M7 12V6a1.5 1.5 0 0 1 3 0v5M10 11V4.5a1.5 1.5 0 0 1 3 0V11M13 11V5.5a1.5 1.5 0 0 1 3 0V12M16 12V8.5a1.5 1.5 0 0 1 3 0V14a7 7 0 0 1-7 7h-1a6 6 0 0 1-5-2.7L3 14.5a1.5 1.5 0 0 1 2.4-1.8L7 14',
+ milk:'M9 3h6v3l2 3v12H7V9l2-3zM7 13h10',swap:'M4 8h14l-4-4M20 16H6l4 4',pause:'M8 5v14M16 5v14',print:'M7 9V3h10v6M5 17H3V9h18v8h-2M7 14h10v7H7z',dl:'M12 4v11M7 10l5 5 5-5M4 20h16',ul:'M12 15V4M7 9l5-5 5 5M4 20h16',chart:'M4 20V4M4 20h16M8 16v-4M12 16V8M16 16v-6'};
 const ic=n=>`<svg class="ic" aria-hidden="true"><use href="#i-${n}"/></svg>`;
 document.body.insertAdjacentHTML('afterbegin','<svg class="vh" width="0" height="0" aria-hidden="true">'+Object.entries(I).map(([k,d])=>`<symbol id="i-${k}" viewBox="0 0 24 24"><path d="${d}"/></symbol>`).join('')+'</svg>');
 const P=new URLSearchParams(location.search);
@@ -1050,7 +1175,13 @@ const sha=async v=>new Uint8Array(await crypto.subtle.digest('SHA-256',typeof v=
 const devId=async pk=>b64u((await sha(unb64u(pk))).slice(0,12));
 const ECP={name:'ECDSA',namedCurve:'P-256'},SIG={name:'ECDSA',hash:'SHA-256'};
 const RE={inv:/^[A-Z0-9]{10}$/,pk:/^[A-Za-z0-9_-]{87}$/,sig:/^[A-Za-z0-9_-]{86}$/,mac:/^[A-Za-z0-9_-]{43}$/,nonce:/^[A-Za-z0-9_-]{22}$/,id:/^[A-Za-z0-9_-]{16}$/,code:/^[A-Z0-9]{8}$/,topic:/^lullo-[a-z0-9]{26}$/,fp:/^[a-z0-9-]{1,16} [0-9A-F:]{1,200}$/};
-function idb(){return new Promise((ok,bad)=>{const r=indexedDB.open(DBN,1);r.onupgradeneeded=()=>r.result.createObjectStore('keys');r.onsuccess=()=>ok(r.result);r.onerror=()=>bad(r.error)})}
+/* one connection to the database, version 2: "keys" (this device's key pair), "care" and "meta" (the nursery's care
+   records), "pcare" (a phone's copy of them). It closes itself if a newer page needs to upgrade or delete the database. */
+let DB=null;
+function idb(){if(DB)return Promise.resolve(DB);return new Promise((ok,bad)=>{const r=indexedDB.open(DBN,2);
+ r.onupgradeneeded=()=>{const d=r.result;for(const s of['keys','care','meta','pcare'])if(!d.objectStoreNames.contains(s))d.createObjectStore(s)};
+ r.onsuccess=()=>{const d=r.result;d.onversionchange=()=>{try{d.close()}catch(e){}if(DB===d)DB=null};d.onclose=()=>{if(DB===d)DB=null};DB=d;ok(d)};r.onerror=()=>bad(r.error)})}
+async function tx(stores,mode,fn){const d=await idb();return new Promise((ok,bad)=>{let res;const t=d.transaction(stores,mode);t.oncomplete=()=>ok(res);t.onerror=t.onabort=()=>bad(t.error||new Error('aborted'));try{res=fn(t)}catch(e){try{t.abort()}catch(x){}bad(e)}})}
 async function idbDo(mode,fn){const db=await idb();return new Promise((ok,bad)=>{const q=fn(db.transaction('keys',mode).objectStore('keys'));q.onsuccess=()=>ok(q.result);q.onerror=()=>bad(q.error)})}
 let KEY=null;
 async function myKey(){if(KEY)return KEY;
@@ -1099,14 +1230,15 @@ const WORD={quiet:'Quiet',fuss:'Fussing',cry:'Crying'};
    Nothing here can hide a warning: banners for the connection, camera and microphone are not cards. */
 const CARDS={quick:'Quick actions',care:'Last care',alerts:'Recent alerts',sound:'Soothing',health:'Nursery and connection',duty:'On duty'};
 const NSLAY={status:'Clock and status',meter:'Clock and sound',video:'Clock and video',minimal:'Minimal',full:'Full video'};
-const PDEF={theme:'system',text:'m',density:'cozy',motion:'system',clock:'auto',start:'home',order:Object.keys(CARDS),hide:[],favs:[],ns:{layout:'status',bright:60,dim:true,alert:true},autoHide:false};
+const PDEF={theme:'system',text:'m',density:'cozy',motion:'system',clock:'auto',start:'home',order:Object.keys(CARDS),hide:[],favs:[],ns:{layout:'status',bright:60,dim:true,alert:true},autoHide:false,units:(()=>{const us=/-(US|LR|MM)$/i.test((navigator.languages&&navigator.languages[0])||navigator.language||'');return{v:us?'oz':'ml',w:us?'lb':'kg',l:us?'in':'cm'}})()};
 function cleanPrefs(r){const o=JSON.parse(JSON.stringify(PDEF));if(!isObj(r))return o;
  const pick=(k,a)=>{if(a.includes(r[k]))o[k]=r[k]};pick('theme',['system','light','dark','night']);pick('text',['m','l','xl']);pick('density',['cozy','compact']);pick('motion',['system','reduce']);pick('clock',['auto','12','24']);pick('start',['home','monitor','soothe','care']);
  if(Array.isArray(r.order)){const a=r.order.filter((k,i)=>typeof k==='string'&&own(CARDS,k)&&r.order.indexOf(k)===i);o.order=[...a,...Object.keys(CARDS).filter(k=>!a.includes(k))]}
  if(Array.isArray(r.hide))o.hide=[...new Set(r.hide.filter(k=>typeof k==='string'&&own(CARDS,k)))];
  if(Array.isArray(r.favs))o.favs=[...new Set(r.favs.filter(k=>typeof k==='string'&&ITEMS.some(i=>i.kind+':'+i.k===k)))].slice(0,12);
  if(isObj(r.ns)){if(typeof r.ns.layout==='string'&&own(NSLAY,r.ns.layout))o.ns.layout=r.ns.layout;if(Number.isInteger(r.ns.bright)&&r.ns.bright>=10&&r.ns.bright<=100)o.ns.bright=r.ns.bright;if(typeof r.ns.dim==='boolean')o.ns.dim=r.ns.dim;if(typeof r.ns.alert==='boolean')o.ns.alert=r.ns.alert}
- if(typeof r.autoHide==='boolean')o.autoHide=r.autoHide;return o}
+ if(typeof r.autoHide==='boolean')o.autoHide=r.autoHide;
+ if(isObj(r.units)){const u=r.units;if(['ml','oz'].includes(u.v))o.units.v=u.v;if(['kg','lb'].includes(u.w))o.units.w=u.w;if(['cm','in'].includes(u.l))o.units.l=u.l}return o}
 PREFS=cleanPrefs(store.get('prefs',null));
 const savePrefs=()=>store.set('prefs',PREFS);
 {const raw=store.get('prefs',null);if(raw!==null&&JSON.stringify(raw)!==JSON.stringify(PREFS))savePrefs()}
@@ -1163,7 +1295,7 @@ function drift(){const S=[60,62,64,67,69,72,74,76,79],o=[];let i=4;for(let j=0;j
 function chime(kind){const a=ac();if(!a)return;const t=a.currentTime+.03;(kind==='lost'?[[79,0],[74,.25],[67,.5]]:kind==='move'?[[72,0],[79,.3]]:[[76,0],[83,.2],[76,.6],[83,.8]]).forEach(([m,o])=>note(m,t+o,.6,master,kind==='move'?.25:.45))}
 
 /* ================= NURSERY (iPad, tablet or computer) ================= */
-const N=Object.assign({sens:60,vol:40,timer:30,light:{c:'peach',b:0},auto:false,camId:null,micId:null,duty:null,dutyName:'',push:{}},store.get('n',{}),{cams:[],code:null,peer:null,stream:null,an:null,parents:new Map(),st:'quiet',since:Date.now(),started:Date.now(),events:recent(store.get('ev',[]),DAY).slice(-300),log:recent(store.get('log',[]),7*DAY).filter(x=>own(LOGK,x.k)),moves:recent(store.get('mv',[]),DAY),lastPush:0,cryAll:false,floor:.15,lv:[],vr:[],hi:0,mid:0,low:0,muteUntil:0,play:null,running:false,link:''});
+const N=Object.assign({sens:60,vol:40,timer:30,light:{c:'peach',b:0},auto:false,camId:null,micId:null,duty:null,dutyName:'',push:{}},store.get('n',{}),{cams:[],code:null,peer:null,stream:null,an:null,parents:new Map(),st:'quiet',since:Date.now(),started:Date.now(),events:recent(store.get('ev',[]),DAY).slice(-300),moves:recent(store.get('mv',[]),DAY),lastPush:0,cryAll:false,floor:.15,lv:[],vr:[],hi:0,mid:0,low:0,muteUntil:0,play:null,running:false,link:''});
 if(!N.push||typeof N.push!=='object'||Array.isArray(N.push))N.push={};
 /* paired devices, keyed by public-key id: {pk,name,role,exp,added,last} */
 N.devs=(()=>{const d=store.get('devs',{}),o={};if(isObj(d))for(const[id,v]of Object.entries(d))if(RE.id.test(id)&&isObj(v)&&RE.pk.test(v.pk)&&own(ROLES,v.role))o[id]={pk:v.pk,name:String(v.name||'Phone').slice(0,24),role:v.role,exp:+v.exp||0,added:+v.added||0,last:+v.last||0};return o})();
@@ -1295,28 +1427,243 @@ function onConn(conn){if(conn.serialization!=='json'){conn.on('open',()=>{try{co
      so junk connections from someone who knows the room code can't keep a paired phone out */
   const un=[...N.parents.values()].filter(q=>!q.dev&&!q.pend).sort((a,b)=>a.t0-b.t0);
   if(un.length>=MAXUNAUTH||N.parents.size>=MAXCONN){if(un.length){secNote('evicted');dropParent(un[0].conn.peer,un[0].conn)}else{try{conn.close()}catch(e){}return}}
-  const p={conn,dev:null,id:'',name:'',seen:Date.now(),t0:Date.now(),n:b64u(rnd(16)),rl:bucket(20,8),rc:bucket(6,2),drops:0,call:null,tcall:null,talk:false,talkAt:0};
+  const p={conn,dev:null,id:'',name:'',seen:Date.now(),t0:Date.now(),n:b64u(rnd(16)),rl:bucket(20,8),rc:bucket(6,2),cw:bucket(20,4),drops:0,call:null,tcall:null,talk:false,talkAt:0};
   N.parents.set(conn.peer,p);myKey().then(k=>{try{conn.send({t:'chal',v:2,n:p.n,pk:k.pub})}catch(e){}})});
  conn.on('data',d=>{onMsg(d,conn).catch(()=>{})});const bye=()=>dropParent(conn.peer,conn);conn.on('close',bye);conn.on('error',bye)}
 function dropParent(id,conn){const p=N.parents.get(id);if(!p||(conn&&p.conn!==conn))return;if(p.talk)N.muteUntil=Date.now()+3000;N.parents.delete(id);
  for(const c of[p.call,p.tcall])try{c&&c.close()}catch(e){}try{p.conn.close()}catch(e){}p.talk=false;routeTalk();renderN();renderPending();renderDevs();broadcastInfo();sendDevs()}
+/* ---------- care tracker (Phase 6): docs/CARE_DATA_ARCHITECTURE.md ----------
+   Every entry is one record with a random id. The nursery keeps the authoritative copy (IndexedDB) and gives every change a
+   revision number; phones with history permission keep a copy and send changes as operations, each with its own id, so an
+   operation that is sent twice (after a dropped connection) is applied once. These validators and the timer and milk
+   functions run on both sides, so a phone's offline view and the nursery's result agree. Sleep is only ever what a caregiver
+   records: nothing here infers it from sound or stillness. Nothing here gives medical advice. */
+const CK={feed:'Feed',breast:'Breastfeeding',bottle:'Bottle',pump:'Pumping',diaper:'Diaper',sleep:'Sleep',wake:'Woke up',growth:'Growth',act:'Activity',appt:'Appointment',note:'Note',rem:'Reminder',hand:'Handoff',milk:'Stored milk'};
+const CTIMER=['breast','pump','sleep','act'],CDUR=['breast','bottle','pump','sleep','act'],CFUT=['appt','rem'],CLONG=['growth','appt','milk'];
+const RID=/^[A-Z0-9]{8,16}$/,ROP=/^[A-Za-z0-9]{8,16}$/,REP=/^[A-Z0-9]{12}$/,RETS=[0,7,30,90,365,730];
+const vTxt=n=>vStr(n,/^[^<>\u0000-\u0009\u000b-\u001f\u007f]*$/);/* one line or several; no markup characters */
+const vTs=vNum(1e12,4e12),vMl=vNum(0,2000),nt=opt(vTxt(300));
+const DCO={yellow:'Yellow',green:'Green',brown:'Brown',black:'Black',red:'Red',pale:'White or pale',other:'Other'},DCS={watery:'Watery',loose:'Loose',soft:'Soft',formed:'Formed',hard:'Hard'};
+const MST={room:'Room temperature',fridge:'Fridge',freezer:'Freezer',thawed:'Thawed (fridge)'},MACT=['store','use','discard','thaw','move'];
+/* breastfeeding: segments [side, start, end] in order; only the last may be open (end 0) */
+const vSegs=v=>{if(!Array.isArray(v)||!v.length||v.length>24)return false;let prev=0;
+ for(let i=0;i<v.length;i++){const s=v[i];if(!Array.isArray(s)||s.length!==3||(s[0]!=='L'&&s[0]!=='R')||!vTs(s[1])||s[1]<prev)return false;
+  if(s[2]===0){if(i!==v.length-1)return false;prev=s[1]}else{if(!vTs(s[2])||s[2]<s[1]||s[2]-s[1]>6*HOUR)return false;prev=s[2]}}return true};
+/* fields a caregiver can set, per kind (amounts in ml, weights in g, lengths in mm, times in ms) */
+const CF={feed:{n:nt},breast:{sg:vSegs,n:nt},bottle:{mk:vIn(['breast','formula','mixed']),of:opt(vMl),ml:opt(vMl),n:nt},
+ pump:{sd:vIn(['L','R','B']),l:opt(vMl),r:opt(vMl),tot:opt(vMl),iv:opt(vIn(['room','fridge','freezer'])),n:nt},
+ diaper:{ty:vIn(['wet','dirty','mixed','dry','']),co:opt(vIn(Object.keys(DCO))),cs:opt(vIn(Object.keys(DCS))),n:nt},
+ sleep:{ca:vIn(['nap','night']),n:nt},wake:{n:nt},
+ growth:{wg:opt(vNum(300,40000)),ln:opt(vNum(250,1300)),hc:opt(vNum(200,650)),n:nt},
+ act:{a:vIn(['tummy','bath','walk','play','other']),nm:opt(vTxt(40)),n:nt},
+ appt:{a:vIn(['doctor','vaccine','other']),nm:vTxt(60),n:nt},
+ note:{n:vTxt(600)},rem:{nm:vTxt(80),rp:opt(vIn(['','day'])),pu:opt(vBool),dn:opt(vBool)},hand:{n:opt(vTxt(600))},
+ milk:{ml:vNum(1,2000),st:vIn(['room','fridge','freezer','thawed']),pa:opt(vTs),lb:opt(vTxt(24)),lc:opt(vTxt(30)),n:nt}};
+/* fields only the nursery sets (accepted from the nursery, never from a phone) */
+const vPairs=(n,f)=>v=>Array.isArray(v)&&v.length<=n&&v.every(f);
+const CM={rev:vInt(1,9e15),u:vTs,by:opt(vName),ub:opt(vName),ak:opt(vPairs(12,a=>Array.isArray(a)&&a.length===2&&vName(a[0])&&vTs(a[1]))),
+ lf:opt(vMl),hs:opt(vPairs(40,a=>Array.isArray(a)&&a.length===3&&MACT.includes(a[0])&&vTs(a[1])&&vMl(a[2]))),x:opt(vIn(['','used','discarded'])),
+ th:opt(vTs),mt:opt(vTs),inv:opt(vStr(16,RID)),sent:opt(vTs)};
+function vRec(r,inb){if(!isObj(r)||typeof r.k!=='string'||!own(CF,r.k)||!vStr(16,RID)(r.id)||!vTs(r.t))return false;const ks=Object.keys(r);if(ks.length>24)return false;
+ if(r.del!==undefined)return inb&&r.del===1&&ks.every(k=>['id','k','t','del','rev','u'].includes(k))&&CM.rev(r.rev)&&vTs(r.u);
+ const f=CF[r.k];for(const k of ks){if(k==='id'||k==='k'||k==='t'||k==='e')continue;const v=own(f,k)?f[k]:inb&&own(CM,k)?CM[k]:null;if(!v||!v(r[k]))return false}
+ for(const k of Object.keys(f))if(!f[k].opt&&r[k]===undefined)return false;
+ if(inb&&(r.rev===undefined||r.u===undefined))return false;
+ if(r.e!==undefined){if(r.e===0){if(!CTIMER.includes(r.k))return false}else if(!(CDUR.includes(r.k)&&vTs(r.e)&&r.e>=r.t&&r.e-r.t<=2*DAY))return false}
+ if(r.k==='breast'){if(r.e===undefined||r.sg[0][1]<r.t)return false;const ls=r.sg[r.sg.length-1];if(r.e>0&&(ls[2]===0||ls[2]>r.e))return false}
+ return true}
+/* the clock on each side: phones convert to the nursery's clock with the offset it reports */
+const segMs=(s,now)=>Math.max(0,(s[2]||now)-s[1]);
+const bSide=(r,now,side)=>r.sg.filter(s=>!side||s[0]===side).reduce((a,s)=>a+segMs(s,now),0);
+const bOpen=r=>r.e===0&&r.sg.length&&r.sg[r.sg.length-1][2]===0?r.sg[r.sg.length-1]:null;
+const lastSide=r=>r&&r.sg&&r.sg.length?r.sg[r.sg.length-1][0]:'';
+const recMs=(r,now)=>r.k==='breast'?bSide(r,now):r.e===0?Math.max(0,now-r.t):r.e>0?r.e-r.t:0;
+const pumpTot=r=>r.l!==undefined||r.r!==undefined?(r.l||0)+(r.r||0):r.tot||0;
+const tidy=o=>{for(const k of Object.keys(o))if(o[k]===undefined)delete o[k];return o};
+const copy=o=>JSON.parse(JSON.stringify(o));
+/* timer actions: pause, resume, switch side and stop a breastfeeding session; stop any other timer */
+function tmrApply(r,a,at,s){if(!r||r.del||r.e!==0)return null;const x=copy(r);at=Math.max(at,x.t);
+ if(x.k!=='breast'){if(a!=='stop')return null;x.e=at;return x}
+ const sg=x.sg,o=bOpen(x),last=sg[sg.length-1];if(o)at=Math.max(at,o[1]);else if(last&&last[2])at=Math.max(at,last[2]);
+ if(a==='pause'){if(!o)return null;o[2]=at}
+ else if(a==='resume'){if(o||sg.length>=24)return null;sg.push([s||last[0],at,0])}
+ else if(a==='switch'){if(sg.length>=24)return null;const side=s||(last[0]==='L'?'R':'L');if(o){if(o[0]===side)return null;o[2]=at}sg.push([side,at,0])}
+ else if(a==='stop'){if(o)o[2]=at;x.e=Math.max(at,sg[sg.length-1][2])}
+ else return null;
+ if(sg.some(g=>g[2]&&g[2]-g[1]>6*HOUR))return null;return x}
+/* stored milk: amounts can only go down to zero, never below; thawed milk is never refrozen */
+function milkApply(r,a,ml,st,at){if(!r||r.del||r.k!=='milk')return[null,'gone'];const x=copy(r);if(x.lf===undefined)x.lf=x.ml;x.hs=x.hs||[];
+ if(a==='use'||a==='discard'){if(!(x.lf>0))return[null,'empty'];const m=ml===undefined?x.lf:ml;if(!(m>0)||m>x.lf+.05)return[null,'amount'];
+  x.lf=Math.max(0,Math.round((x.lf-m)*10)/10);x.hs.push([a,at,Math.round(m*10)/10]);if(!x.lf)x.x=a==='use'?'used':'discarded'}
+ else if(a==='thaw'){if(x.st!=='freezer'||!(x.lf>0))return[null,'state'];x.st='thawed';x.th=at;x.mt=at;x.hs.push(['thaw',at,x.lf])}
+ else if(a==='move'){if(!(x.lf>0)||!['room','fridge','freezer'].includes(st)||st===x.st)return[null,'state'];if(x.st==='thawed')return[null,st==='freezer'?'refreeze':'state'];if(x.st==='freezer')return[null,'state'];x.st=st;x.mt=at;x.hs.push(['move',at,x.lf])}
+ else return[null,'state'];
+ x.hs=x.hs.slice(-40);return[x,'']}
+/* breast milk storage guidance from the CDC (Breast Milk Storage and Preparation, for healthy full-term babies). Shown as
+   guidance with its source; Lullo never says milk is safe. */
+const CDC_URL='https://www.cdc.gov/breastfeeding/breast-milk-preparation-and-storage/handling-breastmilk.html';
+function milkGuide(x){const base=x.pa||x.t,addM=(t,m)=>{const d=new Date(t);d.setMonth(d.getMonth()+m);return d.getTime()};
+ if(x.st==='room')return{by:base+4*HOUR,txt:'CDC guidance: up to 4 hours at room temperature (25 °C / 77 °F or colder)'};
+ if(x.st==='fridge')return{by:base+4*DAY,txt:'CDC guidance: up to 4 days in the fridge (4 °C / 40 °F)'};
+ if(x.st==='freezer')return{by:addM(base,6),late:addM(base,12),txt:'CDC guidance: best within 6 months in the freezer, up to 12 months is acceptable'};
+ if(x.st==='thawed')return{by:(x.th||base)+DAY,txt:'CDC guidance: use within 24 hours of thawing in the fridge, within 2 hours once warmed or at room temperature. Never refreeze thawed milk.'};
+ return null}
+/* retention: what the nursery and every phone drop once it is older than the chosen limit (running timers, reminders not
+   done and stored milk still left are kept) */
+const cEnd=r=>r.e>0?r.e:r.t;
+const cExpired=(r,ret,now)=>!!ret&&!r.del&&now-cEnd(r)>ret*DAY&&r.e!==0&&!(r.k==='milk'&&!r.x&&r.lf>0)&&!(r.k==='rem'&&!r.dn);
+const nightAt=t=>{const h=new Date(t).getHours();return h>=19||h<7};
+/* units: stored as ml, g and mm; shown in the units chosen on each phone */
+const OZ=29.5735,LB=453.59237,INCH=25.4;
+/* ---------- nursery: the authoritative care store ----------
+   IndexedDB store "care" (one record per id) and "meta" (epoch, sequence, retention, recent operation ids). Every change is
+   written in one transaction and only then kept in memory, sent to phones and acknowledged, so a storage failure is reported
+   to the phone (which keeps the entry and tries again) instead of looking saved. */
+const CS={ok:false,err:'',meta:null,recs:new Map(),ops:new Map(),q:Promise.resolve(),ready:null,remLog:[]};
+const CARE_T=new Set(['csync','cput','cdel','ctmr','cmilk','chack','cret']);
+function idbGet(st,k){return tx([st],'readonly',t=>{const o={};const r=t.objectStore(st).get(k);r.onsuccess=()=>{o.v=r.result};return o}).then(o=>o.v)}
+function idbAll(st){return tx([st],'readonly',t=>{const o={v:[]};const r=t.objectStore(st).getAll();r.onsuccess=()=>{o.v=r.result||[]};return o}).then(o=>o.v)}
+function cInit(){if(CS.ready)return CS.ready;return CS.ready=(async()=>{
+ try{const[recs,meta]=await Promise.all([idbAll('care'),idbGet('meta','care')]);let top=0;
+  for(const r of recs)if(vRec(r,true)){CS.recs.set(r.id,r);top=Math.max(top,r.rev)}
+  CS.meta=isObj(meta)&&REP.test(meta.ep)&&Number.isInteger(meta.seq)?meta:{ep:rcode(12),seq:0,purged:0,ret:365,mig:0,ops:[]};
+  if(!RETS.includes(CS.meta.ret))CS.meta.ret=365;CS.meta.seq=Math.max(CS.meta.seq,top);
+  for(const o of Array.isArray(CS.meta.ops)?CS.meta.ops:[])if(Array.isArray(o))CS.ops.set(o[0],o[1]);CS.ok=true}
+ catch(e){CS.ok=false;CS.err='Care history can’t be saved on this device: its browser storage isn’t available.';renderNCare();return}
+ await cMigrate();cPurge();renderNCare();setInterval(cPurge,HOUR);setInterval(cRemTick,30000)})()}
+/* one change at a time; resolves with the saved records or rejects (storage failure) */
+function cCommit(list,op,patch){const p=CS.q.then(async()=>{if(!CS.ok)throw new Error('storage');
+ const meta=Object.assign({},CS.meta,patch||{}),now=Date.now(),out=list.map(r=>Object.assign(tidy(copy(r)),{rev:++meta.seq,u:now}));
+ if(op)meta.ops=[...(meta.ops||[]),[op,1]].slice(-800);
+ await tx(['care','meta'],'readwrite',t=>{const s=t.objectStore('care');for(const r of out)s.put(r,r.id);t.objectStore('meta').put(meta,'care')});
+ CS.meta=meta;for(const r of out)CS.recs.set(r.id,r);if(op)CS.ops.set(op,1);cBroadcast(out);renderNCare();return out});
+ CS.q=p.catch(()=>{});return p}
+function cDrop(ids,purged){const p=CS.q.then(async()=>{const meta=Object.assign({},CS.meta,{purged:Math.max(CS.meta.purged||0,purged||0)});
+ await tx(['care','meta'],'readwrite',t=>{const s=t.objectStore('care');for(const id of ids)s.delete(id);t.objectStore('meta').put(meta,'care')});
+ CS.meta=meta;for(const id of ids)CS.recs.delete(id);renderNCare()});CS.q=p.catch(()=>{});return p}
+/* what a phone receives: the record without the nursery's own bookkeeping (device ids of acknowledgements) */
+const cPub=r=>{if(!r.aki)return r;const x=Object.assign({},r);delete x.aki;return x};
+/* send records to one phone in messages under 16 KB (PeerJS's limit) */
+function cSend(p,items,full){const m=CS.meta,base={t:'care',ep:m.ep,seq:m.seq,ret:m.ret};let batch=[],n=0,first=true;
+ const flush=more=>{try{p.conn.send(Object.assign({},base,{now:Date.now(),full:!!full&&first,more,items:batch}))}catch(e){}first=false;batch=[];n=0};
+ for(const r of items){const x=cPub(r),s=size(x);if(n+s>12000&&batch.length)flush(true);batch.push(x);n+=s}flush(false)}
+function cBroadcast(out){for(const p of authed()){if(!can(p,'hist')||!p.conn.open)continue;if(p.cv)cSend(p,out,false);else cLegacy(p)}}
+/* phones older than Phase 6 still get the feed / diaper / sleep log they understand */
+function legacyLogs(){const out=[],t0=Date.now()-7*DAY,w=id=>(id.slice(0,14)+'WK');
+ for(const r of CS.recs.values()){if(r.del||cEnd(r)<t0)continue;const by=r.by||'';
+  if(r.k==='feed'||r.k==='breast'||r.k==='bottle')out.push({id:r.id,t:r.t,k:'feed',by});else if(r.k==='diaper')out.push({id:r.id,t:r.t,k:'diaper',by});
+  else if(r.k==='wake')out.push({id:r.id,t:r.t,k:'wake',by});else if(r.k==='sleep'){out.push({id:r.id,t:r.t,k:'sleep',by});if(r.e>0)out.push({id:w(r.id),t:r.e,k:'wake',by})}}
+ return out.sort((a,b)=>a.t-b.t).slice(-120)}
+function cLegacy(p){clearTimeout(p.lgT);p.lgT=setTimeout(()=>{try{p.conn.send({t:'logs',items:legacyLogs()})}catch(e){}},300)}
+const cOk=(p,op)=>{try{p.conn.send({t:'cok',op})}catch(e){}};
+const cNo=(p,op,why,r)=>{const m={t:'cno',op,why};if(r)m.r=cPub(r);try{p.conn.send(m)}catch(e){}};
+const cLive=id=>{const r=CS.recs.get(id);return r&&!r.del?r:null};
+/* times: nothing in the future except appointments and reminders; nothing older than 400 days (3 years for growth,
+   appointments and stored milk) */
+function cTimeOk(r,now){const lo=now-(CLONG.includes(r.k)?3*365:400)*DAY,hi=now+(CFUT.includes(r.k)?400*DAY:5*MIN);
+ if(r.t<lo||r.t>hi)return false;if(r.e>0&&r.e>now+5*MIN)return false;if(r.sg&&r.sg.some(s=>s[2]>now+5*MIN||s[1]>now+5*MIN))return false;if(r.pa&&r.pa>now+5*MIN)return false;return true}
+const nextDay=t=>{const d=new Date(t);d.setDate(d.getDate()+1);return d.getTime()};
+async function cPut(p,d){const{op,r,b}=d;if(CS.ops.has(op))return cOk(p,op);if(!CS.ok)return cNo(p,op,'storage');
+ const now=Date.now(),cur=CS.recs.get(r.id);if(!cTimeOk(r,now))return cNo(p,op,'time');
+ if(cur&&cur.del)return cNo(p,op,'gone');
+ if(cur){if(b===undefined)return cOk(p,op)/* the same new entry sent twice */;if(cur.k!==r.k)return cNo(p,op,'kind');if(cur.rev!==b)return cNo(p,op,'conflict',cur)}
+ else if(b!==undefined)return cNo(p,op,'gone');
+ /* one running timer of each kind (each activity), so two caregivers can't start the same feed twice */
+ if(r.e===0&&(!cur||cur.e!==0)){const run=[...CS.recs.values()].find(x=>!x.del&&x.e===0&&x.k===r.k&&x.id!==r.id&&(r.k!=='act'||x.a===r.a));if(run)return cNo(p,op,'running',run)}
+ const x=copy(r);x.by=cur?cur.by:p.name;if(cur)x.ub=p.name;
+ if(cur)for(const k of['ak','aki','lf','hs','x','th','mt','inv','sent'])if(cur[k]!==undefined)x[k]=cur[k];
+ const list=[x];
+ if(r.k==='milk'){if(cur){x.st=cur.st;const used=cur.ml-(cur.lf===undefined?cur.ml:cur.lf);x.lf=Math.max(0,Math.round((r.ml-used)*10)/10);if(!x.lf&&!x.x)x.x='used';if(x.lf&&x.x)delete x.x}
+  else{if(r.st==='thawed'){x.th=r.t}x.lf=r.ml;x.hs=[['store',r.t,r.ml]];x.mt=r.t}}
+ if(r.k==='rem'){if(cur&&(cur.t!==r.t||(cur.dn&&!r.dn)))delete x.sent;
+  if(r.dn&&r.rp==='day'&&!(cur&&cur.dn)){let t=r.t;while(t<=now)t=nextDay(t);x.t=t;x.dn=false;delete x.sent}}
+ if(r.k==='hand'&&!cur){x.ak=[];x.aki=[]}
+ if(r.k==='pump'&&r.iv&&!(cur&&cur.inv)){const ml=Math.round(pumpTot(r)*10)/10,at=r.e>0?r.e:r.t;if(ml>0&&ml<=2000){const mid=rcode(16);x.inv=mid;list.push({id:mid,k:'milk',t:at,ml,st:r.iv,pa:at,lf:ml,hs:[['store',at,ml]],mt:at,by:p.name})}}
+ try{await cCommit(list,op)}catch(e){return cNo(p,op,'storage')}cOk(p,op)}
+async function cDel(p,{op,id}){if(CS.ops.has(op))return cOk(p,op);if(!CS.ok)return cNo(p,op,'storage');const cur=cLive(id);if(!cur)return cOk(p,op);
+ try{await cCommit([{id,k:cur.k,t:cur.t,del:1}],op)}catch(e){return cNo(p,op,'storage')}cOk(p,op)}
+async function cTmr(p,{op,id,a,at,s}){if(CS.ops.has(op))return cOk(p,op);if(!CS.ok)return cNo(p,op,'storage');const cur=cLive(id);if(!cur)return cNo(p,op,'gone');
+ const now=Date.now(),x=tmrApply(cur,a,Math.min(at===undefined?now:at,now),s);if(!x)return cNo(p,op,'state',cur);x.ub=p.name;
+ try{await cCommit([x],op)}catch(e){return cNo(p,op,'storage')}cOk(p,op)}
+async function cMilk(p,{op,id,a,ml,st,at}){if(CS.ops.has(op))return cOk(p,op);if(!CS.ok)return cNo(p,op,'storage');
+ const now=Date.now(),[x,why]=milkApply(cLive(id),a,ml,st,Math.min(at===undefined?now:at,now));if(!x)return cNo(p,op,why,cLive(id));x.ub=p.name;
+ try{await cCommit([x],op)}catch(e){return cNo(p,op,'storage')}cOk(p,op)}
+async function cHack(p,{op,id}){if(CS.ops.has(op))return cOk(p,op);if(!CS.ok)return cNo(p,op,'storage');const cur=cLive(id);if(!cur||cur.k!=='hand')return cNo(p,op,'gone');
+ const x=copy(cur);x.aki=x.aki||[];x.ak=x.ak||[];if(x.aki.includes(p.id))return cOk(p,op);if(x.ak.length>=12)return cNo(p,op,'full');x.aki.push(p.id);x.ak.push([p.name,Date.now()]);
+ try{await cCommit([x],op)}catch(e){return cNo(p,op,'storage')}cOk(p,op)}
+async function cRet(d){if(!CS.ok)return;try{await cCommit([],null,{ret:d})}catch(e){return}cPurge();for(const p of authed())if(p.cv&&can(p,'hist'))cSend(p,[],false);renderNCare()}
+/* a phone asks for everything since its last sequence number; a different epoch (history cleared or restored elsewhere) or a
+   gap left by purged deletions means it gets everything again */
+function cSync(p,d){p.cv=1;if(!CS.ok){cNo(p,'sync0000','storage');return}const m=CS.meta,full=d.ep!==m.ep||d.seq<(m.purged||0)||d.seq>m.seq;
+ cSend(p,[...CS.recs.values()].filter(r=>full?!r.del:r.rev>d.seq).sort((a,b)=>a.rev-b.rev),full)}
+function cPurge(){if(!CS.ok)return;const now=Date.now(),ret=CS.meta.ret,ids=[];let pr=0;
+ for(const r of CS.recs.values()){if(r.del){if(now-r.u>30*DAY){ids.push(r.id);pr=Math.max(pr,r.rev)}}else if(cExpired(r,ret,now))ids.push(r.id)}
+ if(ids.length)cDrop(ids,pr)}
+/* reminders are checked here, on the device that is always running: phones that are open show them, and phones with
+   locked-phone alerts get a notification that says only "Care reminder" (the reminder's text never leaves the house) */
+function cRemTick(){if(!CS.ok)return;const now=Date.now();CS.remLog=CS.remLog.filter(t=>now-t<HOUR);
+ for(const r of CS.recs.values()){if(r.del||r.k!=='rem'||r.dn||r.sent||r.t>now||now-r.t>DAY)continue;
+  cCommit([Object.assign(copy(r),{sent:now})]).then(()=>{if(r.pu&&CS.remLog.length<12){CS.remLog.push(now);for(const id of Object.keys(N.push))ntfyPost(id,'Care reminder from Lullo. Open Lullo to see it.',3,false)}}).catch(()=>{})}}
+/* the care log as it was before Phase 6 (localStorage, feed / diaper / asleep / awake) becomes records once; the old copy is
+   removed only after the new one is saved */
+async function cMigrate(){if(CS.meta.mig)return;const old=store.get('log',[]),L=(Array.isArray(old)?old:[]).filter(x=>isObj(x)&&vTs(x.t)&&['feed','diaper','sleep','wake'].includes(x.k)).sort((a,b)=>a.t-b.t);
+ const out=[],seen=new Set(),idOf=x=>{const id=typeof x.id==='string'&&RID.test(x.id)&&!seen.has(x.id)?x.id:rcode(16);seen.add(id);return id},by=x=>typeof x.by==='string'&&vName(x.by)?x.by.slice(0,24):undefined;let open=null;
+ for(const x of L){if(x.k==='feed')out.push({id:idOf(x),k:'feed',t:x.t,by:by(x)});else if(x.k==='diaper')out.push({id:idOf(x),k:'diaper',t:x.t,ty:'',by:by(x)});
+  else if(x.k==='sleep'){if(open)out.push(open);open={id:idOf(x),k:'sleep',t:x.t,ca:nightAt(x.t)?'night':'nap',by:by(x)}}
+  else if(open&&x.t-open.t<=2*DAY){open.e=x.t;out.push(open);open=null}else out.push({id:idOf(x),k:'wake',t:x.t,by:by(x)})}
+ if(open){if(Date.now()-open.t<DAY)open.e=0;out.push(open)}
+ const ok=out.map(tidy).filter(r=>vRec(Object.assign({},r,{rev:1,u:r.t}),true));
+ try{await cCommit(ok,null,{mig:1});try{localStorage.removeItem(SK+'log')}catch(e){}}catch(e){}}
+/* history cleared on the nursery: a new epoch, so every phone replaces its copy with the (empty) new one */
+async function cClear(){if(!CS.ok)return;const p=CS.q.then(async()=>{const meta=Object.assign({},CS.meta,{ep:rcode(12),purged:0,ops:[]});
+ await tx(['care','meta'],'readwrite',t=>{t.objectStore('care').clear();t.objectStore('meta').put(meta,'care')});CS.meta=meta;CS.recs.clear();CS.ops.clear()});
+ CS.q=p.catch(()=>{});try{await p}catch(e){return}for(const q of authed())if(can(q,'hist')){if(q.cv)cSend(q,[],true);else cLegacy(q)}renderNCare()}
+/* old phones (before Phase 6) send log / edlog / unlog */
+async function cLegacyCmd(p,d){if(!CS.ok)return;const now=Date.now();
+ if(d.t==='log'){const at=Math.min(d.at===undefined?now:d.at,now);if(at<now-7*DAY)return;const run=[...CS.recs.values()].find(x=>!x.del&&x.k==='sleep'&&x.e===0);
+  let r;if(d.k==='sleep'){if(run)return;r={id:rcode(16),k:'sleep',t:at,e:0,ca:nightAt(at)?'night':'nap',by:p.name}}else if(d.k==='wake'&&run){r=Object.assign(copy(run),{e:Math.max(at,run.t),ub:p.name})}
+  else r={id:rcode(16),k:d.k,t:at,by:p.name,ty:d.k==='diaper'?'':undefined};try{await cCommit([r])}catch(e){}return}
+ const wk=/WK$/.test(d.id)&&d.id.length>=10,cur=cLive(wk?d.id.slice(0,-2):d.id)||[...CS.recs.values()].find(x=>!x.del&&x.id.slice(0,14)+'WK'===d.id);if(!cur)return;
+ if(d.t==='unlog'){try{await cCommit([{id:cur.id,k:cur.k,t:cur.t,del:1}])}catch(e){}return}
+ if(d.at>now+60000||d.at<now-7*DAY)return;const x=copy(cur);x.ub=p.name;if(wk&&x.k==='sleep'){if(d.at<x.t)return;x.e=Math.min(d.at,now)}else{x.t=Math.min(d.at,now);if(x.e>0&&x.e<x.t)x.e=x.t;if(x.sg)return}
+ if(vRec(x,true))try{await cCommit([x])}catch(e){}}
+/* backup and restore on the nursery device: a JSON file of the care records, made and read on this device only */
+function cBackupJSON(recs,src){return JSON.stringify({lullo:'care-backup',v:1,app:VER,made:new Date().toISOString(),from:src,records:recs.filter(r=>!r.del).map(cPub)})}
+async function cRestore(text){let j;try{j=JSON.parse(text)}catch(e){return'That file isn’t a Lullo backup.'}
+ if(!isObj(j)||j.lullo!=='care-backup'||j.v!==1||!Array.isArray(j.records))return'That file isn’t a Lullo care backup.';if(!CS.ok)return CS.err;
+ let add=0,skip=0,bad=0;const out=[];for(const r of j.records.slice(0,50000)){if(!vRec(r,true)||r.del){bad++;continue}const cur=CS.recs.get(r.id);
+  if(cur&&!cur.del&&cur.u>=r.u){skip++;continue}const x=copy(r);delete x.rev;delete x.u;out.push(x);add++}
+ for(let i=0;i<out.length;i+=400){try{await cCommit(out.slice(i,i+400))}catch(e){return'Saving failed after '+i+' entries: the device’s storage may be full.'}}
+ return add+' entr'+(add===1?'y':'ies')+' restored'+(skip?', '+skip+' already here':'')+(bad?', '+bad+' not valid and skipped':'')+'.'}
+function renderNCare(){const el=$('#nCare');if(!el)return;if(!CS.ok){$('#nCareS').textContent=CS.err||'Starting…';return}
+ const live=[...CS.recs.values()].filter(r=>!r.del),old=live.reduce((a,r)=>Math.min(a,r.t),Infinity);
+ $('#nCareS').textContent=live.length?live.length+' entr'+(live.length===1?'y':'ies')+' since '+new Date(old).toLocaleDateString([],{month:'short',day:'numeric',year:'numeric'})+'. Kept on this device; phones with history access get a copy.':'No care entries yet. Caregivers log feeds, sleep, diapers and more from their phones.';
+ $('#nRet').value=String(CS.meta.ret)}
 /* phone -> nursery messages: allowed keys and values, and the permission each needs */
 const SOUNDS=ITEMS.filter(i=>i.kind==='sound').map(i=>i.k),SONGS=ITEMS.filter(i=>i.kind==='song').map(i=>i.k);
 const TO_N={auth:{v:vIn([1,2]),n:vStr(22,RE.nonce),pk:vStr(87,RE.pk),sig:vStr(86,RE.sig),name:vName,inv:opt(vStr(43,RE.mac))},
  ping:{},name:{name:vName},q:{v:vIn(['low','high'])},mfp:{id:vStr(64,/^[\w-]+$/),l:vStr(220,RE.fp),r:vStr(220,RE.fp)},
  snd:{k:vIn(SOUNDS)},song:{k:vIn(SONGS)},stop:{},vol:{v:vInt(0,100)},timer:{v:vIn([0,15,30,60])},light:{c:vIn(Object.keys(LIGHTS)),b:vInt(0,100)},
  sens:{v:vInt(10,100)},auto:{v:vBool},flip:{},talk:{on:vBool},duty:{on:vBool},push:{topic:v=>v===null||vStr(32,RE.topic)(v)},
- ptest:{},log:{k:vIn(Object.keys(LOGK)),at:opt(vNum(0,4e12))},unlog:{id:vStr(16,/^[A-Z0-9]{1,16}$/)},edlog:{id:vStr(16,/^[A-Z0-9]{1,16}$/),k:vIn(Object.keys(LOGK)),at:vNum(0,4e12)},
+ ptest:{},log:{k:vIn(Object.keys(LOGK)),at:opt(vNum(0,4e12))},
+ csync:{ep:opt(vStr(12,REP)),seq:vInt(0,9e15)},cput:{op:vStr(16,ROP),r:v=>vRec(v,false),b:opt(vInt(1,9e15))},cdel:{op:vStr(16,ROP),id:vStr(16,RID)},
+ ctmr:{op:vStr(16,ROP),id:vStr(16,RID),a:vIn(['pause','resume','switch','stop']),at:opt(vTs),s:opt(vIn(['L','R']))},
+ cmilk:{op:vStr(16,ROP),id:vStr(16,RID),a:vIn(['use','discard','thaw','move']),ml:opt(vNum(.1,2000)),st:opt(vIn(['room','fridge','freezer'])),at:opt(vTs)},
+ chack:{op:vStr(16,ROP),id:vStr(16,RID)},cret:{d:vIn(RETS)},unlog:{id:vStr(16,/^[A-Z0-9]{1,16}$/)},edlog:{id:vStr(16,/^[A-Z0-9]{1,16}$/),k:vIn(Object.keys(LOGK)),at:vNum(0,4e12)},
  devs:{},approve:{rid:vStr(8,RE.code)},reject:{rid:vStr(8,RE.code)},revoke:{id:vStr(16,RE.id)},mkinv:{role:vIn(['owner','parent','viewer','temp'])},clearlog:{}};
 const NEED={ping:'view',name:'view',q:'view',mfp:'view',snd:'ctl',song:'ctl',stop:'ctl',vol:'ctl',timer:'ctl',light:'ctl',sens:'ctl',auto:'ctl',flip:'ctl',
- talk:'talk',duty:'duty',push:'push',ptest:'push',log:'log',unlog:'log',edlog:'log',devs:'manage',approve:'manage',reject:'manage',revoke:'manage',mkinv:'manage',clearlog:'manage'};
+ talk:'talk',duty:'duty',push:'push',ptest:'push',log:'log',unlog:'log',edlog:'log',
+ csync:'hist',cput:'log',cdel:'log',ctmr:'log',cmilk:'log',chack:'log',cret:'manage',devs:'manage',approve:'manage',reject:'manage',revoke:'manage',mkinv:'manage',clearlog:'manage'};
 function secNote(what){N.secLog=(N.secLog||[]).slice(-49);N.secLog.push({t:Date.now(),what})}
 async function onMsg(d,conn){const p=N.parents.get(conn.peer);if(!p||p.conn!==conn)return;
  if(!p.rl.take()){if(++p.drops>100){secNote('flood');dropParent(conn.peer,conn)}return}
  if(!isObj(d)||typeof d.t!=='string'||!own(TO_N,d.t)||size(d)>1200||!valid(d,TO_N[d.t])){secNote('bad message');if(++p.drops>20||!p.dev)dropParent(conn.peer,conn);return}
  if(!p.dev){if(d.t==='auth'&&!p.tried){p.tried=true;return nAuth(p,d)}if(d.t==='ping'&&p.pend){p.seen=Date.now();return}secNote('message before auth');return dropParent(conn.peer,conn)}
- p.seen=Date.now();const need=NEED[d.t];if(!can(p,need)){secNote('not permitted: '+d.t);try{conn.send({t:'nope',what:d.t})}catch(e){}return}
- if(need!=='view'&&!p.rc.take())return;
+ p.seen=Date.now();
+ /* temporary access (babysitter) ends on time even during a session: the device is removed and nothing more is accepted */
+ if(p.dev.exp&&p.dev.exp<=Date.now()){secNote('access expired');removeDev(p.id);return}
+ const need=NEED[d.t];if(!can(p,need)){secNote('not permitted: '+d.t);try{conn.send({t:'nope',what:d.t})}catch(e){}return}
+ if(need!=='view'&&!(CARE_T.has(d.t)?p.cw:p.rc).take())return;
  cmd(d,p)}
 async function nAuth(p,d){const conn=p.conn;
  const fail=why=>{if(why!=='unknown'&&why!=='update')N.fails.push(Date.now());secNote('auth failed: '+why);try{conn.send({t:'deny',why})}catch(e){}setTimeout(()=>dropParent(conn.peer,conn),400)};
@@ -1339,7 +1686,7 @@ async function admit(p,dev){p.dev=dev;p.pend=null;dev.last=Date.now();dev.name=p
  const sig=await sign('N|'+p.T),ok={t:'ok',sig,role:dev.role,exp:dev.exp||0,id:p.id};if(p.invSec)ok.pv=await hmac(p.invSec,'NINV|'+p.T);if(N.parents.get(p.conn.peer)!==p)return;
  try{p.conn.send(ok);sendHello(p);p.conn.send(info(p))}catch(e){}
  callParent(p.conn.peer,p);renderN();renderPending();renderDevs();broadcastInfo();sendDevs()}
-function sendHello(p){const h=can(p,'hist');p.conn.send({t:'hello',st:N.st,since:N.since,on:N.started,events:h?N.events.slice(-100):[],moves:h?N.moves.slice(-100).map(x=>x.t):[],logs:h?N.log.slice(-120):[],role:p.dev.role})}
+function sendHello(p){const h=can(p,'hist');p.conn.send({t:'hello',st:N.st,since:N.since,on:N.started,events:h?N.events.slice(-100):[],moves:h?N.moves.slice(-100).map(x=>x.t):[],logs:h?legacyLogs():[],role:p.dev.role})}
 function approveReq(rid){const p=[...N.parents.values()].find(q=>q.pend&&q.pend.rid===rid);if(!p)return;const{role,hrs}=p.pend;
  N.devs[p.id]={pk:p.pk,name:p.name,role,exp:hrs?Date.now()+hrs*HOUR:0,added:Date.now(),last:Date.now()};saveDevs();admit(p,N.devs[p.id])}
 function rejectReq(rid){const p=[...N.parents.values()].find(q=>q.pend&&q.pend.rid===rid);if(!p)return;secNote('request rejected');try{p.conn.send({t:'deny',why:'rejected'})}catch(e){}setTimeout(()=>dropParent(p.conn.peer,p.conn),300)}
@@ -1364,10 +1711,11 @@ function cmd(d,p){switch(d.t){case 'ping':return;
   case 'push':if(d.topic!==N.push[p.id])delete N.pushSt[p.id];if(d.topic)N.push[p.id]=d.topic;else delete N.push[p.id];break;
   /* test alerts: one per 30 s per device (kept across reconnections) and at most 6 an hour for the whole nursery, so tests can't use up ntfy's allowance for real alerts */
   case 'ptest':{const t=Date.now();N.ptLog=N.ptLog.filter(x=>t-x<3600000);if(!own(N.push,p.id)||t-(own(N.ptAt,p.id)?N.ptAt[p.id]:0)<30000||N.ptLog.length>=6)return;N.ptAt[p.id]=t;N.ptLog.push(t);ntfyPost(p.id,'Test alert from your nursery: locked-phone alerts are set up.',4,true);return}
-  /* a log entry may be dated up to 7 days back (logged later), never in the future */
-  case 'log':{const now=Date.now(),at=d.at===undefined?now:d.at;if(at>now+60000||at<now-7*DAY)return;N.log.push({id:rcode(8),t:Math.min(at,now),k:d.k,by:p.name});N.log=recent(N.log,7*DAY).sort((a,b)=>a.t-b.t).slice(-500);store.set('log',N.log);broadcast({t:'logs',items:N.log.slice(-120)},'hist');return}
-  case 'edlog':{const now=Date.now(),x=N.log.find(y=>y.id===d.id);if(!x||d.at>now+60000||d.at<now-7*DAY)return;x.k=d.k;x.t=Math.min(d.at,now);N.log.sort((a,b)=>a.t-b.t);store.set('log',N.log);broadcast({t:'logs',items:N.log.slice(-120)},'hist');return}
-  case 'unlog':N.log=N.log.filter(x=>x.id!==d.id);store.set('log',N.log);broadcast({t:'logs',items:N.log.slice(-120)},'hist');return;
+  /* phones from before Phase 6 */
+  case 'log':case 'edlog':case 'unlog':cLegacyCmd(p,d);return;
+  /* care tracker (Phase 6): every change is acknowledged with cok, or refused with cno and the reason */
+  case 'csync':cSync(p,d);return;case 'cput':cPut(p,d);return;case 'cdel':cDel(p,d);return;case 'ctmr':cTmr(p,d);return;
+  case 'cmilk':cMilk(p,d);return;case 'chack':cHack(p,d);return;case 'cret':cRet(d.d);return;
   case 'clearlog':clearHistory();return;
   case 'devs':try{p.conn.send(devList())}catch(e){}return;
   case 'approve':approveReq(d.rid);return;case 'reject':rejectReq(d.rid);return;
@@ -1380,7 +1728,7 @@ function cmd(d,p){switch(d.t){case 'ping':return;
   case 'sens':N.sens=d.v;break;case 'auto':N.auto=d.v;break;
   case 'flip':flip();return;case 'talk':p.talk=d.on;p.talkAt=Date.now();if(!d.on)N.muteUntil=Date.now()+3000;routeTalk();return;default:return}
  saveN();broadcastInfo()}
-function clearHistory(){N.log=[];N.events=[];N.moves=[];store.set('log',[]);store.set('ev',[]);store.set('mv',[]);broadcast({t:'logs',items:[]},'hist');broadcast({t:'cleared'},'hist')}
+function clearHistory(){N.events=[];N.moves=[];store.set('ev',[]);store.set('mv',[]);broadcast({t:'cleared'},'hist');cClear()}
 function renderInvite(){$('#ncode').textContent=pretty(N.code);const x=N.invites.filter(y=>!y.used&&y.exp>Date.now()).pop();
  if(!x){$('#ninv').textContent='—';$('#qr').textContent='Tap New invite';delete $('#qr').dataset.link;$('#invT').textContent='No invite is active.';N.link='';return}
  $('#ninv').textContent=pretty(x.short);$('#invT').textContent=(ROLES[x.role]||'Parent')+(x.hrs?' for '+x.hrs+' hours':'')+' · expires '+fmt(x.exp);
@@ -1454,7 +1802,7 @@ function nStep(st){const el=$('#nursery');el.dataset.step=st;N.step=st;
  if(st!=='done'){$('#nStepT').textContent='Step '+st+' of 4 · '+NSTEPS[st];$$('#nProg li').forEach((li,i)=>{li.className=i+1<st?'done':i+1===st?'cur':''});$('#nNext').textContent=st===4?'Finish setup':'Next';$('#nSkip').hidden=st===1||!N.mediaTried}
  else{store.set('nset',1);renderNHealth();renderNSound()}
  scrollTo(0,0);const f=st===1?$('#allowCam'):st==='done'?$('#startN'):$('#nursery h2:not([hidden])');if(f&&f.focus&&st===1)f.focus()}
-async function prepNursery(){if(N.prepped)return;N.prepped=true;ac();store.set('role','nursery');show('nursery');$('#role').textContent='Nursery';N.code=store.get('code',null)||genCode();store.set('code',N.code);await myKey();if(!N.invites.length){$('#invRole').value=Object.values(N.devs).some(d=>d.role==='owner')?'parent':'owner';newInvite()}renderInvite();renderN();renderDevs();applyGlow();
+async function prepNursery(){if(N.prepped)return;N.prepped=true;ac();store.set('role','nursery');show('nursery');$('#role').textContent='Nursery';N.code=store.get('code',null)||genCode();store.set('code',N.code);await myKey();cInit();if(!N.invites.length){$('#invRole').value=Object.values(N.devs).some(d=>d.role==='owner')?'parent':'owner';newInvite()}renderInvite();renderN();renderDevs();applyGlow();
  const tl=TIPS.map(([a,b])=>`<li><b>${esc(a)}</b> ${esc(b)}</li>`).join('');$('#tips').innerHTML=tl;$('#tips2').innerHTML=tl;renderNSound()}
 async function startMedia(){if(N.mediaTried)return;N.mediaTried=true;$('#nSkip').hidden=N.step===1;try{await setupMedia()}catch(e){camErr(e);renderCaps();return}goLive();renderCaps()}
 /* Resume: straight to the nursery screen (the tap on Resume is the gesture the browser needs for sound) */
@@ -1469,7 +1817,7 @@ $('#nSkip').onclick=()=>nStep('done');
 $('#nStopS').onclick=()=>stopPlay();
 $('#nDiagD').addEventListener('toggle',nDiag);
 /* test hook, local pages only: state access for the automated tests */
-if(LOCAL)window.__lullo={setSt,get N(){return N},get C(){return C},authed:()=>authed()};
+if(LOCAL)window.__lullo={setSt,get N(){return N},get C(){return C},get CS(){return CS},get PC(){return PC},authed:()=>authed()};
 /* camera and mic pickers: computers only (USB webcams). On an iPad or phone the parent's Camera button switches cameras. */
 if(MOBILE)$('.devs').hidden=true;
 $('#camSel').onchange=e=>setCam(e.target.value);
@@ -1479,7 +1827,12 @@ $('#newInv').onclick=()=>{newInvite();toast('New invite ready')};$('#invRole').o
 $('#pendL').onclick=e=>{const a=e.target.closest('[data-acc]'),r=e.target.closest('[data-rej]');if(a)approveReq(a.dataset.acc);if(r)rejectReq(r.dataset.rej)};
 $('#devL').onclick=e=>{const b=e.target.closest('[data-rm]');if(b)ask('Remove this phone?','It is cut off at once and needs a new invite to come back.','Remove',true).then(y=>{if(y)removeDev(b.dataset.rm)})};
 $('#revAll').onclick=async()=>{if(await ask('Remove every phone?','Every phone is cut off and the room code changes. Everyone will need a new invite.','Remove all',true)){revokeAll();toast('All phones removed. The room code changed.')}};
-$('#clrLog').onclick=async()=>{if(await ask('Clear care history?','Deletes the care log, cry history and movement history on this nursery, for every phone.','Clear history',true)){clearHistory();toast('Care history cleared')}};
+$('#clrLog').onclick=async()=>{if(await ask('Clear care history?','Deletes every care entry, the cry history and the movement history on this nursery, and the copies on every phone the next time it connects. Backups and files already exported aren’t affected.','Clear history',true)){clearHistory();toast('Care history cleared')}};
+$('#nRet').onchange=async e=>{const d=+e.target.value;if(!RETS.includes(d))return;const sh=CS.meta&&d&&(!CS.meta.ret||d<CS.meta.ret);
+ if(sh&&!await ask('Keep care entries for '+e.target.selectedOptions[0].textContent+'?','Entries older than that are deleted now, on this device and on every phone.','Delete older entries',true)){renderNCare();return}cRet(d);toast('Care history setting saved')};
+$('#nBak').onclick=()=>{if(!CS.ok){toast(CS.err||'Care history isn’t ready yet');return}saveFile('lullo-care-backup-'+isoDay(Date.now())+'.json',cBackupJSON([...CS.recs.values()],'nursery'),'application/json')};
+$('#nRes').onchange=async e=>{const f=e.target.files&&e.target.files[0];e.target.value='';if(!f)return;if(f.size>20e6){$('#nResT').textContent='That file is too large to be a Lullo backup.';return}
+ if(!await ask('Restore care entries from this file?','Entries in the file are added for everyone paired with this nursery. Newer entries already here are kept.','Restore'))return;$('#nResT').textContent='Restoring…';$('#nResT').textContent=await cRestore(await f.text())};
 $('#offN').onclick=$('#nstop').onclick=async()=>{if(await ask('Turn off the nursery?','The camera and microphone stop and phones lose the picture.','Turn off',true))stopNursery()};
 $('#wipeN').onclick=async()=>{if(await ask('Delete all Lullo data on this device?','Pairing, phones list, care history, settings and keys are deleted. Phones will need new invites.','Delete everything',true))wipeAll()};
 async function wipeAll(){try{N.peer&&N.peer.destroy()}catch(e){}try{C.peer&&C.peer.destroy()}catch(e){}if(N.stream)N.stream.getTracks().forEach(t=>t.stop());if(C.mic)C.mic.getTracks().forEach(t=>t.stop());
@@ -1507,7 +1860,9 @@ const cleanLogs=a=>Array.isArray(a)?a.filter(x=>x&&typeof x.t==='number'&&own(LO
 const offDuty=()=>{const d=C.info&&C.info.duty;return!!d&&d!==C.me};
 const pcan=cap=>own(CAN,C.role)&&CAN[C.role].includes(cap);
 /* after the nursery proves who it is: send this phone's settings */
-function helloNursery(conn){if(C.nameDirty){C.nameDirty=false;conn.send({t:'name',name:pname()})}if(PH.q==='low')conn.send({t:'q',v:'low'});if(pcan('push')&&store.get('ntfyOn',false)&&PH.topic)conn.send({t:'push',topic:PH.topic});if(pcan('manage'))conn.send({t:'devs'})}
+function helloNursery(conn){if(C.nameDirty){C.nameDirty=false;conn.send({t:'name',name:pname()})}if(PH.q==='low')conn.send({t:'q',v:'low'});if(pcan('push')&&store.get('ntfyOn',false)&&PH.topic)conn.send({t:'push',topic:PH.topic});if(pcan('manage'))conn.send({t:'devs'});
+ /* care: ask for what changed since this phone's copy (or everything); a phone without history permission keeps no copy */
+ if(pcan('hist'))Promise.resolve(PC.lp).then(()=>{if(C.conn===conn&&C.auth)try{conn.send(tidy({t:'csync',ep:PC.ep||undefined,seq:PC.ep?PC.seq:0}))}catch(e){}});else if(PC.recs.size||PC.q.length)pcWipe(false)}
 /* nursery -> phone messages */
 const vT=vNum(0,4e12),vArr=n=>v=>Array.isArray(v)&&v.length<=n,vSt=vIn(['quiet','fuss','cry']);
 const FROM_N={chal:{v:vIn([1,2]),n:vStr(22,RE.nonce),pk:vStr(87,RE.pk)},wait:{},deny:{why:vStr(20,/^[a-z]+$/)},
@@ -1515,6 +1870,7 @@ const FROM_N={chal:{v:vIn([1,2]),n:vStr(22,RE.nonce),pk:vStr(87,RE.pk)},wait:{},
  hello:{st:vSt,since:vT,on:opt(vT),events:vArr(300),moves:vArr(300),logs:vArr(500),role:vIn(Object.keys(ROLES))},
  info:{duty:v=>v===null||vStr(16,RE.id)(v),dutyName:vStr(24),push:v=>v===null||isObj(v),play:v=>v===null||isObj(v),light:isObj,sens:vNum(0,100),auto:vBool,timer:vNum(0,60),vol:vNum(0,100),parents:vNum(0,99),cams:vNum(0,99),video:vBool,ver:opt(vStr(20,/^[0-9.-]+$/))},
  st:{st:vSt,since:vT},lv:{v:vNum(0,1),c:vNum(0,2),s:vNum(0,2)},mv:{at:vT},logs:{items:vArr(500)},cleared:{},talkoff:{},nope:{what:vStr(12)},
+ care:{ep:vStr(12,REP),seq:vInt(0,9e15),ret:vIn(RETS),now:vT,full:vBool,more:vBool,items:vArr(400)},cok:{op:vStr(16,ROP)},cno:{op:vStr(16,ROP),why:vStr(12,/^[a-z]+$/),r:opt(isObj)},
  mfp:{id:vStr(64,/^[\w-]+$/),l:vStr(220,RE.fp),r:vStr(220,RE.fp)},
  hb:{cam:vIn([0,1,2]),mic:vIn([0,1,2]),vis:vBool,bat:vNum(-1,100),chg:vBool},
  devs:{list:vArr(50),pend:vArr(10)},inv:{link:vStr(400),room:vStr(12,/^[A-Z0-9]{12}$/),short:vStr(10,RE.inv),exp:vT,role:vStr(8)}};
@@ -1555,7 +1911,7 @@ async function onData(d,conn){if(!isObj(d)||typeof d.t!=='string'||!own(FROM_N,d
   if(d.t==='deny'){const why=d.why;/* not authenticated yet, so this could come from an impostor: never forget the pairing here */
    if(why==='busy'||why==='session'){waitMsg(DENY[why]);setTimeout(()=>{if(!C.auth)retry()},why==='busy'?60000:4000);try{conn.close()}catch(e){}return}refuse(DENY[why]||'The nursery refused this phone.');return}
   if(d.t==='ok')return pOk(d,conn);return}
- if(d.t==='deny'){const why=d.why;store.set('pair',null);if(C.ever)alarm('lost');C.ever=false;C.lost=false;$('#lostB').hidden=true;if(C.talking)talk(false);try{C.vcall&&C.vcall.close()}catch(e){}$('#pv').classList.remove('live');halt(DENY[why]||'The nursery ended this phone’s access.');return}
+ if(d.t==='deny'){const why=d.why;store.set('pair',null);pcWipe(false);if(C.ever)alarm('lost');C.ever=false;C.lost=false;$('#lostB').hidden=true;if(C.talking)talk(false);try{C.vcall&&C.vcall.close()}catch(e){}$('#pv').classList.remove('live');halt(DENY[why]||'The nursery ended this phone’s access.');return}
  C.last=Date.now();
  if(d.t==='hello'){C.st=d.st;C.since=d.since;C.events=cleanEv(d.events);PH.moves=d.moves.filter(x=>vT(x)).slice(-300);PH.logs=cleanLogs(d.logs);PH.on=+d.on||0;renderP();renderHist()}
  else if(d.t==='mv'){PH.moves.push(d.at);PH.moves=PH.moves.slice(-300);$('#mvB').hidden=false;clearTimeout(PH.mvT);PH.mvT=setTimeout(()=>{$('#mvB').hidden=true},10000);if(PH.mvA&&!offDuty())alarm('move');renderHist()}
@@ -1570,7 +1926,10 @@ async function onData(d,conn){if(!isObj(d)||typeof d.t!=='string'||!own(FROM_N,d
  else if(d.t==='mfp'){const c=C.vcall&&C.vcall.connectionId===d.id?C.vcall:null;if(!c)return;const[mine,theirs]=fps(c.peerConnection);
   if(mine&&theirs&&same(d.l,theirs)&&same(d.r,mine)){if(!C.vok){C.vok=true;send({t:'mfp',id:c.connectionId,l:mine,r:theirs},true)}showVideo()}else{try{c.close()}catch(e){}waitMsg('The video didn’t come from your nursery, so it was blocked. Reconnecting…');lost()}}
  else if(d.t==='talkoff'){if(C.talking){talk(false);toast('Talk stops after 60 seconds. Hold again to keep talking.')}}
- else if(d.t==='nope')toast('This phone’s access doesn’t allow that.');
+ else if(d.t==='nope'){if(CARE_T.has(d.what)&&d.what!=='csync'&&PC.fl){const op=PC.fl.op;PC.fl=null;const i=PC.q.findIndex(x=>x.op===op);if(i>=0){PC.q.splice(i,1);saveQ();PC.v=null;renderCare()}}toast('This phone’s access doesn’t allow that.')}
+ else if(d.t==='care')careIn(d);
+ else if(d.t==='cok'){cAck(d,true);cpump()}
+ else if(d.t==='cno'){cAck(d,false);cpump()}
  else if(d.t==='devs')renderPdevs(d);
  else if(d.t==='inv'){if(!d.link.startsWith(location.origin+location.pathname))return;C.invLink=d.link;let q='';try{const g=qrcode(0,'M');g.addData(d.link);g.make();q=g.createSvgTag(4,2)}catch(e){}
   $('#pinvOut').innerHTML=`<div class="invbox"><div class="qr">${q||'QR code unavailable'}</div><div><p><b>Invite for ${esc(d.role==='temp'?'a babysitter (12 hours)':ROLES[d.role]||'')}</b></p><p class="small">Scan it with the other phone's camera, or type the codes in Lullo. Works once, until ${esc(fmt(d.exp))}.</p><p class="mt6 small">Room <b class="kc">${esc(pretty(d.room))}</b> · Invite <b class="kc">${esc(pretty(d.short))}</b></p><div class="row mt8"><button class="btn" id="pcpInv">${ic('copy')}Copy invite link</button>${navigator.share?'<button class="btn" id="pshInv">'+ic('share')+'Share</button>':''}</div></div></div>`}}
@@ -1588,13 +1947,13 @@ async function pOk(d,conn){
  if(!await verify(C.nk,d.sig,'N|'+C.T)){refuse('The nursery couldn’t prove who it is, so this phone stopped talking to it.');return}
  if(C.inv&&!C.fpin){if(!d.pv||!same(d.pv,await hmac(C.inv,'NINV|'+C.T))){halt('The nursery couldn’t prove it made this invite. Ask for a new invite.');return}}
  if(d.id!==C.me||C.conn!==conn)return;
- C.auth=true;C.pend=false;C.role=d.role;C.inv='';C.fpin='';store.set('pair',{room:C.code,nk:C.nk,role:d.role,exp:d.exp});C.last=Date.now();
+ C.auth=true;C.authAt=Date.now();PC.ok=false;PC.fl=null;C.pend=false;C.role=d.role;C.inv='';C.fpin='';store.set('pair',{room:C.code,nk:C.nk,role:d.role,exp:d.exp});C.last=Date.now();
  const first=!C.ever;if(!C.ever){C.ever=true}C.retries=0;if(C.lost){C.lost=false;$('#lostB').hidden=true;const o=PH.outs[PH.outs.length-1];if(o&&!o.e){o.e=Date.now();saveOuts()}toast('Reconnected to the nursery')}setLink('Connected','ok');wstep(3);$('#wnameL').hidden=true;if(first)C.firstSec=true;
  $('#pcodeV').textContent=pretty(C.code)+' · '+(ROLES[d.role]||'')+(d.exp?' until '+fmt(d.exp):'')+' · this phone '+devTag();
  applyRole();helloNursery(conn);waitMsg('Connecting the video…')}
 /* what this phone's access allows */
 function applyRole(){const ctl=pcan('ctl'),hist=pcan('hist'),log=pcan('log');
- $('#talkB').hidden=!pcan('talk');$('[data-tab=soothe]').hidden=!ctl;$('[data-tab=care]').hidden=!hist;$('#ownCard').hidden=!pcan('manage');
+ $('#talkB').hidden=!pcan('talk');$('[data-tab=soothe]').hidden=!ctl;$('[data-tab=care]').hidden=!hist;$('#g-care').hidden=!hist;$('[data-sg=g-care]').hidden=!hist;$('#ownCard').hidden=!pcan('manage');
  $('#sensRow').hidden=!ctl;$('#dutyRow').hidden=!pcan('duty');$('#g-ntf').hidden=!pcan('push');$('[data-sg=g-ntf]').hidden=!pcan('push');
  $$('.q-ctl').forEach(x=>x.hidden=!ctl);$$('.q-log').forEach(x=>x.hidden=!log);$$('.q-talk').forEach(x=>x.hidden=!pcan('talk'));
  if(C.firstSec){C.firstSec=false;go(PREFS.start,true)}else go($('#pmain').dataset.sec,true);
@@ -1665,28 +2024,457 @@ const lastLog=(...ks)=>PH.logs.reduce((a,x)=>ks.includes(x.k)&&(!a||x.t>a.t)?x:a
 const ago=t=>{const m=Math.max(0,Math.round((Date.now()-t)/MIN));return m<1?'just now':m<60?m+' min ago':Math.floor(m/60)+' h'+(m%60?' '+m%60+' min':'')+' ago'};
 const dayOf=t=>{const d=new Date(t),y=new Date();if(d.toDateString()===y.toDateString())return'Today';y.setDate(y.getDate()-1);if(d.toDateString()===y.toDateString())return'Yesterday';return d.toLocaleDateString([],{weekday:'long',month:'short',day:'numeric'})};
 function sleepSpans(now){const out=[];let sl=null;for(const x of PH.logs.slice().sort((a,b)=>a.t-b.t)){if(x.k==='sleep'&&sl==null)sl=x.t;else if(x.k==='wake'&&sl!=null){out.push([sl,x.t]);sl=null}}if(sl!=null)out.push([sl,now]);return out}
-const HF=[['all','All'],['feed','Feeding'],['diaper','Diaper'],['sleep','Sleep'],['cry','Crying'],['mv','Movement'],['conn','Connection']];
-/* Care: a 12-hour chart with one lane per kind of information, so detected sound and movement are never mixed up
-   with sleep, which comes only from what caregivers log; then the full history, grouped by day */
-function renderHist(){const now=Date.now(),t0=now-12*HOUR,ws=Math.max(t0,PH.on||t0),X=t=>clamp((t-t0)/(now-t0),0,1)*100;
- const all=episodes(),ep=all.filter(e=>(e.e||now)>t0),cries=ep.filter(e=>e.cry),cryMs=cries.reduce((a,e)=>a+((e.e||now)-Math.max(e.s,t0)),0);
- const logs=PH.logs.filter(x=>x.t>t0).sort((a,b)=>a.t-b.t),moves=PH.moves.filter(t=>t>t0),outs=PH.outs.filter(o=>(o.e||now)>t0),sleeps=sleepSpans(now).filter(([a,b])=>b>t0);
- let gap=0,cur=ws;for(const e of[...ep].sort((a,b)=>a.s-b.s)){gap=Math.max(gap,e.s-cur);cur=Math.max(cur,e.e||now)}gap=Math.max(gap,now-cur);
- const seg=(a,b,c)=>`<i class="${c}" data-l="${X(a).toFixed(2)}" data-w="${Math.max(0,X(b)-X(Math.max(a,t0))).toFixed(2)}"></i>`,dot=(t,c)=>`<i class="${c}" data-l="${X(t).toFixed(2)}"></i>`,lane=(n,h)=>`<span>${n}</span><div class="lane">${h}</div>`;
- $('#tbar').innerHTML=lane('Sound',ep.map(e=>seg(e.s,e.e||now,e.cry?'cr':'fu')).join(''))+lane('Movement',moves.map(t=>dot(t,'mv')).join(''))+lane('Sleep',sleeps.map(([a,b])=>seg(a,b,'sl')).join(''))
-  +lane('Care',logs.filter(x=>x.k==='feed'||x.k==='diaper').map(x=>dot(x.t,x.k==='feed'?'lg':'lg dp')).join(''))+lane('Connection',outs.map(o=>seg(o.s,o.e||now,'out')).join(''));
- $$('#tbar i').forEach(i=>{i.style.left=i.dataset.l+'%';if(i.dataset.w)i.style.width=i.dataset.w+'%'});
- $('#tl0').textContent=fmt(t0);$('#tl1').textContent=fmt(t0+6*HOUR);$('#sumR').textContent=PH.on&&PH.on>t0?'Nursery on since '+fmt(PH.on):'';
- const slMs=sleeps.reduce((a,[x,y])=>a+(y-Math.max(x,t0)),0);
- $('#stats').innerHTML=[['Cries',cries.length],['Crying time',cries.length?dur(cryMs):'0 min'],['Longest quiet',dur(gap)],['Feeds',logs.filter(x=>x.k==='feed').length],['Diapers',logs.filter(x=>x.k==='diaper').length],['Sleep (logged)',slMs?dur(slMs):'None']].map(([a,b])=>`<div class="stat"><span class="small">${a}</span><p>${esc(b)}</p></div>`).join('');
- $('#hfilt').innerHTML=HF.map(([k,n])=>`<button class="chip" data-hf="${k}" aria-pressed="${(C.hf||'all')===k}">${n}</button>`).join('');
- $('#logEarly').hidden=!(pcan('log')&&edOk());const F=C.hf||'all',canLog=pcan('log'),rows=[...all.map(e=>({t:e.s,c:'cry',k:e.cry?'cr':'fu',i:e.cry?'bell':'wave',l:(e.cry?'Cried':'Fussed')+(e.e?' for '+dur(e.e-e.s):' (now)'),s:'Detected sound'})),
-  ...PH.moves.map(t=>({t,c:'mv',k:'mv',i:'move',l:'Moved',s:'Detected by the camera'})),
-  ...PH.logs.map(x=>({t:x.t,c:x.k==='wake'?'sleep':x.k,k:'lg',i:LOGI[x.k],l:LOGK[x.k],s:'Logged'+(x.by?' by '+x.by:''),id:x.id})),
-  ...PH.outs.map(o=>({t:o.s,c:'conn',k:'out',i:'unlink',l:'Connection lost'+(o.e?' for '+dur(o.e-o.s):' (now)'),s:'On this phone'}))].filter(r=>F==='all'||r.c===F).sort((a,b)=>b.t-a.t).slice(0,80);
- let h='',last='';for(const r of rows){const d=dayOf(r.t);if(d!==last){h+=`<p class="hday">${esc(d)}</p>`;last=d}
-  h+=`<div class="ev"><span class="tm">${fmt(r.t)}</span><span class="ei k-${r.k}">${ic(r.i)}</span><span class="eb">${esc(r.l)}<small>${esc(r.s)}</small></span><span class="ea">${r.id&&canLog?`${edOk()?`<button data-edlog="${esc(r.id)}" aria-label="Edit ${esc(r.l)} at ${esc(fmt(r.t))}">${ic('edit')}</button>`:''}<button data-unlog="${esc(r.id)}" aria-label="Delete ${esc(r.l)} at ${esc(fmt(r.t))}">${ic('trash')}</button>`:''}</span></div>`}
- $('#hist').innerHTML=h||(F==='all'?'<div class="empty"><b>Nothing yet</b>Crying, fussing, movement, dropped connections and anything you log will be listed here.</div>':'<div class="empty"><b>Nothing to show</b>Nothing of this kind yet. Choose All to see everything.</div>')}
+/* ---------- Phase 6: care tracker (phone side) ---------- */
+/* ---------- phone: a copy of the care records, an offline queue, and sync ----------
+   Phones with history permission keep a copy (IndexedDB "pcare") so Care works and exports offline. Changes go into a queue
+   (localStorage) that is sent one operation at a time once connected; the nursery answers cok or cno. A refused change is
+   never dropped silently: a conflict is kept until the caregiver applies or discards it. The copy is deleted when this
+   phone is removed, when temporary access ends, or with Delete all data. */
+const PC={recs:new Map(),ep:'',seq:0,ret:365,off:0,room:'',ok:false,q:[],fl:null,conf:[],stage:null,v:null,dirty:new Set(),full:false,saveT:0,stErr:0,loaded:false,err:''};
+const cnow=()=>Date.now()+PC.off;
+const newId=()=>rcode(16),newOp=()=>rcode(12);
+const crole=()=>C.role||((store.get('pair',null)||{}).role)||'';
+const ccan=cap=>{const r=crole();return own(CAN,r)&&CAN[r].includes(cap)};
+async function pcLoad(room){if(PC.loaded&&PC.room===room)return;const m=store.get('cmeta',null);PC.loaded=true;PC.room=room;
+ if(!isObj(m)||m.room!==room){await pcWipe(false);PC.room=room;return}
+ PC.q=(a=>Array.isArray(a)?a.filter(x=>isObj(x)&&CARE_T.has(x.t)&&typeof x.op==='string'):[])(store.get('cq',[]));PC.conf=(a=>Array.isArray(a)?a.filter(x=>isObj(x)&&isObj(x.m)).slice(-20):[])(store.get('cconf',[]));
+ PC.ep=REP.test(m.ep)?m.ep:'';PC.seq=Number.isInteger(m.seq)?m.seq:0;PC.ret=RETS.includes(m.ret)?m.ret:365;PC.off=vNum(-1e10,1e10)(m.off)?m.off:0;
+ try{for(const r of await idbAll('pcare'))if(vRec(r,true))PC.recs.set(r.id,r)}catch(e){PC.err='This phone couldn’t read its saved copy of the care history.';PC.ep='';PC.seq=0}
+ PC.v=null;cPurgeLocal();renderCare();renderHome()}
+function pcSave(){clearTimeout(PC.saveT);PC.saveT=setTimeout(async()=>{const full=PC.full,ids=[...PC.dirty];PC.full=false;PC.dirty.clear();
+ store.set('cmeta',{room:PC.room,ep:PC.ep,seq:PC.seq,ret:PC.ret,off:PC.off});
+ try{await tx(['pcare'],'readwrite',t=>{const s=t.objectStore('pcare');if(full){s.clear();for(const r of PC.recs.values())s.put(r,r.id)}else for(const id of ids){const r=PC.recs.get(id);if(r)s.put(r,id);else s.delete(id)}});PC.err=''}
+ catch(e){PC.err='This phone couldn’t save its copy of the care history (storage full or unavailable). The nursery still has everything.';PC.ep='';renderCare()}},400)}
+const saveQ=()=>{store.set('cq',PC.q);try{if(JSON.stringify(store.get('cq',[]))!==JSON.stringify(PC.q))throw 0}catch(e){toast('This phone couldn’t store the entry offline. Keep it connected.')}};
+const saveConf=()=>store.set('cconf',PC.conf.slice(-20));
+async function pcWipe(keepQ){PC.recs.clear();PC.ep='';PC.seq=0;PC.v=null;PC.stage=null;if(!keepQ){PC.q=[];PC.conf=[];store.set('cq',[]);store.set('cconf',[])}store.set('cmeta',null);
+ try{await tx(['pcare'],'readwrite',t=>{t.objectStore('pcare').clear()})}catch(e){}renderCare()}
+function cPurgeLocal(){const now=cnow();let n=0;for(const r of PC.recs.values())if(cExpired(r,PC.ret,now)){PC.recs.delete(r.id);PC.dirty.add(r.id);n++}if(n){PC.v=null;pcSave()}}
+function careIn(d){if(PC.room!==C.code)return;PC.off=d.now-Date.now();PC.ret=d.ret;
+ if(!d.full&&!PC.stage&&PC.ep&&d.ep!==PC.ep){PC.ep='';send({t:'csync',seq:0},true);return}
+ if(d.full&&!PC.stage)PC.stage=new Map();const tgt=PC.stage||PC.recs;
+ for(const x of d.items){if(!vRec(x,true))continue;const c=tgt.get(x.id);if(c&&c.rev>x.rev)continue;if(x.del)tgt.delete(x.id);else tgt.set(x.id,x);if(!PC.stage)PC.dirty.add(x.id)}
+ if(d.more)return;if(PC.stage){PC.recs=PC.stage;PC.stage=null;PC.full=true}PC.ep=d.ep;PC.seq=d.seq;PC.ok=true;PC.v=null;cPurgeLocal();pcSave();renderCare();renderHome();renderNS();careSet();cpump()}
+/* queue a change; it shows at once (marked "not sent yet" until the nursery confirms) */
+function cq(m){if(!ccan('log')){toast('This phone’s access doesn’t allow logging.');return false}if(PC.q.length>=300){toast('Too many entries are waiting to be sent. Connect to the nursery first.');return false}
+ m.op=newOp();PC.q.push(m);saveQ();PC.v=null;renderCare();renderHome();renderNS();cpump();if(!C.auth||C.lost)toast('Saved on this phone. It’s sent to the nursery when you’re connected again.');return true}
+function cpump(){if(!C.auth||C.lost||!PC.ok||PC.fl||!PC.q.length)return;if(PC.stErr&&Date.now()-PC.stErr<30000)return;const m=PC.q[0];if(send(m,true))PC.fl={op:m.op,at:Date.now()}}
+const CNO={conflict:'Someone else changed this entry first, so your change wasn’t saved. It’s kept under Care › History.',gone:'That entry was deleted on another phone.',running:'A timer like this is already running, so another wasn’t started.',
+ amount:'There isn’t that much left in that container.',empty:'That container is empty.',state:'That isn’t possible for this entry any more (it may have changed on another phone).',refreeze:'Thawed milk can’t go back in the freezer.',
+ time:'That time isn’t allowed: not in the future, and not too far back.',kind:'That entry changed type on another phone.',full:'This handoff already has the most acknowledgements it can hold.'};
+function cAck(d,ok){const i=PC.q.findIndex(x=>x.op===d.op);if(PC.fl&&PC.fl.op===d.op)PC.fl=null;
+ if(!ok&&d.why==='storage'){PC.stErr=Date.now();toast('The nursery couldn’t save care entries (its storage failed). They’re kept on this phone and sent again.');renderCare();return}
+ if(i>=0){const m=PC.q.splice(i,1)[0];saveQ();if(!ok){if(d.why==='conflict'||d.why==='gone'||d.why==='running'){PC.conf.push({at:Date.now(),why:d.why,m,r:isObj(d.r)&&vRec(d.r,true)?d.r:null});saveConf()}toast(CNO[d.why]||'The nursery didn’t accept that change.')}}
+ PC.stErr=0;PC.v=null;renderCare();renderHome();renderNS();cpump()}
+/* what Care shows: the nursery's copy with this phone's waiting changes applied on top */
+function cView(){if(PC.v)return PC.v;const m=new Map(PC.recs);
+ for(const q of PC.q){const id=q.r?q.r.id:q.id,c=m.get(id);
+  if(q.t==='cput'){const x=Object.assign({},c||{by:pname()},q.r,{pend:1});if(c)for(const k of['ak','lf','hs','x','th','mt','inv','sent'])if(c[k]!==undefined)x[k]=c[k];if(x.k==='milk'&&!c)x.lf=x.ml;m.set(id,x)}
+  else if(q.t==='cdel')m.delete(id);
+  else if(q.t==='ctmr'&&c){const x=tmrApply(c,q.a,q.at,q.s);if(x)m.set(id,Object.assign(x,{pend:1}))}
+  else if(q.t==='cmilk'&&c){const[x]=milkApply(c,q.a,q.ml,q.st,q.at);if(x)m.set(id,Object.assign(x,{pend:1}))}
+  else if(q.t==='chack'&&c){const x=copy(c);x.ak=[...(x.ak||[]),[pname(),q.at||cnow()]];x.pend=1;m.set(id,x)}}
+ return PC.v=m}
+const cAll=()=>[...cView().values()];
+const cOf=(...ks)=>cAll().filter(r=>ks.includes(r.k)).sort((a,b)=>b.t-a.t);
+const cRunning=()=>cAll().filter(r=>r.e===0).sort((a,b)=>a.t-b.t);
+const cLast=(...ks)=>cAll().reduce((a,r)=>ks.includes(r.k)&&r.t<=cnow()+MIN&&(!a||r.t>a.t)?r:a,null);
+/* timer and milk operations carry the time they happened (in the nursery's clock), so they are right even if sent later */
+const cTmrOp=(id,a,s)=>cq(tidy({t:'ctmr',id,a,s,at:Math.round(cnow())}));
+const cMilkOp=(id,a,ml,st)=>cq(tidy({t:'cmilk',id,a,ml,st,at:Math.round(cnow())}));
+function cPutRec(r,cur){r=tidy(r);if(!vRec(r,false)){toast('Check the values: something is missing or out of range.');return false}
+ const qi=PC.q.findIndex(x=>x.t==='cput'&&x.r.id===r.id&&!(PC.fl&&PC.fl.op===x.op));
+ if(qi>=0&&(!cur||!cur.rev)){PC.q[qi].r=r;saveQ();PC.v=null;renderCare();renderHome();return true}/* still waiting to be sent: change it in place */
+ return cq(cur&&cur.rev?{t:'cput',r,b:cur.rev}:{t:'cput',r})}
+/* the editable part of a record (what a phone may send back) */
+const cEditable=x=>{const r={id:x.id,k:x.k,t:x.t};if(x.e!==undefined)r.e=x.e;for(const k of Object.keys(CF[x.k]))if(x[k]!==undefined)r[k]=copy(x[k]);return r};
+/* ---------- Care (phone): dashboards, timers, entry forms, charts, reports and exports ---------- */
+const p2=n=>String(n).padStart(2,'0');
+const isoDay=t=>{const d=new Date(t);return d.getFullYear()+'-'+p2(d.getMonth()+1)+'-'+p2(d.getDate())};
+const dtVal=t=>{const d=new Date(t);return isoDay(t)+'T'+p2(d.getHours())+':'+p2(d.getMinutes())};
+const sod=t=>{const d=new Date(t);d.setHours(0,0,0,0);return d.getTime()};
+const addDays=(t,n)=>{const d=new Date(t);d.setDate(d.getDate()+n);return d.getTime()};
+const fmtN=(v,d)=>(Math.round(v*10**d)/10**d).toLocaleString([],{maximumFractionDigits:d});
+const fVol=ml=>ml==null?'—':PREFS.units.v==='oz'?fmtN(ml/OZ,1)+' oz':fmtN(ml,0)+' ml';
+const fWt=g=>{if(PREFS.units.w==='lb'){const oz=g/LB*16;let lb=Math.floor(oz/16),r=Math.round((oz-lb*16)*10)/10;if(r>=16){lb++;r=0}return lb+' lb '+fmtN(r,1)+' oz'}return fmtN(g/1000,2)+' kg'};
+const fLen=mm=>PREFS.units.l==='in'?fmtN(mm/INCH,1)+' in':fmtN(mm/10,1)+' cm';
+const uV=()=>PREFS.units.v,uL=()=>PREFS.units.l==='in'?'in':'cm';
+const clk=ms=>{const s=Math.max(0,Math.floor(ms/1000)),h=Math.floor(s/3600),m=Math.floor(s%3600/60);return(h?h+':'+p2(m):m)+':'+p2(s%60)};
+const mins=ms=>Math.round(ms/MIN);
+const dshort=t=>new Date(t).toLocaleDateString([],{weekday:'short',month:'short',day:'numeric'});
+const dtime=t=>dshort(t)+' '+fmt(t);
+const SIDE={L:'Left',R:'Right',B:'Both'},MK={breast:'Breast milk',formula:'Formula',mixed:'Mixed'},DTY={wet:'Wet',dirty:'Dirty',mixed:'Wet and dirty',dry:'Dry'},
+ ACT={tummy:'Tummy time',bath:'Bath',walk:'Walk',play:'Playtime',other:'Activity'},APT={doctor:'Doctor',vaccine:'Vaccination',other:'Appointment'};
+const CIC={feed:'bottle',breast:'drop',bottle:'bottle',pump:'pump',diaper:'diaper',sleep:'bed',wake:'sun',growth:'ruler',act:'star',appt:'cal',note:'note',rem:'bell',hand:'hand',milk:'milk'};
+/* a record as a line of text: what it was, and its details */
+function cDesc(r,now){now=now||cnow();const run=r.e===0,d=[];let l=CK[r.k];
+ if(r.k==='breast'){const o=bOpen(r);l='Breastfeeding'+(run?o?' · '+SIDE[o[0]]+' now':' · paused':'');const L=bSide(r,now,'L'),R=bSide(r,now,'R');if(L)d.push('Left '+dur(L));if(R)d.push('Right '+dur(R));if(!run)d.push('last side '+SIDE[lastSide(r)])}
+ else if(r.k==='bottle'){l='Bottle · '+MK[r.mk];if(r.ml!==undefined)d.push('took '+fVol(r.ml)+(r.of!==undefined?' of '+fVol(r.of):''));else if(r.of!==undefined)d.push(fVol(r.of)+' offered');if(r.e>0)d.push(dur(r.e-r.t))}
+ else if(r.k==='pump'){l='Pumping · '+SIDE[r.sd]+(run?' · now':'');if(r.l!==undefined)d.push('left '+fVol(r.l));if(r.r!==undefined)d.push('right '+fVol(r.r));const t=pumpTot(r);if(t)d.push('total '+fVol(t));if(r.e>0)d.push(dur(r.e-r.t));if(r.inv)d.push('stored')}
+ else if(r.k==='diaper'){l='Diaper'+(r.ty?' · '+DTY[r.ty]:'');if(r.co)d.push(DCO[r.co].toLowerCase());if(r.cs)d.push(DCS[r.cs].toLowerCase())}
+ else if(r.k==='sleep'){l=(r.ca==='night'?'Night sleep':'Nap')+(run?' · asleep now':'');if(r.e>0)d.push(dur(r.e-r.t)+', woke '+fmt(r.e));else if(run)d.push('for '+dur(now-r.t));else d.push('end not recorded')}
+ else if(r.k==='growth'){if(r.wg)d.push('weight '+fWt(r.wg));if(r.ln)d.push('length '+fLen(r.ln));if(r.hc)d.push('head '+fLen(r.hc))}
+ else if(r.k==='act'){l=r.a==='other'&&r.nm?r.nm:ACT[r.a];if(run)l+=' · now';if(r.e>0)d.push(dur(r.e-r.t))}
+ else if(r.k==='appt'){l=APT[r.a]+': '+r.nm;if(r.t>now)d.push('upcoming')}
+ else if(r.k==='rem'){l='Reminder: '+r.nm;d.push(r.dn?'done':r.t<=now?'due':'due '+dtime(r.t));if(r.rp==='day')d.push('every day')}
+ else if(r.k==='hand'){l='Handoff note';if(r.ak&&r.ak.length)d.push('acknowledged by '+r.ak.map(a=>a[0]).join(', '))}
+ else if(r.k==='milk'){l='Stored milk · '+MST[r.st];d.push((r.lf!==undefined?fVol(r.lf)+' left of ':'')+fVol(r.ml));if(r.x)d.push(r.x)}
+ if(r.n&&r.k!=='note'&&r.k!=='hand')d.push('“'+r.n.slice(0,60)+(r.n.length>60?'…':'')+'”');
+ if((r.k==='note'||r.k==='hand')&&r.n)d.unshift(r.n.slice(0,90)+(r.n.length>90?'…':''));
+ return{i:CIC[r.k],l,s:d.join(' · ')}}
+/* ----- small builders ----- */
+const fset=(n,v)=>`<button type="button" class="sw" role="switch" data-f="${n}" aria-checked="${!!v}"><span class="vh">${n}</span></button>`;
+const FB={dt:(n,l,t,optional)=>`<label class="dsel"><span class="small">${l}</span><input type="datetime-local" name="${n}" value="${t?dtVal(t):''}"${optional?'':' required'}></label>`,
+ num:(n,l,v,u,step,max)=>`<label class="dsel"><span class="small">${l}${u?' ('+u+')':''}</span><input type="number" inputmode="decimal" name="${n}" min="0" max="${max}" step="${step}" value="${v==null||v===''?'':v}"></label>`,
+ seg:(n,l,opts,v)=>`<div class="dsel"><span class="small" id="sg-${n}">${l}</span><div class="seg" role="group" aria-labelledby="sg-${n}" data-seg="${n}">${opts.map(([k,t])=>`<button type="button" data-v="${k}" aria-pressed="${k===v}">${t}</button>`).join('')}</div></div>`,
+ sel:(n,l,opts,v)=>`<label class="dsel"><span class="small">${l}</span><select name="${n}">${opts.map(([k,t])=>`<option value="${esc(k)}"${k===v?' selected':''}>${esc(t)}</option>`).join('')}</select></label>`,
+ txt:(n,l,v,max,area)=>`<label class="dsel"><span class="small">${l}</span>${area?`<textarea name="${n}" maxlength="${max}" rows="3">${esc(v||'')}</textarea>`:`<input type="text" name="${n}" maxlength="${max}" value="${esc(v||'')}" autocomplete="off">`}</label>`,
+ sw:(n,l,v,sub)=>`<div class="set"><div><b id="lb-${n}">${l}</b>${sub?`<p class="small">${sub}</p>`:''}</div><button type="button" class="sw" role="switch" data-f="${n}" aria-checked="${!!v}" aria-labelledby="lb-${n}"></button></div>`};
+const volV=ml=>ml===undefined?'':uV()==='oz'?Math.round(ml/OZ*10)/10:Math.round(ml);
+const lenV=mm=>mm===undefined?'':PREFS.units.l==='in'?Math.round(mm/INCH*10)/10:Math.round(mm)/10;
+let CE=null;
+/* the entry form: one dialog for every kind; times are the phone's own (converted to the nursery's clock when saved) */
+function cForm(x){const f=[],run=x.e===0,ts=x.t-PC.off,te=x.e>0?x.e-PC.off:0,note=()=>FB.txt('n','Note (optional)',x.n,300,true);
+ switch(x.k){
+ case 'feed':f.push(FB.dt('t','Time',ts),note());break;
+ case 'breast':{const first=x.sg?x.sg[0][0]:'L',ms=s=>x.sg?Math.round(bSide(x,x.e||cnow(),s)/MIN):'';
+  if(run)f.push(FB.dt('t','Started',ts),'<p class="small">The timer keeps running. Use Switch, Pause and Finish on the timer card.</p>',note());
+  else f.push(FB.dt('t','Started',ts),FB.seg('fs','Started on',[['L','Left'],['R','Right']],first),FB.num('lm','Left',ms('L'),'min',1,240),FB.num('rm','Right',ms('R'),'min',1,240),note());break}
+ case 'bottle':{const items=cAll().filter(m=>m.k==='milk'&&!m.x&&m.lf>0&&m.st!=='freezer').sort((a,b)=>(a.pa||a.t)-(b.pa||b.t));
+  f.push(FB.dt('t','Time',ts),FB.seg('mk','Milk',Object.entries(MK),x.mk||'breast'),FB.num('of','Offered',volV(x.of),uV(),uV()==='oz'?.1:5,uV()==='oz'?60:2000),FB.num('ml','Taken',volV(x.ml),uV(),uV()==='oz'?.1:5,uV()==='oz'?60:2000),FB.num('dm','How long (optional)',te?mins(te-ts):'','min',1,240));
+  if(!CE.cur&&items.length)f.push(FB.sel('mi','Take it from stored milk (optional)',[['','No'],...items.map(m=>[m.id,MST[m.st]+' · '+fVol(m.lf)+' · pumped '+dtime(m.pa||m.t)])],''));f.push(note());break}
+ case 'pump':f.push(FB.dt('t','Started',ts));if(!run)f.push(FB.num('dm','How long (optional)',te?mins(te-ts):'','min',1,240));
+  f.push(FB.seg('sd','Side',[['L','Left'],['R','Right'],['B','Both']],x.sd||'B'),FB.num('l','Left amount',volV(x.l),uV(),uV()==='oz'?.1:5,uV()==='oz'?60:2000),FB.num('r','Right amount',volV(x.r),uV(),uV()==='oz'?.1:5,uV()==='oz'?60:2000),FB.num('tot','Or total only',volV(x.tot),uV(),uV()==='oz'?.1:5,uV()==='oz'?60:2000));
+  if(!x.inv)f.push(FB.seg('iv','Add to stored milk',[['','No'],['fridge','Fridge'],['freezer','Freezer'],['room','Room']],x.iv||''));else f.push('<p class="small">Added to stored milk.</p>');f.push(note());break;
+ case 'diaper':f.push(FB.dt('t','Time',ts),FB.seg('ty','Type',Object.entries(DTY),x.ty||'wet'),FB.sel('co','Colour (optional)',[['','Not noted'],...Object.entries(DCO)],x.co||''),FB.sel('cs','Texture (optional)',[['','Not noted'],...Object.entries(DCS)],x.cs||''),
+  '<p class="small">Observations only. Lullo doesn’t assess them. If you’re worried about your baby, contact your health care provider.</p>',note());break;
+ case 'sleep':f.push(FB.seg('ca','Kind',[['nap','Nap'],['night','Night sleep']],x.ca||(nightAt(x.t)?'night':'nap')),FB.dt('t','Fell asleep',ts));if(!run)f.push(FB.dt('e','Woke up (leave empty if still asleep)',te,true));
+  f.push('<p class="small">Sleep is what you record. Lullo never guesses it from quiet or stillness.</p>',note());break;
+ case 'wake':f.push(FB.dt('t','Woke up',ts),note());break;
+ case 'growth':f.push(FB.dt('t','Measured',ts));
+  if(PREFS.units.w==='lb'){const oz=x.wg?x.wg/LB*16:0;f.push(`<div class="frow">${FB.num('wlb','Weight',x.wg?Math.floor(oz/16):'','lb',1,90)}${FB.num('woz','and',x.wg?Math.round((oz-Math.floor(oz/16)*16)*10)/10:'','oz',.1,15.9)}</div>`)}
+  else f.push(FB.num('wkg','Weight',x.wg?Math.round(x.wg)/1000:'','kg',.01,40));
+  f.push(FB.num('ln','Length',lenV(x.ln),uL(),.1,uL()==='in'?51:130),FB.num('hc','Head circumference',lenV(x.hc),uL(),.1,uL()==='in'?26:65),'<p class="small">Lullo keeps your measurements and draws them over time. It doesn’t calculate percentiles or judge growth: your health care provider can compare them with growth charts.</p>',note());break;
+ case 'act':f.push(FB.seg('a','Activity',Object.entries(ACT),x.a||'tummy'),FB.txt('nm','Name (for Activity)',x.nm,40),FB.dt('t','Started',ts));if(!run)f.push(FB.num('dm','How long (optional)',te?mins(te-ts):'','min',1,600));f.push(note());break;
+ case 'appt':f.push(FB.seg('a','Kind',Object.entries(APT),x.a||'doctor'),FB.txt('nm',x.a==='vaccine'?'Vaccine (as written on the record)':'What',x.nm,60),FB.dt('t','Date and time',ts),
+  '<p class="small">Records are what you enter. Lullo doesn’t check vaccination schedules or give medical advice.</p>',note());break;
+ case 'note':f.push(FB.dt('t','Time',ts),FB.txt('n','Note',x.n,600,true));break;
+ case 'rem':f.push(FB.txt('nm','Remind about',x.nm,80),FB.dt('t','When',ts),FB.sw('rp','Every day',x.rp==='day'),FB.sw('pu','Also send a locked-phone alert',x.pu,'To phones with locked-phone alerts on, while the nursery is running. The alert says only “Care reminder”.'));if(CE.cur)f.push(FB.sw('dn','Done',x.dn));
+  f.push('<p class="small">Reminders show on phones that have Lullo open. A locked phone gets one only through locked-phone alerts.</p>');break;
+ case 'hand':f.push(FB.txt('n','Handoff note',x.n,600,true),'<p class="small">The other caregivers see this with the latest feed, diaper, sleep, timers and reminders under Care › Handoff.</p>');break;
+ case 'milk':f.push(FB.num('ml','Amount',volV(x.ml),uV(),uV()==='oz'?.1:5,uV()==='oz'?60:2000));if(!CE.cur)f.push(FB.seg('st','Stored in',[['fridge','Fridge'],['freezer','Freezer'],['room','Room']],x.st||'fridge'));else f.push(`<p class="small">Now: ${esc(MST[x.st])}${x.lf!==undefined?' · '+esc(fVol(x.lf))+' left':''}</p>`);
+  f.push(FB.dt('pa','Pumped',x.pa?x.pa-PC.off:ts,true),FB.txt('lb','Label (optional)',x.lb,24),FB.txt('lc','Where (optional, e.g. top shelf)',x.lc,30),note());break}
+ return f.join('')}
+/* read the form back into a record (in the nursery's clock); undefined values are dropped */
+function cRead(x){const F=$('#cedF'),v=n=>F.elements[n]?F.elements[n].value.trim():'',dt=n=>{const s=v(n);if(!s)return undefined;const t=new Date(s).getTime();return Number.isFinite(t)?Math.round(t+PC.off):NaN},
+ num=n=>{const s=v(n).replace(',','.');if(s==='')return undefined;const z=+s;return Number.isFinite(z)&&z>=0?z:NaN},seg=n=>{const b=F.querySelector(`[data-seg="${n}"] [aria-pressed=true]`);return b?b.dataset.v:undefined},
+ sw=n=>{const b=F.querySelector(`[data-f="${n}"]`);return b?b.getAttribute('aria-checked')==='true':undefined},vol=n=>{const z=num(n);return z===undefined||Number.isNaN(z)?z:Math.round((uV()==='oz'?z*OZ:z)*10)/10},
+ len=n=>{const z=num(n);return z===undefined||Number.isNaN(z)?z:Math.round((PREFS.units.l==='in'?z*INCH:z*10)*10)/10},txt=n=>v(n).replace(/[<>]/g,'')||undefined;
+ const r=cEditable(x);r.n=txt('n');const t=dt('t');if(t!==undefined)r.t=t;const dm=num('dm');
+ const withDur=()=>{if(dm===undefined){if(r.e>0)delete r.e}else if(dm>0&&!Number.isNaN(dm))r.e=r.t+Math.round(dm*MIN)};
+ switch(x.k){
+ case 'breast':if(x.e===0){const d=r.t-x.t;r.sg[0][1]=Math.min(r.sg[0][1]+d,r.sg[0][2]||Infinity);r.t=r.sg[0][1];break}
+  {const fs=seg('fs')||'L',lm=num('lm')||0,rm=num('rm')||0;if(Number.isNaN(lm)||Number.isNaN(rm)||lm+rm<=0||lm>240||rm>240)return null;const o=fs==='L'?[['L',lm],['R',rm]]:[['R',rm],['L',lm]];
+   const same=x.sg&&x.sg[0][0]===fs&&Math.round(bSide(x,0,'L')/MIN)===lm&&Math.round(bSide(x,0,'R')/MIN)===rm;
+   if(same){const d=r.t-x.t;r.sg=x.sg.map(s=>[s[0],s[1]+d,s[2]+d]);r.e=x.e+d}else{let at=r.t;r.sg=[];for(const[s,m]of o)if(m>0){r.sg.push([s,at,at+Math.round(m*MIN)]);at+=Math.round(m*MIN)}r.e=at}}break;
+ case 'bottle':r.mk=seg('mk');r.of=vol('of');r.ml=vol('ml');withDur();break;
+ case 'pump':r.sd=seg('sd');r.l=vol('l');r.r=vol('r');r.tot=vol('tot');if(r.l!==undefined||r.r!==undefined)delete r.tot;if(x.e!==0)withDur();if(!x.inv){const iv=seg('iv');r.iv=iv||undefined}break;
+ case 'diaper':r.ty=seg('ty');r.co=v('co')||undefined;r.cs=v('cs')||undefined;break;
+ case 'sleep':r.ca=seg('ca');if(x.e!==0){const e=dt('e');if(e===undefined){if(!CE.cur&&!cRunning().some(y=>y.k==='sleep'))r.e=0;else delete r.e}else r.e=e}break;
+ case 'growth':if(PREFS.units.w==='lb'){const a=num('wlb'),b=num('woz');r.wg=a===undefined&&b===undefined?undefined:Number.isNaN(a)||Number.isNaN(b)?NaN:Math.round(((a||0)*16+(b||0))/16*LB)}else{const a=num('wkg');r.wg=a===undefined||Number.isNaN(a)?a:Math.round(a*1000)}
+  r.ln=len('ln');r.hc=len('hc');if(r.wg===undefined&&r.ln===undefined&&r.hc===undefined)return null;break;
+ case 'act':r.a=seg('a');r.nm=r.a==='other'?txt('nm'):undefined;if(x.e!==0)withDur();break;
+ case 'appt':r.a=seg('a');r.nm=txt('nm');break;
+ case 'rem':r.nm=txt('nm');r.rp=sw('rp')?'day':undefined;r.pu=sw('pu')||undefined;r.dn=sw('dn')||undefined;break;
+ case 'milk':r.ml=vol('ml');if(!CE.cur)r.st=seg('st');r.pa=dt('pa');r.lb=txt('lb');r.lc=txt('lc');break}
+ for(const k of Object.keys(r))if(Number.isNaN(r[k]))return null;return tidy(r)}
+function cEdit(id,k,pre){const cur=id?cView().get(id):null;if(id&&!cur)return;k=cur?cur.k:k;const x=cur?copy(cur):Object.assign({k,t:Math.round(cnow())},pre||{});CE={id:cur?cur.id:newId(),k,cur,mode:'edit'};x.id=CE.id;
+ $('#cedT').textContent=cur?cDesc(cur).l:'Add '+(k==='act'&&pre&&pre.a?ACT[pre.a]:CK[k]).toLowerCase().replace(/^./,c=>c.toUpperCase());
+ $('#cedM').textContent=cur?['Logged'+(cur.by?' by '+cur.by:'')+(cur.u?' · saved '+dtime(cur.u):''),cur.ub?'changed by '+cur.ub:'',cur.pend?'not sent to the nursery yet':''].filter(Boolean).join(' · '):'';
+ $('#cedB').innerHTML=cForm(x);$('#cedDel').hidden=!cur;$('#cedOk').textContent='Save';openD($('#ced'));const f=$('#cedB').querySelector('input,select,textarea,.seg button');if(f&&!MOBILE)f.focus()}
+/* use or discard part of a container */
+function cMilkAsk(id,a){const m=cView().get(id);if(!m)return;CE={id,k:'milk',cur:m,mode:a};$('#cedT').textContent=a==='use'?'Use stored milk':'Discard stored milk';$('#cedM').textContent=MST[m.st]+' · '+fVol(m.lf)+' left · pumped '+dtime(m.pa||m.t);
+ $('#cedB').innerHTML=FB.num('ml','Amount',volV(m.lf),uV(),uV()==='oz'?.1:5,uV()==='oz'?60:2000)+'<p class="small">'+(a==='use'?'Taken out for a feed. The rest stays in the list.':'Thrown away. Lullo records it so the totals stay right.')+'</p>';$('#cedDel').hidden=true;$('#cedOk').textContent=a==='use'?'Use':'Discard';openD($('#ced'))}
+$('#ced').addEventListener('click',e=>{const b=e.target.closest('.seg button');if(b){$$('button',b.parentNode).forEach(x=>x.setAttribute('aria-pressed',x===b));if(b.closest('[data-seg=a]')&&CE&&CE.k==='appt'){const l=$('#cedF [name=nm]');if(l)l.previousElementSibling.textContent=b.dataset.v==='vaccine'?'Vaccine (as written on the record)':'What'}}
+ const s=e.target.closest('.sw[data-f]');if(s)s.setAttribute('aria-checked',s.getAttribute('aria-checked')!=='true')});
+$('#cedF').onsubmit=e=>{e.preventDefault();if(!CE)return;
+ if(CE.mode==='use'||CE.mode==='discard'){const z=+String($('#cedF').elements.ml.value).replace(',','.'),ml=Math.round((uV()==='oz'?z*OZ:z)*10)/10;if(!(ml>0)||ml>CE.cur.lf+.05){toast('Choose an amount up to '+fVol(CE.cur.lf));return}
+  if(cMilkOp(CE.id,CE.mode,Math.min(ml,CE.cur.lf)))toast(CE.mode==='use'?'Marked as used':'Marked as discarded');closeD($('#ced'));return}
+ const r=cRead(CE.cur||Object.assign({id:CE.id,k:CE.k},CE.k==='breast'?{}:{},CE.k==='sleep'?{}:{}));if(!r){toast('Check the values: something is missing or out of range.');return}
+ const mi=$('#cedF').elements.mi?$('#cedF').elements.mi.value:'';
+ if(cPutRec(r,CE.cur)){if(mi&&r.k==='bottle'){const m=cView().get(mi),use=r.of!==undefined?r.of:r.ml;if(m&&use>0)cMilkOp(mi,'use',Math.min(use,m.lf))}toast(CE.cur?'Saved':CK[r.k]+' saved');closeD($('#ced'))}};
+$('#cedNo').onclick=()=>closeD($('#ced'));
+$('#cedDel').onclick=async()=>{const id=CE&&CE.id;closeD($('#ced'));if(id&&await ask('Delete this entry?','It is removed for everyone paired with the nursery. Copies already exported aren’t affected.','Delete',true)){if(cq({t:'cdel',id}))toast('Deleted')}};
+/* quick logging: one tap from Care, Home and Nightstand */
+function cPick(title,items){$('#cpickT').textContent=title;$('#cpickL').innerHTML=items.map((x,i)=>`<button class="pk" data-i="${i}">${ic(x.i)}<span>${esc(x.l)}${x.s?`<small>${esc(x.s)}</small>`:''}</span></button>`).join('');CPK=items;openD($('#cpick'))}
+let CPK=[];$('#cpickL').onclick=e=>{const b=e.target.closest('[data-i]');if(!b)return;const it=CPK[+b.dataset.i];closeD($('#cpick'));if(it)it.fn()};$('#cpickX').onclick=()=>closeD($('#cpick'));
+const legacyCare=()=>C.auth&&!PC.ok&&!!C.authAt&&Date.now()-C.authAt>5000;
+function qBreast(s){if(legacyCare())return send({t:'log',k:'feed'})&&toast('Feed logged');const run=cRunning().find(r=>r.k==='breast');
+ if(run){const o=bOpen(run);if(o&&o[0]===s){toast('Already timing the '+SIDE[s].toLowerCase()+' side');return}if(cTmrOp(run.id,o?'switch':'resume',s))toast((o?'Switched to ':'Resumed on the ')+SIDE[s].toLowerCase()+' side');return}
+ const t=Math.round(cnow());if(cq({t:'cput',r:{id:newId(),k:'breast',t,e:0,sg:[[s,t,0]]}}))toast(SIDE[s]+' side timer started')}
+function qTimer(k,extra){const t=Math.round(cnow());if(cq({t:'cput',r:Object.assign({id:newId(),k,t,e:0},extra)}))toast((k==='act'?ACT[extra.a]:CK[k])+' timer started')}
+function qSleep(){if(legacyCare()){const sl=lastLog('sleep','wake'),k=sl&&sl.k==='sleep'?'wake':'sleep';if(send({t:'log',k}))toast(LOGK[k]+' logged');return}
+ const run=cRunning().find(r=>r.k==='sleep');if(run){if(cTmrOp(run.id,'stop'))toast('Woke up at '+fmt(Date.now()));return}const t=Math.round(cnow());if(cq({t:'cput',r:{id:newId(),k:'sleep',t,e:0,ca:nightAt(t)?'night':'nap'}}))toast((nightAt(t)?'Night sleep':'Nap')+' started')}
+function qNow(k,extra){if(legacyCare()&&own(LOGK,k)){if(send({t:'log',k}))toast(LOGK[k]+' logged');return}const r=tidy(Object.assign({id:newId(),k,t:Math.round(cnow())},extra));if(cq({t:'cput',r}))toast(cDesc(r).l+' logged')}
+const pkFeed=()=>cPick('Log a feed',[{i:'drop',l:'Left breast',s:'Starts a timer',fn:()=>qBreast('L')},{i:'drop',l:'Right breast',s:'Starts a timer',fn:()=>qBreast('R')},{i:'bottle',l:'Bottle',s:'Amount, milk, time',fn:()=>cEdit(null,'bottle')},
+ {i:'clock',l:'Breastfeed earlier',s:'Minutes on each side',fn:()=>cEdit(null,'breast',{t:Math.round(cnow()-30*MIN),e:Math.round(cnow()-10*MIN),sg:[['L',Math.round(cnow()-30*MIN),Math.round(cnow()-20*MIN)],['R',Math.round(cnow()-20*MIN),Math.round(cnow()-10*MIN)]]})},{i:'check',l:'Just note a feed',s:'Now, no details',fn:()=>qNow('feed')}]);
+const pkDiaper=()=>cPick('Log a diaper',[...Object.entries(DTY).map(([k,l])=>({i:'diaper',l,s:'Now',fn:()=>qNow('diaper',{ty:k})})),{i:'edit',l:'With details',s:'Time, colour, texture, note',fn:()=>cEdit(null,'diaper')}]);
+const pkMore=()=>cPick('Log something',[{i:'pump',l:'Pumping timer',s:'Both sides',fn:()=>qTimer('pump',{sd:'B'})},{i:'pump',l:'Pumping, add amounts',fn:()=>cEdit(null,'pump',{t:Math.round(cnow()-20*MIN)})},
+ {i:'star',l:'Tummy time timer',fn:()=>qTimer('act',{a:'tummy'})},{i:'drop',l:'Bath',fn:()=>qNow('act',{a:'bath'})},{i:'move',l:'Walk',fn:()=>cEdit(null,'act',{a:'walk'})},{i:'star',l:'Playtime',fn:()=>cEdit(null,'act',{a:'play'})},{i:'star',l:'Other activity',fn:()=>cEdit(null,'act',{a:'other'})},
+ {i:'milk',l:'Stored milk',s:'A bag or container',fn:()=>cEdit(null,'milk')},{i:'ruler',l:'Growth',s:'Weight, length, head',fn:()=>cEdit(null,'growth')},{i:'cal',l:'Appointment or vaccination',fn:()=>cEdit(null,'appt')},
+ {i:'bell',l:'Reminder',fn:()=>cEdit(null,'rem',{t:Math.round(cnow()+HOUR)})},{i:'note',l:'Note',fn:()=>cEdit(null,'note')},{i:'hand',l:'Handoff note',fn:()=>cEdit(null,'hand')},{i:'bed',l:'Sleep earlier',fn:()=>cEdit(null,'sleep',{t:Math.round(cnow()-HOUR),e:Math.round(cnow()-15*MIN)})},{i:'sun',l:'Woke up (night waking)',fn:()=>qNow('wake')},{i:'check',l:'Feed, no details',fn:()=>qNow('feed')}]);
+/* ----- charts: plain SVG with a table for screen readers; tap a day for its values ----- */
+const CHD={};
+const niceMax=v=>{if(!(v>0))return 1;const m=10**Math.floor(Math.log10(v));for(const s of[1,2,2.5,5,10])if(s*m>=v)return s*m;return 10*m};
+function bars(id,title,days,ser,fv){const W=320,H=150,L=30,B=20,n=days.length,tot=days.map((_,i)=>ser.reduce((a,s)=>a+(s.v[i]||0),0)),mx=niceMax(Math.max(0,...tot)),bw=(W-L-2)/n,y=v=>H-B-v/mx*(H-B-10);
+ let g=`<path class="ax" d="M${L} ${H-B}H${W}M${L} ${y(mx)}H${W}"/><text x="${L-4}" y="${y(mx)+4}" class="tx" text-anchor="end">${esc(fv(mx,true))}</text><text x="${L-4}" y="${H-B+4}" class="tx" text-anchor="end">0</text>`;
+ const step=n<=8?1:n<=16?2:n<=35?7:14;
+ days.forEach((d,i)=>{let base=0;const x=L+i*bw;for(const s of ser){const v=s.v[i]||0;if(v>0){g+=`<rect class="${s.c}" x="${(x+bw*.15).toFixed(1)}" y="${y(base+v).toFixed(1)}" width="${Math.max(1,bw*.7).toFixed(1)}" height="${(y(base)-y(base+v)).toFixed(1)}"/>`;base+=v}}
+  if(i%step===0)g+=`<text x="${(x+bw/2).toFixed(1)}" y="${H-5}" class="tx" text-anchor="middle">${esc(n<=8?new Date(d).toLocaleDateString([],{weekday:'narrow'}):new Date(d).getDate())}</text>`;
+  g+=`<rect class="hit" x="${x.toFixed(1)}" y="0" width="${bw.toFixed(1)}" height="${H-B}" data-i="${i}"/>`});
+ CHD[id]={days,ser,fv};const sum=ser.map(s=>s.n+': '+fv(s.v.reduce((a,b)=>a+b,0)/Math.max(1,n))+' a day on average').join('; ');
+ return `<figure class="chart" data-ch="${id}"><figcaption><b>${esc(title)}</b>${ser.length>1?`<span class="legend small">${ser.map(s=>`<span><i class="${s.c}"></i>${esc(s.n)}</span>`).join('')}</span>`:''}</figcaption>
+ <svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(title+'. '+sum)}">${g}</svg><p class="small cho" id="cho-${id}" aria-live="polite">Tap a day to see its values.</p>
+ <table class="vh"><caption>${esc(title)}</caption><tr><th>Day</th>${ser.map(s=>`<th>${esc(s.n)}</th>`).join('')}</tr>${days.map((d,i)=>`<tr><td>${esc(dshort(d))}</td>${ser.map(s=>`<td>${esc(fv(s.v[i]||0))}</td>`).join('')}</tr>`).join('')}</table></figure>`}
+function lines(id,title,pts,fv,t0,t1){if(!pts.length)return'';const W=320,H=150,L=44,B=20;let lo=Math.min(...pts.map(p=>p.v)),hi=Math.max(...pts.map(p=>p.v));const pad=(hi-lo)*.15||hi*.05||1;lo-=pad;hi+=pad;
+ t0=Math.min(t0,pts[0].t);t1=Math.max(t1,pts[pts.length-1].t,t0+DAY);const X=t=>L+(t-t0)/(t1-t0)*(W-L-8),Y=v=>H-B-(v-lo)/(hi-lo)*(H-B-10);
+ let g=`<path class="ax" d="M${L} ${H-B}H${W}"/><text x="${L-4}" y="${Y(hi)+4}" class="tx" text-anchor="end">${esc(fv(hi,true))}</text><text x="${L-4}" y="${Y(lo)}" class="tx" text-anchor="end">${esc(fv(lo,true))}</text>`;
+ g+=`<text x="${L}" y="${H-5}" class="tx">${esc(dshort(t0))}</text><text x="${W}" y="${H-5}" class="tx" text-anchor="end">${esc(dshort(t1))}</text>`;
+ g+=`<polyline class="ln" points="${pts.map(p=>X(p.t).toFixed(1)+','+Y(p.v).toFixed(1)).join(' ')}"/>`+pts.map((p,i)=>`<circle class="pt" cx="${X(p.t).toFixed(1)}" cy="${Y(p.v).toFixed(1)}" r="3.5"/><circle class="hit" cx="${X(p.t).toFixed(1)}" cy="${Y(p.v).toFixed(1)}" r="12" data-i="${i}"/>`).join('');
+ CHD[id]={pts,fv};return `<figure class="chart" data-ch="${id}"><figcaption><b>${esc(title)}</b></figcaption><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(title+': '+pts.length+' measurements, latest '+fv(pts[pts.length-1].v))}">${g}</svg>
+ <p class="small cho" id="cho-${id}" aria-live="polite">Tap a point to see it.</p><table class="vh"><caption>${esc(title)}</caption><tr><th>Date</th><th>Value</th></tr>${pts.map(p=>`<tr><td>${esc(dshort(p.t))}</td><td>${esc(fv(p.v))}</td></tr>`).join('')}</table></figure>`}
+document.addEventListener('click',e=>{const h=e.target.closest('.chart .hit');if(!h)return;const f=h.closest('.chart'),c=CHD[f.dataset.ch],i=+h.dataset.i;if(!c)return;
+ $('#cho-'+f.dataset.ch).textContent=c.pts?dshort(c.pts[i].t)+': '+c.fv(c.pts[i].v):dshort(c.days[i])+': '+c.ser.map(s=>s.n+' '+c.fv(s.v[i]||0)).join(', ')});
+/* ----- numbers per day: durations are split at midnight (local time), counts go to the day they started ----- */
+const dayList=(d0,n)=>Array.from({length:n},(_,i)=>addDays(d0,i));
+const ovl=(a,b,x,y)=>Math.max(0,Math.min(b,y)-Math.max(a,x));
+function perDay(days,fn){return days.map(d=>{const e=addDays(d,1);return fn(d,e)})}
+const inDay=(r,a,b)=>r.t>=a&&r.t<b;
+function feedStats(R,a,b,now){const f=R.filter(r=>['feed','breast','bottle'].includes(r.k)&&inDay(r,a,b)),br=R.filter(r=>r.k==='breast');
+ const segs=s=>br.reduce((t,r)=>t+r.sg.filter(g=>g[0]===s).reduce((u,g)=>u+ovl(g[1],g[2]||now,a,b),0),0);
+ return{n:f.length,L:segs('L'),R:segs('R'),bml:f.filter(r=>r.k==='bottle').reduce((t,r)=>t+(r.ml||0),0),bof:f.filter(r=>r.k==='bottle').reduce((t,r)=>t+(r.of||0),0),bn:f.filter(r=>r.k==='bottle').length}}
+function sleepStats(R,a,b,now){const s=R.filter(r=>r.k==='sleep'&&(r.e===0||r.e>0)),part=r=>ovl(r.t,r.e||now,a,b);let nap=0,night=0,naps=0,long=0;
+ for(const r of s){const p=part(r);if(!p)continue;if(r.ca==='night')night+=p;else nap+=p;if(r.ca==='nap'&&inDay(r,a,b)){naps++}long=Math.max(long,(r.e||now)-r.t)}
+ const nl=s.filter(r=>r.ca==='nap'&&r.e>0&&inDay(r,a,b));return{tot:nap+night,nap,night,naps,avgNap:nl.length?nl.reduce((t,r)=>t+r.e-r.t,0)/nl.length:0,long}}
+const dStats=(R,a,b)=>{const d=R.filter(r=>r.k==='diaper'&&inDay(r,a,b)),c=t=>d.filter(r=>r.ty===t).length;return{n:d.length,wet:c('wet'),dirty:c('dirty'),mixed:c('mixed'),dry:c('dry')}};
+const pStats=(R,a,b)=>R.filter(r=>r.k==='pump'&&inDay(r,a,b)).reduce((t,r)=>t+pumpTot(r),0);
+const tummy=(R,a,b,now)=>R.filter(r=>r.k==='act'&&r.a==='tummy'&&(r.e===0||r.e>0)).reduce((t,r)=>t+ovl(r.t,r.e||now,a,b),0);
+/* night wakings: gaps between night sleeps that night (18:00 to 10:00), and any "woke up" entries in that time */
+function nightWakes(R,n0){const a=n0+18*HOUR,b=n0+34*HOUR,s=R.filter(r=>r.k==='sleep'&&r.ca==='night'&&r.e>0&&r.e>a&&r.t<b).sort((x,y)=>x.t-y.t),w=[];
+ for(let i=1;i<s.length;i++)if(s[i].t-s[i-1].e>=MIN)w.push({t:s[i-1].e,b:s[i].t});for(const r of R)if(r.k==='wake'&&r.t>=a&&r.t<b&&!w.some(x=>Math.abs(x.t-r.t)<10*MIN))w.push({t:r.t,b:0});return w.sort((x,y)=>x.t-y.t)}
+/* ----- the views ----- */
+const CV=[['today','Today'],['feed','Feeding'],['sleep','Sleep'],['diaper','Diapers'],['pump','Pumping'],['milk','Milk'],['growth','Growth'],['act','Activities'],['hand','Handoff'],['hist','History'],['rep','Reports']];
+const CU={v:'today',day:0,zoom:24,pan:0,hf:'all',hn:60,rg:7,rf:'',rt:'',gr:180,sr:7,pr:7,fr:7};
+const stat=(l,v,s)=>`<div class="stat"><span class="small">${esc(l)}</span><p>${esc(v)}</p>${s?`<small class="small">${esc(s)}</small>`:''}</div>`;
+const card=(t,body,act)=>`<div class="card"><div class="chd2"><h4>${esc(t)}</h4>${act||''}</div>${body}</div>`;
+const abtn=(ca,label,icon,data,cls)=>`<button class="btn ${cls||''}" data-ca="${ca}"${Object.entries(data||{}).map(([k,v])=>` data-${k}="${esc(v)}"`).join('')}>${icon?ic(icon):''}${esc(label)}</button>`;
+const empty=(t,s)=>`<div class="empty"><b>${esc(t)}</b>${esc(s)}</div>`;
+function evRow(r,now){const d=cDesc(r,now);return `<button class="ev evb" data-ca="edit" data-id="${esc(r.id)}"><span class="tm">${esc(fmt(r.t))}</span><span class="ei k-${r.k}">${ic(d.i)}</span><span class="eb">${esc(d.l)}${r.pend?' <span class="badge warn">Not sent yet</span>':''}<small>${esc(d.s+(r.by?(d.s?' · ':'')+r.by:''))}</small></span><span class="ea" aria-hidden="true">${ic('chev')}</span></button>`}
+function listDays(R,now,lim){let h='',last='';for(const r of R.slice(0,lim)){const d=dayOf(r.t);if(d!==last){h+=`<p class="hday">${esc(d)}</p>`;last=d}h+=evRow(r,now)}return h}
+const more=(R,lim,v)=>R.length>lim?`<button class="mt8 btn ghost wide" data-ca="more" data-v="${v}">Show more (${R.length-lim} older)</button>`:'';
+function timerCards(now){return cRunning().map(r=>{const d=cDesc(r,now);let b='';
+ if(r.k==='breast'){const o=bOpen(r),ls=lastSide(r),oth=ls==='L'?'R':'L';
+  b=`<div class="tside"><span>Left <b data-run="${r.id}" data-side="L"></b></span><span>Right <b data-run="${r.id}" data-side="R"></b></span></div><div class="row">${abtn('tmr','Switch to '+SIDE[oth].toLowerCase(),'swap',{id:r.id,a:'switch',s:oth})}${o?abtn('tmr','Pause','pause',{id:r.id,a:'pause'}):abtn('tmr','Resume','play',{id:r.id,a:'resume'})}${abtn('tmr','Finish','check',{id:r.id,a:'stop'},'main')}</div>`}
+ else b=`<div class="row">${abtn('tmr',r.k==='sleep'?'Woke up':'Stop','check',{id:r.id,a:'stop'},'main')}</div>`;
+ return `<div class="card tcard${r.k==='breast'&&!bOpen(r)?' paused':''}"><button class="tt" data-ca="edit" data-id="${esc(r.id)}">${ic(d.i)}<span>${esc(d.l)}<small>Started ${esc(fmt(r.t))}${r.by?' by '+esc(r.by):''}${r.pend?' · not sent yet':''}</small></span></button><p class="tbig" data-run="${r.id}"></p>${b}</div>`}).join('')}
+function cTick(){const now=cnow(),V=cView();$$('[data-run]').forEach(el=>{const r=V.get(el.dataset.run);if(r)el.textContent=clk(el.dataset.side?bSide(r,now,el.dataset.side):recMs(r,now))});$$('[data-ago]').forEach(el=>{el.textContent=ago(+el.dataset.ago)})}
+/* Today: the day's numbers, the time since the last of each thing, and a zoomable timeline */
+function vToday(R,now){const d0=addDays(sod(now),CU.day),d1=addDays(d0,1),f=feedStats(R,d0,d1,now),s=sleepStats(R,d0,d1,now),dp=dStats(R,d0,d1),pm=pStats(R,d0,d1),tm=tummy(R,d0,d1,now);
+ const lf=cLast('feed','breast','bottle'),ld=cLast('diaper'),sl=cRunning().find(r=>r.k==='sleep'),ls=cOf('sleep').find(r=>r.e>0);
+ let h=`<div class="dnav"><button class="btn ghost" data-ca="day" data-v="-1" aria-label="Previous day">${ic('back')}</button><b>${esc(CU.day?dayOf(d0):'Today')}</b><span class="small">${esc(new Date(d0).toLocaleDateString([],{weekday:'long',month:'long',day:'numeric'}))}</span><button class="btn ghost" data-ca="day" data-v="1" aria-label="Next day"${CU.day>=0?' disabled':''}>${ic('chev')}</button></div>`;
+ if(!CU.day)h+=`<div class="facts">${fact2('drop','Last feed',lf,lf?(lf.k==='breast'?'Last side '+SIDE[lastSide(lf)]:cDesc(lf).l):'None yet')}${fact2('diaper','Last diaper',ld,ld?DTY[ld.ty]||'Diaper':'None yet')}${sl?`<div class="fact">${ic('bed')}<span>Asleep</span><b data-run="${sl.id}"></b><small>since ${esc(fmt(sl.t))}</small></div>`:fact2('sun','Awake since',ls?{t:ls.e}:null,'No sleep yet')}</div>`;
+ h+=`<div class="stats">${stat('Feeds',String(f.n),[f.L+f.R?'breast '+dur(f.L+f.R):'',f.bml?'bottle '+fVol(f.bml):''].filter(Boolean).join(' · '))}${stat('Sleep',s.tot?dur(s.tot):'None',s.naps?s.naps+' nap'+(s.naps>1?'s':''):'')}${stat('Diapers',String(dp.n),[dp.wet+dp.mixed?dp.wet+dp.mixed+' wet':'',dp.dirty+dp.mixed?dp.dirty+dp.mixed+' dirty':''].filter(Boolean).join(' · '))}${stat('Pumped',pm?fVol(pm):'None')}${stat('Tummy time',tm?dur(tm):'None')}${stat('Entries',String(R.filter(r=>inDay(r,d0,d1)).length))}</div>`;
+ h+=timeline(R,now,d0);const day=R.filter(r=>inDay(r,d0,d1)||(r.e===0&&!CU.day)).sort((a,b)=>b.t-a.t);
+ h+=card(CU.day?'Entries':'Today’s entries',day.length?listDays(day,now,200):empty('Nothing logged '+(CU.day?'this day':'yet today'),'Use the buttons below to log a feed, diaper or sleep.'));return h}
+const fact2=(icon,l,x,s)=>`<div class="fact">${ic(icon)}<span>${esc(l)}</span><b>${x?esc(fmt(x.t)):'—'}</b><small>${x?`<span data-ago="${x.t}">${esc(ago(x.t))}</span> · `:''}${esc(s)}</small></div>`;
+const LANES=[['sleep','Sleep','sl'],['feed','Feeding','fd'],['diaper','Diapers','dp'],['pump','Pumping','pp'],['act','Other','ac'],['snd','Sound','cr'],['mv','Movement','mv'],['out','Connection','out']];
+const laneOf=r=>['feed','breast','bottle'].includes(r.k)?'feed':r.k==='sleep'||r.k==='wake'?'sleep':r.k==='diaper'?'diaper':r.k==='pump'?'pump':['act','appt','note','hand','growth'].includes(r.k)?'act':null;
+function timeline(R,now,d0){const z=CU.zoom,end0=CU.day?addDays(d0,1):now,w1=end0-CU.pan*z*HOUR/2,w0=w1-z*HOUR;CU.w=[w0,w1];const X=t=>clamp((t-w0)/(w1-w0),0,1)*100;
+ const items={sleep:[],feed:[],diaper:[],pump:[],act:[],snd:[],mv:[],out:[]};
+ for(const r of R){const ln=laneOf(r);if(!ln)continue;const a=r.t,b=r.e===0?now:r.e>0?r.e:r.t;if(b<w0||a>w1)continue;items[ln].push({a,b,id:r.id,c:r.k==='bottle'||r.k==='feed'?'fd b':r.k==='wake'?'wk':LANES.find(l=>l[0]===ln)[2]})}
+ for(const e of episodes()){const b=e.e||now;if(b>=w0&&e.s<=w1)items.snd.push({a:e.s,b,c:e.cry?'cr':'fu',det:(e.cry?'Crying':'Fussing')+' (detected) '+fmt(e.s)+(e.e?' to '+fmt(e.e):', still going')})}
+ for(const t of PH.moves)if(t>=w0&&t<=w1)items.mv.push({a:t,b:t,c:'mv',det:'Movement (detected) '+fmt(t)});
+ for(const o of PH.outs){const b=o.e||now;if(b>=w0&&o.s<=w1)items.out.push({a:o.s,b,c:'out',det:'Connection lost on this phone '+fmt(o.s)+(o.e?' to '+fmt(o.e):'')})}
+ CU.tl=items;const lane=(k,n)=>`<span>${n}</span><div class="lane" data-lane="${k}">${items[k].map(x=>`<i class="${x.c}" data-l="${X(x.a).toFixed(2)}"${x.b>x.a?` data-w="${Math.max(.6,X(x.b)-X(x.a)).toFixed(2)}"`:''}></i>`).join('')}</div>`;
+ const tk=[0,.25,.5,.75,1].map(f=>`<span>${esc(fmt(w0+f*(w1-w0)))}</span>`).join('');
+ return card('Timeline',`<div class="tlc"><div class="seg" role="group" aria-label="Zoom">${[24,12,6,3].map(h=>`<button data-ca="zoom" data-v="${h}" aria-pressed="${h===z}">${h} h</button>`).join('')}</div><span class="sp"></span><button class="btn ghost" data-ca="pan" data-v="1" aria-label="Earlier">${ic('back')}</button><button class="btn ghost" data-ca="pan" data-v="-1" aria-label="Later"${CU.pan<=0?' disabled':''}>${ic('chev')}</button></div>
+ <div class="lanes" id="tbar">${LANES.filter(([k])=>items[k].length||['sleep','feed','diaper'].includes(k)).map(([k,n])=>lane(k,n)).join('')}</div><div class="tlx">${tk}</div>
+ <p class="small mt6">Tap a mark to see it. Crying, fussing and movement are detected by the nursery; everything else is what caregivers logged. Sleep comes only from what you log.</p>`)}
+/* Feeding */
+function vFeed(R,now){const d0=sod(now),f=feedStats(R,d0,addDays(d0,1),now),lf=cLast('feed','breast','bottle'),lb=cOf('breast').find(r=>r.sg),days=dayList(addDays(d0,-(CU.fr-1)),CU.fr),
+ ser=perDay(days,(a,b)=>feedStats(R,a,b,now)),w=ser.reduce((t,x)=>({n:t.n+x.n,L:t.L+x.L,R:t.R+x.R,bml:t.bml+x.bml}),{n:0,L:0,R:0,bml:0}),F=cOf('feed','breast','bottle');
+ let gaps=[];const fs=F.filter(r=>r.t>now-7*DAY).map(r=>r.t).sort((a,b)=>a-b);for(let i=1;i<fs.length;i++)gaps.push(fs[i]-fs[i-1]);
+ return `<div class="facts">${fact2('drop','Last feed',lf,lf?cDesc(lf).l:'None yet')}<div class="fact">${ic('swap')}<span>Last side</span><b>${esc(lb?SIDE[lastSide(lb)]:'—')}</b><small>${lb?esc(dtime(lb.t)):'No breastfeeds yet'}</small></div><div class="fact">${ic('clock')}<span>Since last feed</span><b>${lf?`<span data-ago="${lf.t}">${esc(ago(lf.t))}</span>`:'—'}</b><small>${gaps.length?'7-day average gap '+esc(dur(gaps.reduce((a,b)=>a+b,0)/gaps.length)):''}</small></div></div>
+ <div class="row">${abtn('qb','Start left','drop',{s:'L'},'main')}${abtn('qb','Start right','drop',{s:'R'},'main')}${abtn('new','Bottle','bottle',{k:'bottle'})}${abtn('pkfeed','Earlier feed','clock')}</div>
+ <div class="stats">${stat('Today',f.n+' feed'+(f.n===1?'':'s'))}${stat('Breast today',f.L+f.R?dur(f.L+f.R):'None','left '+dur(f.L)+' · right '+dur(f.R))}${stat('Bottle today',f.bml?fVol(f.bml):'None',f.bof?'offered '+fVol(f.bof):'')}
+ ${stat(CU.fr+'-day feeds',fmtN(w.n/CU.fr,1)+' a day')}${stat(CU.fr+'-day breast',dur((w.L+w.R)/CU.fr)+' a day')}${stat(CU.fr+'-day bottle',fVol(w.bml/CU.fr)+' a day')}</div>
+ ${card('Feeds per day',rng('fr',[7,14,30])+bars('fpd','Feeds per day',days,[{n:'Breast',c:'c1',v:ser.map((x,i)=>R.filter(r=>r.k==='breast'&&inDay(r,days[i],addDays(days[i],1))).length)},{n:'Bottle',c:'c2',v:ser.map(x=>x.bn)},{n:'Feed',c:'c4',v:ser.map((x,i)=>R.filter(r=>r.k==='feed'&&inDay(r,days[i],addDays(days[i],1))).length)}],v=>fmtN(v,1))
+  +bars('bml','Bottle taken per day',days,[{n:'Taken',c:'c2',v:ser.map(x=>x.bml)}],(v,ax)=>fVol(v))+bars('bmin','Breastfeeding minutes per day',days,[{n:'Left',c:'c1',v:ser.map(x=>x.L/MIN)},{n:'Right',c:'c3',v:ser.map(x=>x.R/MIN)}],v=>fmtN(v,0)+' min'))}
+ ${card('Feeding history',F.length?listDays(F,now,CU.hn)+more(F,CU.hn,'feed'):empty('No feeds yet','Start a timer for the left or right side, or log a bottle.'))}`}
+const rng=(k,opts)=>`<div class="seg mt6" role="group" aria-label="Days shown">${opts.map(o=>`<button data-ca="rng" data-k="${k}" data-v="${o}" aria-pressed="${CU[k]===o}">${o} days</button>`).join('')}</div>`;
+/* Sleep */
+function vSleep(R,now){const d0=sod(now),s=sleepStats(R,d0,addDays(d0,1),now),run=cRunning().find(r=>r.k==='sleep'),last=cOf('sleep').find(r=>r.e>0),days=dayList(addDays(d0,-(CU.sr-1)),CU.sr),ser=perDay(days,(a,b)=>sleepStats(R,a,b,now)),
+ wk=nightWakes(R,addDays(d0,-1)),S=cOf('sleep','wake');
+ return `<div class="facts">${run?`<div class="fact">${ic('bed')}<span>${run.ca==='night'?'Night sleep':'Nap'}</span><b data-run="${run.id}"></b><small>since ${esc(fmt(run.t))}</small></div>`:`<div class="fact">${ic('sun')}<span>Awake window</span><b>${last?`<span data-ago="${last.e}">${esc(ago(last.e))}</span>`:'—'}</b><small>${last?'since '+esc(fmt(last.e)):'No sleep logged yet'}</small></div>`}
+ <div class="fact">${ic('moon')}<span>Today</span><b>${esc(s.tot?dur(s.tot):'None')}</b><small>${s.naps} nap${s.naps===1?'':'s'}${s.avgNap?' · average '+esc(dur(s.avgNap)):''}</small></div><div class="fact">${ic('clock')}<span>Longest today</span><b>${esc(s.long?dur(s.long):'—')}</b><small>last night ${wk.length} waking${wk.length===1?'':'s'}</small></div></div>
+ <div class="row">${run?abtn('tmr','Woke up','sun',{id:run.id,a:'stop'},'main'):abtn('qs','Start nap','bed',{v:'nap'},'main')+abtn('qs','Start night sleep','moon',{v:'night'})}${abtn('new','Add sleep','plus',{k:'sleep'})}${abtn('qnow','Night waking','sun',{k:'wake'})}</div>
+ ${card('Sleep per day',rng('sr',[7,14,30])+bars('spd','Sleep per day',days,[{n:'Night',c:'c2',v:ser.map(x=>x.night/HOUR)},{n:'Naps',c:'c1',v:ser.map(x=>x.nap/HOUR)}],v=>fmtN(v,1)+' h')+`<p class="small">Sleep that crosses midnight counts towards each day for the part that fell in it.</p>`)}
+ ${card('Last night',wk.length?'<ul class="mini">'+wk.map(w=>`<li><span class="tm">${esc(fmt(w.t))}</span>${ic('sun')}${w.b?'Awake until '+esc(fmt(w.b))+' ('+esc(dur(w.b-w.t))+')':'Woke up'}</li>`).join('')+'</ul>':`<p class="sub">No night wakings recorded between 6 pm and 10 am.</p>`)}
+ ${card('Sleep history',S.length?listDays(S,now,CU.hn)+more(S,CU.hn,'sleep'):empty('No sleep yet','Start a nap or night sleep when your baby falls asleep, or add one afterwards.'))}
+ <p class="small">Lullo only shows the sleep you record. It doesn’t predict sleep or detect it from the camera or microphone.</p>`}
+/* Diapers */
+function vDiaper(R,now){const d0=sod(now),t=dStats(R,d0,addDays(d0,1)),ld=cLast('diaper'),days=dayList(addDays(d0,-6),7),ser=perDay(days,(a,b)=>dStats(R,a,b)),D=cOf('diaper'),wk=ser.reduce((a,x)=>a+x.n,0);
+ return `<div class="facts">${fact2('diaper','Last change',ld,ld?DTY[ld.ty]||'Diaper':'None yet')}<div class="fact">${ic('drop')}<span>Today</span><b>${t.n}</b><small>${t.wet} wet · ${t.dirty} dirty · ${t.mixed} both · ${t.dry} dry</small></div><div class="fact">${ic('clock')}<span>Last 7 days</span><b>${wk}</b><small>${fmtN(wk/7,1)} a day</small></div></div>
+ <div class="row">${Object.entries(DTY).map(([k,l])=>abtn('qnow',l,'diaper',{k:'diaper',ty:k})).join('')}${abtn('new','With details','edit',{k:'diaper'})}</div>
+ ${card('Diapers per day',bars('dpd','Diapers per day',days,[{n:'Wet',c:'c2',v:ser.map(x=>x.wet)},{n:'Dirty',c:'c1',v:ser.map(x=>x.dirty)},{n:'Both',c:'c3',v:ser.map(x=>x.mixed)},{n:'Dry',c:'c4',v:ser.map(x=>x.dry)}],v=>fmtN(v,1)))}
+ ${card('Diaper history',D.length?listDays(D,now,CU.hn)+more(D,CU.hn,'diaper'):empty('No diapers yet','Tap Wet, Dirty, Wet and dirty or Dry.'))}
+ <p class="small">Lullo counts what you log. It doesn’t assess hydration or digestion. If you’re worried about your baby, contact your health care provider.</p>`}
+/* Pumping */
+function vPump(R,now){const d0=sod(now),run=cRunning().find(r=>r.k==='pump'),P=cOf('pump'),days=dayList(addDays(d0,-(CU.pr-1)),CU.pr),ser=perDay(days,(a,b)=>pStats(R,a,b)),
+ mon={};for(const r of P){const k=new Date(r.t).toLocaleDateString([],{month:'long',year:'numeric'});mon[k]=(mon[k]||0)+pumpTot(r)}
+ return `<div class="facts"><div class="fact">${ic('pump')}<span>Today</span><b>${esc(fVol(pStats(R,d0,addDays(d0,1))))}</b><small>${P.filter(r=>inDay(r,d0,addDays(d0,1))).length} sessions</small></div>${fact2('clock','Last session',P[0],P[0]?cDesc(P[0]).s:'None yet')}<div class="fact">${ic('chart')}<span>${CU.pr}-day average</span><b>${esc(fVol(ser.reduce((a,b)=>a+b,0)/CU.pr))}</b><small>a day</small></div></div>
+ <div class="row">${run?'':abtn('qt','Start timer · both','pump',{k:'pump',sd:'B'},'main')+abtn('qt','Left','pump',{k:'pump',sd:'L'})+abtn('qt','Right','pump',{k:'pump',sd:'R'})}${abtn('new','Add pumping','plus',{k:'pump'})}</div>
+ ${card('Pumped per day',rng('pr',[7,30,90])+bars('ppd','Pumped per day',days,[{n:'Pumped',c:'c1',v:ser}],v=>fVol(v)))}
+ ${card('By month',Object.keys(mon).length?'<ul class="mini">'+Object.entries(mon).map(([k,v])=>`<li><span class="f1">${esc(k)}</span><b>${esc(fVol(v))}</b></li>`).join('')+'</ul>':'<p class="sub">Nothing pumped yet.</p>')}
+ ${card('Pumping history',P.length?listDays(P,now,CU.hn)+more(P,CU.hn,'pump'):empty('No pumping yet','Start a timer, or add a session with its amounts. You can add it to stored milk at the same time.'))}`}
+/* Milk: containers by where they are, oldest first, with CDC guidance (never a promise that milk is safe) */
+function vMilk(R,now){const M=R.filter(r=>r.k==='milk'),live=M.filter(m=>!m.x&&m.lf>0).sort((a,b)=>(a.pa||a.t)-(b.pa||b.t)),done=M.filter(m=>m.x||!(m.lf>0)).sort((a,b)=>b.u-a.u),by=st=>live.filter(m=>m.st===st);
+ const row=m=>{const g=milkGuide(m),past=g&&now>g.by,late=g&&g.late&&now>g.late;return `<li class="mk"><div><b>${esc(fVol(m.lf))}</b>${m.lf<m.ml?` <span class="small">of ${esc(fVol(m.ml))}</span>`:''}${m.pend?' <span class="badge warn">Not sent yet</span>':''}<p class="small">Pumped ${esc(dtime(m.pa||m.t))}${m.lb?' · '+esc(m.lb):''}${m.lc?' · '+esc(m.lc):''}${m.th?' · thawed '+esc(dtime(m.th)):''}</p>
+  ${g?`<p class="small ${past?'warnt':''}">${past?(late?'Past the CDC guideline (12 months frozen).':'Past the CDC guideline time.')+' Lullo can’t tell whether milk is safe.':'Guideline: use by '+esc(dtime(g.by))+'.'}</p>`:''}</div><div class="row">${abtn('muse','Use','bottle',{id:m.id})}${m.st==='freezer'?abtn('mthaw','Thaw','sun',{id:m.id}):''}${['room','fridge'].includes(m.st)?abtn('mmove','Move','swap',{id:m.id}):''}${abtn('mdis','Discard','trash',{id:m.id})}${abtn('edit','Edit','edit',{id:m.id})}</div></li>`};
+ const tot=st=>by(st).reduce((a,m)=>a+m.lf,0);
+ return `<div class="stats">${stat('Available',fVol(live.reduce((a,m)=>a+m.lf,0)),live.length+' container'+(live.length===1?'':'s'))}${stat('Fridge',fVol(tot('fridge')+tot('thawed')),by('fridge').length+by('thawed').length+' · '+by('thawed').length+' thawed')}${stat('Freezer',fVol(tot('freezer')),by('freezer').length+'')}</div>
+ <div class="row">${abtn('new','Add milk','plus',{k:'milk'},'main')}${abtn('new','Pumping','pump',{k:'pump'})}</div>
+ ${['room','thawed','fridge','freezer'].filter(st=>by(st).length).map(st=>card(MST[st]+' · oldest first','<ul class="mlist">'+by(st).map(row).join('')+'</ul>')).join('')||empty('No stored milk','Add a bag or container, or add pumped milk to storage when you log pumping.')}
+ <details class="card adv"><summary>Storage guidance (CDC)</summary><ul class="tips mt8"><li>Room temperature (25 °C / 77 °F or colder): up to 4 hours.</li><li>Fridge (4 °C / 40 °F): up to 4 days.</li><li>Freezer (−18 °C / 0 °F or colder): best within 6 months, up to 12 months is acceptable.</li><li>Thawed in the fridge: use within 24 hours of being fully thawed. Once warmed or at room temperature: within 2 hours. Never refreeze thawed milk.</li><li>Leftover milk from a feed: use within 2 hours after the baby finishes.</li><li>Use the oldest milk first.</li></ul>
+ <p class="small mt8">From the CDC’s “Breast Milk Storage and Preparation”, for healthy full-term babies. Guidance may differ for premature or ill babies: ask your health care provider. Times here are reminders only: Lullo can’t know how milk was kept, so it never says milk is safe.</p><p class="small links"><a href="${CDC_URL}" target="_blank" rel="noopener noreferrer">CDC: Breast Milk Storage and Preparation</a></p></details>
+ ${card('Used and discarded',done.length?'<ul class="mini">'+done.slice(0,30).map(m=>`<li><span class="tm">${esc(dshort(m.u||m.t))}</span>${ic(m.x==='discarded'?'trash':'bottle')}<span class="f1">${esc(fVol(m.ml))} · ${esc(m.x==='discarded'?'discarded':'used')}${(m.hs||[]).filter(h=>h[0]==='discard').length&&m.x!=='discarded'?' (part discarded)':''}</span><button class="btn ghost" data-ca="edit" data-id="${esc(m.id)}" aria-label="Details">${ic('chev')}</button></li>`).join('')+'</ul>':'<p class="sub">Nothing used or discarded yet.</p>')}`}
+/* Growth */
+function vGrowth(R,now){const G=cOf('growth'),t0=CU.gr?now-CU.gr*DAY:0,in_=G.filter(r=>r.t>=t0).sort((a,b)=>a.t-b.t),last=k=>G.find(r=>r[k]);
+ const lw=last('wg'),ll=last('ln'),lh=last('hc');
+ return `<div class="facts"><div class="fact">${ic('ruler')}<span>Weight</span><b>${esc(lw?fWt(lw.wg):'—')}</b><small>${lw?esc(dshort(lw.t)):'Not measured'}</small></div><div class="fact">${ic('ruler')}<span>Length</span><b>${esc(ll?fLen(ll.ln):'—')}</b><small>${ll?esc(dshort(ll.t)):'Not measured'}</small></div><div class="fact">${ic('ruler')}<span>Head</span><b>${esc(lh?fLen(lh.hc):'—')}</b><small>${lh?esc(dshort(lh.t)):'Not measured'}</small></div></div>
+ <div class="row">${abtn('new','Add measurement','plus',{k:'growth'},'main')}</div>
+ <div class="seg" role="group" aria-label="Show">${[[90,'3 months'],[180,'6 months'],[365,'1 year'],[0,'All']].map(([v,l])=>`<button data-ca="rng" data-k="gr" data-v="${v}" aria-pressed="${CU.gr===v}">${l}</button>`).join('')}</div>
+ ${in_.length?card('Charts',lines('gw','Weight',in_.filter(r=>r.wg).map(r=>({t:r.t,v:r.wg})),v=>fWt(v),t0||in_[0].t,now)+lines('gl','Length',in_.filter(r=>r.ln).map(r=>({t:r.t,v:r.ln})),v=>fLen(v),t0||in_[0].t,now)+lines('gh','Head circumference',in_.filter(r=>r.hc).map(r=>({t:r.t,v:r.hc})),v=>fLen(v),t0||in_[0].t,now)):empty('No measurements in this period','Add weight, length or head circumference from a check-up or your own scale.')}
+ <p class="small">Lullo draws your measurements over time. It doesn’t calculate percentiles or judge growth. Your health care provider can compare them with official growth charts.</p>
+ ${card('Measurements',G.length?listDays(G,now,CU.hn)+more(G,CU.hn,'growth'):'<p class="sub">None yet.</p>')}`}
+/* Activities, appointments, vaccinations, reminders and notes */
+function vAct(R,now){const d0=sod(now),run=cRunning().find(r=>r.k==='act'&&r.a==='tummy'),A=cOf('act'),AP=cOf('appt'),up=AP.filter(r=>r.t>=now).sort((a,b)=>a.t-b.t),past=AP.filter(r=>r.t<now),RM=cOf('rem').sort((a,b)=>(a.dn-b.dn)||(a.t-b.t)),NT=cOf('note');
+ return `<div class="facts"><div class="fact">${ic('star')}<span>Tummy time today</span><b>${esc(dur(tummy(R,d0,addDays(d0,1),now))||'0 min')}</b><small>${run?'timer running':''}</small></div><div class="fact">${ic('cal')}<span>Next appointment</span><b>${esc(up[0]?dshort(up[0].t):'—')}</b><small>${esc(up[0]?APT[up[0].a]+': '+up[0].nm:'None planned')}</small></div><div class="fact">${ic('bell')}<span>Reminders</span><b>${RM.filter(r=>!r.dn&&r.t<=now).length}</b><small>due now</small></div></div>
+ <div class="row">${run?'':abtn('qt','Tummy time timer','star',{k:'act',a:'tummy'},'main')}${abtn('qnow','Bath','drop',{k:'act',a:'bath'})}${abtn('new','Walk','move',{k:'act',a:'walk'})}${abtn('new','Playtime','star',{k:'act',a:'play'})}${abtn('new','Other','plus',{k:'act',a:'other'})}</div>
+ ${card('Reminders',`<div class="note"><svg class="ic" aria-hidden="true"><use href="#i-help"/></svg><p><b>While Lullo is open</b> on a phone, a due reminder shows and chimes. <b>When a phone is locked</b> it gets one only through locked-phone alerts (if turned on for the reminder), sent by the nursery while it’s running.</p></div>`+(RM.length?'<ul class="mini mt8">'+RM.slice(0,20).map(r=>`<li><span class="tm">${esc(fmt(r.t))}</span>${ic('bell')}<span class="f1">${esc(r.nm)}<small class="small db">${esc(r.dn?'Done':r.t<=now?'Due':dshort(r.t))}${r.rp==='day'?' · every day':''}${r.pu?' · locked-phone alert':''}</small></span>${r.dn?'':abtn('rdone','Done','check',{id:r.id})}<button class="btn ghost" data-ca="edit" data-id="${esc(r.id)}" aria-label="Edit reminder">${ic('edit')}</button></li>`).join('')+'</ul>':'<p class="sub mt8">No reminders.</p>'),abtn('new','Add','plus',{k:'rem'}))}
+ ${card('Appointments and vaccinations',(up.length?'<p class="hday">Upcoming</p>'+up.map(r=>evRow(r,now)).join(''):'')+(past.length?'<p class="hday">Past</p>'+past.slice(0,20).map(r=>evRow(r,now)).join(''):'')+(AP.length?'':'<p class="sub">None yet. Add check-ups and the vaccinations on your baby’s record.</p>'),abtn('new','Add','plus',{k:'appt'}))}
+ ${card('Notes',NT.length?listDays(NT,now,10):'<p class="sub">No notes yet.</p>',abtn('new','Add','plus',{k:'note'}))}
+ ${card('Activity history',A.length?listDays(A,now,CU.hn)+more(A,CU.hn,'act'):'<p class="sub">No activities yet.</p>')}`}
+/* Handoff: what the next caregiver needs, from the shared log */
+function vHand(R,now){const i=C.info||{},lf=cLast('feed','breast','bottle'),ld=cLast('diaper'),run=cRunning(),sl=cOf('sleep').find(r=>r.e!==undefined),rem=cOf('rem').filter(r=>!r.dn&&r.t<=now+HOUR).sort((a,b)=>a.t-b.t),H=cOf('hand'),h=H[0],
+ rec=R.filter(r=>r.t>now-6*HOUR&&r.t<=now+MIN&&!['rem','hand','milk'].includes(r.k)).sort((a,b)=>b.t-a.t),mine=h&&(h.ak||[]).some(a=>a[0]===pname());
+ return `<div class="card"><div class="chd2"><h4>Right now</h4>${abtn('new','Write a handoff note','hand',{k:'hand'},'main')}</div><dl class="hand">
+ <dt>On duty</dt><dd>${esc(i.duty?i.duty===C.me?'You':i.dutyName||'Another phone':'No one')}</dd>
+ <dt>Last feed</dt><dd>${lf?esc(fmt(lf.t)+' · '+cDesc(lf).l+(lf.k==='breast'?' · last side '+SIDE[lastSide(lf)]:''))+` · <span data-ago="${lf.t}">${esc(ago(lf.t))}</span>`:'None logged'}</dd>
+ <dt>Last diaper</dt><dd>${ld?esc(fmt(ld.t)+' · '+(DTY[ld.ty]||'Diaper'))+` · <span data-ago="${ld.t}">${esc(ago(ld.t))}</span>`:'None logged'}</dd>
+ <dt>Sleep</dt><dd>${sl?esc(sl.e===0?(sl.ca==='night'?'Night sleep':'Nap')+' since '+fmt(sl.t):'Last woke '+(sl.e>0?fmt(sl.e):'(end not recorded)')+(sl.e>0?' after '+dur(sl.e-sl.t):'')):'None logged'}</dd>
+ <dt>Timers</dt><dd>${run.length?run.map(r=>esc(cDesc(r).l)+' <b data-run="'+r.id+'"></b>').join('<br>'):'None running'}</dd>
+ <dt>Reminders</dt><dd>${rem.length?rem.map(r=>esc(r.nm+' · '+(r.t<=now?'due':fmt(r.t)))).join('<br>'):'None due'}</dd></dl></div>
+ ${h?`<div class="card"><div class="chd2"><h4>Latest handoff note</h4>${mine?'<span class="badge ok">You acknowledged</span>':abtn('ack','Acknowledge','check',{id:h.id},'main')}</div><p class="hnote">${esc(h.n||'(no note)')}</p><p class="small mt6">From ${esc(h.by||'a caregiver')} · ${esc(dtime(h.t))}${(h.ak||[]).length?' · acknowledged by '+esc(h.ak.map(a=>a[0]+' at '+fmt(a[1])).join(', ')):' · not acknowledged yet'}</p><button class="mt8 link" data-ca="edit" data-id="${esc(h.id)}">Edit or delete</button></div>`:''}
+ ${card('Last 6 hours',rec.length?rec.slice(0,30).map(r=>evRow(r,now)).join(''):'<p class="sub">Nothing logged in the last 6 hours.</p>')}
+ ${H.length>1?card('Earlier handoffs',H.slice(1,10).map(r=>evRow(r,now)).join('')):''}`}
+/* History: everything logged plus what the nursery detected, with filters and conflicts */
+const HF2=[['all','All'],['feed','Feeding'],['sleep','Sleep'],['diaper','Diapers'],['pump','Pumping'],['milk','Milk'],['growth','Growth'],['act','Activities'],['note','Notes'],['cry','Crying'],['mv','Movement'],['conn','Connection']];
+const hcat=r=>['feed','breast','bottle'].includes(r.k)?'feed':r.k==='wake'?'sleep':['appt','rem','act'].includes(r.k)?'act':r.k==='hand'?'note':r.k;
+function vHist(R,now){const F=CU.hf;let h='';
+ if(PC.conf.length)h+=`<div class="card warnc"><div class="chd2"><h4>Changes that weren’t saved</h4></div><p class="sub">Another caregiver changed or deleted these first. Apply yours on top, or discard it.</p><ul class="mini">${PC.conf.map((c,i)=>{const r=c.m.r||cView().get(c.m.id)||{k:'note',t:c.at};return `<li><span class="f1">${esc(c.m.r?cDesc(c.m.r).l:c.m.t==='cdel'?'Delete':c.m.t==='ctmr'?'Timer change':c.m.t==='cmilk'?'Milk change':'Change')} · ${esc(dtime(r.t||c.at))}<small class="small db">${esc(CNO[c.why]||c.why)}</small></span>${c.m.t==='cput'&&c.why!=='running'?abtn('capply','Apply mine','check',{i}):''}${abtn('cdrop','Discard','trash',{i})}</li>`}).join('')}</ul></div>`;
+ h+=`<div class="cats" role="group" aria-label="Show">${HF2.map(([k,n])=>`<button class="chip" data-ca="hf" data-v="${k}" aria-pressed="${F===k}">${n}</button>`).join('')}</div>`;
+ const rows=[];if(['all','feed','sleep','diaper','pump','milk','growth','act','note'].includes(F))for(const r of R)if(F==='all'||hcat(r)===F)rows.push({t:r.t,r});
+ if(F==='all'||F==='cry')for(const e of episodes())rows.push({t:e.s,d:{k:e.cry?'cr':'fu',i:e.cry?'bell':'wave',l:(e.cry?'Cried':'Fussed')+(e.e?' for '+dur(e.e-e.s):' (now)'),s:'Detected by the nursery'}});
+ if(F==='all'||F==='mv')for(const t of PH.moves)rows.push({t,d:{k:'mv',i:'move',l:'Moved',s:'Detected by the camera'}});
+ if(F==='all'||F==='conn')for(const o of PH.outs)rows.push({t:o.s,d:{k:'out',i:'unlink',l:'Connection lost'+(o.e?' for '+dur(o.e-o.s):' (now)'),s:'On this phone'}});
+ rows.sort((a,b)=>b.t-a.t);let last='',body='';for(const x of rows.slice(0,CU.hn)){const d=dayOf(x.t);if(d!==last){body+=`<p class="hday">${esc(d)}</p>`;last=d}
+  body+=x.r?evRow(x.r,now):`<div class="ev"><span class="tm">${esc(fmt(x.t))}</span><span class="ei k-${x.d.k}">${ic(x.d.i)}</span><span class="eb">${esc(x.d.l)}<small>${esc(x.d.s)}</small></span><span></span></div>`}
+ h+=`<div class="card" id="hist">${body||empty('Nothing to show','Nothing of this kind yet. Choose All to see everything.')}${rows.length>CU.hn?`<button class="mt8 btn ghost wide" data-ca="more" data-v="hist">Show more (${rows.length-CU.hn} older)</button>`:''}</div>`;
+ return h+`<p class="small">Detected crying and movement are kept for 24 hours; care entries for ${PC.ret?PC.ret+' days':'as long as you keep them'} (set on the nursery).</p>`}
+/* Reports: totals and averages from what was recorded, for a chosen period; exports made on this phone */
+function repRange(now){if(CU.rg==='c'){const a=CU.rf?new Date(CU.rf+'T00:00').getTime():addDays(sod(now),-6),b=CU.rt?new Date(CU.rt+'T00:00').getTime():sod(now);const d0=Math.min(a,b),d1=Math.max(a,b);return[d0,Math.min(400,Math.round((addDays(d1,1)-d0)/DAY))]}
+ return[addDays(sod(now),-(CU.rg-1)),CU.rg]}
+function repData(R,now){const[d0,n]=repRange(now),days=dayList(d0,n),d1=addDays(d0,n),inR=R.filter(r=>r.t>=d0&&r.t<d1),fs=perDay(days,(a,b)=>feedStats(R,a,b,now)),ss=perDay(days,(a,b)=>sleepStats(R,a,b,now)),ds=perDay(days,(a,b)=>dStats(R,a,b)),ps=perDay(days,(a,b)=>pStats(R,a,b)),
+ sum=(a,f)=>a.reduce((t,x)=>t+f(x),0);
+ return{d0,d1,n,days,inR,fs,ss,ds,ps,feeds:sum(fs,x=>x.n),brMs:sum(fs,x=>x.L+x.R),bml:sum(fs,x=>x.bml),bof:sum(fs,x=>x.bof),sleep:sum(ss,x=>x.tot),nap:sum(ss,x=>x.nap),night:sum(ss,x=>x.night),dia:sum(ds,x=>x.n),wet:sum(ds,x=>x.wet+x.mixed),dirty:sum(ds,x=>x.dirty+x.mixed),pump:sum(ps,x=>x),
+  growth:R.filter(r=>r.k==='growth'&&r.t>=d0&&r.t<d1).sort((a,b)=>a.t-b.t),appts:R.filter(r=>r.k==='appt'&&r.t>=d0&&r.t<d1).sort((a,b)=>a.t-b.t),notes:R.filter(r=>r.k==='note'&&r.t>=d0&&r.t<d1).length}}
+function repTable(D){const n=D.n,row=(l,tot,avg)=>`<tr><th scope="row">${esc(l)}</th><td>${esc(tot)}</td><td>${esc(avg)}</td></tr>`;
+ return `<table class="rtab"><caption class="vh">Summary</caption><tr><th scope="col">Recorded</th><th scope="col">Total</th><th scope="col">Per day</th></tr>${row('Feeds',D.feeds,fmtN(D.feeds/n,1))}${row('Breastfeeding',dur(D.brMs),dur(D.brMs/n))}${row('Bottle taken',fVol(D.bml),fVol(D.bml/n))}${row('Bottle offered',fVol(D.bof),fVol(D.bof/n))}
+ ${row('Sleep (recorded)',dur(D.sleep),dur(D.sleep/n))}${row('· night',dur(D.night),dur(D.night/n))}${row('· naps',dur(D.nap),dur(D.nap/n))}${row('Diapers',D.dia,fmtN(D.dia/n,1))}${row('· wet',D.wet,fmtN(D.wet/n,1))}${row('· dirty',D.dirty,fmtN(D.dirty/n,1))}${row('Pumped',fVol(D.pump),fVol(D.pump/n))}</table>`}
+function vRep(R,now){const D=repData(R,now);
+ return `<div class="card"><div class="seg" role="group" aria-label="Period">${[[7,'7 days'],[30,'30 days'],[90,'90 days'],['c','Choose']].map(([v,l])=>`<button data-ca="rg" data-v="${v}" aria-pressed="${CU.rg===v}">${l}</button>`).join('')}</div>
+ ${CU.rg==='c'?`<div class="frow mt8"><label class="dsel"><span class="small">From</span><input type="date" id="rgF" value="${esc(CU.rf||isoDay(D.d0))}"></label><label class="dsel"><span class="small">To</span><input type="date" id="rgT" value="${esc(CU.rt||isoDay(addDays(D.d1,-1)))}"></label></div>`:''}
+ <p class="mt8 sub">${esc(dshort(D.d0))} to ${esc(dshort(addDays(D.d1,-1)))} · ${D.n} day${D.n===1?'':'s'} · ${D.inR.length} entries</p>${repTable(D)}</div>
+ ${card('Charts',bars('rf','Feeds per day',D.days,[{n:'Feeds',c:'c1',v:D.fs.map(x=>x.n)}],v=>fmtN(v,1))+bars('rb','Bottle taken per day',D.days,[{n:'Taken',c:'c2',v:D.fs.map(x=>x.bml)}],v=>fVol(v))+bars('rs','Sleep per day',D.days,[{n:'Night',c:'c2',v:D.ss.map(x=>x.night/HOUR)},{n:'Naps',c:'c1',v:D.ss.map(x=>x.nap/HOUR)}],v=>fmtN(v,1)+' h')
+  +bars('rd','Diapers per day',D.days,[{n:'Wet',c:'c2',v:D.ds.map(x=>x.wet)},{n:'Dirty',c:'c1',v:D.ds.map(x=>x.dirty)},{n:'Both',c:'c3',v:D.ds.map(x=>x.mixed)},{n:'Dry',c:'c4',v:D.ds.map(x=>x.dry)}],v=>fmtN(v,1))+bars('rp','Pumped per day',D.days,[{n:'Pumped',c:'c1',v:D.ps}],v=>fVol(v)))}
+ ${D.growth.length?card('Growth in this period','<ul class="mini">'+D.growth.map(r=>`<li><span class="tm">${esc(dshort(r.t))}</span>${esc(cDesc(r).s)}</li>`).join('')+'</ul>'):''}
+ ${card('Export',`<p class="sub">Files are made on this phone, even offline, and saved or shared only where you choose. Nothing is uploaded. Lullo can’t delete copies once they’re saved or shared, so keep them private.</p><div class="mt8 row">${abtn('csv','Spreadsheet (CSV)','dl')}${abtn('print','Print or save as PDF','print')}${abtn('bak','Back up everything','dl')}</div>`)}
+ <p class="small">Summaries of what caregivers recorded. They aren’t medical assessments; take any concerns to your health care provider.</p>`}
+/* ----- exports ----- */
+const csvCell=v=>{let s=v==null?'':String(v);if(/^[=+\-@\t\r]/.test(s))s="'"+s;return /[",\r\n]/.test(s)?'"'+s.replace(/"/g,'""')+'"':s};
+const loc=t=>t?isoDay(t)+' '+p2(new Date(t).getHours())+':'+p2(new Date(t).getMinutes()):'';
+const r1=v=>v==null?'':Math.round(v*10)/10;
+function careCSV(R,now){const H=['category','type','start','end','duration_min','left_min','right_min','last_side','amount_ml','amount_oz','offered_ml','left_ml','right_ml','weight_kg','weight_lb','length_cm','length_in','head_cm','head_in','details','note','logged_by','id'];
+ const rows=R.slice().sort((a,b)=>a.t-b.t).map(r=>{const d=cDesc(r,now),o={category:CK[r.k],type:'',start:loc(r.t),end:r.e>0?loc(r.e):r.e===0?'running':'',duration_min:r.e>0||r.e===0||r.k==='breast'?Math.round(recMs(r,now)/MIN):'',note:r.n||'',logged_by:r.by||'',id:r.id,details:d.s};
+  if(r.k==='breast'){o.left_min=Math.round(bSide(r,now,'L')/MIN);o.right_min=Math.round(bSide(r,now,'R')/MIN);o.last_side=SIDE[lastSide(r)]}
+  else if(r.k==='bottle'){o.type=MK[r.mk];o.amount_ml=r1(r.ml);o.amount_oz=r.ml==null?'':r1(r.ml/OZ);o.offered_ml=r1(r.of)}
+  else if(r.k==='pump'){o.type=SIDE[r.sd];const t=pumpTot(r);o.amount_ml=r1(t);o.amount_oz=r1(t/OZ);o.left_ml=r1(r.l);o.right_ml=r1(r.r)}
+  else if(r.k==='milk'){o.type=MST[r.st];o.amount_ml=r1(r.lf);o.amount_oz=r1((r.lf||0)/OZ);o.offered_ml=''}
+  else if(r.k==='diaper')o.type=DTY[r.ty]||'';else if(r.k==='sleep')o.type=r.ca==='night'?'Night':'Nap';else if(r.k==='act')o.type=r.a==='other'&&r.nm?r.nm:ACT[r.a];else if(r.k==='appt')o.type=APT[r.a]+': '+r.nm;else if(r.k==='rem')o.type=r.nm;
+  else if(r.k==='growth'){if(r.wg){o.weight_kg=Math.round(r.wg)/1000;o.weight_lb=Math.round(r.wg/LB*100)/100}if(r.ln){o.length_cm=r1(r.ln/10);o.length_in=r1(r.ln/INCH)}if(r.hc){o.head_cm=r1(r.hc/10);o.head_in=r1(r.hc/INCH)}}
+  return H.map(k=>csvCell(o[k])).join(',')});return '﻿'+H.join(',')+'\r\n'+rows.join('\r\n')+'\r\n'}
+async function shareOrSave(name,text,mime){if(MOBILE&&navigator.canShare){try{const f=new File([text],name,{type:mime});if(navigator.canShare({files:[f]})){await navigator.share({files:[f],title:name});return}}catch(e){if(e&&e.name==='AbortError')return}}saveFile(name,text,mime)}
+function saveFile(name,text,mime){const b=new Blob([text],{type:mime}),u=URL.createObjectURL(b),a=document.createElement('a');a.href=u;a.download=name;a.rel='noopener';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),60000)}
+function printReport(R,now){const D=repData(R,now),el=$('#report');
+ el.innerHTML=`<h1>Care summary</h1><p>${esc(dshort(D.d0))} to ${esc(dshort(addDays(D.d1,-1)))} (${D.n} days) · made ${esc(dtime(Date.now()))} with Lullo</p>
+ <p><b>What caregivers recorded in Lullo. Not a medical record or assessment.</b> Sleep is only what was recorded. Lullo is not a medical device and does not monitor breathing.</p>${repTable(D)}
+ ${$('#cView').querySelector('.chart')?[...$$('#cView .chart')].map(f=>f.outerHTML).join(''):''}
+ ${D.growth.length?'<h2>Growth</h2><ul>'+D.growth.map(r=>`<li>${esc(dshort(r.t))}: ${esc(cDesc(r).s)}</li>`).join('')+'</ul>':''}
+ ${D.appts.length?'<h2>Appointments and vaccinations recorded</h2><ul>'+D.appts.map(r=>`<li>${esc(dtime(r.t))}: ${esc(APT[r.a]+': '+r.nm)}${r.n?' · '+esc(r.n):''}</li>`).join('')+'</ul>':''}
+ <h2>Entries</h2><table class="rtab"><tr><th>When</th><th>What</th><th>Details</th></tr>${D.inR.slice().sort((a,b)=>a.t-b.t).map(r=>{const d=cDesc(r,now);return `<tr><td>${esc(dtime(r.t))}</td><td>${esc(d.l)}</td><td>${esc(d.s)}</td></tr>`}).join('')}</table>`;
+ const h=document.documentElement;h.classList.add('printing');const done=()=>{h.classList.remove('printing');el.innerHTML=''};addEventListener('afterprint',done,{once:true});setTimeout(done,120000);window.print()}
+/* ----- rendering ----- */
+const setH=(el,h)=>{if(el._h!==h){const a=document.activeElement,key=a&&el.contains(a)?['ca','id','v','k','s','a','i'].map(k=>a.dataset[k]||'').join('|'):null;el.innerHTML=h;el._h=h;
+ if(key)for(const b of $$('[data-ca]',el))if(['ca','id','v','k','s','a','i'].map(k=>b.dataset[k]||'').join('|')===key){b.focus();break}}};
+function renderCare(){renderCareBits();if($('#pmain').dataset.sec!=='care'||!$('#tab-care'))return;const now=cnow(),R=cAll(),old=legacyCare();
+ $('#cOld').hidden=!old;$('#cErr').hidden=!PC.err&&!(PC.stErr&&PC.q.length);$('#cErr').textContent=PC.err||(PC.stErr?'The nursery couldn’t save care entries. They’re kept on this phone and sent again.':'');
+ $('#cQ').hidden=!PC.q.length;$('#cQ').textContent=PC.q.length?PC.q.length+' change'+(PC.q.length===1?' is':'s are')+' waiting to be sent to the nursery'+(C.auth&&!C.lost?'…':' (not connected).'):'';
+ setH($('#ctabs'),CV.map(([k,n])=>`<button class="chip" data-cv="${k}" aria-pressed="${CU.v===k}">${n}</button>`).join(''));
+ setH($('#cTim'),old?'':timerCards(now));
+ const V={today:vToday,feed:vFeed,sleep:vSleep,diaper:vDiaper,pump:vPump,milk:vMilk,growth:vGrowth,act:vAct,hand:vHand,hist:vHist,rep:vRep}[CU.v]||vToday;
+ setH($('#cView'),old?vLegacy(now):V(R,now));$$('#tbar i').forEach(i=>{i.style.left=i.dataset.l+'%';if(i.dataset.w)i.style.width=i.dataset.w+'%'});cTick()}
+/* the nursery hasn't updated yet: the log it understands (feed, diaper, asleep, awake) */
+function vLegacy(now){const L=PH.logs.slice().sort((a,b)=>b.t-a.t);return card('Care log',L.length?L.slice(0,60).map(x=>`<div class="ev"><span class="tm">${esc(fmt(x.t))}</span><span class="ei k-lg">${ic(LOGI[x.k])}</span><span class="eb">${esc(LOGK[x.k])}<small>${esc(dayOf(x.t)+(x.by?' · '+x.by:''))}</small></span><span></span></div>`).join(''):'<p class="sub">Nothing logged yet.</p>')}
+/* dock labels and the bits shown outside Care (Home, Nightstand) */
+function renderCareBits(){const run=cRunning(),br=run.find(r=>r.k==='breast'),o=br&&bOpen(br),sl=run.find(r=>r.k==='sleep');
+ const d=$('#cDock');if(d){$('#cdL span').textContent=br?(o&&o[0]==='L'?'Left now':'Left'):'Left';$('#cdR span').textContent=br?(o&&o[0]==='R'?'Right now':'Right'):'Right';$('#cdS span').textContent=sl?'Woke up':'Sleep';
+  $('#cdL').setAttribute('aria-pressed',!!(o&&o[0]==='L'));$('#cdR').setAttribute('aria-pressed',!!(o&&o[0]==='R'));$('#cdS').setAttribute('aria-pressed',!!sl)}
+ const qs=$('#qaSleep span');if(qs)qs.textContent=legacyCare()?(()=>{const s=lastLog('sleep','wake');return s&&s.k==='sleep'?'Log awake':'Log sleep'})():sl?'Woke up':'Log sleep'}
+$('#ctabs').onclick=e=>{const b=e.target.closest('[data-cv]');if(b){CU.v=b.dataset.cv;CU.hn=60;renderCare();$('#tab-care').scrollIntoView({block:'start'})}};
+$('#cDock').onclick=e=>{const b=e.target.closest('[data-q]');if(!b)return;const q=b.dataset.q;if(q==='L'||q==='R')qBreast(q);else if(q==='bottle'){if(legacyCare()){qNow('feed');return}cEdit(null,'bottle')}else if(q==='diaper'){if(legacyCare()){qNow('diaper');return}pkDiaper()}else if(q==='sleep')qSleep();else if(q==='more'){if(legacyCare()){toast('Update Lullo on the nursery to log more than feeds, diapers and sleep.');return}pkMore()}};
+$('#cRepB').onclick=()=>{CU.v='rep';renderCare()};
+document.addEventListener('click',e=>{const b=e.target.closest('[data-ca]');if(!b||!$('#tab-care').contains(b)&&!$('#tab-home').contains(b))return;const a=b.dataset.ca,id=b.dataset.id,now=cnow();
+ if(a==='edit')cEdit(id);else if(a==='new')cEdit(null,b.dataset.k,tidy({a:b.dataset.a,sd:b.dataset.sd}));else if(a==='tmr'){const r=cView().get(id);if(cTmrOp(id,b.dataset.a,b.dataset.s)&&r){if(b.dataset.a==='stop'&&r.k==='pump'){toast('Pumping stopped. Add the amounts.');setTimeout(()=>cEdit(id),50)}else toast(b.dataset.a==='stop'?cDesc(r).l.replace(/ ·.*/,'')+' finished':b.dataset.a==='pause'?'Paused':b.dataset.a==='resume'?'Resumed':'Switched sides')}}
+ else if(a==='qb')qBreast(b.dataset.s);else if(a==='qs'){const t=Math.round(now);cq({t:'cput',r:{id:newId(),k:'sleep',t,e:0,ca:b.dataset.v}})&&toast((b.dataset.v==='night'?'Night sleep':'Nap')+' started')}
+ else if(a==='qt')qTimer(b.dataset.k,tidy({a:b.dataset.a,sd:b.dataset.sd}));else if(a==='qnow')qNow(b.dataset.k,tidy({a:b.dataset.a,ty:b.dataset.ty}));else if(a==='pkfeed')cEdit(null,'breast',{t:Math.round(now-30*MIN),e:Math.round(now-10*MIN),sg:[['L',Math.round(now-30*MIN),Math.round(now-20*MIN)],['R',Math.round(now-20*MIN),Math.round(now-10*MIN)]]});
+ else if(a==='day'){CU.day=Math.min(0,CU.day+ +b.dataset.v);CU.pan=0;renderCare()}else if(a==='zoom'){CU.zoom=+b.dataset.v;CU.pan=0;renderCare()}else if(a==='pan'){CU.pan=Math.max(0,CU.pan+ +b.dataset.v);renderCare()}
+ else if(a==='rng'){CU[b.dataset.k]=+b.dataset.v;renderCare()}else if(a==='rg'){CU.rg=b.dataset.v==='c'?'c':+b.dataset.v;renderCare()}else if(a==='hf'){CU.hf=b.dataset.v;CU.hn=60;renderCare()}else if(a==='more'){CU.hn+=100;renderCare()}
+ else if(a==='muse')cMilkAsk(id,'use');else if(a==='mdis')cMilkAsk(id,'discard');else if(a==='mthaw'){if(cMilkOp(id,'thaw'))toast('Marked as thawed. CDC guidance: use within 24 hours; never refreeze.')}
+ else if(a==='mmove'){const m=cView().get(id);if(m)cPick('Move to',['fridge','freezer','room'].filter(s=>s!==m.st).map(s=>({i:'swap',l:MST[s],fn:()=>{if(cMilkOp(id,'move',undefined,s))toast('Moved to '+MST[s].toLowerCase())}})))}
+ else if(a==='ack'){if(cq({t:'chack',id,at:Math.round(now)}))toast('Handoff acknowledged')}else if(a==='rdone'){const r=cView().get(id);if(r){const x=cEditable(r);x.dn=true;if(cPutRec(x,r))toast(r.rp==='day'?'Done. Next reminder tomorrow.':'Reminder done')}}
+ else if(a==='capply'){const c=PC.conf[+b.dataset.i];if(!c)return;const cur=cView().get(c.m.r.id);PC.conf.splice(+b.dataset.i,1);saveConf();if(cPutRec(c.m.r,cur))toast('Your change was sent again')}
+ else if(a==='cdrop'){PC.conf.splice(+b.dataset.i,1);saveConf();renderCare()}
+ else if(a==='csv'){const D=repData(cAll(),now);shareOrSave('lullo-care-'+isoDay(D.d0)+'-to-'+isoDay(addDays(D.d1,-1))+'.csv',careCSV(D.inR,now),'text/csv')}
+ else if(a==='print')printReport(cAll(),now);else if(a==='bak')shareOrSave('lullo-care-backup-'+isoDay(Date.now())+'.json',cBackupJSON(cAll().filter(r=>!r.pend),'phone'),'application/json')});
+$('#tab-care').addEventListener('change',e=>{if(e.target.id==='rgF'){CU.rf=e.target.value;renderCare()}if(e.target.id==='rgT'){CU.rt=e.target.value;renderCare()}});
+/* tap a mark on the timeline: the nearest entry in that lane opens */
+$('#tab-care').addEventListener('click',e=>{const ln=e.target.closest('.lane');if(!ln||!CU.tl||!CU.w)return;const r=ln.getBoundingClientRect(),[w0,w1]=CU.w,t=w0+(e.clientX-r.left)/r.width*(w1-w0),tol=(w1-w0)*.03;
+ const it=(CU.tl[ln.dataset.lane]||[]).filter(x=>t>=x.a-tol&&t<=x.b+tol).sort((x,y)=>Math.abs((x.a+x.b)/2-t)-Math.abs((y.a+y.b)/2-t))[0];if(!it){toast('Nothing there. Zoom in to pick a mark.');return}if(it.id)cEdit(it.id);else toast(it.det)});
+/* reminders that are due show on any phone with Lullo open */
+const remSeen=new Set(store.get('remSeen',[]));
+function remCheck(){if(!pcan('hist'))return;const now=cnow();for(const r of cOf('rem'))if(!r.dn&&r.t<=now&&now-r.t<DAY&&!remSeen.has(r.id+':'+r.t)){remSeen.add(r.id+':'+r.t);store.set('remSeen',[...remSeen].slice(-100));toast('Reminder: '+r.nm);if(C.alert)chime('move');renderCare();renderHome()}}
+function renderHist(){renderCare()}
 function renderInfo(){const i=C.info||{},pl=i.play;
  $$('[data-item]').forEach(b=>{const[kind,k]=b.dataset.item.split(':'),on=!!(pl&&pl.kind===kind&&pl.k===k);b.setAttribute('aria-pressed',on);const ps=b.querySelector('.pst');if(ps)ps.textContent=on?'Playing':itemOf(kind,k).d});
  const it=pl?itemOf(pl.kind,pl.k):null;$('#now').classList.toggle('on',!!it);$('#stopB').hidden=!it;
@@ -1706,8 +2494,12 @@ function renderHome(){const sec=$('#pmain').dataset.sec;if(sec!=='home'&&sec!=='
  const allow={quick:true,care:hist,alerts:true,sound:true,health:true,duty:pcan('duty')};
  PREFS.order.forEach((k,n)=>{const el=$(`[data-card="${k}"]`);if(el){el.style.order=n+1;el.hidden=!allow[k]||PREFS.hide.includes(k)}});
  const qs=$('[data-qa=listen]');qs.setAttribute('aria-pressed',C.listen);qs.querySelector('span').textContent=C.listen?'Listening':'Muted';
- const sl=lastLog('sleep','wake');$('#qaSleep span').textContent=sl&&sl.k==='sleep'?'Log awake':'Log sleep';
- if(hist){const fact=(icon,lab,x,empty)=>`<div class="fact">${ic(icon)}<span>${esc(lab)}</span><b>${x?esc(fmt(x.t)):'—'}</b><small>${esc(x?ago(x.t)+(x.by?' · '+x.by:''):empty)}</small></div>`;
+ renderCareBits();const sl=lastLog('sleep','wake');
+ if(hist&&!legacyCare()){const lf=cLast('feed','breast','bottle'),ld=cLast('diaper'),run=cRunning(),sr=run.find(r=>r.k==='sleep'),ls=cOf('sleep').find(r=>r.e>0);
+  $('#facts').innerHTML=fact2('drop','Last feed',lf,lf?(lf.k==='breast'&&lastSide(lf)?'Last side '+SIDE[lastSide(lf)]:cDesc(lf).l):'None logged yet')+fact2('diaper','Last diaper',ld,ld?DTY[ld.ty]||'Diaper':'None logged yet')
+   +(sr?`<div class="fact">${ic('bed')}<span>Asleep</span><b data-run="${esc(sr.id)}">${esc(clk(recMs(sr,cnow())))}</b><small>since ${esc(fmt(sr.t))}</small></div>`:fact2('sun','Awake since',ls?{t:ls.e}:null,ls?'Awake window':'No sleep logged yet'));
+  const ot=run.filter(r=>r.k!=='sleep');$('#hTim').innerHTML=ot.map(r=>`<button class="chip" data-ca="edit" data-id="${esc(r.id)}">${ic(cDesc(r).i)}${esc(cDesc(r).l.replace(/ ·.*/,''))} <b data-run="${esc(r.id)}">${esc(clk(recMs(r,cnow())))}</b></button>`).join('');$('#hTim').hidden=!ot.length}
+ else if(hist){$('#hTim').hidden=true;const fact=(icon,lab,x,empty)=>`<div class="fact">${ic(icon)}<span>${esc(lab)}</span><b>${x?esc(fmt(x.t)):'—'}</b><small>${esc(x?ago(x.t)+(x.by?' · '+x.by:''):empty)}</small></div>`;
   $('#facts').innerHTML=fact('bottle','Last feed',lastLog('feed'),'None logged yet')+fact('diaper','Last diaper',lastLog('diaper'),'None logged yet')+fact(sl&&sl.k==='wake'?'sun':'bed',sl?(sl.k==='sleep'?'Asleep since':'Awake since'):'Sleep (logged)',sl,'Not logged yet')}
  const R=[...episodes().filter(e=>e.s>t0).map(e=>({t:e.s,i:e.cry?'bell':'wave',c:e.cry?'k-cr':'k-fu',l:(e.cry?'Crying':'Fussing')+(e.e?' · '+dur(e.e-e.s):' · now')})),...PH.moves.filter(t=>t>t0).map(t=>({t,i:'move',c:'k-mv',l:'Movement'})),
   ...PH.outs.filter(o=>o.s>t0).map(o=>({t:o.s,i:'unlink',c:'k-out',l:'Connection lost'+(o.e?' · '+dur(o.e-o.s):' · now')}))].sort((a,b)=>b.t-a.t);
@@ -1741,7 +2533,7 @@ function startParent(code,msg){store.set('role','parent');show('parent');$('#rol
 $('#goP').onclick=()=>startParent('');
 /* inv: an invite secret (QR link or typed); fpin: the nursery key id carried by the QR link */
 function connect(code,inv,fpin){Object.assign(C,{code,inv:inv||'',fpin:fpin||'',halt:false,chal:false,auth:false,pendShown:false});store.set('role','parent');ac();keepAwake();show('parent');$('#role').textContent='Caregiver';$('#pjoin').hidden=true;$('#pmain').hidden=false;navOn();$('#wsteps').hidden=!(inv||fpin);wstep(1);$('#pagain').hidden=true;$('#wnameL').hidden=true;$('#pcodeV').textContent=pretty(code);waitMsg('Connecting to the nursery…');
- try{history.replaceState(null,'',location.pathname+(PEER?'?'+extra().slice(1):''))}catch(e){}myKey().then(k=>{C.me=k.id;openPeer()});if(!C.loop){C.loop=setInterval(pSecond,1000);setInterval(frameCheck,2000)}}
+ try{history.replaceState(null,'',location.pathname+(PEER?'?'+extra().slice(1):''))}catch(e){}PC.lp=pcLoad(code).catch(()=>{});myKey().then(k=>{C.me=k.id;openPeer()});if(!C.loop){C.loop=setInterval(pSecond,1000);setInterval(frameCheck,2000)}}
 $('#pform').onsubmit=e=>{e.preventDefault();const code=clean($('#pcode').value),inv=clean($('#pinv').value),pr=store.get('pair',null);
  if(code.length!==12){$('#pmsg').textContent='The room code has 12 letters and numbers. It’s on the nursery screen under “Pair a phone”.';return}
  if(inv.length!==10&&!(pr&&pr.room===code)){$('#pmsg').textContent='Add the 10-character invite code shown under the room code on the nursery screen.';return}
@@ -1749,7 +2541,11 @@ $('#pform').onsubmit=e=>{e.preventDefault();const code=clean($('#pcode').value),
 function pSecond(){const t=Date.now();C.tick++;$('#pclock').textContent=' · '+fmt(t);if(NS.on)nsTick();
  /* no fresh sound levels (lost, not yet connected, microphone off): the meter falls flat and says so, it never keeps moving */
  const nd=!C.auth||C.lost||!micOk()||t-(C.lvAt||0)>2500;if(nd){pMeter.set(0,C.c,C.s);nsMeter.set(0,C.c,C.s)}const ndl=$('#noData');ndl.hidden=!nd;ndl.textContent=C.auth&&!C.lost&&!micOk()?'Sound unavailable':'No sound data';
- leftTick();if(!C.code||C.halt)return;
+ leftTick();cTick();if(C.tick%5===0)remCheck();
+ /* care: a change the nursery never answered is sent again; temporary access that has ended deletes this phone's copy */
+ if(PC.fl&&t-PC.fl.at>8000){PC.fl=null;cpump()}
+ if(C.tick%10===0&&(PC.recs.size||PC.q.length)){const pr=store.get('pair',null);if(pr&&pr.exp&&t>pr.exp)pcWipe(false)}
+ if(!C.code||C.halt)return;
  if(C.tick%3===0||C.talking){if(C.auth)send({t:'ping'},true);else if(C.pend&&C.conn&&C.conn.open)try{C.conn.send({t:'ping'})}catch(e){}}
  if(C.auth&&C.hbAt&&t-C.hbAt>9000&&!C.lost){C.hb=null;C.hbAt=0}
  /* don't wait for approval forever: a fake nursery could hold a waiting phone open to try guessing a typed invite */
@@ -1797,25 +2593,7 @@ $('#bright').onchange=e=>{const cur=(C.info&&C.info.light)||{c:'peach'};send({t:
 $('#sens').oninput=sensLabel;
 $('#sens').onchange=e=>send({t:'sens',v:+e.target.value});
 $('#sndSw').setAttribute('aria-checked',C.alert);
-$('#logb').innerHTML=Object.entries(LOGK).map(([k,n])=>`<button class="chip" data-log="${k}">${ic(LOGI[k])}${n}</button>`).join('');
-$('#logb').onclick=e=>{const b=e.target.closest('[data-log]');if(b&&send({t:'log',k:b.dataset.log}))toast(LOGK[b.dataset.log]+' logged')};
-const DEL=['Delete this entry?','It is removed for everyone paired with the nursery.','Delete',true];
-$('#hist').onclick=async e=>{const u=e.target.closest('[data-unlog]'),ed=e.target.closest('[data-edlog]');if(ed)logDialog(ed.dataset.edlog);if(u&&await ask(...DEL))send({t:'unlog',id:u.dataset.unlog})};
-$('#hfilt').onclick=e=>{const b=e.target.closest('[data-hf]');if(b){C.hf=b.dataset.hf;renderHist()}};
-/* log something earlier, or change an entry: the nursery checks the time again (not in the future, at most 7 days back) */
 const openD=d=>{if(typeof d.showModal==='function')d.showModal();else d.setAttribute('open','')},closeD=d=>{if(typeof d.close==='function')d.close();else d.removeAttribute('open')};
-let LD={id:null,k:'feed'};
-function logDialog(id){const x=id?PH.logs.find(y=>y.id===id):null;if(id&&!x)return;LD={id:x?x.id:null,k:x?x.k:'feed'};$('#logDT').textContent=x?'Change entry':'Log something earlier';$('#logDDel').hidden=!x;
- $('#logDK').innerHTML=Object.entries(LOGK).map(([k,n])=>`<button data-v="${k}" aria-pressed="${k===LD.k}">${n}</button>`).join('');
- const t=new Date(x?x.t:Date.now()-15*MIN);$('#logDTm').value=String(t.getHours()).padStart(2,'0')+':'+String(t.getMinutes()).padStart(2,'0');openD($('#logD'))}
-const atOf=v=>{const m=/^(\d\d):(\d\d)$/.exec(v||'');if(!m)return null;const d=new Date();d.setHours(+m[1],+m[2],0,0);let t=d.getTime();if(t>Date.now()+60000)t-=DAY;return t};
-$('#logDK').onclick=e=>{const b=e.target.closest('[data-v]');if(!b)return;LD.k=b.dataset.v;$$('#logDK [data-v]').forEach(x=>x.setAttribute('aria-pressed',x===b))};
-$('#logDNo').onclick=()=>closeD($('#logD'));
-$('#logDOk').onclick=()=>{const at=atOf($('#logDTm').value);if(at==null||Date.now()-at>12*HOUR){toast('Choose a time in the last 12 hours');return}if(send(LD.id?{t:'edlog',id:LD.id,k:LD.k,at}:{t:'log',k:LD.k,at})){toast(LD.id?'Entry changed':LOGK[LD.k]+' logged at '+fmt(at));closeD($('#logD'))}};
-$('#logDDel').onclick=async()=>{const id=LD.id;closeD($('#logD'));if(id&&await ask(...DEL))send({t:'unlog',id})};
-$('#logEarly').onclick=()=>logDialog(null);
-/* the nursery's version (info.ver) as numbers; Log earlier and Edit arrived in 2026.12.06-5 */
-function edOk(){const m=/^(\d{4})\.(\d\d)\.(\d\d)-(\d+)$/.exec(String((C.info||{}).ver||''));if(!m)return false;const v=m.slice(1).map(Number),r=[2026,12,6,5];for(let i=0;i<4;i++)if(v[i]!==r[i])return v[i]>r[i];return true}
 $('#dutySw').onclick=()=>send({t:'duty',on:!(C.info&&C.info.duty===C.me)});
 $('#pdevL').onclick=async e=>{const a=e.target.closest('[data-acc]'),r=e.target.closest('[data-rej]'),m=e.target.closest('[data-rm]');if(a)send({t:'approve',rid:a.dataset.acc});if(r)send({t:'reject',rid:r.dataset.rej});if(m&&await ask('Remove this phone?','It is cut off at once and needs a new invite to come back.','Remove',true))send({t:'revoke',id:m.dataset.rm})};
 $('#pmkInv').onclick=()=>send({t:'mkinv',role:$('#pinvRole').value});
@@ -1852,7 +2630,7 @@ $('#sndSw').onclick=()=>{C.alert=!C.alert;store.set('alert',C.alert);$('#sndSw')
 /* sections: Home, Monitor, Soothe, Care, Settings. Switching only changes what is shown; the connection and video carry on. */
 function go(sec,keep){const m=$('#pmain'),b=$('#nav [data-tab='+sec+']');if(!b||b.hidden)sec='home';m.dataset.sec=sec;
  $$('#nav [data-tab]').forEach(x=>{if(x.dataset.tab===sec)x.setAttribute('aria-current','page');else x.removeAttribute('aria-current')});
- $$('.panel').forEach(p=>p.classList.toggle('on',p.id==='tab-'+sec));if(sec==='care')renderHist();if(sec==='home'||sec==='monitor')renderHome();if(!keep)scrollTo(0,0);wsize()}
+ $$('.panel').forEach(p=>p.classList.toggle('on',p.id==='tab-'+sec));if(sec==='care')renderHist();if(sec==='set')careSet();if(sec==='home'||sec==='monitor')renderHome();if(!keep)scrollTo(0,0);wsize()}
 $('#nav').onclick=e=>{const b=e.target.closest('[data-tab]');if(b)go(b.dataset.tab)};
 document.addEventListener('click',e=>{const g=e.target.closest('[data-go]');if(g)go(g.dataset.go)});
 /* Home on a phone: the picture scrolls away but the status strip and any warning stay pinned under the header */
@@ -1860,7 +2638,7 @@ function wsize(){const w=$('#watch');if(!w)return;const m=$('#pmain');if(innerWi
 if(window.ResizeObserver)new ResizeObserver(wsize).observe($('#watch'));addEventListener('resize',wsize);
 $('#qa').onclick=e=>{const b=e.target.closest('[data-qa]');if(!b)return;const a=b.dataset.qa;
  if(a==='monitor'||a==='soothe')go(a);else if(a==='listen')$('#listenB').click();else if(a==='talk'){go('monitor');toast('Hold the Talk button to talk to the nursery');$('#talkB').focus()}
- else if(a==='stand')openStand();else if(a==='sleep'){const sl=lastLog('sleep','wake'),k=sl&&sl.k==='sleep'?'wake':'sleep';if(send({t:'log',k}))toast(LOGK[k]+' logged')}else if(own(LOGK,a)&&send({t:'log',k:a}))toast(LOGK[a]+' logged')};
+ else if(a==='stand')openStand();else if(a==='sleep')qSleep();else if(a==='feed')legacyCare()?qNow('feed'):pkFeed();else if(a==='diaper')legacyCare()?qNow('diaper'):pkDiaper()};
 $('#hSound').onclick=e=>{if(e.target.closest('[data-hs=stop]'))send({t:'stop'})};
 $('#hDutyB').onclick=()=>$('#dutySw').click();
 $('#welX').onclick=()=>{const w=store.get('wel',{}),o=isObj(w)?w:{};o[C.code]=1;store.set('wel',o);renderWelcome()};
@@ -1875,13 +2653,21 @@ $('#custL').onclick=e=>{const m=e.target.closest('[data-mv]'),v=e.target.closest
 $('#custR').onclick=()=>{PREFS.order=Object.keys(CARDS);PREFS.hide=[];savePrefs();renderCust();renderHome()};
 $('#custX').onclick=()=>closeD($('#custD'));
 /* Settings: index, appearance preferences, roles, diagnostics */
-$('#sidx').innerHTML=[['g-mon','Monitoring'],['g-snd','Alerts'],['g-ntf','Notifications'],['g-look','Appearance'],['g-fam','Family'],['g-priv','Privacy'],['g-help','Help']].map(([id,n])=>`<button class="chip" data-sg="${id}">${n}</button>`).join('');
+$('#sidx').innerHTML=[['g-mon','Monitoring'],['g-snd','Alerts'],['g-ntf','Notifications'],['g-care','Care'],['g-look','Appearance'],['g-fam','Family'],['g-priv','Privacy'],['g-help','Help']].map(([id,n])=>`<button class="chip" data-sg="${id}">${n}</button>`).join('');
 $('#sidx').onclick=e=>{const b=e.target.closest('[data-sg]');if(b)$('#'+b.dataset.sg).scrollIntoView({block:'start'})};
 const SEGS={prTheme:['theme',[['system','System'],['light','Light'],['dark','Dark'],['night','Night']]],prText:['text',[['m','Default'],['l','Large'],['xl','Larger']]],prDens:['density',[['cozy','Comfortable'],['compact','Compact']]],
  prClock:['clock',[['auto','Automatic'],['12','12-hour'],['24','24-hour']]],prStart:['start',[['home','Home'],['monitor','Monitor'],['soothe','Soothe'],['care','Care']]]};
 for(const[id,[key,opts]]of Object.entries(SEGS)){const el=$('#'+id);el.innerHTML=opts.map(([v,l])=>`<button data-v="${v}" aria-pressed="false">${l}</button>`).join('');
  el.onclick=e=>{const b=e.target.closest('[data-v]');if(!b)return;PREFS[key]=b.dataset.v;savePrefs();applyPrefs();syncPrefs();if(key==='clock'){renderP();renderHist();renderHome()}if(key==='text'||key==='density')wsize()}}
-function syncPrefs(){for(const[id,[key]]of Object.entries(SEGS))$$('#'+id+' [data-v]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===PREFS[key]));swSet('#motSw',PREFS.motion==='reduce');swSet('#ahSw',PREFS.autoHide);renderSounds();nsSync()}
+const USEG={prVol:['v',[['ml','ml'],['oz','oz']]],prWt:['w',[['kg','kg'],['lb','lb and oz']]],prLen:['l',[['cm','cm'],['in','inches']]]};
+for(const[id,[key,opts]]of Object.entries(USEG)){const el=$('#'+id);el.innerHTML=opts.map(([v,l])=>`<button data-v="${v}" aria-pressed="false">${l}</button>`).join('');
+ el.onclick=e=>{const b=e.target.closest('[data-v]');if(!b)return;PREFS.units[key]=b.dataset.v;savePrefs();syncPrefs();PC.v=null;renderCare();renderHome()}}
+function careSet(){const n=PC.recs.size;$('#cCopyS').textContent=!pcan('hist')?'This phone’s access doesn’t include care history, so it keeps no copy.':n?n+' entr'+(n===1?'y':'ies')+' kept here so Care works offline'+(PC.q.length?'; '+PC.q.length+' waiting to be sent':'')+'.':'Nothing stored on this phone yet.';
+ $('#cCopyX').hidden=!n&&!PC.q.length;$('#pRetRow').hidden=!(pcan('manage')&&PC.ok);$('#pRet').value=String(PC.ret)}
+$('#pRet').onchange=async e=>{const d=+e.target.value;if(d&&(PC.ret===0||d<PC.ret)&&!await ask('Keep care entries for '+e.target.selectedOptions[0].textContent+'?','Older entries are deleted on the nursery and every phone. Files you exported earlier aren’t affected. Running timers, open reminders and milk still in stock are kept.','Delete older entries',true)){careSet();return}if(send({t:'cret',d}))toast('Saved for everyone');else careSet()};
+$('#cRepG').onclick=()=>{go('care');CU.v='rep';renderCare()};
+$('#cCopyX').onclick=async()=>{if(!await ask('Delete the copy on this phone?',PC.q.length?PC.q.length+' entr'+(PC.q.length===1?'y hasn’t':'ies haven’t')+' reached the nursery yet and will be lost. The nursery keeps everything else, and this phone downloads it again when it connects.':'The nursery keeps everything. This phone downloads it again next time it connects.','Delete copy',true))return;await pcWipe(false);careSet();if(C.auth&&pcan('hist'))send({t:'csync',seq:0},true);toast('Copy deleted')};
+function syncPrefs(){for(const[id,[key]]of Object.entries(SEGS))$$('#'+id+' [data-v]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===PREFS[key]));for(const[id,[key]]of Object.entries(USEG))$$('#'+id+' [data-v]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===PREFS.units[key]));swSet('#motSw',PREFS.motion==='reduce');swSet('#ahSw',PREFS.autoHide);renderSounds();nsSync()}
 $('#motSw').onclick=()=>{PREFS.motion=PREFS.motion==='reduce'?'system':'reduce';savePrefs();applyPrefs();syncPrefs()};
 $('#ahSw').onclick=()=>{PREFS.autoHide=!PREFS.autoHide;savePrefs();syncPrefs();ctlShow()};
 $('#prReset').onclick=async()=>{if(!await ask('Reset appearance?','Theme, text size, spacing, time format, start screen, Home cards and Nightstand go back to the defaults. Favourite sounds stay.','Reset'))return;const f=PREFS.favs;PREFS=cleanPrefs(null);PREFS.favs=f;savePrefs();applyPrefs();syncPrefs();renderHome();toast('Appearance reset')};
@@ -1915,15 +2701,15 @@ function nsTick(){const d=new Date(),P=new Intl.DateTimeFormat([],{hour:'numeric
 function renderNS(){if(!NS.on)return;const s=$('#nstand'),[k,w]=pState(),i=C.info||{};s.dataset.st=k==='warn'?'unk':k;$('#nsStateT').textContent=w;
  const lt=$('#linkT')?$('#linkT').textContent:'',lc=$('#link').className;$('#nsLinkT').textContent=lt;$('#nsLink .dot').className='dot '+(/\bok\b/.test(lc)?'ok':/\bbad\b/.test(lc)?'bad':'wait');
  const hb=$('#healthB'),warn=C.lost?'Not connected to the nursery. Reconnecting…':k==='cry'?'Crying in the nursery':!hb.hidden?hb.textContent:'',we=$('#nsWarn');we.hidden=!warn;we.textContent=warn;s.style.setProperty('--nsw',warn?we.offsetHeight+14+'px':'0px');s.classList.toggle('alert',!!warn&&PREFS.ns.alert);
- const f=pcan('hist')?lastLog('feed'):null,dp=pcan('hist')?lastLog('diaper'):null,pl=i.play?itemOf(i.play.kind,i.play.k):null,du=i.duty;
- $('#nsInfo').innerHTML=[f?'Fed <b>'+esc(fmt(f.t))+'</b>':'',dp?'Diaper <b>'+esc(fmt(dp.t))+'</b>':'',du?'On duty <b>'+esc(du===C.me?'you':i.dutyName||'another phone')+'</b>':'',pl?'Playing <b>'+esc(pl.n)+'</b>':''].filter(Boolean).map(x=>`<span>${x}</span>`).join('')||'<span>Nothing logged yet</span>';
+ const H=pcan('hist'),L=legacyCare(),f=H?(L?lastLog('feed'):cLast('feed','breast','bottle')):null,dp=H?(L?lastLog('diaper'):cLast('diaper')):null,pl=i.play?itemOf(i.play.kind,i.play.k):null,du=i.duty,run=H&&!L?cRunning():[];
+ $('#nsInfo').innerHTML=[f?'Fed <b>'+esc(fmt(f.t))+'</b>'+(f.k==='breast'&&lastSide(f)?' '+esc(SIDE[lastSide(f)].toLowerCase()):''):'',...run.map(r=>esc(cDesc(r).l.replace(/ ·.*/,''))+' <b data-run="'+esc(r.id)+'">'+esc(clk(recMs(r,cnow())))+'</b>'),dp?'Diaper <b>'+esc(fmt(dp.t))+'</b>':'',du?'On duty <b>'+esc(du===C.me?'you':i.dutyName||'another phone')+'</b>':'',pl?'Playing <b>'+esc(pl.n)+'</b>':''].filter(Boolean).map(x=>`<span>${x}</span>`).join('')||'<span>Nothing logged yet</span>';
  $('#nsShush span').textContent=pl?'Stop sound':'Play shush';nsLook()}
 $('#nstand').addEventListener('pointerdown',nsWake);
 $('#nstand').addEventListener('keydown',e=>{nsWake();if(e.key==='Escape')closeStand()});
 $('#nsX').onclick=()=>closeStand();$('#standB').onclick=openStand;$('#nsMon').onclick=()=>closeStand('monitor');
 $('#nsListen').onclick=()=>$('#listenB').click();
 $('#nsShush').onclick=()=>{const pl=C.info&&C.info.play;send(pl?{t:'stop'}:{t:'snd',k:'shush'})};
-$('#nsAct').addEventListener('click',e=>{const b=e.target.closest('[data-nslog]');if(b&&send({t:'log',k:b.dataset.nslog}))toast(LOGK[b.dataset.nslog]+' logged')});
+$('#nsAct').addEventListener('click',e=>{const b=e.target.closest('[data-nslog]');if(!b)return;const k=b.dataset.nslog;if(legacyCare())qNow(k);else if(k==='feed')pkFeed();else pkDiaper()});
 $('#nsSetB').onclick=()=>{const p=$('#nsSet');p.hidden=!p.hidden;$('#nsSetB').setAttribute('aria-expanded',!p.hidden)};
 $('#nsLay').onclick=e=>{const b=e.target.closest('[data-v]');if(!b)return;PREFS.ns.layout=b.dataset.v;savePrefs();nsSync()};
 $('#nsBr').oninput=e=>{PREFS.ns.bright=+e.target.value;savePrefs();nsSync()};
@@ -1939,7 +2725,7 @@ document.addEventListener('focusin',e=>{const el=e.target,m=$('#pmain');if(m.hid
    On open, on return to the app and every 10 min, compare with the server.
    Idle: reload into the new version straight away.
    Monitoring or watching: never cut the stream; update the moment the session ends, or on tap. */
-const VER='2026.12.06-8';
+const VER='2026.12.08-1';
 if(PREVIEW){$('#testV').hidden=false;document.title='TEST · '+document.title}
 $('#verH').textContent='Version '+VER+(PREVIEW?' (test version)':'');$('#verS').textContent='Version '+VER+'.';
 let pendingVer=null;
