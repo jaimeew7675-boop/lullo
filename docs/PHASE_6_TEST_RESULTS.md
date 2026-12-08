@@ -17,13 +17,14 @@ Final regression on `523a398` (version `2026.12.08-4`), branch `phase-6-care`, 8
 | Secret scan, tracked files and full history | `python3 tools/secret-scan.py --history` | pass: no secrets found (tracked files and history) |
 | `npm audit` | `npm audit` | pass: found 0 vulnerabilities |
 | CSP hashes | `python3 tools/csp-hash.py --check` | pass: CSP hashes are up to date |
+| Endurance, real time (1 hour, not a night), on `a58566c` (`index.html` identical to `523a398`) | `python3 tests/endurance.py --minutes 60 --phones 2` | **PASS**, all 11 checks: 60.1 minutes wall-clock, 2 phones, live at all 60 samples, 12 care entries logged through the diary, no heap, DOM, connection or timer growth, no console errors. Details: `docs/PERFORMANCE_REPORT.md`, run 6 |
 | Lint of the inline script (ESLint 9, recommended rules, browser globals) | (not in the repository) | 0 problems apart from the `peerjs` global the vendored library defines |
 
 Not run for Phase 6:
 - **Microsoft Edge:** not installed in this session.
 - **Real services** (`ntfy`, `live`): Phase 6 didn't change what is sent to ntfy.sh or PeerJS, apart from the new fixed reminder text. The `care` group checks that text against a mocked ntfy.sh.
 - **`network`:** needs `tc netem`.
-- **Endurance runs:** no new endurance run was made for Phase 6.
+- **Longer endurance runs:** only a 1-hour run was made for Phase 6 (above). The 3-, 4- and 8-hour runs in `docs/PERFORMANCE_REPORT.md` were made on earlier versions.
 
 CI runs on the pull request will add the Chromium headless shell, Edge and the cross-browser pairs.
 

@@ -170,6 +170,7 @@ All of these are stated in PRIVACY.md and in the app.
 |---|---|
 | Every group in Playwright Chromium (`bash tests/run.sh`) | **418/418** (`care` 88; other groups 330) |
 | Cross-browser: every pair of Chromium, Firefox and WebKit (`bash tests/run.sh compat`), now with a care check in each | **172/172** |
+| Endurance in real time, 1 hour (not a night), 2 phones, a care entry every 5 minutes (`tests/endurance.py --minutes 60 --phones 2`) | **PASS**, all 11 checks: live at every sample, no memory, DOM, connection or timer growth. The longer 3-, 4- and 8-hour runs were made on earlier versions and not repeated for Phase 6 |
 | Vendored libraries, secret scan with history, `npm audit`, CSP hashes | all pass |
 
 Bugs the tests found and the fixes are in [PHASE_6_TEST_RESULTS.md](PHASE_6_TEST_RESULTS.md#bugs-found-by-the-tests-and-fixed). The ones that would have reached caregivers:

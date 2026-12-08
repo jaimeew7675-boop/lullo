@@ -71,6 +71,7 @@ The phone page has fewer DOM nodes, because the old care list was replaced by vi
 | 3 | `37307a5` (`2026.12.06-3`; the release candidate `4bd34d8` changes only Data saver in WebKit, which this Chromium run doesn't use) | **240.1 minutes** (4 hours) | 2 | **PASS**, all 11 checks |
 | 4 | `37307a5`, as run 3 | **480.1 minutes** (8 hours) | 3 | **PASS**, all 12 checks |
 | 5 | Phase 5 `2026.12.06-8` (`index.html` identical to the released file) | **180.1 minutes** (3 hours) | 2 | **PASS**, all 11 checks |
+| 6 | Phase 6 `2026.12.08-4` (`a58566c`; `index.html` identical to `523a398`, the final regression) | **60.1 minutes** (1 hour) | 2 | **PASS**, all 11 checks |
 
 **Run 1 details (60.1 min):**
 
@@ -112,6 +113,16 @@ The phone page has fewer DOM nodes, because the old care list was replaced by vi
 - Open peer connections on the nursery: at most 4 (2 per phone); 1 AudioContext; 6–7 interval timers; at most 1 pending timeout. No script or console errors.
 - Nursery main-thread CPU 20.8% of one core, on the same shared, loaded machine (the Phase 4 8-hour run and the Phase 5 regressions ran beside it for much of it); compare it only with itself.
 - Raw results: `docs/evidence/endurance-180m-phase5-ca55f52.json`.
+
+**Run 6 details (60.1 min, 1 hour, Phase 6 care tracker):**
+
+- A 1-hour run, not a night: it was started at 05:44 and ended at 06:44 UTC on 8 December 2026. The 3-, 4- and 8-hour runs above were made on earlier versions and have not been repeated for Phase 6.
+- Every 5 minutes a phone logged a care entry through the Phase 6 diary (`cput`: diaper, formula bottle or note); the nursery's care store held 12 live entries at the end. 91 state changes.
+- Live at all 60 samples: both phones authenticated with video frames advancing and neither ever marked lost; the second phone reloaded and rejoined within 60 s every 10 minutes.
+- Nursery heap 3.1–4.0 MB (3.15 MB after warm-up → 3.29 MB at the end); phone 1 heap 2.9–3.2 MB (2.90 → 2.97 MB); phone 2 (reloads) 2.9–3.8 MB (3.65 → 3.58 MB). Nursery DOM nodes 3,917–3,955 (3,918 after warm-up → 3,950).
+- Open peer connections on the nursery: at most 4 (2 per phone); 1 AudioContext; 8–9 interval timers (the care tracker adds its timer tick and reminder check); at most 1 pending timeout. No script or console errors.
+- Nursery main-thread CPU 12.8% of one core; phone bitrate 638–792 kbit/s; round trip 0–5 ms (same machine). CPU figures depend on machine load and page size, so compare them only within a run; the like-for-like comparison is the Phase 6 section above.
+- Raw results: `docs/evidence/endurance-60m-phase6-523a398.json`.
 
 An earlier attempt at run 1 was stopped at 17 minutes and discarded: the script didn't tap Watch the nursery after reloading, so from minute 10 only one phone was really being tested. The script now does, and fails the run if a phone doesn't rejoin within 60 s.
 
