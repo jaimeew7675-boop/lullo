@@ -153,3 +153,21 @@ Use the preview copy (see `docs/DEPLOYMENT_GUIDE.md`) or a local copy; don't tes
 | 11.11 | Android Chrome: repeat 11.3, 11.5 and 11.6 | Same results; Full screen works | | NOT VERIFIED | | |
 | 11.12 | Computer browser 1440 px wide | Sidebar on the left, picture in the middle, section on the right | | NOT VERIFIED | | |
 | 11.13 | iPhone SE or another small phone, with the iPad (two cameras) as the nursery: Home | Toolbar shows two rows (4 + 3 buttons, including Switch camera); nothing scrolls sideways; Talk is on screen | | NOT VERIFIED | | |
+
+## Test 12: Phase 6 care diary (`2026.12.08-2`)
+
+Use the preview copy or a local copy; don't test on the live site until it is released. Use made-up entries, then Clear care history afterwards if you want a clean diary.
+
+| # | Do this | Expected result | Actual result | Status | Device / browser | Date |
+|---|---|---|---|---|---|---|
+| 12.1 | iPhone: Care › Left, wait 2 min, Right, lock the phone for 5 min, unlock | Timer still running with the right total; the right side counted while locked | | NOT VERIFIED | | |
+| 12.2 | iPhone and a second phone: start a feed on one | The other shows the same running timer within a few seconds | | NOT VERIFIED | | |
+| 12.3 | iPhone: turn on Airplane mode, log a diaper and a bottle, turn it off | Entries say "Not sent yet", then appear on the other phone once, without duplicates | | NOT VERIFIED | | |
+| 12.4 | iPhone: Reports › Spreadsheet, then Print or save | The share sheet offers Files/Numbers; the report prints or saves as PDF and shows the entries | | NOT VERIFIED | | |
+| 12.5 | iPad (nursery): Back up, then Restore the same file | Backup saves a file in Files; Restore says entries are already there | | NOT VERIFIED | | |
+| 12.6 | iPhone: Settings › Care › oz and lb; add a bottle and a growth entry | Shown in oz and lb; the other phone (ml/kg) shows the same amounts converted | | NOT VERIFIED | | |
+| 12.7 | iPhone in Night theme in a dark room: the Care quick-log bar and a running timer | Readable, dim, no bright blocks; buttons easy to reach with one thumb | | NOT VERIFIED | | |
+| 12.8 | VoiceOver: Care › Today, a chart, the entry form | Buttons and fields have sensible names; the chart reads its summary | | NOT VERIFIED | | |
+| 12.9 | Remove a test phone on the nursery while it has the diary open | Its Care section empties; the diary is gone from it | | NOT VERIFIED | | |
+| 12.10 | While logging care on the phone, make a crying sound near the iPad | Crying alarm still sounds at once; video keeps playing | | NOT VERIFIED | | |
+| 12.11 | A reminder 2 minutes ahead, marked for locked phones, with ntfy on | The ntfy app shows "Care reminder from Lullo" with no details; an open phone shows the reminder | | NOT VERIFIED | | |

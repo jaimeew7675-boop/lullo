@@ -243,6 +243,26 @@ Phase 5 changed how Lullo looks and is organised. Pairing, keys, invites, the ha
 - **Issue (pre-existing, Phase 4):** the picture's container and the "Not live" label both used the class name `stale`, so when the video went stale (a lost connection or frozen video) the picture shrank to a small box. The Not live label and the lost-connection warning still showed. Found during the Phase 5 review (commit 5409662).
 - **Fix:** the container's state class is `is-stale`. **Verification:** `ui`: with the connection lost, the picture keeps its size and shows Not live. The live site (`2026.12.04-3`) and the Phase 4 candidate still have it; fixing it on `phase-4-rc` is the owner's choice.
 
+## Phase 6 (care tracker, 2026.12.08-2)
+
+Phase 6 turns the care log into a care diary shared between caregivers: feeds with timers, bottles, pumping, a milk inventory, diapers, sleep, growth, activities, appointments, reminders, notes and handoffs. Design: `docs/CARE_DATA_ARCHITECTURE.md`. Pairing, keys, the handshake, media hold-back, the CSP (apart from the two hashes) and the libraries are unchanged. What it added, and how each part is held:
+
+- **Seven new phone → nursery messages** (`csync`, `cput`, `cdel`, `ctmr`, `cmilk`, `chack`, `cret`): each has a strict schema in `TO_N` (unknown keys refused, every field typed and bounded, record fields validated per kind by `vRec`), a permission in `NEED` (`hist` to receive, `log` to write, `manage` for retention), the 1,200-character limit, and a separate rate limit for care writes (20, then 4 per second). Nursery-managed fields (`rev`, `u`, `by`, `ub`, `ak`, `lf`, `hs`, `x`, `th`, `inv`, `sent`) are refused in messages, so a phone can't set who logged an entry, the milk left, or the sequence number. Tests: `care` (malformed, oversized, unknown fields, `__proto__`, bad times, bursts, viewer, parent retention).
+- **Three new nursery → phone messages** (`care`, `cok`, `cno`), validated on the phone (`FROM_N`) and each record again with `vRec`. Care data is sent only to authenticated phones with `hist`; viewers get none (`care`: a viewer receives no `care` message and is refused when it asks).
+- **Authorship:** `by` / `ub` come from the device's name stored on the nursery, never from the message (`care`: `by: 'Mallory'` refused). Entries are not signed per author; any phone with `log` can edit or delete any entry, as before Phase 6.
+- **Revoked and expired devices:** permission is checked on every message, and a babysitter whose 12 hours have passed is removed at its next message instead of keeping a live session (`care`). A removed phone deletes its copy of the care history when the nursery refuses it after authentication, and a phone deletes its own copy once its saved expiry passes (`care`). A copy on a removed phone that never reconnects stays until that phone opens Lullo; and files already exported or shared can't be erased remotely (documented in PRIVACY.md and in the app).
+- **Integrity of shared data:** operation ids make retries idempotent; stale edits become conflicts the caregiver resolves instead of silent overwrites; milk amounts are applied on the nursery so they never go negative or get deducted twice (`care`).
+- **Reminders through ntfy:** only for reminders marked for locked phones; the text is fixed ("Care reminder from Lullo. Open Lullo to see it."), never the reminder's name; at most 12 an hour (`care`).
+- **Exports:** CSV, printable report and nursery backup are made on the device and saved or shared only when a caregiver taps them. CSV cells starting with `=`, `+`, `-` or `@` are prefixed with `'` (formula injection; `care`). The backup leaves out which devices acknowledged handoffs.
+- **Storage:** care data sits in IndexedDB on the nursery and (for phones with history permission) on phones, not encrypted by Lullo, like the rest of Lullo's data (F17). Storage failures are reported and never acknowledged as saved (`care`).
+- **New markup:** every care view escapes recorded text with `esc()`; numbers are formatted from validated values; no `style` attributes (positions are set through the CSSOM).
+- **Older versions:** old phones keep working through the old `log` / `edlog` / `unlog` messages with the old checks (`attacks`); new data travels only in new message types, which old phones ignore.
+
+### F30. An older phone's "log" with a future time was stored as now — Low, Confirmed, Fixed
+
+- **Issue:** during Phase 6, the compatibility path for old phones clamped a `log` time more than 60 s ahead to "now" instead of refusing it as Phase 5 did. Found by the existing `attacks` test.
+- **Fix:** refused again. **Verification:** `attacks`.
+
 ## Status after the security passes (version 2026.12.04-3)
 
 | Finding | Severity | Status | Evidence |

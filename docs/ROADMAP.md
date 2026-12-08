@@ -78,12 +78,13 @@ Lullo is not a medical device and does not monitor breathing. No phase changes t
 ## Phase 6: Advanced baby care
 
 - **Objective:** a useful, private care diary shared between caregivers.
-- **Features:** [ ] breastfeeding timers · [ ] last feeding side · [ ] bottle tracking · [ ] pumping tracker · [ ] breast milk inventory · [ ] diaper tracking (basic logging exists) · [ ] sleep tracking (basic log exists) · [ ] growth measurements · [ ] tummy time · [ ] caregiver handoffs · [ ] appointment reminders · [ ] local care-report export (file on the device; nothing uploaded)
-- **Dependencies:** Phase 5 layout; storage limits (localStorage) may need IndexedDB.
-- **Acceptance criteria:** entries sync to every permitted phone; export works offline; data deletion removes everything.
-- **Security requirements:** new message types each need a schema, a permission (`NEED`) and a test; history permission respected; message size under 16 KB.
-- **Testing:** schema and permission tests for every new message; data deletion tests.
-- **Complexity:** Medium–High. **Status:** Planned. **Blockers:** Phase 5.
+- **Features:** [x] breastfeeding timers · [x] last feeding side · [x] bottle tracking · [x] pumping tracker · [x] breast milk inventory · [x] diaper tracking · [x] sleep tracking (logged only) · [x] growth measurements (no percentiles) · [x] tummy time and activities · [x] caregiver handoffs · [x] appointments, vaccinations and reminders · [x] local care-report export (CSV, printable report; nothing uploaded) · [x] IndexedDB storage, offline queue, sync, retention, backup and restore
+- **Dependencies:** Phase 5 layout. Done.
+- **Acceptance criteria:** entries sync to every permitted phone; export works offline; data deletion removes everything. Met in automated tests (`care` group); see `docs/PHASE_6_TEST_RESULTS.md`.
+- **Security requirements:** new message types each need a schema, a permission (`NEED`) and a test; history permission respected; message size under 16 KB. Met: `docs/THREAT_MODEL.md` (Phase 6).
+- **Testing:** schema and permission tests for every new message; data deletion tests; offline, conflict, migration and storage-failure tests.
+- **Complexity:** Medium–High. **Status:** Built on branch `phase-6-care` (`2026.12.08-2`), awaiting the owner's review and real-device checks; not released. **Blockers:** none.
+- **Not verified:** real iPhone/iPad behaviour (Safari storage limits, printing to PDF, the share sheet, timers after the phone sleeps). See `docs/MANUAL_DEVICE_TESTING.md`.
 
 ## Phase 7: Lullo Intelligence
 

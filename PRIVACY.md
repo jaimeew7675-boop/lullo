@@ -10,7 +10,8 @@ Lullo is not a medical device and does not monitor breathing. It does not preven
 |---|---|---|
 | Live video and sound | Sent directly between the nursery and your phones, encrypted (WebRTC DTLS-SRTP). Not recorded. | Only while you watch. Photos you take with the Photo button are saved on your phone. |
 | Cry, fuss and movement times | Nursery device (`localStorage`) | 24 hours |
-| Care log (feeds, diapers, sleep, who logged them) | Nursery device | 7 days |
+| Care diary: feeds and sides, bottles, pumping, stored milk, diapers, sleep, growth, activities, appointments and vaccinations you enter, reminders, notes, handoffs, and the names of who logged them | Nursery device (IndexedDB), the shared copy | 1 year by default; an owner can choose 7 days to 2 years or until deleted |
+| A copy of the care diary, and changes not yet sent | Phones allowed to see history (owner, parent, babysitter), so Care works offline. Viewer phones get none. | Follows the nursery: deleted when the phone is removed, when babysitter access ends, when history is cleared, or with Delete the copy on this phone |
 | Paired phones (public key, name, role, expiry, last seen) | Nursery device | Until removed, expired or "Remove all phones" |
 | Device key pair | Each device, IndexedDB, private key non-extractable | Until "Delete all Lullo data" or the browser's site data is cleared |
 | Room code | Nursery and paired phones | Until "Remove all phones" changes it |
@@ -26,7 +27,7 @@ Lullo does not encrypt `localStorage` or IndexedDB itself. They are protected by
 | **GitHub Pages** (jaimeew7675-boop.github.io) | Serves the app. | Your IP address and browser when you open or update Lullo. No pairing codes: invite secrets stay in the part of the link after `#`, which browsers never send. |
 | **PeerJS cloud** (0.peerjs.com) | Lets the two devices find each other. | Device ids (including the room code), IP addresses, connection times and connection set-up data (network addresses and encryption fingerprints). Never video, sound, history or settings. |
 | **STUN** (Google) and **TURN relay** (PeerJS, or your own if you set one) | Helps devices connect through home routers and mobile networks. | IP addresses and traffic volume. A relay forwards encrypted media it cannot read. |
-| **ntfy.sh** (only if you turn on Locked-phone alerts) | Sends a notification to your locked phone. | The nursery's IP address, your random topic and the text "Crying in the nursery" (or "Still crying after 3 minutes", or a test message when you tap Send a test). Anyone who knows your topic can read those alerts, so keep it private. Use **New topic** to replace it. ntfy accepting an alert doesn't prove it reached your phone. |
+| **ntfy.sh** (only if you turn on Locked-phone alerts) | Sends a notification to your locked phone. | The nursery's IP address, your random topic and the text "Crying in the nursery" (or "Still crying after 3 minutes", a test message when you tap Send a test, or "Care reminder from Lullo. Open Lullo to see it." for a reminder you marked for locked phones; never the reminder's name or any care details). Anyone who knows your topic can read those alerts, so keep it private. Use **New topic** to replace it. ntfy accepting an alert doesn't prove it reached your phone. |
 
 Fonts and libraries are served with the app. No CDN, font service or analytics service is contacted.
 
@@ -45,13 +46,16 @@ The nursery screen lists every paired phone and shows which are connected.
 
 - **Remove one phone:** nursery screen → Paired phones → Remove (or an owner's phone → Settings → Phones and access). It is cut off at once and its alerts stop.
 - **Remove everyone:** nursery screen → Remove all phones. This also changes the room code.
-- **Clear care history:** nursery screen → Clear care history.
+- **Clear care history:** nursery screen → Clear care history. This empties the care diary on the nursery and every phone's copy.
+- **Keep less:** an owner's phone → Settings → Care → Keep care entries for (7 days to 2 years).
+- **Delete one phone's copy:** that phone → Settings → Care → Delete copy.
+- **Exports and backups:** spreadsheets (CSV), printed or saved reports (PDF) and nursery backups are made on the device and saved or shared only when you tap them. Lullo uploads none of them. Once a file is saved, printed, shared or copied, Lullo can't delete it from other devices or apps: delete it there yourself.
 - **Delete everything on a device:** "Delete all Lullo data on this device / phone" under Delete data. Removing a phone's data doesn't remove it from the nursery's list; remove it there too.
 
 ## Children's data
 
-Lullo is used by parents and caregivers. It has no accounts and collects no personal data on any server. Data about the baby (cry times, care log) stays on the nursery device and on phones you have accepted.
+Lullo is used by parents and caregivers. It has no accounts and collects no personal data on any server. Data about the baby (cry times, the care diary) stays on the nursery device and on phones you have accepted. Lullo shows totals and charts of what caregivers record; it doesn't diagnose, calculate growth percentiles or judge whether stored milk is safe.
 
 ## Changes
 
-This notice describes version `2026.12.06-8` (live since 7 December 2026). Versions since `2026.12.04-3` send nothing new off the device: the Connection details panel and the diagnostic summary are computed on the phone, the nursery's version is sent only to paired phones, and preferences stay on the device that set them. When someone shares a Lullo link in a messaging app, that app may fetch the page's preview image and title from GitHub Pages; the part of an invite link after `#` (room and invite) is never sent to any server, including GitHub. A test copy in a `/preview/` folder keeps its data separate from the live app. Changes are recorded in `CHANGELOG.md` and the repository history.
+This notice describes version `2026.12.08-2` (Phase 6, the care diary; not yet live: the live app is `2026.12.06-8`). Phase 6 sends nothing new off the device apart from the optional, detail-free reminder alert above; care data travels only between the nursery and your phones over the same encrypted connection as the video. Versions since `2026.12.04-3` send nothing new off the device: the Connection details panel and the diagnostic summary are computed on the phone, the nursery's version is sent only to paired phones, and preferences stay on the device that set them. When someone shares a Lullo link in a messaging app, that app may fetch the page's preview image and title from GitHub Pages; the part of an invite link after `#` (room and invite) is never sent to any server, including GitHub. A test copy in a `/preview/` folder keeps its data separate from the live app. Changes are recorded in `CHANGELOG.md` and the repository history.
