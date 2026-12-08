@@ -2585,7 +2585,7 @@ async def test_care(browser):
         t0 = T - (i + 1) * 6000e3
         r = {"id": "BIG" + str(i).zfill(13), "k": k, "t": t0, "rev": 1, "u": t0}
         if k == "diaper": r["ty"] = "wet"
-        if k == "bottle": r["ml"] = 90
+        if k == "bottle": r.update(mk="formula", ml=90)
         if k == "sleep": r.update(e=t0 + 3600e3, ca="nap")
         if k == "note": r["n"] = "n" + str(i)
         big.append(r)
