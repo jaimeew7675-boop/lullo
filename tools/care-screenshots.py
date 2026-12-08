@@ -54,7 +54,7 @@ def diary(now):
                 add({"k": "bottle", "t": t, "e": t + 15 * M, "mk": random.choice(["breast", "formula"]), "of": ml, "ml": ml - random.choice([0, 10, 20])})
             if random.random() < .8:
                 add({"k": "diaper", "t": t + 25 * M, "ty": random.choice(["wet", "wet", "dirty", "mixed"])})
-            if random.random() < .7 and t + 2 * H < now:
+            if random.random() < .7 and t + 2 * H < now and t + 145 * M < base + 21 * H:  # naps end before the night sleep
                 add({"k": "sleep", "t": t + 50 * M, "e": t + 50 * M + random.randint(35, 95) * M, "ca": "nap"})
             t += random.randint(150, 200) * M
         if base + 21 * H < now:
@@ -76,6 +76,8 @@ def diary(now):
 
 async def shot(page, name, full=False):
     await page.wait_for_timeout(500)
+    await page.evaluate("document.querySelector('#toast').classList.remove('show')")  # a passing message would cover the quick-log bar
+    await page.wait_for_timeout(300)
     await page.screenshot(path=str(OUT / f"{name}.png"), full_page=full)
     print("  " + name)
 
