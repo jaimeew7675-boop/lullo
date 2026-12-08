@@ -168,10 +168,11 @@ All of these are stated in PRIVACY.md and in the app.
 
 | Run | Result |
 |---|---|
-| Every group in Playwright Chromium (`bash tests/run.sh`) | **418/418** (`care` 88; other groups 330) |
+| Every group in Playwright Chromium (`bash tests/run.sh`), on `2026.12.08-6` | **418/418** (`care` 88; other groups 330) |
 | Cross-browser: every pair of Chromium, Firefox and WebKit (`bash tests/run.sh compat`), now with a care check in each | **172/172** |
 | Endurance in real time, 1 hour (not a night), 2 phones, a care entry every 5 minutes (`tests/endurance.py --minutes 60 --phones 2`) | **PASS**, all 11 checks: live at every sample, no memory, DOM, connection or timer growth. The longer 3-, 4- and 8-hour runs were made on earlier versions and not repeated for Phase 6 |
 | Vendored libraries, secret scan with history, `npm audit`, CSP hashes | all pass |
+| CI on the pull request (GitHub Actions: Chromium headless shell, Firefox, WebKit, Microsoft Edge, supply chain) | pass on `b5fd414` (`2026.12.08-6`). Two earlier CI runs failed in `care`; both causes were app bugs, now fixed |
 
 Bugs the tests found and the fixes are in [PHASE_6_TEST_RESULTS.md](PHASE_6_TEST_RESULTS.md#bugs-found-by-the-tests-and-fixed). The ones that would have reached caregivers:
 - an acknowledged handoff note vanished after the nursery reloaded
@@ -257,6 +258,7 @@ Revert the Phase 6 merge on `main` with a **higher `VER`**.
 | Data integrity | PASS | Offline queue, duplicates, conflicts, deletions, clock skew, retention, storage failure, 5,000 entries and migration tested |
 | Security | PASS | New messages with schemas, permissions, limits and tests; full security suite unchanged and passing; no new services |
 | Monitoring not disturbed | PASS | Video, sound levels and alarms checked while care is in use; navigation doesn't touch the connection |
+| Automated tests and CI | PASS | 418/418 Chromium, 172/172 cross-browser, CI green on `b5fd414`; 1-hour endurance pass on `-4` (longer runs only on earlier versions) |
 | Accessibility | PARTIAL | axe clean in three themes and on the dialogs, 44 px targets at 320 px; no real screen reader |
 | Mobile | PARTIAL | Emulated sizes only; not yet used on a real phone |
 | Production readiness | NOT VERIFIED | Needs the owner's review, device test 12 and approval |

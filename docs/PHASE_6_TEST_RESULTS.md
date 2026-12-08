@@ -1,6 +1,6 @@
 # Phase 6 test results
 
-Final regression on `523a398` (version `2026.12.08-4`), branch `phase-6-care`, 8 December 2026. These are automated browser tests on Linux:
+Final regression on `b5fd414` (version `2026.12.08-6`), branch `phase-6-care`, 8 December 2026. These are automated browser tests on Linux:
 - fake cameras and microphones
 - local PeerJS and static servers
 - synthetic care data
@@ -12,7 +12,7 @@ Final regression on `523a398` (version `2026.12.08-4`), branch `phase-6-care`, 8
 | Run | Command | Result |
 |---|---|---|
 | Playwright Chromium, every group (includes the new `care` group) | `CHROME=/opt/pw-browsers/chromium bash tests/run.sh` | **418/418**: `care` 88, other groups 330 (331 in Phase 5: the `ui` group's care-log checks were rewritten for the diary, 59 → 58) |
-| Cross-browser pairs (Chromium, Firefox, WebKit), on `5d3cfa6` (same app, plus a care check in every pair) | `bash tests/run.sh compat` | **172/172**, all 8 engine pairs; the care diary saves on the nursery and copies to the phone in each |
+| Cross-browser pairs (Chromium, Firefox, WebKit), with a care check in every pair | `bash tests/run.sh compat` | **172/172**, all 8 engine pairs; the care diary saves on the nursery and copies to the phone in each |
 | Vendored libraries byte-identical to npm, SRI hashes | `python3 tools/verify-vendor.py` | pass: vendored libraries and integrity hashes verified |
 | Secret scan, tracked files and full history | `python3 tools/secret-scan.py --history` | pass: no secrets found (tracked files and history) |
 | `npm audit` | `npm audit` | pass: found 0 vulnerabilities |
@@ -21,12 +21,14 @@ Final regression on `523a398` (version `2026.12.08-4`), branch `phase-6-care`, 8
 | Lint of the inline script (ESLint 9, recommended rules, browser globals) | (not in the repository) | 0 problems apart from the `peerjs` global the vendored library defines |
 
 Not run for Phase 6:
-- **Microsoft Edge:** not installed in this session.
+- **Microsoft Edge here:** not installed in this session. CI's cross-browser job ran it on `b5fd414` and passed.
 - **Real services** (`ntfy`, `live`): Phase 6 didn't change what is sent to ntfy.sh or PeerJS, apart from the new fixed reminder text. The `care` group checks that text against a mocked ntfy.sh.
 - **`network`:** needs `tc netem`.
 - **Longer endurance runs:** only a 1-hour run was made for Phase 6 (above). The 3-, 4- and 8-hour runs in `docs/PERFORMANCE_REPORT.md` were made on earlier versions.
 
-CI runs on the pull request will add the Chromium headless shell, Edge and the cross-browser pairs.
+CI on the pull request (GitHub Actions, `b5fd414`) passed: end-to-end, security, accessibility and mobile tests (Chromium headless shell); cross-browser (Firefox, WebKit, Microsoft Edge); supply chain, secrets and CSP. Earlier CI runs on `92be583` and `a58566c` failed in the `care` group; both causes were app bugs, listed below and fixed.
+
+The performance comparison and the 1-hour endurance run were made on `2026.12.08-4`. Versions `-5` and `-6` change only two things on the phone: the wipe of a removed phone's copy, and when the older-nursery notice is drawn (a check once a second).
 
 ## Bugs found by the tests and fixed
 
@@ -52,8 +54,10 @@ Each was fixed in the app or the test, and the affected groups were rerun. No ch
 
 - **First full regression, on version `2026.12.08-1`** (all groups except `ui`, `data` and `care`, which were still being rewritten): 250 passed, 2 failed. The failures were F30 (an app bug) and the outdated deletion check (a test bug), both listed above.
 - **`care` group, development runs on `2026.12.08-1` to `-3`:** failures as listed above, each fixed. One run was stopped and restarted because `index.html` was edited while it was running.
-- **Final regression:** every group, 418/418, on `523a398`.
-- **Cross-browser:** 164/164 on `523a398`. That run showed `compat` checked the Care tab only with axe, so a functional care check was added to every pair (`5d3cfa6`). After a fix to the check itself, it passed in WebKit + WebKit and Firefox + Firefox, then 172/172 in the full run.
+- **Regression on `523a398` (`2026.12.08-4`):** every group, 418/418. CI on GitHub's runner then failed in `care` (two app bugs, above).
+- **Regression on `1244332` (`2026.12.08-5`):** 417/418; the older-nursery check failed, now with details that showed the missing redraw.
+- **Final regression on `b5fd414` (`2026.12.08-6`):** every group, 418/418.
+- **Cross-browser:** 164/164 on `523a398`. That run showed `compat` checked the Care tab only with axe, so a functional care check was added to every pair (`5d3cfa6`). After a fix to the check itself, it passed in WebKit + WebKit and Firefox + Firefox, then 172/172 in the full run. On `2026.12.08-6`: a first attempt couldn't start Chromium (the browser path wasn't set in this session; the 4 pairs using Chromium didn't run). With it set, 172/172.
 
 ## New Phase 6 checks
 
@@ -71,7 +75,7 @@ Each was fixed in the app or the test, and the affected groups were rerun. No ch
   - both directions of version mixing; migration
 - **`ui`, `extras`, `attacks` and `data`:** care checks updated for the new diary (entry details, Edit and Delete, History filters, deletion markers, clearing). The `attacks` checks of the old `log`, `edlog` and `unlog` messages from older phones are unchanged.
 
-## Full results (Playwright Chromium, `523a398`)
+## Full results (Playwright Chromium, `b5fd414`, version `2026.12.08-6`)
 
 ### Nursery on an iPad (5/5)
 
@@ -545,7 +549,7 @@ Each was fixed in the app or the test, and the affected groups were rerun. No ch
 - PASS: migration runs once (no duplicates after a reload)
 - PASS: no script errors in the care tests
 
-## Cross-browser results (`5d3cfa6`)
+## Cross-browser results (`b5fd414`, version `2026.12.08-6`)
 
 ### WebKit nursery + WebKit phone (26/26)
 
