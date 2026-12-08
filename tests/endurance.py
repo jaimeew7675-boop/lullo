@@ -8,7 +8,7 @@ bitrate and round trip, console errors, and whether video is still live.
 
 While it runs it does what a family's night does, on a loop: a sound playing continuously (changing
 every 5 minutes), soothing commands (volume, night light) every minute, cry/fuss/quiet episodes every
-3 minutes, care-log entries every 5 minutes, the main phone hidden and shown again every 7 minutes,
+3 minutes, care-diary entries every 5 minutes, the main phone hidden and shown again every 7 minutes,
 and a second phone disconnecting and reconnecting every 10 minutes. Movement detection runs the whole
 time on Chrome's moving fake-camera picture.
 
@@ -99,7 +99,10 @@ async def run(minutes, phones):
                 await n.wait_for_timeout(5000)
                 await n.evaluate("window.__lullo.setSt('quiet')")
             if minute % 5 == 0:
-                await a.evaluate(f"{C}.conn.send({{t:'log',k:{json.dumps(['feed', 'diaper', 'sleep', 'wake'][minute // 5 % 4])}}})")
+                # a care entry through the Phase 6 diary messages (the nursery stores it in IndexedDB and sends it to the phones)
+                rec = [{"k": "diaper", "ty": "wet"}, {"k": "bottle", "mk": "formula", "ml": 90}, {"k": "note", "n": "endurance"}][minute // 5 % 3]
+                await a.evaluate("r=>{const A='ABCDEFGHJKLMNPQRSTUVWXYZ23456789',id=n=>Array.from(crypto.getRandomValues(new Uint8Array(n)),b=>A[b%32]).join('');"
+                                 "window.__lullo.C.conn.send({t:'cput',op:id(12),r:Object.assign({id:id(16),t:Date.now()},r)})}", rec)
                 await a.evaluate(f"{C}.conn.send({{t:'snd',k:{json.dumps(sounds[minute // 5 % len(sounds)])}}})")
             if minute % 7 == 0:
                 await a.evaluate("Object.defineProperty(document,'visibilityState',{configurable:true,get:()=>'hidden'});document.dispatchEvent(new Event('visibilitychange'))")
@@ -116,7 +119,7 @@ async def run(minutes, phones):
             while time.time() < target:
                 await a.wait_for_timeout(min(5000, max(100, int((target - time.time()) * 1000))))
             # measure
-            nx = "(()=>{const N=window.__lullo.N;return {events:N.events.length,moves:N.moves.length,logs:N.log.length,phones:window.__lullo.authed().length,playing:!!N.play}})()"
+            nx = "(()=>{const N=window.__lullo.N;return {events:N.events.length,moves:N.moves.length,logs:window.__lullo.CS?[...window.__lullo.CS.recs.values()].filter(r=>!r.del).length:(N.log||[]).length,phones:window.__lullo.authed().length,playing:!!N.play}})()"
             px = f"(()=>{{const C={C},n=C.net;return {{auth:C.auth,lost:C.lost,kbps:n?Math.round(n.kbps):null,rtt:n?n.rtt:null,events:C.events.length}}}})()"
             s = {"minute": minute, "elapsed_s": round(time.time() - t0, 1), "nursery": await page_metrics(ncdp, n, nx)}
             for i, p in enumerate(ph):
