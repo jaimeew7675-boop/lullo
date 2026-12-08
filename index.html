@@ -12,7 +12,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%2315111b'/%3E%3Cpath d='M40 12a22 22 0 1 0 14 34A18 18 0 0 1 40 12z' fill='%23ffb385'/%3E%3C/svg%3E">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-APqAb6GlIktpLpGV9gep6EjXLR+q9MyzsQjZQ4ob+WY='; style-src 'self' 'sha256-6jTekcImHKFveh87w1WxaO8SUlT+imwppJb/Wryj4gQ='; font-src 'self'; frame-src 'none'; worker-src 'none'; manifest-src 'self'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self' https://0.peerjs.com wss://0.peerjs.com https://ntfy.sh http://127.0.0.1:* ws://127.0.0.1:* http://localhost:* ws://localhost:*; object-src 'none'; base-uri 'none'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-NJnJI5z0fV9x64OGxJY9m/JeRdoH1/IgKAsJhPkDvI0='; style-src 'self' 'sha256-6jTekcImHKFveh87w1WxaO8SUlT+imwppJb/Wryj4gQ='; font-src 'self'; frame-src 'none'; worker-src 'none'; manifest-src 'self'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self' https://0.peerjs.com wss://0.peerjs.com https://ntfy.sh http://127.0.0.1:* ws://127.0.0.1:* http://localhost:* ws://localhost:*; object-src 'none'; base-uri 'none'; form-action 'self'">
 <title>Lullo Baby Monitor</title>
 <meta name="description" content="A private baby monitor for the devices you already own: live video and sound, cry alerts, soothing sounds and a shared care log. No account, nothing recorded. Not a medical device.">
 <meta property="og:type" content="website">
@@ -1525,7 +1525,9 @@ function idbGet(st,k){return tx([st],'readonly',t=>{const o={};const r=t.objectS
 function idbAll(st){return tx([st],'readonly',t=>{const o={v:[]};const r=t.objectStore(st).getAll();r.onsuccess=()=>{o.v=r.result||[]};return o}).then(o=>o.v)}
 function cInit(){if(CS.ready)return CS.ready;return CS.ready=(async()=>{
  try{const[recs,meta]=await Promise.all([idbAll('care'),idbGet('meta','care')]);let top=0;
-  for(const r of recs)if(vRec(r,true)){CS.recs.set(r.id,r);top=Math.max(top,r.rev)}
+  /* aki (device ids that acknowledged a handoff) is the nursery's own field, never sent or accepted, so it is checked here */
+  for(const r of recs){const aki=isObj(r)?r.aki:undefined;if(aki!==undefined)delete r.aki;if(!vRec(r,true)){CS.bad=(CS.bad||0)+1;continue}
+   if(Array.isArray(aki)&&aki.length<=12&&aki.every(x=>typeof x==='string'&&RE.id.test(x)))r.aki=aki;CS.recs.set(r.id,r);top=Math.max(top,r.rev)}
   CS.meta=isObj(meta)&&REP.test(meta.ep)&&Number.isInteger(meta.seq)?meta:{ep:rcode(12),seq:0,purged:0,ret:365,mig:0,ops:[]};
   if(!RETS.includes(CS.meta.ret))CS.meta.ret=365;CS.meta.seq=Math.max(CS.meta.seq,top);
   for(const o of Array.isArray(CS.meta.ops)?CS.meta.ops:[])if(Array.isArray(o))CS.ops.set(o[0],o[1]);CS.ok=true}
@@ -1638,6 +1640,7 @@ async function cRestore(text){let j;try{j=JSON.parse(text)}catch(e){return'That 
 function renderNCare(){const el=$('#nCare');if(!el)return;if(!CS.ok){$('#nCareS').textContent=CS.err||'Starting…';return}
  const live=[...CS.recs.values()].filter(r=>!r.del),old=live.reduce((a,r)=>Math.min(a,r.t),Infinity);
  $('#nCareS').textContent=live.length?live.length+' entr'+(live.length===1?'y':'ies')+' since '+new Date(old).toLocaleDateString([],{month:'short',day:'numeric',year:'numeric'})+'. Kept on this device; phones with history access get a copy.':'No care entries yet. Caregivers log feeds, sleep, diapers and more from their phones.';
+ if(CS.bad)$('#nCareS').textContent+=' '+CS.bad+' stored entr'+(CS.bad===1?'y':'ies')+' couldn’t be read; '+(CS.bad===1?'it is':'they are')+' left in storage, not deleted.';
  $('#nRet').value=String(CS.meta.ret)}
 /* phone -> nursery messages: allowed keys and values, and the permission each needs */
 const SOUNDS=ITEMS.filter(i=>i.kind==='sound').map(i=>i.k),SONGS=ITEMS.filter(i=>i.kind==='song').map(i=>i.k);
@@ -2727,7 +2730,7 @@ document.addEventListener('focusin',e=>{const el=e.target,m=$('#pmain');if(m.hid
    On open, on return to the app and every 10 min, compare with the server.
    Idle: reload into the new version straight away.
    Monitoring or watching: never cut the stream; update the moment the session ends, or on tap. */
-const VER='2026.12.08-2';
+const VER='2026.12.08-3';
 if(PREVIEW){$('#testV').hidden=false;document.title='TEST · '+document.title}
 $('#verH').textContent='Version '+VER+(PREVIEW?' (test version)':'');$('#verS').textContent='Version '+VER+'.';
 let pendingVer=null;

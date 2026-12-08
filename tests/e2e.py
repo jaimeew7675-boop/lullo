@@ -2116,6 +2116,35 @@ async def resume(page):
 OLD_HTML = None
 
 
+OLD_SITE = {}
+
+
+def old_site():
+    """Serve the pre-Phase 6 version on 127.0.0.1:8081, a real local server (Chrome's local network rules stop a page that a
+    test injects from reaching the local PeerJS server). Returns its address with ?peer=, like url()."""
+    if not OLD_SITE:
+        import atexit
+        site = OUT / "old-site"
+        site.mkdir(parents=True, exist_ok=True)
+        (site / "index.html").write_text(old_html(), encoding="utf-8")
+        for f in ("vendor", "fonts", "manifest.webmanifest", "icon-180.png", "icon-192.png", "icon-512.png", "og-image.png"):
+            if not (site / f).exists():
+                (site / f).symlink_to(ROOT / f)
+        proc = subprocess.Popen([sys.executable, "-m", "http.server", "8081", "--bind", "127.0.0.1", "--directory", str(site)],
+                                stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        atexit.register(proc.terminate)
+        import time
+        import urllib.request
+        for _ in range(40):
+            try:
+                urllib.request.urlopen("http://127.0.0.1:8081/index.html", timeout=1).read()
+                break
+            except Exception:
+                time.sleep(0.25)
+        OLD_SITE["base"] = "http://127.0.0.1:8081/"
+    return OLD_SITE["base"]
+
+
 def old_html():
     global OLD_HTML
     if OLD_HTML is None:
@@ -2605,22 +2634,34 @@ async def test_care(browser):
     src = old_html()
     check("the pre-Phase 6 version (2026.12.06-8) is available for the compatibility tests", "const VER='2026.12.06-8'" in src and "cput" not in src)
     if "const VER='2026.12.06-8'" in src:
+        ob = old_site()
         octx = await context(browser)
-        await octx.route(re.compile(r"^http://127\.0\.0\.1:8080/(index\.html)?(\?(?!check).*)?$"), lambda r: r.fulfill(body=src, content_type="text/html"))
         on = await octx.new_page()
-        await start_nursery(on)
+        await on.goto(f"{ob}?peer={PEER}")
+        await on.click("#goN")
+        await on.click("#allowCam")
+        await on.wait_for_timeout(3500)
+        if await on.is_visible("#nSkip"):
+            await on.click("#nSkip")
+        check("the old version (2026.12.06-8) runs as the nursery", await on.evaluate("document.documentElement.innerHTML.includes(\"VER='2026.12.06-8'\")"))
         pctx = await context(browser, 390, 844)
         p = await pctx.new_page()
-        await connect_phone(p, on, "parent")
+        await p.goto((await invite_link(on, "parent")).replace(ob, BASE))  # the invite opens this version on the phone
+        if await wait_for(on, "!!document.querySelector('#pendL [data-acc]')", 30000):
+            await on.click("#pendL [data-acc]")
+        await wait_for(p, "window.__lullo.C.auth", 15000)
         await p.click("#nav [data-tab=care]")
         legacy = await wait_for(p, "!document.querySelector('#cOld').hidden", 12000)
         await p.click("#cDock [data-q=diaper]")
         logged = await wait_for(on, "window.__lullo.N.log.some(x=>x.k==='diaper')", 5000)
         check("with a nursery that hasn't updated, the phone says so and still logs feeds, diapers and sleep", legacy and logged)
         ophctx = await context(browser, 390, 844)
-        await ophctx.route(re.compile(r"^http://127\.0\.0\.1:8080/(index\.html)?(\?(?!check).*)?(#.*)?$"), lambda r: r.fulfill(body=src, content_type="text/html"))
         op_ = await ophctx.new_page()
-        await connect_phone(op_, n, "parent")
+        await op_.goto((await invite_link(n, "parent")).replace(BASE, ob))  # the invite opened on a phone still on the old version
+        if await wait_for(n, "!!document.querySelector('#pendL [data-acc]')", 30000):
+            await n.click("#pendL [data-acc]")
+        await wait_for(op_, "document.querySelector('#pv').videoWidth>0", 15000)
+        check("the old version (2026.12.06-8) runs as the phone", await op_.evaluate("document.documentElement.innerHTML.includes(\"VER='2026.12.06-8'\")"))
         await op_.click("[data-tab=care]")
         await op_.click("[data-log=feed]")
         got = await wait_for(n, LIVE + ".some(r=>r.k==='feed')", 5000)
