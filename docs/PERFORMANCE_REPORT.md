@@ -40,6 +40,26 @@ An earlier 3-phone measurement (nursery 10.3%) was discarded: it ran while anoth
 
 The phone's 1,800 style recalculations a minute (noted above as a candidate for Phase 5) are down to 90, and its CPU is 12–28% lower; it holds more of the page in memory (+1 MB heap, 2.5× the DOM nodes). `index.html` is 74.3 KB gzip (+27.5 KB). First paint on a phone-sized window: median 278 ms before, 298 ms after, within the spread between loads.
 
+## Phase 6: production `2026.12.06-8` vs care tracker `2026.12.08-4`
+
+`tests/perf.py --seconds 60`, two runs of each version, alternating, mean shown; all runs valid.
+- The old version was served from a local copy of `6d5c80e` (`LULLO_URL=http://127.0.0.1:8081/`).
+- Nothing else was running on the machine (load average about 2).
+- Raw: `docs/evidence/perf-phase6-*.json`.
+
+| Scenario | Nursery CPU % | Phone CPU % | Phone style recalcs / min | Nursery heap MB | Phone heap MB | Phone DOM nodes | Phone kbit/s |
+|---|---|---|---|---|---|---|---|
+| 1 phone | 2.40 → 2.60 | 1.35 → 1.36 | 90 → 90 | 3.17 → 3.20 | 3.23 → 3.32 | 4587 → 4112 | 727 → 728 |
+| 1 phone, night screen | 2.71 → 2.70 | 1.40 → 1.27 | 90 → 90 | 3.28 → 3.44 | 3.26 → 3.35 | 4694 → 4132 | 730 → 730 |
+| 3 phones, night screen | 4.39 → 4.70 | 1.49 → 1.55 | 90 → 90 | 3.51 → 3.71 | 3.42 → 3.55 | 4796 → 4179 | 750 → 756 |
+| 1 phone, Data saver, night screen | 2.62 → 2.50 | 1.36 → 1.45 | 90 → 90 | 3.29 → 3.28 | 3.31 → 3.45 | 4834 → 4167 | 272 → 266 |
+
+Monitoring costs the same as before. The differences are within the spread between runs of the same version. For example, nursery CPU with 3 phones was 4.11 % and 4.68 % in the two "before" runs, and 4.59 % and 4.80 % after. Bitrate is unchanged.
+
+The phone page has fewer DOM nodes, because the old care list was replaced by views that are drawn only when opened. Heap is about 0.1 MB higher on both devices, from the care store and its code.
+
+`index.html` is 113.6 KB gzip, up 39.1 KB from 74.5 KB (353.5 KB uncompressed, up from 237.3 KB). Outside the Care section, the care code does little: a once-a-second update of running timers and a reminder check every 5 seconds on phones, and a reminder check every 30 seconds on the nursery. With 5,000 entries, every Care view rendered in 27–53 ms on this machine in the final run (`care` group checks under 500 ms).
+
 ## Endurance
 
 `tests/endurance.py` runs a scripted night in real time: every minute volume and night-light changes; every 3 minutes fuss → cry → quiet; every 5 minutes a care-log entry and a sound change (white noise, rain, ocean, shush, deep hum, heartbeat); every 7 minutes the phone goes to the background for 20 s; every 10 minutes the second phone reloads and taps Watch the nursery. Night screen on. It samples once a minute.

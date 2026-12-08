@@ -184,7 +184,20 @@ All were fixed before this pull request.
 
 ## Performance
 
-PERF_NOTES
+Monitoring performance is unchanged. Details: [PERFORMANCE_REPORT.md](PERFORMANCE_REPORT.md#phase-6-production-20261206-8-vs-care-tracker-20261208-4). The setup was `tests/perf.py --seconds 60`, two runs of each version, alternating, on an otherwise idle machine.
+
+| Scenario | Nursery CPU % | Phone CPU % | Phone style recalcs / min | Nursery heap MB | Phone heap MB | Phone DOM nodes | Phone kbit/s |
+|---|---|---|---|---|---|---|---|
+| 1 phone | 2.40 → 2.60 | 1.35 → 1.36 | 90 → 90 | 3.17 → 3.20 | 3.23 → 3.32 | 4587 → 4112 | 727 → 728 |
+| 1 phone, night screen | 2.71 → 2.70 | 1.40 → 1.27 | 90 → 90 | 3.28 → 3.44 | 3.26 → 3.35 | 4694 → 4132 | 730 → 730 |
+| 3 phones, night screen | 4.39 → 4.70 | 1.49 → 1.55 | 90 → 90 | 3.51 → 3.71 | 3.42 → 3.55 | 4796 → 4179 | 750 → 756 |
+| 1 phone, Data saver, night screen | 2.62 → 2.50 | 1.36 → 1.45 | 90 → 90 | 3.29 → 3.28 | 3.31 → 3.45 | 4834 → 4167 | 272 → 266 |
+
+- **CPU, bitrate and style work:** nursery and phone CPU, style recalculations and bitrate are within the spread between runs of the same version.
+- **Memory:** heap is about 0.1 MB higher.
+- **Phone DOM:** smaller, because Care views are drawn only when opened.
+- **Page size:** 113.6 KB gzip (+39.1 KB).
+- **Large histories:** with 5,000 entries, every Care view rendered in 27–53 ms in the final run (`care` checks under 500 ms). Video and sound levels kept flowing during care logging and with the large history (`care`).
 
 ## Known limitations
 

@@ -1,0 +1,144 @@
+[
+ {
+  "phones": 1,
+  "phones_connected": 1,
+  "valid": true,
+  "data_saver": false,
+  "night_screen": false,
+  "seconds": 60,
+  "nursery": {
+   "cpu_pct": 2.65,
+   "script_pct": 1.48,
+   "layouts_per_min": 61.0,
+   "style_recalcs_per_min": 61.0,
+   "heap_mb": 3.17,
+   "nodes": 3901,
+   "pcs": 2,
+   "acs": 1,
+   "intervals": 8,
+   "timeouts": 1
+  },
+  "phone1": {
+   "cpu_pct": 1.42,
+   "script_pct": 0.43,
+   "layouts_per_min": 45.0,
+   "style_recalcs_per_min": 90.0,
+   "heap_mb": 3.35,
+   "nodes": 4124,
+   "pcs": 2,
+   "acs": 1,
+   "intervals": 6,
+   "timeouts": 1
+  },
+  "phone_kbps": [
+   733
+  ]
+ },
+ {
+  "phones": 1,
+  "phones_connected": 1,
+  "valid": true,
+  "data_saver": false,
+  "night_screen": true,
+  "seconds": 60,
+  "nursery": {
+   "cpu_pct": 2.79,
+   "script_pct": 1.39,
+   "layouts_per_min": 76.0,
+   "style_recalcs_per_min": 262.0,
+   "heap_mb": 3.39,
+   "nodes": 3969,
+   "pcs": 2,
+   "acs": 1,
+   "intervals": 8,
+   "timeouts": 1
+  },
+  "phone1": {
+   "cpu_pct": 1.36,
+   "script_pct": 0.44,
+   "layouts_per_min": 45.0,
+   "style_recalcs_per_min": 90.0,
+   "heap_mb": 3.35,
+   "nodes": 4124,
+   "pcs": 2,
+   "acs": 1,
+   "intervals": 6,
+   "timeouts": 1
+  },
+  "phone_kbps": [
+   724
+  ]
+ },
+ {
+  "phones": 3,
+  "phones_connected": 3,
+  "valid": true,
+  "data_saver": false,
+  "night_screen": true,
+  "seconds": 60,
+  "nursery": {
+   "cpu_pct": 4.59,
+   "script_pct": 2.39,
+   "layouts_per_min": 62.0,
+   "style_recalcs_per_min": 250.0,
+   "heap_mb": 3.69,
+   "nodes": 4066,
+   "pcs": 6,
+   "acs": 1,
+   "intervals": 8,
+   "timeouts": 1
+  },
+  "phone1": {
+   "cpu_pct": 1.54,
+   "script_pct": 0.45,
+   "layouts_per_min": 44.0,
+   "style_recalcs_per_min": 90.0,
+   "heap_mb": 3.56,
+   "nodes": 4179,
+   "pcs": 2,
+   "acs": 1,
+   "intervals": 6,
+   "timeouts": 1
+  },
+  "phone_kbps": [
+   755,
+   751,
+   756
+  ]
+ },
+ {
+  "phones": 1,
+  "phones_connected": 1,
+  "valid": true,
+  "data_saver": true,
+  "night_screen": true,
+  "seconds": 60,
+  "nursery": {
+   "cpu_pct": 2.46,
+   "script_pct": 1.31,
+   "layouts_per_min": 62.0,
+   "style_recalcs_per_min": 215.0,
+   "heap_mb": 3.22,
+   "nodes": 3903,
+   "pcs": 2,
+   "acs": 1,
+   "intervals": 8,
+   "timeouts": 1
+  },
+  "phone1": {
+   "cpu_pct": 1.6,
+   "script_pct": 0.44,
+   "layouts_per_min": 45.0,
+   "style_recalcs_per_min": 90.0,
+   "heap_mb": 3.45,
+   "nodes": 4163,
+   "pcs": 2,
+   "acs": 1,
+   "intervals": 6,
+   "timeouts": 1
+  },
+  "phone_kbps": [
+   265
+  ]
+ }
+]
