@@ -2,7 +2,9 @@
 
 Versions are the app's `VER` (date and a counter). Lullo is not a medical device and does not monitor breathing.
 
-## 2026.12.08-6: Phase 6 care diary (not released; branch `phase-6-care`)
+## 2026.12.08-6: Phase 6 care diary (production, released 8 December 2026)
+
+Released on 8 December 2026 with the owner's approval (pull request [jaimeew7675-boop/lullo#8](https://github.com/jaimeew7675-boop/lullo/pull/8)). Not verified on real devices: test 12 in `docs/MANUAL_DEVICE_TESTING.md` is still to be run. On first load the nursery moves the old care log into the new diary; after the update, take a care backup on the nursery (dashboard, Care history, Back up).
 
 Care becomes a care diary shared between caregivers, stored on the nursery and copied to every phone allowed to see history. Lullo is not a medical device and does not monitor breathing; the diary records what caregivers enter and never diagnoses.
 
@@ -25,7 +27,7 @@ Care becomes a care diary shared between caregivers, stored on the nursery and c
 
 **Security:** seven new phone → nursery messages and three nursery → phone messages, each with a schema, a permission and tests; viewers get no care data; a babysitter whose access has ended is removed at its next message; a removed phone deletes its copy. See `docs/THREAT_MODEL.md` (Phase 6) and `docs/CARE_DATA_ARCHITECTURE.md`.
 
-## 2026.12.06-8: Phase 5 interface overhaul (production, released 7 December 2026)
+## 2026.12.06-8: Phase 5 interface overhaul (released 7 December 2026; replaced by 2026.12.08-6)
 
 2026.12.06-5 to -7 were intermediate builds of this list. The final regression and CI found, and -6 to -8 fix:
 

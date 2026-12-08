@@ -1,6 +1,6 @@
 # Phase 6 report: care tracker
 
-Version `2026.12.08-6`, branch `phase-6-care`, built on production `2026.12.06-8` (`main` at `6d5c80e`). **Not released.** The pull request waits for the owner's review and approval; nothing was merged or deployed, and the preview was not published.
+Version `2026.12.08-6`, branch `phase-6-care`, built on production `2026.12.06-8` (`main` at `6d5c80e`). **Released to production on 8 December 2026** with the owner's approval (pull request [jaimeew7675-boop/lullo#8](https://github.com/jaimeew7675-boop/lullo/pull/8)), before the real-device checks (test 12). The preview was not published.
 
 Lullo is not a medical device and does not monitor breathing. Phase 6 records what caregivers log. It doesn't infer sleep, judge milk safety, calculate growth percentiles or make medical assessments.
 
@@ -247,7 +247,7 @@ Also worth a look on the owner's devices:
 
 Revert the Phase 6 merge on `main` with a **higher `VER`**.
 - The Phase 5 code reads the old `lullo-log`, which is gone after migration. Care entries logged with Phase 6 would not show on a rolled-back nursery, although they stay in IndexedDB, which Phase 5 doesn't read or delete.
-- Before releasing, the owner may want to take a care backup on the nursery (dashboard, Care history card, Back up).
+- The released Phase 5 version has no care backup (its only download is a photo), so none could be taken before the update. The migration copies the old log into the new store and removes the old copy only after that save succeeds (`care` tests: migration, removal after the save, run once). After the update, take a backup on the nursery (dashboard, Care history card, Back up) and keep it until you're happy with Phase 6.
 - No re-pairing is needed.
 
 ## Readiness
@@ -261,9 +261,9 @@ Revert the Phase 6 merge on `main` with a **higher `VER`**.
 | Automated tests and CI | PASS | 418/418 Chromium, 172/172 cross-browser, CI green on `b5fd414`; 1-hour endurance pass on `-4` (longer runs only on earlier versions) |
 | Accessibility | PARTIAL | axe clean in three themes and on the dialogs, 44 px targets at 320 px; no real screen reader |
 | Mobile | PARTIAL | Emulated sizes only; not yet used on a real phone |
-| Production readiness | NOT VERIFIED | Needs the owner's review, device test 12 and approval |
+| Production readiness | NOT VERIFIED | Released by the owner's decision; device test 12 still to be run |
 
-**Release recommendation:** not yet. Review the pull request and run test 12 on a real iPad and iPhone with a local preview copy (no public deployment without approval). Take a care backup on the nursery, then merge with approval. A higher `VER` lets every device update itself.
+**Owner decision (8 December 2026):** the owner asked for anything outstanding to be fixed and Phase 6 released. Before merging: CI green on the final commit, live PeerJS cloud test 7/7 on `2026.12.08-6`, and the backup note above corrected. Release and live-site checks are recorded in `CHANGELOG.md`. Run test 12 on the real iPad and iPhone next. A higher `VER` lets every device update itself.
 
 ## Not started
 

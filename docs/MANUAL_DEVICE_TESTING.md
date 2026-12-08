@@ -2,7 +2,7 @@
 
 A step-by-step checklist for testing Lullo on your own devices. Automated tests run in a desktop browser with a fake camera and microphone; they can't show how a real iPad, iPhone, webcam, Wi-Fi network or locked screen behaves. Only these tests can.
 
-**Status, 7 December 2026:** production is `2026.12.06-8` (Phases 4 and 5), released by the owner's decision before any of these tests were run. Every step is NOT VERIFIED until you test it. Tests 1 to 11 apply to the live version; test 11 covers the Phase 5 interface.
+**Status, 8 December 2026:** production is `2026.12.08-6` (Phases 4, 5 and 6), released by the owner's decision before any of these tests were run. Every step is NOT VERIFIED until you test it. Tests 1 to 12 apply to the live version; test 11 covers the Phase 5 interface and test 12 the Phase 6 care diary.
 
 **Before you start**
 
