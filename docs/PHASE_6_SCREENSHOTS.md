@@ -6,7 +6,7 @@ Version `2026.12.08-4`, branch `phase-6-care`. The care diary on a phone (390×8
 - headless Chromium on Linux with Chrome's **fake camera** (the green test pattern) and **fake microphone**, and a local PeerJS server
 - phones and tablets emulated by screen size
 
-**The care data is synthetic.** The script generates two weeks of made-up feeds, bottles, diapers, naps, night sleeps, pumping, milk, growth, tummy time, an appointment, a reminder and a handoff note. It restores them on the test nursery through its Restore button. "Sam" and "Alex" are invented caregiver names. No real nursery, baby, video or care history appears. The phone starts a left-side breastfeeding timer before the shots, so every view shows a running timer.
+**The care data is synthetic.** The script generates two weeks of made-up feeds, bottles, diapers, naps, night sleeps, pumping, milk, growth, tummy time, an appointment, a reminder and a handoff note. It restores them on the test nursery through its Restore button. "Sam" and "Alex" are invented caregiver names. No real nursery, baby, video or care history appears. The phone starts a left-side breastfeeding timer before the shots, so every view shows a running timer. Where the state reads "Fussing", that is the fake microphone's regular beeps reaching the cry detector; no crying was simulated.
 
 These are not photos of real devices. Nothing here has been checked on a real iPhone, iPad or Android device ([MANUAL_DEVICE_TESTING.md](MANUAL_DEVICE_TESTING.md), test 12).
 
