@@ -109,7 +109,7 @@ async def main():
                 await p.evaluate("scrollTo(0,0)")
                 await shot(p, f"{size}-care-{v}", full=(size == "phone" and v in ("today", "milk")))
             if size == "phone":
-                for th in ("light", "night"):
+                for th in ("light", "dark", "night"):
                     await p.evaluate(f"document.documentElement.dataset.theme='{th}'")
                     await p.click("#ctabs [data-cv=today]")
                     await shot(p, f"phone-care-today-{th}")
