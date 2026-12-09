@@ -2,10 +2,10 @@
   "$schema": "http://cyclonedx.org/schema/bom-1.5.schema.json",
   "bomFormat": "CycloneDX",
   "specVersion": "1.5",
-  "serialNumber": "urn:uuid:42c8a6e3-4316-462e-b8e1-53c32b626068",
+  "serialNumber": "urn:uuid:6d25e3a8-d1f1-4ae1-a215-ac782b1228b0",
   "version": 1,
   "metadata": {
-    "timestamp": "2026-12-04T12:07:29.809Z",
+    "timestamp": "2026-12-09T23:36:23.724Z",
     "lifecycles": [
       {
         "phase": "build"
@@ -940,6 +940,56 @@
         {
           "license": {
             "id": "MIT"
+          }
+        }
+      ]
+    },
+    {
+      "bom-ref": "axe-core@4.14.1",
+      "type": "library",
+      "name": "axe-core",
+      "version": "4.14.1",
+      "scope": "optional",
+      "description": "Accessibility engine for automated Web UI testing",
+      "purl": "pkg:npm/axe-core@4.14.1",
+      "properties": [
+        {
+          "name": "cdx:npm:package:path",
+          "value": "node_modules/axe-core"
+        },
+        {
+          "name": "cdx:npm:package:development",
+          "value": "true"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/axe-core/-/axe-core-4.14.1.tgz"
+        },
+        {
+          "type": "vcs",
+          "url": "git+https://github.com/dequelabs/axe-core.git"
+        },
+        {
+          "type": "website",
+          "url": "https://www.deque.com/axe/"
+        },
+        {
+          "type": "issue-tracker",
+          "url": "https://github.com/dequelabs/axe-core/issues"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "1477dafa598d8d065f273d6af302aa203c02e83131707b7fa648cd41bd3d6b734f8c22a0dab86ee6a6f64b8afbe804b214d36db85a2826965edfb3a0b9d546b5"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "MPL-2.0"
           }
         }
       ]
@@ -4243,14 +4293,14 @@
       ]
     },
     {
-      "bom-ref": "qrcode-generator@1.4.4",
+      "bom-ref": "qrcode-generator@1.5.2",
       "type": "library",
       "name": "qrcode-generator",
-      "version": "1.4.4",
+      "version": "1.5.2",
       "scope": "optional",
       "author": "Kazuhiko Arase",
       "description": "QR Code Generator implementation in JavaScript.",
-      "purl": "pkg:npm/qrcode-generator@1.4.4",
+      "purl": "pkg:npm/qrcode-generator@1.5.2",
       "properties": [
         {
           "name": "cdx:npm:package:path",
@@ -4264,7 +4314,7 @@
       "externalReferences": [
         {
           "type": "distribution",
-          "url": "https://registry.npmjs.org/qrcode-generator/-/qrcode-generator-1.4.4.tgz"
+          "url": "https://registry.npmjs.org/qrcode-generator/-/qrcode-generator-1.5.2.tgz"
         },
         {
           "type": "vcs",
@@ -4282,7 +4332,7 @@
       "hashes": [
         {
           "alg": "SHA-512",
-          "content": "1ccef263c3b68a5aa19942f118ca5c1d2175121249f72063f20bc312e67a33e286274618da12a99d7bd10fe8593cbac355c9371312068663ed49d7230be82ebb"
+          "content": "a48b6b5b467d1e70c19c59a088dad8d6ec5176b8b7d9487d1233582cf542db367765120812a0680e09b80e4bc3c0d3431d32bb14d926afccc06bbec161cf7137"
         }
       ],
       "licenses": [
@@ -5872,9 +5922,10 @@
     {
       "ref": "lullo@0.0.0",
       "dependsOn": [
+        "axe-core@4.14.1",
         "peer@1.0.2",
         "peerjs@1.5.5",
-        "qrcode-generator@1.4.4"
+        "qrcode-generator@1.5.2"
       ]
     },
     {
@@ -5980,6 +6031,10 @@
     },
     {
       "ref": "array-flatten@1.1.1",
+      "dependsOn": []
+    },
+    {
+      "ref": "axe-core@4.14.1",
       "dependsOn": []
     },
     {
@@ -6374,7 +6429,7 @@
       ]
     },
     {
-      "ref": "qrcode-generator@1.4.4",
+      "ref": "qrcode-generator@1.5.2",
       "dependsOn": []
     },
     {

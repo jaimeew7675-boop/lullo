@@ -15,7 +15,7 @@ ROOT = Path(__file__).resolve().parent.parent
 # vendor file -> (npm package, file inside the package, pinned version)
 LIBS = {
     "vendor/peerjs.min.js": ("peerjs", "dist/peerjs.min.js", "1.5.5"),
-    "vendor/qrcode.js": ("qrcode-generator", "qrcode.js", "1.4.4"),
+    "vendor/qrcode.js": ("qrcode-generator", "qrcode.js", "1.5.2"),
 }
 
 
