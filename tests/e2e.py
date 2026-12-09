@@ -14,6 +14,7 @@ import os
 import re
 import subprocess
 import sys
+import time
 from pathlib import Path
 
 from playwright.async_api import async_playwright
@@ -897,11 +898,17 @@ async def test_attacks(browser):
     check("other phones keep monitoring during a flood", await pa.evaluate("window.__lullo.C.auth") and
           await pa.evaluate("document.querySelector('#pwave').toDataURL()") != lv0)
 
-    # Media binding: a call whose fingerprints don't match the authenticated session is dropped
+    # Media binding: a call whose fingerprints don't match the authenticated session is dropped.
+    # The phone ignores fingerprints for a call it doesn't hold yet, so first wait until it holds the nursery's current call.
+    t0 = time.monotonic()
+    held = await wait_for(pa, f"(()=>{{const c=window.__lullo.C;return !!c.vcall&&c.vok}})()", 20000) and await wait_for(n, f"(()=>{{const p=window.__lullo.authed().find(p=>p.id==='{a_id}');return !!p&&!!p.call}})()", 5000)
+    cid_n = await n.evaluate(f"(()=>{{const p=window.__lullo.authed().find(p=>p.id==='{a_id}');return p&&p.call?p.call.connectionId:''}})()")
+    cid_p = await pa.evaluate("window.__lullo.C.vcall?window.__lullo.C.vcall.connectionId:''")
+    held_info = f"phone held the verified call after {time.monotonic() - t0:.1f} s: {held}; same call on both sides: {cid_n == cid_p}"
     await n.evaluate(f"(()=>{{const p=window.__lullo.authed().find(p=>p.id==='{a_id}');p.conn.send({{t:'mfp',id:p.call.connectionId,l:'sha-256 AA:BB',r:'sha-256 CC:DD'}})}})()")
     await wait_for(pa, "/didn’t come from your nursery/.test(document.querySelector('#pwaitT').textContent)", 4000)
     check("phone drops a video call that doesn't match the authenticated nursery", "didn’t come from your nursery" in await pa.text_content("#pwaitT"),
-          await pa.text_content("#pwaitT"))
+          f"{await pa.text_content('#pwaitT')}; {held_info}")
     back = await wait_for(pa, "window.__lullo.C.auth&&document.querySelector('#pv').videoWidth>0", 25000)
     check("phone reconnects and re-authenticates afterwards", back)
 
