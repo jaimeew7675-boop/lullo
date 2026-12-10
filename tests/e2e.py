@@ -2933,6 +2933,15 @@ async def test_intel(browser):
     check("bedtimes either side of midnight stay together", sorted(edge["bed"]) == [690, 750], str(edge["bed"]))
     check("bedtimes keep their local time across the daylight-saving change", edge["dst"] == [450, 450], str(edge["dst"]))
     check("awake windows across the daylight-saving change use real elapsed time", edge["win"] == [90], str(edge["win"]))
+    # a night waking gives no nap window; wake-ups either side of midnight stay together (found in the Phase 7 screenshots)
+    nw = await a.evaluate("""(()=>{const I=window.__lullo.IN,M=60000,H=60*M,R=[],at=(d,h,m)=>new Date(2026,5,d,h,m).getTime(),mk=(t,e,ca)=>({id:'N'+t,k:'sleep',ca,t,e});
+      for(let d=1;d<=8;d++){let t=at(d,6,30);for(let i=0;i<3;i++){t+=90*M;R.push(mk(t,t+45*M,'nap'));t+=45*M}R.push(mk(at(d,19,30),d===8?at(9,1,40):at(d+1,6,30),'night'))}
+      const night=I.napEst(R,at(9,2,0)),morn=I.napEst(R.concat([mk(at(9,2,30),at(9,6,30),'night')]),at(9,8,0));
+      const W=I.nightsIn([mk(at(1,19,30),at(2,1,38),'night'),mk(at(2,19,30),at(3,6,30),'night')],at(1,12,0),at(4,0,0)).wake;
+      return{nightNext:night.next,nightNw:night.nw===at(9,1,40),mornNext:morn.next&&[morn.next.from===at(9,6,30),Math.round((morn.next.a-at(9,6,30))/M)],
+        wake:W.map(w=>(w+720)%1440)}})()""")
+    check("a night waking doesn't get a nap window; the morning wake-up does", nw["nightNext"] is None and nw["nightNw"] and nw["mornNext"] and nw["mornNext"][0] and 80 <= nw["mornNext"][1] <= 100, str(nw))
+    check("wake-ups at 1:38 AM and 6:30 AM are both counted as early morning (not wrapped to the next night)", sorted(nw["wake"]) == [98, 390], str(nw["wake"]))
     check("sleep is never inferred: no sleep record comes from detection", not await n.evaluate(LIVE + ".some(r=>r.k==='sleep'&&!r.by)"))
 
     # ---- weekly report ----

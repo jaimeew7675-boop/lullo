@@ -12,7 +12,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%2315111b'/%3E%3Cpath d='M40 12a22 22 0 1 0 14 34A18 18 0 0 1 40 12z' fill='%23ffb385'/%3E%3C/svg%3E">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-y2kiGbPmcCw20yBcXP/UObhX/3fD2jkST8ssF/fBg6w='; style-src 'self' 'sha256-SbqgLC2AiRI1bpzkUa6XO7XuMzOSWDasfbvgpmIEchU='; font-src 'self'; frame-src 'none'; worker-src 'none'; manifest-src 'self'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self' https://0.peerjs.com wss://0.peerjs.com https://ntfy.sh http://127.0.0.1:* ws://127.0.0.1:* http://localhost:* ws://localhost:*; object-src 'none'; base-uri 'none'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-G0aw5vvl1LlPIFLadGO/QyE29vk++jG8exxVzZCjmmQ='; style-src 'self' 'sha256-SbqgLC2AiRI1bpzkUa6XO7XuMzOSWDasfbvgpmIEchU='; font-src 'self'; frame-src 'none'; worker-src 'none'; manifest-src 'self'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self' https://0.peerjs.com wss://0.peerjs.com https://ntfy.sh http://127.0.0.1:* ws://127.0.0.1:* http://localhost:* ws://localhost:*; object-src 'none'; base-uri 'none'; form-action 'self'">
 <title>Lullo Baby Monitor</title>
 <meta name="description" content="A private baby monitor for the devices you already own: live video and sound, cry alerts, soothing sounds and a shared care log. No account, nothing recorded. Not a medical device.">
 <meta property="og:type" content="website">
@@ -2489,21 +2489,22 @@ const confOf=(n,sp,hiN,midN)=>n>=hiN&&sp<=.35?'high':n>=midN&&sp<=.6?'medium':'l
 const AIN=6;
 function napEst(R,now){const W=awakeWins(R,now-14*DAY,now).filter(w=>w.to==='nap'),rec=W.filter(w=>w.b>now-7*DAY),use=rec.length>=AIN?rec:W,days=new Set(use.map(w=>isoDay(w.b))).size;
  if(use.length<AIN||days<3)return{learn:true,n:use.length,need:AIN,days};
- const ms=use.map(w=>w.ms),adj=PREFS.ai.adj*MIN,lo=Math.max(5*MIN,qtl(ms,.25)+adj),hi=Math.max(lo+5*MIN,qtl(ms,.75)+adj),run=cRunning().some(r=>r.k==='sleep'),lw=lastWoke();
+ const ms=use.map(w=>w.ms),adj=PREFS.ai.adj*MIN,lo=Math.max(5*MIN,qtl(ms,.25)+adj),hi=Math.max(lo+5*MIN,qtl(ms,.75)+adj),run=R.some(r=>r.k==='sleep'&&r.e===0&&!r.del),
+  lw=R.reduce((a,r)=>r.k==='sleep'&&!r.del&&r.e>0&&r.e<=now+MIN&&(!a||r.e>a.e)?r:a,null),hr=lw?new Date(lw.e).getHours():12,nw=!!lw&&lw.ca==='night'&&(hr>=20||hr<5)&&now-lw.e<8*HOUR;
  return{learn:false,lo,hi,conf:confOf(use.length,(qtl(ms,.75)-qtl(ms,.25))/qtl(ms,.5),15,8),n:use.length,days,span:[use[0].b,use[use.length-1].b],wk:use===rec,
-  next:!run&&lw&&now-lw.e<8*HOUR?{a:lw.e+lo,b:lw.e+hi,from:lw.e}:null}}
+  next:!run&&!nw&&lw&&now-lw.e<8*HOUR?{a:lw.e+lo,b:lw.e+hi,from:lw.e}:null,nw:!run&&nw?lw.e:0}}
 /* bedtime: the first night sleep of each evening; wake time: the end of the last night sleep of that night */
 function nightsIn(R,a,b){const bed=new Map(),wake=new Map();for(const r of R)if(r.k==='sleep'&&r.ca==='night'&&r.t>=a&&r.t<b){const k=isoDay(r.t-12*HOUR);if(!bed.has(k)||r.t<bed.get(k))bed.set(k,r.t);if(r.e>0&&(!wake.has(k)||r.e>wake.get(k)))wake.set(k,r.e)}
- return{bed:[...bed.values()].map(t=>todW(t,720)),wake:[...wake.values()].map(t=>todW(t,240))}}
+ return{bed:[...bed.values()].map(t=>todW(t,720)),wake:[...wake.values()].map(t=>todW(t,720))}}
 function timeEst(v,w,need){if(v.length<need)return{learn:true,n:v.length,need};const lo=qtl(v,.25),hi=qtl(v,.75);return{learn:false,lo:lo+w,hi:hi+w,m:qtl(v,.5)+w,n:v.length,conf:confOf(v.length,(hi-lo)/120,10,6)}}
-const nightEst=(R,now)=>{const n=nightsIn(R,now-14*DAY,now);return{bed:timeEst(n.bed,720,4),wake:timeEst(n.wake,240,4)}};
+const nightEst=(R,now)=>{const n=nightsIn(R,now-14*DAY,now);return{bed:timeEst(n.bed,720,4),wake:timeEst(n.wake,720,4)}};
 /* sleep for a period of whole days: averages over the days that have sleep recorded, so a missing day doesn't count as none */
 function sleepIns(R,a,b,now){const nd=Math.max(1,Math.round((b-a)/DAY)),days=dayList(a,nd),S=R.filter(r=>r.k==='sleep'&&r.e>r.t&&r.t<b&&r.e>a),
  has=days.map(d=>S.some(r=>r.t<addDays(d,1)&&r.e>d)),st=days.map(d=>sleepStats(R,d,addDays(d,1),now)).filter((_,i)=>has[i]),
  hasN=d=>S.some(r=>r.ca==='night'&&r.t<d+10*HOUR&&r.e>d-6*HOUR),wk=days.filter(hasN).map(d=>nightWakes(R,addDays(d,-1)).length),ni=nightsIn(R,addDays(a,-1)+12*HOUR,b),
  naps=S.filter(r=>r.ca!=='night'&&r.t>=a),W=awakeWins(R,a,b).filter(w=>w.to==='nap');
  return{nd,n:st.length,tot:mean(st.map(x=>x.tot)),nap:mean(st.map(x=>x.nap)),night:mean(st.map(x=>x.night)),avgNap:mean(naps.map(r=>r.e-r.t)),awake:mean(W.map(w=>w.ms)),
-  long:S.reduce((m,r)=>Math.max(m,r.e-r.t),0),wakes:wk.length?mean(wk):null,bed:ni.bed.length?qtl(ni.bed,.5)+720:null,wake:ni.wake.length?qtl(ni.wake,.5)+240:null}}
+  long:S.reduce((m,r)=>Math.max(m,r.e-r.t),0),wakes:wk.length?mean(wk):null,bed:ni.bed.length?qtl(ni.bed,.5)+720:null,wake:ni.wake.length?qtl(ni.wake,.5)+720:null}}
 /* soothing: sessions the nursery recorded (a sound that played 10 s or more), and how soon a detected episode ended after it started */
 function sootheIns(R,now){const S=R.filter(r=>r.k==='sth'&&r.e>r.t&&r.t>now-30*DAY),E=R.filter(r=>r.k==='epi'&&r.e>=r.t&&r.t>now-31*DAY),by={};
  for(const s of S){const o=by[s.s]||(by[s.s]={k:s.s,n:0,ms:0,last:0,auto:0,set:[],fb:0});o.n++;o.ms+=s.e-s.t;o.last=Math.max(o.last,s.t);if(s.a)o.auto++;
@@ -2548,11 +2549,11 @@ function napCard(R,now,compact){if(!PREFS.ai.nap)return'';const ne=insMemo('nap'
  if(ne.learn)return `<div class="ins"><p><b>Learning your routine</b> ${tag('rec')}</p><progress max="${ne.need}" value="${Math.min(ne.n,ne.need)}" aria-label="Awake windows recorded">${ne.n} of ${ne.need}</progress><p class="small">${ne.n} of ${ne.need} awake windows before a nap recorded${ne.days<3?', on at least 3 different days':''}. Record when naps start and end (Care › Sleep) and an estimate appears.</p></div>`;
  const rng=dur(ne.lo)+' – '+dur(ne.hi);
  return `<div class="ins"><p><b>${ne.next?'Next nap window about '+esc(fmt(ne.next.a))+' – '+esc(fmt(ne.next.b)):'Usual awake time before a nap: '+esc(rng)}</b> ${tag('est')} <span class="badge">${CONFW[ne.conf]}</span></p>
- <p class="small">${ne.next?'Awake since '+esc(fmt(ne.next.from))+'; usual awake time '+esc(rng)+'. ':''}From ${ne.n} awake windows on ${ne.days} days (${esc(dshort(ne.span[0]))} to ${esc(dshort(ne.span[1]))}), recorded sleep only${PREFS.ai.adj?', shifted '+(PREFS.ai.adj>0?'+':'−')+Math.abs(PREFS.ai.adj)+' min by you':''}. A guide, not a schedule: follow your baby’s cues.</p>
+ <p class="small">${ne.next?'Awake since '+esc(fmt(ne.next.from))+'; usual awake time '+esc(rng)+'. ':ne.nw?'Night waking at '+esc(fmt(ne.nw))+': nap windows are estimated for the daytime only. ':''}From ${ne.n} awake windows on ${ne.days} days (${esc(dshort(ne.span[0]))} to ${esc(dshort(ne.span[1]))}), recorded sleep only${PREFS.ai.adj?', shifted '+(PREFS.ai.adj>0?'+':'−')+Math.abs(PREFS.ai.adj)+' min by you':''}. A guide, not a schedule: follow your baby’s cues.</p>
  ${compact?'':`<div class="seg mt6" role="group" aria-label="Adjust the estimate">${[[-30,'−30 min'],[-15,'−15'],[0,'As shown'],[15,'+15'],[30,'+30 min']].map(([v,l])=>`<button data-ia="adj" data-v="${v}" aria-pressed="${PREFS.ai.adj===v}">${l}</button>`).join('')}</div><button class="mt6 link" data-ia="napoff">Turn off nap-window estimates</button>`}</div>`}
 function vIns(R,now){if(!PREFS.ai.on)return empty('Insights are off on this phone','Turn them on in Settings › Intelligence.');
  const d0=sod(now),ne=nightEst(R,now),cols=[['Yesterday',addDays(d0,-1),d0],['Last 7 days',addDays(d0,-7),d0],['7 days before',addDays(d0,-14),addDays(d0,-7)],['Last 30 days',addDays(d0,-30),d0]].map(([l,a,b])=>[l,sleepIns(R,a,b,now)]),
- row=(l,f)=>`<tr><th scope="row">${esc(l)}</th>${cols.map(([,s])=>`<td>${esc(s.n?f(s):'—')}</td>`).join('')}</tr>`,tE=e=>e.learn?'Learning ('+e.n+' of '+e.need+' nights)':fTod(e.lo)+' – '+fTod(e.hi);
+ row=(l,f)=>`<tr><th scope="row">${esc(l)}</th>${cols.map(([,s])=>`<td>${esc(s.n?f(s):'—')}</td>`).join('')}</tr>`,tE=e=>e.learn?'Learning ('+e.n+' of '+e.need+' nights)':fTod(e.lo)===fTod(e.hi)?'about '+fTod(e.lo):fTod(e.lo)+' – '+fTod(e.hi);
  let h=card('Nap window',napCard(R,now,false)||'<p class="sub">Nap-window estimates are off. Turn them on in Settings › Intelligence.</p>');
  h+=card('Bedtime and waking',`<dl class="hand"><dt>Typical bedtime</dt><dd>${esc(tE(ne.bed))} ${ne.bed.learn?'':tag('est')+' <span class="badge">'+CONFW[ne.bed.conf]+'</span>'}</dd><dt>Typical wake-up</dt><dd>${esc(tE(ne.wake))} ${ne.wake.learn?'':tag('est')+' <span class="badge">'+CONFW[ne.wake.conf]+'</span>'}</dd></dl><p class="small mt6">The middle half of the last 14 nights’ recorded night sleep (first sleep of the evening, last wake-up of the night).</p>`);
  h+=card('Sleep patterns',`<div class="rwrap" tabindex="0" role="region" aria-label="Sleep patterns table"><table class="rtab"><caption class="vh">Recorded sleep, compared</caption><tr><th scope="col">${tag('rec')}</th>${cols.map(([l])=>`<th scope="col">${esc(l)}</th>`).join('')}</tr>
@@ -3112,7 +3113,7 @@ document.addEventListener('focusin',e=>{const el=e.target,m=$('#pmain');if(m.hid
    On open, on return to the app and every 10 min, compare with the server.
    Idle: reload into the new version straight away.
    Monitoring or watching: never cut the stream; update the moment the session ends, or on tap. */
-const VER='2026.12.10-2';
+const VER='2026.12.10-3';
 if(PREVIEW){$('#testV').hidden=false;document.title='TEST · '+document.title}
 $('#verH').textContent='Version '+VER+(PREVIEW?' (test version)':'');$('#verS').textContent='Version '+VER+'.';
 let pendingVer=null;
