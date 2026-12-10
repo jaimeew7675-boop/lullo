@@ -2794,7 +2794,10 @@ async def test_intel(browser):
     check("an owner turns sound analysis on from the phone", await wait_for(n, "window.__lullo.SND.SA.on===true", 5000) and
           await wait_for(a, "window.__lullo.C.sai&&window.__lullo.C.sai.on===true", 5000) and await wait_for(b, "window.__lullo.C.sai&&window.__lullo.C.sai.on===true", 5000))
     check("parents see the state but not the owner controls", await b.evaluate("(()=>{document.querySelector('#nav [data-tab=set]').click();return document.querySelector('#aiSAB').hidden})()"))
-    # alerts don't depend on it: the detector's state reaches phones exactly as before
+    # alerts don't depend on it: the detector's state reaches phones exactly as before.
+    # The fake microphone's regular beeps can make the detector report fussing, which (rightly) hides the "Crying ended"
+    # card; silence the track (still live, so health is unaffected) until the feedback below is saved.
+    await n.evaluate("window.__lullo.N.stream.getAudioTracks().forEach(t=>t.enabled=false)")
     await n.evaluate("window.__lullo.setSt('cry')")
     got = await wait_for(a, "window.__lullo.C.st==='cry'", 5000)
     check("with sound analysis on, crying still reaches the phones from the cry detector", got)
@@ -2828,6 +2831,7 @@ async def test_intel(browser):
             break
         await n.wait_for_timeout(150)
     check("feedback is saved on the episode for everyone, with who added it", r and sorted(r.get("o", [])) == ["fed", "held"] and r.get("ub") == "Sam", str(r)[:200])
+    await n.evaluate("window.__lullo.N.stream.getAudioTracks().forEach(t=>t.enabled=true)")
     check("the question goes away once answered", await wait_for(a, "document.querySelector('#fbC').hidden", 3000))
 
     # ---- hostile and malformed feedback ----
