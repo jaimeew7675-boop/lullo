@@ -1,0 +1,104 @@
+# Phase 7 test results
+
+Final regression on `9f21f52` (version `2026.12.10-2`), branch `phase-7-intelligence`, 10 December 2026. These are automated browser tests on Linux:
+- fake cameras and microphones
+- local PeerJS and static servers
+- made-up care entries
+- synthetic, generated sounds
+
+**They are not real-device tests, and no real infant recording was used.** No iPhone, iPad or Android device has run this version (see `docs/MANUAL_DEVICE_TESTING.md`, test 13). Phone and tablet sizes are Chromium emulation. Lullo is not a medical device and does not monitor breathing.
+
+## Summary
+
+| Run | Command | Result |
+|---|---|---|
+| Playwright Chromium, every group (includes the new `intel` group) | `CHROME=/opt/pw-browsers/chromium bash tests/run.sh` | **500/500**: `intel` 82, `care` 88, other groups 330 (the same 330 as in Phase 6) |
+| Cross-browser pairs (Chromium, Firefox, WebKit), with a care check and a Phase 7 check in every pair | `bash tests/run.sh compat` (on `35a1699`, test-only changes since `9f21f52`) | **182/182**, all 8 engine pairs. In each pair, sound analysis runs on the nursery's engine, a detected episode reaches the phone and Insights draws it. axe-core is clean on Care › Insights in Firefox and WebKit |
+| Sound analysis accuracy, held-out synthetic test set (170 clips, run once with frozen weights) | `tools/sound-eval.py` | See below and `docs/INTELLIGENCE_ACCURACY.md` |
+| CSP hashes | `python3 tools/csp-hash.py --check` | TODO |
+| Vendored libraries byte-identical to npm, SRI hashes | `python3 tools/verify-vendor.py` | TODO |
+| Secret scan, tracked files and full history | `python3 tools/secret-scan.py --history` | TODO |
+| `npm audit` | `npm audit` | TODO |
+| Performance, before and after | `tests/perf.py` | TODO |
+| Endurance, real time, sound analysis on | `tests/endurance.py --sound-analysis` | TODO |
+| Lint of the inline script (ESLint 9, recommended rules, browser globals) | (not in the repository) | 0 problems apart from the `peerjs` global the vendored library defines |
+
+## The `intel` group (82 checks)
+
+What it covers, against a real nursery and real paired phones (owner, parent, viewer, and a phone running the released Phase 6 page):
+
+- **Sound analysis is not in charge.**
+  - It is off by default.
+  - Only an owner can turn it on. A parent's `sactl`, malformed commands and extra keys change nothing.
+  - With it on, crying still reaches every phone from the cry detector.
+  - Phones learn its state through `sai`.
+  - A nursery reloaded with analysis on and a learned room starts normally (F31).
+- **Detected episodes.**
+  - An episode is recorded when crying ends and synced to phones.
+  - The context card shows recent care while crying is detected, says it isn't the reason, and leaves the crying status on screen.
+  - "What happened?" saves outcomes and a "not crying" mark.
+  - Malformed feedback, feedback on a record that isn't an episode, and `__proto__` keys are refused.
+  - Phones can't create or rewrite `epi` or `sth` records (`kind`).
+  - A burst of 60 feedback messages is cut to 20.
+  - A viewer gets no episodes or insights and is refused feedback and settings.
+- **Soothing sessions.** A sound played for 10 s or more is recorded, with who started it; one stopped within 10 s isn't. Soothe shows what was used, with the correlation caveat. The volume is never raised.
+- **Insights from recorded sleep.**
+  - The nap estimate shows "Learning your routine" until there is enough sleep recorded.
+  - With a week of naps it gives an estimated window with confidence and sources. The window matches the recorded awake windows (85–100 min).
+  - Shifting the estimate moves it by 15 minutes. It can be turned off on one phone.
+  - Bedtime is 7:30 pm from recorded nights. The comparison columns show yesterday, the last 7 days, the 7 days before and the last 30 days.
+  - Labels say Recorded, Detected and Estimated.
+- **Edge cases.**
+  - Missing days are averaged over days with sleep recorded (3 of 7).
+  - Bedtimes either side of midnight stay together.
+  - Across the daylight-saving change (America/New_York, 8 March 2026), bedtimes keep their local clock time and awake windows use the real elapsed time.
+  - Sleep is never inferred: no sleep record comes from detection.
+- **Weekly report.** It lists feeds, sleep, diapers, tummy time, crying and soothing with changes. The CSV is made on the phone. It has no judgement words, and it prints with the not-a-medical-device statement.
+- **Routines.**
+  - Suggestions come from history and are added only after Review and Save; Review fills the time from the records.
+  - A due routine shows with Snooze and Dismiss, which are kept per phone.
+  - Bad routine values are refused.
+  - The nursery marks a routine as reminded when it is due.
+  - Routine reminders can be turned off on one phone.
+- **Deletion.**
+  - Deleting an episode deletes what was learned from it.
+  - Clear intelligence history deletes episodes, soothing sessions and learning on the nursery and every phone, and keeps care entries. No copy is left in the nursery's `localStorage`.
+  - Episodes and sessions expire after at most 90 days (less with shorter retention); routines stay.
+- **Older versions:** a Phase 6 phone (the released page, served from `tests/fixtures/`) pairs with this nursery, keeps working and skips the new record kinds.
+- **Layout and accessibility.** At 320 px, Insights, Routines and Settings don't scroll sideways. axe-core is clean on Insights (dark, light, night), Routines, Settings › Intelligence and Home with Insights.
+- **Monitoring and errors.** Video and sound levels carried on throughout, with no console errors on the nursery or any phone.
+
+## Sound analysis accuracy (synthetic)
+
+Full method and per-class results: `docs/INTELLIGENCE_ACCURACY.md`. Held-out synthetic test set, 170 clips, 60 with crying, weights frozen before it was generated:
+
+| | Precision | Recall | False-positive rate | False-negative rate |
+|---|---|---|---|---|
+| Existing cry detector, Crying alert | 0.526 | 0.833 | 0.409 | 0.167 |
+| Sound analysis verdict, cry-like (experimental) | 1.000 | 0.983 | 0.000 | 0.017 |
+
+These clips come from Lullo's own generator, so the figures are optimistic and say nothing reliable about real babies. Sound analysis stays experimental and off by default.
+
+## Bugs found by the tests and fixed
+
+Each was fixed in the app or the test, and the affected groups were rerun. No check was removed or loosened.
+
+| Found by | Problem | Kind | Fix |
+|---|---|---|---|
+| Code review during Phase 7 | The nursery's sound analysis card used a date helper before it was defined. With analysis on and a room learned, the nursery script would stop on reload (F31) | App bug (nursery, never released) | The card formats the date itself; `intel` reloads a nursery in that state |
+| `intel` (axe at 320 px) | Below 380 px the live toolbar's labels were hidden with `display:none`, so the buttons had no accessible names | App bug (phone, since Phase 5) | Visually hidden instead |
+| `intel` (axe, light and night themes) | The Detected label's colour failed contrast | App bug (phone) | Uses the default badge colours |
+| `intel` (axe) | The scrollable comparison tables couldn't be reached by keyboard | App bug (phone) | Focusable regions with names |
+| `intel` (320 px) | The weekly report's date bar was 329 px wide on a 320 px screen | App bug (phone) | Shorter dates; the comparison note on its own line |
+| `a11y` (existing) | The five Settings › Intelligence switches were named with `aria-labelledby`. That is valid, but the check of visible controls counts only `aria-label`, text, labels, title and placeholder. | App consistency (phone) | `aria-label`, as every other switch uses; the check is unchanged |
+| `ui` (existing) | The preferences check expected the Phase 6 Home cards and preferences | Test out of date | Expects the Insights card and the `ai` preferences, including hostile values being cleaned |
+| `intel` | Text checks read `innerText`, which follows CSS upper-casing; ids starting with a digit weren't quoted in selectors; the print stub left the page in print mode | Test bugs | `textContent`, quoted selectors, `afterprint` dispatched |
+| `intel` | The "Crying ended" card hides again if the fake microphone's beeps make the detector report fussing, so a click could miss it | Test timing | Waits for the card and retries up to 4 times |
+| compat (new Phase 7 check) | The check looked for the word "Detected", but the episodes card says "Crying and fussing (detected)" | Test bug | Looks for the heading and the episode count line |
+
+## Earlier runs
+
+- **`intel` development runs** on `2026.12.10-1`: failures as listed above, each fixed. The final `intel` run on `2026.12.10-1` passed 81/81.
+- **`ui` and `care`** on `2026.12.10-1`: `care` passed in full; `ui` had 3 failures (the preferences check, and contrast in the light and night themes), all fixed.
+- **First full regression** on `e65d4fe` (`2026.12.10-1`): stopped by a container restart. Before that, 1 failure (the `a11y` switch names, above) and no others in the groups it reached.
+- **Cross-browser run** on `35a1699`: the new Phase 7 check failed in every pair because it looked for the wrong word (above). Every other check passed (107 before it was stopped). The rerun with the corrected check passed 182/182.
