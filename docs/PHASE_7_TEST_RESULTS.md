@@ -21,7 +21,7 @@ Final regression on `33e2b70` (version `2026.12.10-4`, the code in the pull requ
 | Secret scan, tracked files and full history | `python3 tools/secret-scan.py --history` | No secrets found |
 | `npm audit` | `npm audit` | 0 vulnerabilities |
 | Performance, before and after | `tests/perf.py` | Released `2026.12.08-6` against `2026.12.10-2` with analysis off and on, 2 alternating runs each, every run valid. No measurable CPU change on the nursery or phones; phone heap about 0.3–0.4 MB higher, nursery about 0.35 MB higher with analysis on; bitrate unchanged. Page +22.0 KB gzip (135.7 KB). Details: `docs/PERFORMANCE_REPORT.md` |
-| Endurance, real time, sound analysis on | `tests/endurance.py --sound-analysis` | TODO |
+| Endurance, real time, sound analysis on | `tests/endurance.py --sound-analysis` | 60.1 minutes of real time with 2 phones and analysis on: **all 13 checks pass** (run 7b). Every simulated cry reached the phone, monitoring stayed live at all 60 samples, analysis stayed in full mode, no leaks or errors. The first run (7a) failed only its cry check, which looked once 5 s after each cry while the nursery's own detector had already returned to Quiet, as the released version also does; the check was fixed and the run repeated. Details: `docs/PERFORMANCE_REPORT.md` |
 | Lint of the inline script (ESLint 9, recommended rules, browser globals) | (not in the repository) | 0 problems apart from the `peerjs` global the vendored library defines |
 
 ## The `intel` group (84 checks)
@@ -99,6 +99,7 @@ Each was fixed in the app or the test, and the affected groups were rerun. No ch
 | Screenshot review | "Yesterday" showed a typical wake-up of 4:04 PM. Wake-ups were measured from 4 am, so a night that ended at 1:38 AM counted as the following night, and the median of 1:38 AM and 6:30 AM came out in the afternoon | App bug (phone) | Wake-ups are measured from noon, like bedtimes; `intel` checks 1:38 AM and 6:30 AM |
 | Screenshot review | "6:30 AM – 6:30 AM" when every recorded night was the same; the nursery card read "high confidence Room not learned yet" | Wording (phone, nursery) | One time ("about 6:30 AM"); a full stop |
 | compat (new Phase 7 check) | The check looked for the word "Detected", but the episodes card says "Crying and fussing (detected)" | Test bug | Looks for the heading and the episode count line |
+| Endurance run 7a | The cry check looked at the phone once, 5 s after each simulated cry. With a sound playing, the nursery's own detector had already put the state back to Quiet, since the fake microphone's beeps are below the raised lines. The released version does exactly the same, so the detector is unchanged | Test bug | The check now watches for each cry as it arrives; run 7b passed |
 
 ## Intermittent: a test connection closes before the challenge
 

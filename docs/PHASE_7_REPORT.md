@@ -132,9 +132,9 @@ No new outside service was added, and nothing new leaves the house apart from th
 |---|---|
 | Every group in Playwright Chromium (`bash tests/run.sh`), on `2026.12.10-4` | **501/502**. The failure was a test connection that closed before the nursery's challenge. It happened in 5 of 40 runs of the `attacks` group, each time on a different check. The cause is not yet found; the test now reports it and reconnects, with no check changed ([details](PHASE_7_TEST_RESULTS.md#intermittent-a-test-connection-closes-before-the-challenge)). The earlier full run on `2026.12.10-2` passed 500/500 |
 | Cross-browser: every pair of Chromium, Firefox and WebKit (`bash tests/run.sh compat`), with a care check and a Phase 7 check in each | **182/182** (on `2026.12.10-2`) |
-| Endurance in real time, sound analysis on | TODO |
+| Endurance in real time, sound analysis on | **PASS** on a second 60.1-minute run (13/13 checks). The first run's cry check was faulty and has been fixed; [details](PERFORMANCE_REPORT.md) |
 | Vendored libraries, secret scan with history, `npm audit`, CSP hashes | All pass on `2026.12.10-4`: libraries byte-identical to npm with matching SRI, no secrets, 0 vulnerabilities, hashes up to date |
-| CI on the pull request | TODO |
+| CI on the pull request | **Green** on jaimeew7675-boop/lullo#9: end-to-end, security, accessibility and mobile; cross-browser (Firefox, WebKit, Edge); supply chain, secrets and CSP |
 
 Bugs the tests and the screenshot review found are listed in [PHASE_7_TEST_RESULTS.md](PHASE_7_TEST_RESULTS.md#bugs-found-by-the-tests-and-fixed). The ones caregivers would have seen:
 - the nursery stopping on reload with analysis on (F31)
@@ -217,7 +217,7 @@ Revert the Phase 7 merge on `main` with a **higher `VER`**.
 | Alerts not suppressed | PASS | No code path from analysis or feedback into the detector; tested with analysis on |
 | Security | PASS | New messages with schemas, permissions, limits and tests; viewers get nothing; older versions handled; no new services |
 | Performance | PASS | Monitoring CPU and bitrate unchanged; memory +0.3–0.4 MB |
-| Automated tests and CI | TODO | |
+| Automated tests and CI | PASS, one open item | 501/502 on the final code, with the one failure an intermittent test connection problem (5 of 40 `attacks` runs) whose cause is not found yet; `intel` 84/84; cross-browser 182/182; endurance 13/13 over 60 minutes with analysis on; CI green |
 | Accessibility | PARTIAL | axe clean in three themes and in Firefox and WebKit, 320 px reflow; no real screen reader |
 | Mobile | PARTIAL | Emulated sizes only |
 | Production readiness | NOT VERIFIED | Needs the owner's approval and device tests 13 (and 1–12) |

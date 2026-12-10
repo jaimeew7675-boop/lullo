@@ -98,6 +98,8 @@ Each cell is before → after (analysis off) → after (analysis on).
 | 4 | `37307a5`, as run 3 | **480.1 minutes** (8 hours) | 3 | **PASS**, all 12 checks |
 | 5 | Phase 5 `2026.12.06-8` (`index.html` identical to the released file) | **180.1 minutes** (3 hours) | 2 | **PASS**, all 11 checks |
 | 6 | Phase 6 `2026.12.08-4` (`a58566c`; `index.html` identical to `523a398`, the final regression) | **60.1 minutes** (1 hour) | 2 | **PASS**, all 11 checks |
+| 7a | Phase 7 `2026.12.10-4` (`33e2b70`), sound analysis on | **60.1 minutes** (1 hour) | 2 | **FAIL**: 12 of 13 checks passed. The new cry check failed because of a fault in the check itself (below) |
+| 7b | Phase 7 `2026.12.10-4` (`index.html` as in 7a), sound analysis on, cry check fixed | **60.1 minutes** (1 hour) | 2 | **PASS**, all 13 checks |
 
 **Run 1 details (60.1 min):**
 
@@ -151,6 +153,38 @@ Each cell is before → after (analysis off) → after (analysis on).
 - Raw results: `docs/evidence/endurance-60m-phase6-523a398.json`.
 
 An earlier attempt at run 1 was stopped at 17 minutes and discarded: the script didn't tap Watch the nursery after reloading, so from minute 10 only one phone was really being tested. The script now does, and fails the run if a phone doesn't rejoin within 60 s.
+
+**Runs 7a and 7b (Phase 7, sound analysis on):**
+
+- **What they covered:**
+  - Two 1-hour runs, not a night. 7a ran from 03:31 to 04:31 UTC and 7b from 04:36 to 05:36 UTC, both on 10 December 2026.
+  - The script turned the experimental sound analysis on for the whole run (`--sound-analysis`). It adds two checks:
+    - every simulated cry reaches the main phone as Crying;
+    - analysis stays on in full mode, and its learning store stays within 60 entries.
+- **The fault in 7a's check.** 7a looked at the phone once, 5 s after each simulated cry, and recorded all 20 as missed.
+  - A trace showed the nursery's own detector putting the state back to Quiet within about a second.
+  - With a sound playing, the fake microphone's beeps fall below the raised lines.
+  - The released `2026.12.08-6` does exactly the same with analysis off, so the detector is unchanged.
+  - The check now watches for each cry as it arrives, as the e2e tests do. In 7b, all 20 reached the phone.
+- **Sound analysis in 7b:** on and in full mode at the end, never slowed or paused by its cost guard. 8 detected episodes and 12 soothing sessions were recorded; 3 learning examples were kept.
+- **Monitoring:**
+  - Live at all 60 samples in both runs. Both phones were authenticated with video frames advancing, and neither was ever marked lost.
+  - The second phone rejoined within 60 s after each reload.
+- **Memory (7b):**
+  - Nursery heap 3.2–4.2 MB (3.46 MB after warm-up → 3.64 MB at the end).
+  - Phone 1 heap 3.0–3.5 MB (3.24 → 3.34 MB).
+  - Phone 2, which reloads, 3.1–4.2 MB (3.51 → 4.20 MB, within the 1.5× limit).
+  - Nursery DOM nodes 4,097–4,163.
+- **Resources:**
+  - At most 4 open peer connections on the nursery.
+  - 1 AudioContext.
+  - 8–9 interval timers and at most 1 pending timeout.
+  - No script or console errors.
+- **CPU and network:**
+  - Nursery main-thread CPU 8.6% of one core (7a: 7.8%).
+  - Phone bitrate 636–754 kbit/s; round trip 0–4 ms (same machine).
+  - Compare CPU only within a run. The like-for-like comparison is the Phase 7 section above.
+- **Raw results:** `docs/evidence/endurance-60m-sa.json` (7b) and `docs/evidence/endurance-60m-sa-run1.json` (7a).
 
 ### Not run here
 
