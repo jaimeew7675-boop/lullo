@@ -728,7 +728,8 @@ async def test_attacks(browser):
 
     await fresh(a, nid)
     await a.evaluate(f"atk.auth({{room:'{code}',inv:'ABCDEFGH'}})")
-    check("a wrong invite code is denied", await deny_of(a) == "invite")
+    w = await deny_of(a)
+    check("a wrong invite code is denied", w == "invite", f"{w} {await a.evaluate('atk.types()')}")
 
     await fresh(a, nid, "binary")
     await a.wait_for_timeout(1000)
