@@ -25,6 +25,10 @@ On branch `phase-7-intelligence`, awaiting the owner's approval. Not verified on
 
 **Older versions:** a Phase 6 phone keeps working with this nursery and ignores the new records. A Phase 7 phone with a Phase 6 nursery hides sound analysis and Routines and says the nursery needs updating.
 
+## Repository maintenance, 9 December 2026 (no change to the app)
+
+- `qrcode-generator` 1.4.4 → 1.5.2 (Dependabot pull request [jaimeew7675-boop/lullo#7](https://github.com/jaimeew7675-boop/lullo/pull/7), done by hand so the vendored copy stays checked). The library's `qrcode.js` in 1.5.2 is byte-identical to 1.4.4, so `vendor/qrcode.js` and its integrity hash are unchanged and devices download nothing new; `VER` stays `2026.12.08-6`. Updated: `package.json`, `package-lock.json`, the pin in `tools/verify-vendor.py`, and `docs/sbom.cdx.json` (regenerated; it now also lists `axe-core`, the test-only accessibility checker added in Phase 4).
+
 ## 2026.12.08-6: Phase 6 care diary (production, released 8 December 2026)
 
 Released on 8 December 2026 with the owner's approval (pull request [jaimeew7675-boop/lullo#8](https://github.com/jaimeew7675-boop/lullo/pull/8)). Served by GitHub Pages within a minute of the merge (`52f9e15`); on the live site the live test passed 7/7 through the real PeerJS cloud and the release check workflow was green. Not verified on real devices: test 12 in `docs/MANUAL_DEVICE_TESTING.md` is still to be run. On first load the nursery moves the old care log into the new diary; after the update, take a care backup on the nursery (dashboard, Care history, Back up).

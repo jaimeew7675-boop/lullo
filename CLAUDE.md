@@ -13,7 +13,7 @@ Lullo is a two-device baby monitor that runs in the browser. One device (iPad, t
 
 ## Architecture
 
-- **Libraries (vendored, pinned):** `vendor/peerjs.min.js` (peerjs 1.5.5) and `vendor/qrcode.js` (qrcode-generator 1.4.4), loaded with SRI. Fonts: Young Serif + Nunito Sans in `fonts/` (latin + latin-ext). No CDN or font service is contacted.
+- **Libraries (vendored, pinned):** `vendor/peerjs.min.js` (peerjs 1.5.5) and `vendor/qrcode.js` (qrcode-generator 1.5.2; its `qrcode.js` is byte-identical to 1.4.4), loaded with SRI. Fonts: Young Serif + Nunito Sans in `fonts/` (latin + latin-ext). No CDN or font service is contacted.
 - **Connection:** WebRTC through PeerJS. The free PeerJS cloud server is used only for signalling; video and audio go peer to peer (DTLS-SRTP), with PeerJS's default STUN/TURN. Add `?peer=host:port` (and `&ps=1` for TLS) to point at another PeerJS server; the tests use this. It only works when the page itself is on `localhost`/`127.0.0.1`, so a crafted link can't send a nursery's code to someone else's server.
 - **Pairing (see `docs/SECURITY_ARCHITECTURE.md`):** the nursery's 12-character **room code** (`lullo-code`) is only an address: its peer id is `lullo-<code lowercase>`. Access needs a **device key** and an **invitation**:
   - Every device has an ECDSA P-256 key pair (WebCrypto, private key non-extractable, IndexedDB `lullo`/`keys`/`device`). Device id = first 96 bits of SHA-256 of the public key (16 base64url chars).
