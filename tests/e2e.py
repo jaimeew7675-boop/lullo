@@ -718,11 +718,14 @@ async def test_attacks(browser):
 
     await fresh(a, nid)
     await a.evaluate(f"atk.auth({{room:'{code}'}})")
-    check("an unknown device without an invite is denied", await deny_of(a) == "unknown")
+    w = await deny_of(a)
+    check("an unknown device without an invite is denied", w == "unknown", f"{w} {await a.evaluate('atk.types()')}")
 
     await fresh(a, nid)
     await a.evaluate(f"atk.auth({{room:'{code}',v:1}})")
-    check("a phone running the old protocol (no media hold-back) is told to update", await deny_of(a) == "update")
+    w = await deny_of(a)
+    check("a phone running the old protocol (no media hold-back) is told to update", w == "update",
+          f"{w} {await a.evaluate('atk.types()')}")
     check("old-version refusals don't count towards the pairing lockout", await n.evaluate(f"{LN}.fails.length") == 0,
           str(await n.evaluate(f"{LN}.fails.length")))
 
