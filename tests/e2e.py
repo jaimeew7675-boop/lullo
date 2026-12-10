@@ -672,6 +672,9 @@ async def new_attacker(ctx):
     return pg
 
 
+_ATK = {}
+
+
 async def fresh(a, nid, ser="json"):
     """New connection from the attacker page, with an empty log.
 
@@ -679,8 +682,20 @@ async def fresh(a, nid, ser="json"):
     from a peer id it still has open, which would make the next check depend on timing."""
     await wait_for(a, "!atk.isOpen()", 3000)
     await a.wait_for_timeout(200)
-    await a.evaluate("atk.log=[]")
-    ok = await a.evaluate(f"atk.connect('{nid}','{ser}')")
+    for attempt in range(3):
+        await a.evaluate("atk.log=[]")
+        ok = await a.evaluate(f"atk.connect('{nid}','{ser}')")
+        if ser != "json" or await wait_for(a, "atk.types().includes('chal')", 6000):
+            break
+        # The connection never reached the nursery's challenge, so nothing about the nursery's answers can be
+        # checked on it. Say so (with what the nursery holds for this peer id) and connect again, as a phone would.
+        st = await _ATK["n"].evaluate(
+            f"(()=>{{const p={LN}.parents.get({json.dumps(await a.evaluate('atk.peer.id'))});"
+            "return p?{dev:!!p.dev,pend:!!p.pend,age:Date.now()-p.t0}:null}})()") if _ATK.get("n") else "?"
+        print(f"NOTE  connection {attempt + 1} closed before the nursery's challenge "
+              f"(opened: {ok}, log: {await a.evaluate('atk.types()')}, nursery entry: {st}); connecting again")
+        await wait_for(a, "!atk.isOpen()", 3000)
+        await a.wait_for_timeout(1000)
     await a.wait_for_timeout(300)
     return ok
 
@@ -698,6 +713,7 @@ async def test_attacks(browser):
     n = await nctx.new_page()
     n.on("dialog", lambda d: asyncio.ensure_future(d.accept()))
     watch_errors(n, "nursery", errors)
+    _ATK["n"] = n
     code = await start_nursery(n)
     nid = "lullo-" + code.lower()
     light0 = await n.evaluate(f"JSON.stringify({LN}.light)")
