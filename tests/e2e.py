@@ -3064,8 +3064,21 @@ async def test_intel(browser):
     await axe(m, "Home with Insights")
     await m.screenshot(path=str(OUT / "intel-home-320.png"), full_page=True)
     check("monitoring carried on throughout", await video_moving(a) and await a.evaluate("Date.now()-window.__lullo.C.lvAt<2500"))
+
+    # ---- a nursery reloaded with sound analysis on and a learned room starts normally (F31) ----
+    rctx = await context(browser)
+    r = await rctx.new_page()
+    watch_errors(r, "reloaded nursery", errors)
+    await start_nursery(r)
+    await r.evaluate("(async()=>{const S=window.__lullo.SND;await S.saCtl('on');S.SA.room={at:Date.now(),b:Array(24).fill(-70)};await S.saCtl('on')})()")
+    saved = await r.evaluate("JSON.parse(localStorage.getItem('lullo-sa')||'{}')")
+    await r.reload()
+    await resume(r)
+    back = await wait_for(r, "window.__lullo&&window.__lullo.SND.SA.on===true&&!!window.__lullo.SND.SA.room&&document.querySelector('#nSAOn').textContent==='Turn off'", 15000)
+    check("a nursery reloaded with sound analysis on and a learned room starts and shows its analysis card",
+          bool(saved.get("on")) and bool(saved.get("room")) and back, str(saved)[:120])
     check("no errors on the nursery or phones", not errors, "; ".join(errors)[:300])
-    for c in (nctx, actx, bctx, vctx, octx, mctx):
+    for c in (nctx, actx, bctx, vctx, octx, mctx, rctx):
         await c.close()
 
 

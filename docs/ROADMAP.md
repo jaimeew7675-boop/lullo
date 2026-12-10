@@ -17,7 +17,7 @@ Lullo is not a medical device and does not monitor breathing. No phase changes t
 | 4 | Release verification | Implemented; released 7 Dec 2026 (`2026.12.06-4`); not Verified (owner device tests outstanding) |
 | 5 | Complete UI/UX overhaul | Implemented; released 7 Dec 2026 (`2026.12.06-8`); not Verified (owner device tests outstanding) |
 | 6 | Advanced baby care | Implemented; released 8 Dec 2026 (`2026.12.08-6`); not Verified (owner device tests outstanding) |
-| 7 | Lullo Intelligence | Planned |
+| 7 | Lullo Intelligence | Implemented on branch `phase-7-intelligence` (`2026.12.10-1`); not released; not Verified. Sound analysis experimental and off by default |
 | 8 | Advanced monitoring | Planned (some parts already exist) |
 | 9 | Independent infrastructure | Planned; needs owner decision on spending |
 | 10 | Native applications | Planned; needs developer accounts |
@@ -89,12 +89,12 @@ Lullo is not a medical device and does not monitor breathing. No phase changes t
 ## Phase 7: Lullo Intelligence
 
 - **Objective:** helpful observations from the family's own data, computed on the device.
-- **Features:** [ ] personalized noise detection · [ ] cry and fuss classification · [ ] false-positive feedback · [ ] care-history suggestions · [ ] estimated nap windows · [ ] sleep pattern summaries · [ ] adaptive soothing suggestions
-- **Dependencies:** Phase 6 data.
-- **Acceptance criteria:** every result is labelled as an estimate; the user can correct it; nothing is sent off the device.
-- **Security requirements:** on-device processing only; no audio leaves the nursery for analysis.
-- **Testing:** labelled test recordings (synthetic or consented), false-positive rates published.
-- **Complexity:** High. **Status:** Planned. **Blockers:** Phase 6.
+- **Features:** [x] personalized noise detection (room profile, experimental) · [x] cry and fuss classification (experimental labels beside the unchanged detector, off by default) · [x] false-positive feedback ("What happened?", affects labels only) · [x] care-history context while crying is detected · [x] estimated nap windows (ranges, confidence, sources, adjustable, can be turned off) · [x] sleep pattern summaries (recorded sleep only) · [x] soothing summaries (correlation only, never changes playback) · [x] Insights dashboard · [x] weekly report (CSV, print) · [x] routines and suggested routines (applied only after review) · [x] Settings › Intelligence (switches, reset, clear)
+- **Dependencies:** Phase 6 data. Done.
+- **Acceptance criteria:** every result is labelled as recorded, detected or estimated; the user can correct it; nothing is sent off the device. Met in automated tests (`intel` group); see `docs/PHASE_7_TEST_RESULTS.md`.
+- **Security requirements:** on-device processing only; no audio leaves the nursery for analysis. Met: three new messages (`sai`, `cfb`, `sactl`) with schemas, permissions and tests; `docs/THREAT_MODEL.md` (Phase 7).
+- **Testing:** labelled test recordings, false-positive rates published: synthetic only so far (`docs/INTELLIGENCE_ACCURACY.md`). **Not met for real crying:** no consented real recordings were available, so sound analysis stays experimental and off by default.
+- **Complexity:** High. **Status:** Implemented on `phase-7-intelligence` (`2026.12.10-1`), not released, not Verified. Report: `docs/PHASE_7_REPORT.md`. **Blockers:** owner approval to release; owner device tests (`docs/MANUAL_DEVICE_TESTING.md`, tests 12 and 13); a consented, licensed set of real infant recordings before sound analysis could leave experimental status.
 
 ## Phase 8: Advanced monitoring
 
@@ -138,5 +138,5 @@ Lullo is not a medical device and does not monitor breathing. No phase changes t
 
 ## Earlier ideas kept for later
 
-- Cry translator (likely reason from the care log) → Phase 7.
-- Sleep forecast → Phase 7 (estimated nap windows).
+- Cry translator (likely reason from the care log) → Phase 7 deliberately does **not** do this: it shows care context while crying is detected, labelled as not the reason. Lullo doesn't claim to translate crying.
+- Sleep forecast → Phase 7 (estimated nap windows, as ranges from recorded sleep; never a schedule).

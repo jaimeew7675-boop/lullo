@@ -2,7 +2,7 @@
 
 A step-by-step checklist for testing Lullo on your own devices. Automated tests run in a desktop browser with a fake camera and microphone; they can't show how a real iPad, iPhone, webcam, Wi-Fi network or locked screen behaves. Only these tests can.
 
-**Status, 8 December 2026:** production is `2026.12.08-6` (Phases 4, 5 and 6), released by the owner's decision before any of these tests were run. Every step is NOT VERIFIED until you test it. Tests 1 to 12 apply to the live version; test 11 covers the Phase 5 interface and test 12 the Phase 6 care diary.
+**Status, 8 December 2026:** production is `2026.12.08-6` (Phases 4, 5 and 6), released by the owner's decision before any of these tests were run. Every step is NOT VERIFIED until you test it. Tests 1 to 12 apply to the live version; test 11 covers the Phase 5 interface and test 12 the Phase 6 care diary. Test 13 covers the Phase 7 candidate (`2026.12.10-1`, not released): run it on the preview or a local copy. Tests 1 to 12 are still outstanding and still matter; Phase 7 doesn't replace them.
 
 **Before you start**
 
@@ -171,3 +171,22 @@ Use the preview copy or a local copy; don't test on the live site until it is re
 | 12.9 | Remove a test phone on the nursery while it has the diary open | Its Care section empties; the diary is gone from it | | NOT VERIFIED | | |
 | 12.10 | While logging care on the phone, make a crying sound near the iPad | Crying alarm still sounds at once; video keeps playing | | NOT VERIFIED | | |
 | 12.11 | A reminder 2 minutes ahead, marked for locked phones, with ntfy on | The ntfy app shows "Care reminder from Lullo" with no details; an open phone shows the reminder | | NOT VERIFIED | | |
+
+## Test 13: Phase 7 Lullo Intelligence (`2026.12.10-1`, candidate)
+
+Use the preview copy or a local copy, not the live site. Use a played crying sound from another device, never a real baby. Lullo is not a medical device and does not monitor breathing; keep normal supervision in place.
+
+| # | Do this | Expected result | Actual result | Status | Device / browser | Date |
+|---|---|---|---|---|---|---|
+| 13.1 | iPad (nursery) and iPhone: with sound analysis **off** (the default), play a crying sound near the iPad | Crying alarm on the iPhone exactly as before; Home shows the context card (last feed, diaper, awake time) and "not the reason for crying" | | NOT VERIFIED | | |
+| 13.2 | Owner iPhone: Settings › Intelligence › Sound analysis › Turn on, then Learn the room in a quiet room | The iPad's dashboard and the iPhone's Monitor say it is on; learning finishes after about 30 s with a note | | NOT VERIFIED | | |
+| 13.3 | With analysis on: play a crying sound, then speech or a TV show, then music near the iPad | Crying alarm still sounds for the crying sound. Note which label Monitor shows for each sound (cry-like, talking or TV, music, noise) and whether any alarm sounded for speech, TV or music | | NOT VERIFIED | | |
+| 13.4 | When the crying ends, answer "What happened?" on the iPhone with "Talking or TV" (under "Not crying") | The answer is saved; play the crying sound again: the alarm still sounds | | NOT VERIFIED | | |
+| 13.5 | Leave the iPad monitoring for an hour with analysis on, plugged in | No warnings about analysis being paused; the iPad doesn't get noticeably warm or slow; Monitor never says the analysis was paused (if it does, note it: that is the slow-device guard) | | NOT VERIFIED | | |
+| 13.6 | iPhone: log about a week of made-up sleep entries (or use a test diary), then Care › Insights | Nap window shows as a range with "estimate", how many records it used, and "Learning your routine" before there are enough | | NOT VERIFIED | | |
+| 13.7 | Care › Insights › Weekly report › Spreadsheet, then Print | The share sheet offers Files/Numbers; the printout shows the week's counts with no judgements | | NOT VERIFIED | | |
+| 13.8 | Care › Routines: add a routine 2 minutes ahead with "locked-phone alert" on and ntfy set up; lock the iPhone | The ntfy app shows "Routine reminder from Lullo" with no details; on an open phone the routine appears with Snooze and Dismiss | | NOT VERIFIED | | |
+| 13.9 | Settings › Intelligence: turn off Insights on one phone | Insights disappear on that phone only; the other phone still shows them | | NOT VERIFIED | | |
+| 13.10 | Owner iPhone: Clear intelligence history | Detected crying and soothing history are gone on every phone; feeds, diapers and sleep entries stay | | NOT VERIFIED | | |
+| 13.11 | iPhone in Night theme in a dark room: Home with the context card, Care › Insights, Nightstand | Readable and dim; crying and connection warnings stay on top | | NOT VERIFIED | | |
+| 13.12 | VoiceOver: Care › Insights and the "What happened?" dialog | Labels such as Recorded, Detected and Estimated are read; buttons have sensible names | | NOT VERIFIED | | |

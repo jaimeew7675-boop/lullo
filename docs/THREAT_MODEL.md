@@ -263,6 +263,30 @@ Phase 6 turns the care log into a care diary shared between caregivers: feeds wi
 - **Issue:** during Phase 6, the compatibility path for old phones clamped a `log` time more than 60 s ahead to "now" instead of refusing it as Phase 5 did. Found by the existing `attacks` test.
 - **Fix:** refused again. **Verification:** `attacks`.
 
+## Phase 7 (Lullo Intelligence, candidate 2026.12.10-1)
+
+Phase 7 adds insights worked out on each phone from the care diary, detected crying episodes and soothing sessions recorded by the nursery, routines, and an experimental sound analysis on the nursery. Design: `docs/INTELLIGENCE_ARCHITECTURE.md`. Pairing, keys, the handshake, media hold-back, the CSP (apart from the two hashes) and the libraries are unchanged. No new outside service; no audio is stored or sent anywhere for analysis.
+
+- **Alerts can't be suppressed by the new code.** Crying, fussing, chimes, the lost-connection alarm and locked-phone alerts still come only from the unchanged detector. Sound analysis and feedback change only a label; there is no code path from them into `detStep` or `setSt`. Tests: `intel` (crying reaches every phone with analysis on and with "not crying" feedback learned) and the unchanged `extras`, `health`, `fake` groups.
+- **Three new messages.** `sai` (nursery → phones) is validated on the phone with enumerated values only; it carries the live label, the same class of information as `st`, so viewers receive it too. `cfb` (phone → nursery, `NEED` log, care rate limit, idempotent op) accepts only known outcome keys and a known "not crying" value, and only for an existing `epi` record. `sactl` (`NEED` manage, owners) accepts five fixed actions. Tests: `intel` (malformed, unknown keys, `__proto__`, wrong target kind, burst of 60 refused after 20, parent and viewer refused for `sactl`, viewer refused for `cfb`).
+- **Nursery-managed records.** `epi` and `sth` are created only by the nursery; `cput` with those kinds is refused (`kind`), so a phone can't forge detected crying or soothing history. A phone with `log` can delete them, as it can any care entry. `rtn` uses the existing `cput` path with its own validated schema (`CF.rtn`). Tests: `intel`.
+- **Viewers and revoked devices.** Episodes, soothing sessions and routines are care records: sent only with `hist` (viewers get none) and subject to the existing removal, expiry and copy-deletion rules. Insights are computed from that copy, so a phone without care data has no insights. Tests: `intel` (viewer gets no care records and is refused), `care` (removed and expired phones).
+- **Deletion and hidden copies.** Learning from an episode is deleted with the episode, on retention, on Clear intelligence history, Clear care history and Delete all data (`saPrune`). Insights are never stored; the phone keeps only switch settings and snoozed or dismissed ids (`lullo-rtnS`, `lullo-fbX`), cleared with the phone's copy. Tests: `intel` (deleting an episode removes its learning; clear leaves no `epi`/`sth` and no learning; no care text in phone `localStorage`).
+- **Routine alerts through ntfy:** fixed text "Routine reminder from Lullo. Open Lullo to see it.", never the routine's name, under the existing 12-an-hour reminder limit.
+- **Compatibility as a security boundary.** A Phase 6 nursery counts unknown messages and drops a phone after 20; a Phase 7 phone therefore sends `sactl`, `cfb` and routine writes only after the nursery has announced `sai`. A Phase 6 phone ignores `sai` and skips the new record kinds. Tests: `intel` (Phase 6 phone against this nursery, using the released page as a fixture).
+- **Denial of service by load.** Sound analysis times itself and drops to a lighter mode over 3 ms per frame and pauses over 6 ms, so a slow device keeps the detector's timing. Episodes are capped at 150 a day and soothing sessions at 300 a day; the learning store at 60 + 60 entries.
+- **New markup** escapes every recorded value with `esc()`; no `style` attributes.
+
+### F31. A reload with sound analysis on and a learned room would stop the nursery page — Medium (reliability), Confirmed in review, Fixed
+
+- **Issue (found during Phase 7 development, never released):** the nursery's sound analysis card used a date helper before it was defined, so with analysis on and a room profile saved, the script stopped on reload.
+- **Fix:** the card formats the date itself. **Verification:** `intel` (reload with analysis on).
+
+### Live toolbar lost its accessible names on narrow screens — Low (accessibility), Confirmed, Fixed
+
+- **Issue (pre-existing since Phase 5):** below 380 px the toolbar labels were hidden with `display:none`, which also removed them from screen readers. Found by axe in the Phase 7 320 px test.
+- **Fix:** visually hidden instead. **Verification:** `intel` and `a11y` axe runs.
+
 ## Status after the security passes (version 2026.12.04-3)
 
 | Finding | Severity | Status | Evidence |
