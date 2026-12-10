@@ -198,7 +198,7 @@ async def run_pair(pw, ne, pe):
         epi = await wait_for(p, "[...window.__lullo.PC.recs.values()].some(r=>r.k==='epi'&&!r.del)", 8000)
         await p.click("[data-tab=care]")
         await p.click("#ctabs [data-cv=ins]")
-        shown = await wait_for(p, "/Detected/.test(document.querySelector('#cView').textContent)&&/Learning your routine/.test(document.querySelector('#cView').textContent)", 5000)
+        shown = await wait_for(p, "(t=>/Crying and fussing \\(detected\\)/.test(t)&&/\\d+ episodes? in the last 7 days/.test(t)&&/Learning your routine/.test(t))(document.querySelector('#cView').textContent)", 5000)
         check(f"{tag}: insights: sound analysis runs on the nursery, the detected crying reaches the phone and Insights shows it",
               sa and epi and shown, f"analysis {sa} ({sa_st}), episode on phone {epi}, Insights {shown}")
         if ne == pe and AXE.exists():
