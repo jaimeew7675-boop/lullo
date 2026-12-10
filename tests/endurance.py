@@ -15,6 +15,7 @@ time on Chrome's moving fake-camera picture.
 Usage (servers from tests/run.sh, or set LULLO_URL / LULLO_PEER):
     python3 tests/endurance.py --minutes 30
     python3 tests/endurance.py --minutes 480 --phones 3     # an overnight run
+    python3 tests/endurance.py --minutes 60 --sound-analysis  # Phase 7: the experimental sound analysis on
 Results: tests/out/endurance-<minutes>m.json and a summary on stdout. Exit 1 if a check fails.
 Durations are wall-clock: nothing is sped up.
 """
@@ -56,7 +57,7 @@ async def page_metrics(cdp, page, extra):
     return c
 
 
-async def run(minutes, phones):
+async def run(minutes, phones, sa=False):
     out = e2e.OUT
     out.mkdir(parents=True, exist_ok=True)
     errors = []
@@ -67,6 +68,8 @@ async def run(minutes, phones):
         n = await nctx.new_page()
         e2e.watch_errors(n, "nursery", errors)
         await e2e.start_nursery(n)
+        if sa:  # Phase 7 and later: the experimental sound analysis, on for the whole run
+            await n.evaluate("window.__lullo.SND.saCtl('on')")
         ph, cdps = [], []
         for i in range(phones):
             pctx = await e2e.context(browser, 390, 844)
@@ -86,7 +89,7 @@ async def run(minutes, phones):
         sounds = SOUNDS
         await a.evaluate(f"{C}.conn.send({{t:'snd',k:'white'}})")
         lights = ["peach", "candle", "rose", "lilac", "sea"]
-        samples, t0, alive_fail, rejoin_fail = [], time.time(), [], []
+        samples, t0, alive_fail, rejoin_fail, cry_fail = [], time.time(), [], [], []
         task0 = None
         for minute in range(1, minutes + 1):
             # one minute of a family's night
@@ -97,6 +100,8 @@ async def run(minutes, phones):
                 await n.wait_for_timeout(3000)
                 await n.evaluate("window.__lullo.setSt('cry')")
                 await n.wait_for_timeout(5000)
+                if not await a.evaluate(f"{C}.st==='cry'"):
+                    cry_fail.append(minute)
                 await n.evaluate("window.__lullo.setSt('quiet')")
             if minute % 5 == 0:
                 # a care entry through the Phase 6 diary messages (the nursery stores it in IndexedDB and sends it to the phones)
@@ -134,6 +139,8 @@ async def run(minutes, phones):
                   f"timeouts {s['nursery']['timeouts']}, phones connected {s['nursery']['phones']} | phone heap {s['phone1']['heap_mb']} MB, {s['phone1']['kbps']} kbit/s, "
                   f"video {'live' if s['video_live'] else 'NOT LIVE'}", flush=True)
         elapsed = time.time() - t0
+        sa_end = await n.evaluate("window.__lullo.SND?{on:window.__lullo.SND.SA.on,md:window.__lullo.SND.SAR.md,ef:Object.keys(window.__lullo.SND.SA.ef).length,fb:window.__lullo.SND.SA.fb.length,"
+                                  "epi:[...window.__lullo.CS.recs.values()].filter(r=>r.k==='epi'&&!r.del).length,sth:[...window.__lullo.CS.recs.values()].filter(r=>r.k==='sth'&&!r.del).length}:null")
         await browser.close()
 
     # verdicts
@@ -151,6 +158,10 @@ async def run(minutes, phones):
     check("every phone stayed connected at every sample, and a reloaded phone rejoined within 60 s",
           not rejoin_fail and all(s[f"phone{i + 1}"]["auth"] for s in samples for i in range(phones)),
           f"rejoin failed at minutes {rejoin_fail}" if rejoin_fail else "")
+    check("every simulated cry reached the main phone as Crying", not cry_fail, f"missed at minutes {cry_fail}")
+    if sa:
+        check("sound analysis stayed on in full mode (not slowed or paused by its cost guard), its learning store stayed bounded",
+              sa_end and sa_end["on"] and sa_end["md"] == "full" and sa_end["ef"] <= 60 and sa_end["fb"] <= 60, str(sa_end))
     check("no script or console errors", not errors, "; ".join(errors[:3]))
     check("nursery heap did not keep growing (final ≤ 1.5 × after warm-up)",
           last["nursery"]["heap_mb"] <= 1.5 * first["nursery"]["heap_mb"] + 2, f"{first['nursery']['heap_mb']} → {last['nursery']['heap_mb']} MB")
@@ -173,11 +184,11 @@ async def run(minutes, phones):
           f"nursery max {max(x['timeouts'] for x in nurs)}")
     cpu = (last["nursery"]["task_s"] - task0) / max(1, last["elapsed_s"] - samples[0]["elapsed_s"]) * 100
     kb = [s["phone1"]["kbps"] for s in samples if s["phone1"]["kbps"] is not None]
-    summary = {"minutes_requested": minutes, "elapsed_minutes": round(elapsed / 60, 1), "phones": phones,
+    summary = {"minutes_requested": minutes, "sound_analysis": sa_end if sa else None, "elapsed_minutes": round(elapsed / 60, 1), "phones": phones,
                "nursery_cpu_percent_of_one_core": round(cpu, 1),
                "phone1_kbps_first_last": [kb[0], kb[-1]] if kb else None,
                "checks": checks, "samples": samples}
-    name = out / f"endurance-{minutes}m.json"
+    name = out / f"endurance-{minutes}m{'-sa' if sa else ''}.json"
     name.write_text(json.dumps(summary, indent=1))
     print(f"\nElapsed: {summary['elapsed_minutes']} min wall-clock, {phones} phones. Nursery main-thread CPU ≈ {summary['nursery_cpu_percent_of_one_core']}% of one core.")
     print(f"Results: {name}")
@@ -188,5 +199,6 @@ if __name__ == "__main__":
     ap = argparse.ArgumentParser()
     ap.add_argument("--minutes", type=int, default=30)
     ap.add_argument("--phones", type=int, default=2)
+    ap.add_argument("--sound-analysis", action="store_true", help="turn on the experimental sound analysis (Phase 7 copies only)")
     a = ap.parse_args()
-    sys.exit(asyncio.run(run(a.minutes, a.phones)))
+    sys.exit(asyncio.run(run(a.minutes, a.phones, a.sound_analysis)))

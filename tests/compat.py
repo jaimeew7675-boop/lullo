@@ -184,11 +184,27 @@ async def run_pair(pw, ne, pe):
               f"synced {synced}, diaper {diaper}, timer {timing}, finished {fed}, phone {on_phone}, nursery db {n_idb}, phone db {p_idb}")
         await p.click("[data-tab=soothe]")
 
+        await n.evaluate("window.__lullo.SND.saCtl('on')")  # Phase 7: the experimental sound analysis, on in this engine
         await n.evaluate("window.__lullo.N.hi=window.__lullo.N.mid=window.__lullo.N.low=0;window.__lullo.setSt('cry')")
         cried = await wait_for(p, "/Crying/.test(document.querySelector('#pH').textContent)", 5000)
         check(f"{tag}: phone shows Crying", cried, await p.text_content("#pH"))
         await n.evaluate("window.__lullo.N.hi=window.__lullo.N.mid=window.__lullo.N.low=0;window.__lullo.setSt('quiet')")
         await wait_for(p, "!/Crying/.test(document.querySelector('#pH').textContent)", 5000)
+
+        # Lullo Intelligence (Phase 7): sound analysis runs in the nursery's engine, the detected episode reaches the phone,
+        # and the phone's Insights view draws it
+        sa = await wait_for(n, "window.__lullo.SND.SAR.fr.length>0&&window.__lullo.SND.SAR.md!=='paused'&&!!window.__lullo.SND.SAR.l", 8000)
+        sa_st = await n.evaluate("(()=>{const R=window.__lullo.SND.SAR;return R.l+' '+R.md+' '+R.fr.length})()")
+        epi = await wait_for(p, "[...window.__lullo.PC.recs.values()].some(r=>r.k==='epi'&&!r.del)", 8000)
+        await p.click("[data-tab=care]")
+        await p.click("#ctabs [data-cv=ins]")
+        shown = await wait_for(p, "/Detected/.test(document.querySelector('#cView').textContent)&&/Learning your routine/.test(document.querySelector('#cView').textContent)", 5000)
+        check(f"{tag}: insights: sound analysis runs on the nursery, the detected crying reaches the phone and Insights shows it",
+              sa and epi and shown, f"analysis {sa} ({sa_st}), episode on phone {epi}, Insights {shown}")
+        if ne == pe and AXE.exists():
+            await axe(p, f"{NAMES[pe]} phone, Care › Insights")
+        await n.evaluate("window.__lullo.SND.saCtl('off')")
+        await p.click("[data-tab=soothe]")
 
         await p.click('[data-item="sound:white"]')
         played = await wait_for(p, "/White noise/.test(document.querySelector('#playS').textContent)", 5000)
