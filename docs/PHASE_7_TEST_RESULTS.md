@@ -94,6 +94,9 @@ Each was fixed in the app or the test, and the affected groups were rerun. No ch
 | `ui` (existing) | The preferences check expected the Phase 6 Home cards and preferences | Test out of date | Expects the Insights card and the `ai` preferences, including hostile values being cleaned |
 | `intel` | Text checks read `innerText`, which follows CSS upper-casing; ids starting with a digit weren't quoted in selectors; the print stub left the page in print mode | Test bugs | `textContent`, quoted selectors, `afterprint` dispatched |
 | `intel` | The "Crying ended" card hides again if the fake microphone's beeps make the detector report fussing, so a click could miss it | Test timing | Waits for the card and retries up to 4 times |
+| Screenshot review | After a night waking (here at 1:39 AM), Insights and the Nightstand showed "Next nap window about 3:07 AM – 3:17 AM", applying daytime awake windows to the night | App bug (phone) | No nap window after a night sleep that ended between 8 pm and 5 am; the card says nap windows are estimated for the daytime. `intel` checks a night waking and a morning wake-up with fixed dates |
+| Screenshot review | "Yesterday" showed a typical wake-up of 4:04 PM. Wake-ups were measured from 4 am, so a night that ended at 1:38 AM counted as the following night, and the median of 1:38 AM and 6:30 AM came out in the afternoon | App bug (phone) | Wake-ups are measured from noon, like bedtimes; `intel` checks 1:38 AM and 6:30 AM |
+| Screenshot review | "6:30 AM – 6:30 AM" when every recorded night was the same; the nursery card read "high confidence Room not learned yet" | Wording (phone, nursery) | One time ("about 6:30 AM"); a full stop |
 | compat (new Phase 7 check) | The check looked for the word "Detected", but the episodes card says "Crying and fussing (detected)" | Test bug | Looks for the heading and the episode count line |
 
 ## Earlier runs

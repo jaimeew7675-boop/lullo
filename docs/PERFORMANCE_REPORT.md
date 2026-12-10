@@ -60,6 +60,32 @@ The phone page has fewer DOM nodes, because the old care list was replaced by vi
 
 `index.html` is 113.6 KB gzip, up 39.1 KB from 74.5 KB (353.5 KB uncompressed, up from 237.3 KB). Outside the Care section, the care code does little: a once-a-second update of running timers and a reminder check every 5 seconds on phones, and a reminder check every 30 seconds on the nursery. With 5,000 entries, every Care view rendered in 27–53 ms on this machine in the final run (`care` group checks under 500 ms).
 
+## Phase 7: production `2026.12.08-6` vs Lullo Intelligence `2026.12.10-2`
+
+`tests/perf.py --seconds 60`, two runs of each, alternating (before, after with sound analysis off, after with it on), mean shown; all runs valid.
+- The old version was served from a local copy of `d223f5a` (`LULLO_URL=http://127.0.0.1:8081/`).
+- Nothing else was running on the machine.
+- "Analysis on" uses `--sound-analysis`, which turns on the experimental sound analysis and confirms it stayed in full mode.
+- Raw: `docs/evidence/perf-phase7-*.json`.
+
+Each cell is before → after (analysis off) → after (analysis on).
+
+| Scenario | Nursery CPU % | Phone CPU % | Nursery heap MB | Phone heap MB | Phone DOM nodes | Phone kbit/s |
+|---|---|---|---|---|---|---|
+| 1 phone | 2.37 → 2.22 → 2.55 | 1.25 → 1.16 → 1.20 | 3.20 → 3.29 → 3.62 | 3.25 → 3.66 → 3.61 | 4100 → 4400 → 4593 | 724 → 727 → 728 |
+| 1 phone, night screen | 2.52 → 2.40 → 2.54 | 1.18 → 1.26 → 1.27 | 3.26 → 3.26 → 3.71 | 3.31 → 3.65 → 3.71 | 4112 → 4400 → 4534 | 722 → 712 → 722 |
+| 3 phones, night screen | 3.94 → 3.30 → 3.40 | 1.50 → 1.33 → 1.21 | 3.74 → 3.67 → 4.00 | 3.53 → 3.82 → 3.84 | 4186 → 4456 → 4469 | 766 → 757 → 756 |
+| 1 phone, Data saver, night screen | 2.33 → 2.43 → 2.42 | 1.25 → 1.23 → 1.27 | 3.36 → 3.54 → 3.53 | 3.41 → 3.74 → 3.64 | 4168 → 4493 → 4440 | 270 → 271 → 271 |
+
+**CPU and bitrate are unchanged** within the spread between runs of the same version. For example, nursery CPU with 3 phones was 4.32 % and 3.56 % in the two "before" runs, and 2.84 % and 3.95 % with analysis on. Sound analysis measured about 0.21 ms per 100 ms frame in the accuracy evaluation, which is about 0.2 % of one core. That is below what these runs can resolve.
+
+**Memory:**
+- The phone's heap is about 0.3–0.4 MB higher, from the insight code and the extra Home and Settings markup.
+- The nursery's heap is about 0.35 MB higher with analysis on, from its 3-second buffer of frame summaries.
+- The phone has about 300 more DOM nodes (the Insights card, context and feedback cards, and Settings › Intelligence).
+
+`index.html` is 135.7 KB gzip, up 22.0 KB from 113.7 KB (413.4 KB uncompressed, up from 353.8 KB). Insights are computed only when Care › Insights, Home or the Nightstand is drawn, and reused until the records change or the minute turns over. Routines are checked every 5 seconds on phones. The nursery records episodes and soothing sessions only when the detector's state or the playing sound changes.
+
 ## Endurance
 
 `tests/endurance.py` runs a scripted night in real time: every minute volume and night-light changes; every 3 minutes fuss → cry → quiet; every 5 minutes a care-log entry and a sound change (white noise, rain, ocean, shush, deep hum, heartbeat); every 7 minutes the phone goes to the background for 20 s; every 10 minutes the second phone reloads and taps Watch the nursery. Night screen on. It samples once a minute.

@@ -263,7 +263,7 @@ Phase 6 turns the care log into a care diary shared between caregivers: feeds wi
 - **Issue:** during Phase 6, the compatibility path for old phones clamped a `log` time more than 60 s ahead to "now" instead of refusing it as Phase 5 did. Found by the existing `attacks` test.
 - **Fix:** refused again. **Verification:** `attacks`.
 
-## Phase 7 (Lullo Intelligence, candidate 2026.12.10-1)
+## Phase 7 (Lullo Intelligence, candidate 2026.12.10-4)
 
 Phase 7 adds insights worked out on each phone from the care diary, detected crying episodes and soothing sessions recorded by the nursery, routines, and an experimental sound analysis on the nursery. Design: `docs/INTELLIGENCE_ARCHITECTURE.md`. Pairing, keys, the handshake, media hold-back, the CSP (apart from the two hashes) and the libraries are unchanged. No new outside service; no audio is stored or sent anywhere for analysis.
 

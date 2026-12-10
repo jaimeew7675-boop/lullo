@@ -1,6 +1,6 @@
 # Phase 7 report: Lullo Intelligence
 
-Version `2026.12.10-1`, branch `phase-7-intelligence`, built on production `2026.12.08-6` (`main` at `d223f5a`). **Not released.** It needs the owner's approval to merge, and the preview has not been published.
+Version `2026.12.10-4`, branch `phase-7-intelligence`, built on production `2026.12.08-6` (`main` at `d223f5a`). **Not released.** It needs the owner's approval to merge, and the preview has not been published.
 
 Lullo is not a medical device and does not monitor breathing. Phase 7 makes no diagnosis and doesn't detect emergencies. It makes no claim about SIDS, doesn't explain why a baby cries, and doesn't replace an adult watching the baby. It shows observations and estimates from what caregivers record and what the existing detector hears, each one labelled as such.
 
@@ -28,4 +28,198 @@ Lullo is not a medical device and does not monitor breathing. Phase 7 makes no d
 - **Tests:** a new `intel` group, the synthetic accuracy evaluation, and the full regression. TODO numbers. Details: [PHASE_7_TEST_RESULTS.md](PHASE_7_TEST_RESULTS.md).
 - **Not verified:** no real device ([MANUAL_DEVICE_TESTING.md](MANUAL_DEVICE_TESTING.md), test 13, plus tests 1–12 still outstanding from earlier phases) and no real infant recordings.
 
-TODO rest
+## What was built
+
+### On the nursery
+
+- **The cry detector, unchanged.** It was refactored into pure functions (`levelOf`, `ratioOf`, `floorStep`, `thrOf`, `detStep`) so the evaluation tool runs exactly the live code. Thresholds, timings and alerts are the same, and the earlier test groups pass unchanged.
+- **Detected episodes.** An episode runs from the detector's own Fussing or Crying until Quiet. Episodes less than 2 minutes apart are merged. Each records start, end, peak, what was playing, and the analysis label if it was on. There are at most 150 a day, kept at most 90 days (less if care retention is shorter).
+- **Soothing sessions.** A sound that played for 10 seconds or more is recorded with the sound, the times, the volume, whether auto-soothe started it, and who started it. There are at most 300 a day, kept at most 90 days. Recording never changes volume or playback.
+- **Sound analysis (experimental, off by default; owners turn it on).**
+  - It labels what the microphone hears, once a second: cry-like, talking or TV, music or tones, steady noise, or unclear, with a confidence.
+  - It uses pitch and voicing, how steady the pitch is, spectral flatness, and how far each frequency band rises above the room's usual level.
+  - **Learn the room** averages the background for 30 seconds.
+  - "Not crying" answers become examples that lower the cry-like score of similar sounds, and the label says so.
+  - It pauses while a parent talks. A cost guard switches it to a lighter mode over 3 ms per frame and pauses it over 6 ms.
+  - It never changes an alert.
+- **Routine reminders.** A routine that falls due is marked as reminded. If asked, the nursery sends the detail-free locked-phone alert "Routine reminder from Lullo. Open Lullo to see it.", within the existing limit of 12 reminders an hour.
+- **The dashboard** has a Sound analysis card: status, Turn on/off, Learn the room, Reset learning.
+
+### On phones
+
+- **Care › Insights**, every item tagged Recorded, Detected or Estimated:
+  - **Nap window:** the middle half of the awake windows before recorded naps (last 7 days, or 14 if needed).
+    - It needs 6 windows on 3 days; until then it shows "Learning your routine" with progress.
+    - It shows confidence and its sources: how many windows, over how many days, and the date range.
+    - It can be shifted by ±15 or ±30 minutes, or turned off.
+    - After the morning wake-up or a nap it shows the next window. After a night waking it says nap windows are estimated for the daytime only.
+  - **Bedtime and waking:** the middle half of the last 14 nights' first bedtime and last wake-up, from recorded night sleep only. Times either side of midnight stay together, and daylight-saving changes don't move them.
+  - **Sleep patterns:** yesterday, the last 7 days, the 7 days before and the last 30 days.
+    - Shows sleep per day (day and night), average nap, average awake time before a nap, typical bedtime and wake-up, longest sleep and night wakings.
+    - Averages are over the days with sleep recorded, and the table says how many.
+  - **Soothing:** each sound's sessions, average length and last use, how many auto-soothe started, and the median time until a detected episode ended after it started (with 3 or more). Always with "babies often settle anyway; this doesn't mean the sound caused it".
+  - **Crying and fussing (detected):** the last 7 days' episodes, with "What happened?" and what caregivers noted afterwards.
+  - **Weekly report:** counts for this week, the week before, the change and the 4-week average. It covers feeds, breastfeeding time, bottles, pumping, diapers, recorded sleep, tummy time, detected crying and fussing, and soothing. It can be saved as a spreadsheet or printed, both made on the phone, and contains no judgement words.
+- **Home:**
+  - While crying is detected, a context card shows the last feed and side, last diaper, awake or asleep since, the usual awake window, sleep in the last 24 hours, recent activity and what is playing. It is headed "recent care, for context" and says it isn't the reason.
+  - When the crying ends, "What happened?" can be answered or dismissed.
+  - There is an Insights card and a due-routine card.
+  - Crying, connection and health warnings always come first.
+- **Care › Routines:**
+  - Kinds: morning, bedtime, feeding, pumping, tummy time, bath, handoff or custom, at a time on chosen days.
+  - Snooze 15 minutes and Dismiss are kept per phone.
+  - Suggestions come from your records (bedtime, morning, bath, tummy time); Review opens a prefilled form, and nothing is added until Save.
+  - The view explains plainly that browsers can't wake a closed app.
+- **Soothe:** recent soothing sessions. **Monitor:** the sound analysis status. **Nightstand:** the nap window estimate.
+- **Settings › Intelligence:**
+  - Switches for this phone: insights, nap estimates, soothing summaries, the crying context card, routine reminders, and the estimate shift.
+  - Review and correct opens Care › Insights, which lists the detected episodes and what each estimate is based on.
+  - Owners also get the sound analysis controls and Clear intelligence history.
+
+### Deletion
+
+- Deleting an episode deletes what was learned from it.
+- Clear intelligence history deletes every episode and soothing session (on the nursery and every phone), the room profile and all learning. Care entries stay.
+- Clear care history, Delete all data and retention remove these too.
+- Phones never store insights; they keep only switch settings and snoozed or dismissed ids.
+
+## Measured accuracy
+
+Sound analysis was evaluated on synthetic clips from `tools/sound-corpus.py`: crying, fussing, talking, TV, music, clatter, fan, white noise, and Lullo's own shush, rain, ocean and heartbeat, plus crying mixed with fan, white noise, TV and shush.
+- Weights were tuned on a 102-clip development set and frozen in a commit (`687f8a6`).
+- A 170-clip test set, generated afterwards with new seeds and wider ranges, was run once.
+- Every clip went through the app's own code in an `OfflineAudioContext`.
+
+| Held-out synthetic test (170 clips, 60 with crying) | Precision | Recall | False-positive rate | False-negative rate |
+|---|---|---|---|---|
+| Existing cry detector: Crying alert (unchanged) | 0.526 | 0.833 | 0.409 | 0.167 |
+| Sound analysis verdict: cry-like (experimental) | 1.000 | 0.983 | 0.000 | 0.017 |
+
+- The analysis labelled 49 of the detector's 50 true alerts cry-like, and all 45 of its false alerts as something else (music, talking or TV, steady noise).
+- Learning the room made no measurable difference.
+- Cost was about 0.21 ms per 100 ms frame.
+
+**What this means:** the clips come from the same generator as the development set, so these figures are optimistic. Real cries, rooms, microphones (with automatic gain and noise suppression), singing and children's TV are not represented. **Lullo makes no claim that it can recognise real infant crying.** Sound analysis therefore stays experimental and off by default. It only labels sounds, and every alert still comes from the unchanged detector. Full method and per-class results: [INTELLIGENCE_ACCURACY.md](INTELLIGENCE_ACCURACY.md).
+
+## Security review
+
+The full list is in [THREAT_MODEL.md](THREAT_MODEL.md) (Phase 7). In short:
+
+| Area | How it is held | Test |
+|---|---|---|
+| Alerts | Sound analysis and feedback only change a label; no path into `detStep` or `setSt` | `intel`: crying reaches every phone with analysis on; `extras`, `health`, `fake` unchanged |
+| `cfb` (feedback) | Schema with known outcome keys and "not crying" values only, `NEED` log, care rate limit, idempotent op, only on an existing episode | `intel`: malformed, extra keys, `__proto__`, wrong record kind, burst of 60 cut to 20, viewer refused |
+| `sactl` (sound analysis control) | Five fixed actions, `NEED` manage (owners) | `intel`: parent refused, malformed and extra keys change nothing |
+| `sai` (label to phones) | Enumerated values, validated on the phone; same class of information as the state (`st`) | `intel` |
+| Detected records (`epi`, `sth`) | Created only by the nursery; `cput` with those kinds refused | `intel` |
+| Routines (`rtn`) | Existing `cput` path with a schema of their own | `intel`: bad values refused |
+| Viewers, removed and expired phones | Episodes, sessions and routines are care records (`hist`); insights are computed from that copy only | `intel` (viewer), `care` (removed, expired) |
+| Deletion | Learning pruned with its episode, on retention, clear and delete-all; nothing derived stored on phones | `intel` |
+| ntfy | Fixed routine text, opt-in, existing hourly limit | `intel` (nursery marks reminders) |
+| Older versions | A Phase 7 phone sends new messages only after the nursery announces `sai` (a Phase 6 nursery drops a phone after 20 unknown messages); Phase 6 phones skip new kinds | `intel` with the released Phase 6 page |
+| Markup | Recorded values escaped; no `style` attributes; CSP unchanged apart from the hashes | `intel`, `security`, `a11y` |
+
+**Findings:**
+- **F31 (Medium, reliability; never released).** With analysis on and a room learned, the nursery page would stop on reload: a date helper was used before it was defined. Fixed, and a test was added.
+- **Accessibility (Low, since Phase 5).** Below 380 px the live toolbar buttons lost their names for screen readers. Fixed.
+
+No new outside service was added, and nothing new leaves the house apart from the optional routine alert's fixed text.
+
+## Automated test results
+
+| Run | Result |
+|---|---|
+| Every group in Playwright Chromium (`bash tests/run.sh`), on `2026.12.10-4` | TODO |
+| Cross-browser: every pair of Chromium, Firefox and WebKit (`bash tests/run.sh compat`), with a care check and a Phase 7 check in each | **182/182** (on `2026.12.10-2`) |
+| Endurance in real time, sound analysis on | TODO |
+| Vendored libraries, secret scan with history, `npm audit`, CSP hashes | TODO |
+| CI on the pull request | TODO |
+
+Bugs the tests and the screenshot review found are listed in [PHASE_7_TEST_RESULTS.md](PHASE_7_TEST_RESULTS.md#bugs-found-by-the-tests-and-fixed). The ones caregivers would have seen:
+- the nursery stopping on reload with analysis on (F31)
+- a nap window shown after a night waking, with the same on the Nightstand
+- a typical wake-up of 4:04 PM when one night ended at 1:38 AM
+- toolbar buttons without names at 320 px
+- a low-contrast label
+- the weekly report's date bar wider than a 320 px screen
+
+All were fixed before this pull request.
+
+## Performance
+
+Monitoring costs the same as before. The setup was `tests/perf.py --seconds 60`, two runs of each, alternating: production `2026.12.08-6`, Phase 7 with analysis off, and Phase 7 with analysis on. Details: [PERFORMANCE_REPORT.md](PERFORMANCE_REPORT.md).
+
+| Scenario | Nursery CPU % | Phone CPU % | Nursery heap MB | Phone heap MB | Phone kbit/s |
+|---|---|---|---|---|---|
+| 1 phone | 2.37 → 2.22 → 2.55 | 1.25 → 1.16 → 1.20 | 3.20 → 3.29 → 3.62 | 3.25 → 3.66 → 3.61 | 724 → 727 → 728 |
+| 1 phone, night screen | 2.52 → 2.40 → 2.54 | 1.18 → 1.26 → 1.27 | 3.26 → 3.26 → 3.71 | 3.31 → 3.65 → 3.71 | 722 → 712 → 722 |
+| 3 phones, night screen | 3.94 → 3.30 → 3.40 | 1.50 → 1.33 → 1.21 | 3.74 → 3.67 → 4.00 | 3.53 → 3.82 → 3.84 | 766 → 757 → 756 |
+| 1 phone, Data saver, night screen | 2.33 → 2.43 → 2.42 | 1.25 → 1.23 → 1.27 | 3.36 → 3.54 → 3.53 | 3.41 → 3.74 → 3.64 | 270 → 271 → 271 |
+
+- **CPU and bitrate:** within the spread between runs of the same version.
+- **Sound analysis cost:** about 0.21 ms per frame, roughly 0.2 % of one core in this test. On an old iPad it will be higher; the cost guard is there for that.
+- **Memory:** the phone's heap is about 0.3–0.4 MB higher, and the nursery's about 0.35 MB higher with analysis on.
+- **Page size:** 135.7 KB gzip, up 22.0 KB.
+
+## Known limitations
+
+- **Synthetic-only accuracy.** No real infant recording was used, so how sound analysis does with real babies, rooms and devices is unknown. It needs a consented, licensed set of real recordings, split by household, before it could leave experimental status.
+- **Feedback learning** is tested to work and to be deleted with its episode, but its effect on accuracy hasn't been measured.
+- **Insights depend on what is recorded.** Missing or late entries make estimates wider or wrong. Sleep is never inferred.
+- **Nap windows** are statistics of past awake windows, not predictions about the baby. They are shown only in the daytime.
+- **Routine reminders** show on phones with Lullo open. A locked phone gets one only through ntfy (opt-in per routine). Browsers can't wake a closed app.
+- **One profile per nursery** (multiple babies is Phase 8).
+- **Sound analysis cost on old devices** is unmeasured. The cost guard drops to a lighter mode or pauses, and says so.
+- **Daylight saving and time zones:** times are local clock times on each phone. Two phones in different time zones show the same records in their own local times.
+
+## Remaining real-device testing
+
+[MANUAL_DEVICE_TESTING.md](MANUAL_DEVICE_TESTING.md), test 13 (Phase 7). All items are NOT VERIFIED:
+
+| # | Test |
+|---|---|
+| 13.1 | Crying alert with analysis off, and the context card |
+| 13.2 | Turning sound analysis on and learning the room |
+| 13.3 | Labels for a played crying sound, speech or TV, and music; alarms unchanged |
+| 13.4 | "Not crying" feedback, then crying again: the alarm still sounds |
+| 13.5 | An hour on the iPad with analysis on: no pause, no heat |
+| 13.6 | Nap window after a week of entries |
+| 13.7 | Weekly report CSV and print on iOS |
+| 13.8 | A routine reminder through ntfy on a locked iPhone |
+| 13.9 | Insights off on one phone only |
+| 13.10 | Clear intelligence history |
+| 13.11 | Night theme in a dark room |
+| 13.12 | VoiceOver on Insights and "What happened?" |
+
+**Still outstanding from earlier phases:** tests 1–12, including the Phase 6 care diary (test 12) and the Phase 5 interface (test 11). None of them has been run on the owner's devices yet. Phase 7 doesn't replace them.
+
+## Migration
+
+- **Nursery:** no migration. New record kinds go into the existing care store. Sound analysis starts off; its store (`lullo-sa`) holds nothing learned until an owner turns it on.
+- **Phones:** no migration. The new preferences (`ai`) default to on, except sound analysis, which is a nursery setting and defaults to off.
+- **Order:** devices update themselves; a monitoring session finishes first. Either side can update first (see "Older versions" in the changelog).
+
+## Rollback
+
+Revert the Phase 7 merge on `main` with a **higher `VER`**.
+- Phase 6 code ignores the new record kinds: they stay in the nursery's IndexedDB, unread, until retention removes them or history is cleared. It also ignores `lullo-sa` and the phones' `lullo-rtnS` / `lullo-fbX`.
+- Care entries, pairings and keys are untouched.
+- No re-pairing is needed.
+
+## Readiness
+
+| Area | Rating | Why |
+|---|---|---|
+| Insights, routines, settings | PASS | Every part of the Phase 7 brief that can be done on the device built and tested with synthetic data |
+| Sound analysis | EXPERIMENTAL | Off by default; synthetic-only evaluation; never decides alerts |
+| Alerts not suppressed | PASS | No code path from analysis or feedback into the detector; tested with analysis on |
+| Security | PASS | New messages with schemas, permissions, limits and tests; viewers get nothing; older versions handled; no new services |
+| Performance | PASS | Monitoring CPU and bitrate unchanged; memory +0.3–0.4 MB |
+| Automated tests and CI | TODO | |
+| Accessibility | PARTIAL | axe clean in three themes and in Firefox and WebKit, 320 px reflow; no real screen reader |
+| Mobile | PARTIAL | Emulated sizes only |
+| Production readiness | NOT VERIFIED | Needs the owner's approval and device tests 13 (and 1–12) |
+
+## Not started
+
+Phase 8 (advanced monitoring: multiple cameras, zoom, multiple baby profiles and so on) has not been started.

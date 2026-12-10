@@ -2,7 +2,9 @@
 
 Versions are the app's `VER` (date and a counter). Lullo is not a medical device and does not monitor breathing.
 
-## 2026.12.10-1: Phase 7 Lullo Intelligence (candidate, not released)
+## 2026.12.10-4: Phase 7 Lullo Intelligence (candidate, not released)
+
+`2026.12.10-1` to `-3` were intermediate builds of this list. Fixed in `-2` to `-4`: the Settings › Intelligence switches are named like the other switches; a night waking no longer shows a nap window (on Insights and the Nightstand), it says nap windows are estimated for the daytime; a typical wake-up no longer comes out as an afternoon time when one night ended before 4 am; a range whose ends are equal shows one time; the nursery's sound analysis card reads as a sentence.
 
 On branch `phase-7-intelligence`, awaiting the owner's approval. Not verified on real devices (`docs/MANUAL_DEVICE_TESTING.md`, test 13). Lullo is not a medical device and does not monitor breathing. Nothing here diagnoses, detects emergencies or explains why a baby cries. Everything is worked out on the family's own devices: there is no AI service, account, cloud processing or subscription.
 
