@@ -99,9 +99,13 @@ async def run(minutes, phones, sa=False):
                 await n.evaluate("window.__lullo.setSt('fuss')")
                 await n.wait_for_timeout(3000)
                 await n.evaluate("window.__lullo.setSt('cry')")
-                await n.wait_for_timeout(5000)
-                if not await a.evaluate(f"{C}.st==='cry'"):
+                # Watch for it as it arrives. The nursery's own detector keeps listening to the (fake) microphone and
+                # may put the state back to Quiet within a second, as the released version does too: with a sound
+                # playing, the fake microphone's beeps are below the raised lines. A single look 5 s later would miss it.
+                t_cry = time.time()
+                if not await e2e.wait_for(a, f"{C}.st==='cry'", 5000):
                     cry_fail.append(minute)
+                await n.wait_for_timeout(max(0, int(5000 - (time.time() - t_cry) * 1000)))
                 await n.evaluate("window.__lullo.setSt('quiet')")
             if minute % 5 == 0:
                 # a care entry through the Phase 6 diary messages (the nursery stores it in IndexedDB and sends it to the phones)
