@@ -673,6 +673,16 @@ async def new_attacker(ctx):
 
 
 _ATK = {}
+# What each side holds when a connection misses the nursery's challenge (printed with the NOTE line in fresh()).
+ATK_DIAG = """(()=>{const now=Date.now(),d=c=>{const pc=c.peerConnection;return {cid:c.connectionId.slice(-6),open:c.open,
+  closedAgo:c.closedAt?now-c.closedAt:null,dc:c.dataChannel?c.dataChannel.readyState:null,pc:pc?pc.connectionState:null,ice:pc?pc.iceConnectionState:null}};
+  return {log:atk.types(),last:atk.conns.slice(-3).map(d),peerOpen:atk.peer.open,peerDisc:atk.peer.disconnected}})()"""
+N_DIAG = """(pid)=>{const N=window.__lullo.N,pr=N.peer,now=Date.now(),cs=(pr&&pr._connections&&pr._connections.get(pid))||[];
+  return {parents:[...N.parents.entries()].map(([k,p])=>({who:k===pid?'this peer':'other',auth:!!p.dev,pend:!!p.pend,age:now-p.t0,
+    cid:p.conn.connectionId.slice(-6),open:p.conn.open})),
+   sec:(N.secLog||[]).slice(-5).map(x=>[now-x.t,x.what]),
+   peerjs:cs.slice(-3).map(c=>({cid:c.connectionId.slice(-6),open:c.open,dc:c.dataChannel?c.dataChannel.readyState:null,
+     pc:c.peerConnection?c.peerConnection.connectionState:null})),serverOpen:pr?pr.open:null,serverDisc:pr?pr.disconnected:null}}"""
 
 
 async def fresh(a, nid, ser="json"):
@@ -680,7 +690,7 @@ async def fresh(a, nid, ser="json"):
 
     Waits for the previous connection to close first: the nursery ignores a second connection
     from a peer id it still has open, which would make the next check depend on timing."""
-    await wait_for(a, "!atk.isOpen()", 3000)
+    prev_closed = await wait_for(a, "!atk.isOpen()", 3000)
     await a.wait_for_timeout(200)
     for attempt in range(3):
         await a.evaluate("atk.log=[]")
@@ -689,11 +699,9 @@ async def fresh(a, nid, ser="json"):
             break
         # The connection never reached the nursery's challenge, so nothing about the nursery's answers can be
         # checked on it. Say so (with what the nursery holds for this peer id) and connect again, as a phone would.
-        st = await _ATK["n"].evaluate(
-            f"(()=>{{const p={LN}.parents.get({json.dumps(await a.evaluate('atk.peer.id'))});"
-            "return p?{dev:!!p.dev,pend:!!p.pend,age:Date.now()-p.t0}:null})()") if _ATK.get("n") else "?"
-        print(f"NOTE  connection {attempt + 1} closed before the nursery's challenge "
-              f"(opened: {ok}, log: {await a.evaluate('atk.types()')}, nursery entry: {st}); connecting again")
+        print(f"NOTE  connection {attempt + 1} closed before the nursery's challenge (opened: {ok}, previous connection closed first: {prev_closed}); connecting again\n"
+              f"      phone side: {await a.evaluate(ATK_DIAG)}\n"
+              f"      nursery side: {await _ATK['n'].evaluate(N_DIAG, await a.evaluate('atk.peer.id')) if _ATK.get('n') else '?'}")
         await wait_for(a, "!atk.isOpen()", 3000)
         await a.wait_for_timeout(1000)
     await a.wait_for_timeout(300)
