@@ -26,6 +26,7 @@ Lullo is not a medical device and does not monitor breathing. Phase 7 makes no d
 - **Settings › Intelligence:** per-phone switches, a review of what is used, and the estimate shift. Owners can also turn sound analysis on or off, learn the room, reset what it learned, and clear intelligence history. Deleting records deletes what was learned from them; nothing derived is kept on phones.
 - **Security:** three new messages and three new record kinds, each with a schema, a permission, limits and tests. Viewers get no insights or episodes, and phones can't forge detected records. Older phones and nurseries keep working.
 - **Tests:** a new `intel` group, the synthetic accuracy evaluation, and the full regression. TODO numbers. Details: [PHASE_7_TEST_RESULTS.md](PHASE_7_TEST_RESULTS.md).
+- **Screenshots:** [PHASE_7_SCREENSHOTS.md](PHASE_7_SCREENSHOTS.md) (synthetic data, fake camera and microphone, simulated crying).
 - **Not verified:** no real device ([MANUAL_DEVICE_TESTING.md](MANUAL_DEVICE_TESTING.md), test 13, plus tests 1–12 still outstanding from earlier phases) and no real infant recordings.
 
 ## What was built
@@ -132,7 +133,7 @@ No new outside service was added, and nothing new leaves the house apart from th
 | Every group in Playwright Chromium (`bash tests/run.sh`), on `2026.12.10-4` | TODO |
 | Cross-browser: every pair of Chromium, Firefox and WebKit (`bash tests/run.sh compat`), with a care check and a Phase 7 check in each | **182/182** (on `2026.12.10-2`) |
 | Endurance in real time, sound analysis on | TODO |
-| Vendored libraries, secret scan with history, `npm audit`, CSP hashes | TODO |
+| Vendored libraries, secret scan with history, `npm audit`, CSP hashes | All pass on `2026.12.10-4`: libraries byte-identical to npm with matching SRI, no secrets, 0 vulnerabilities, hashes up to date |
 | CI on the pull request | TODO |
 
 Bugs the tests and the screenshot review found are listed in [PHASE_7_TEST_RESULTS.md](PHASE_7_TEST_RESULTS.md#bugs-found-by-the-tests-and-fixed). The ones caregivers would have seen:

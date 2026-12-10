@@ -15,11 +15,11 @@ Final regression on `9f21f52` (version `2026.12.10-2`), branch `phase-7-intellig
 | Playwright Chromium, every group (includes the new `intel` group) | `CHROME=/opt/pw-browsers/chromium bash tests/run.sh` | **500/500**: `intel` 82, `care` 88, other groups 330 (the same 330 as in Phase 6) |
 | Cross-browser pairs (Chromium, Firefox, WebKit), with a care check and a Phase 7 check in every pair | `bash tests/run.sh compat` (on `35a1699`, test-only changes since `9f21f52`) | **182/182**, all 8 engine pairs. In each pair, sound analysis runs on the nursery's engine, a detected episode reaches the phone and Insights draws it. axe-core is clean on Care › Insights in Firefox and WebKit |
 | Sound analysis accuracy, held-out synthetic test set (170 clips, run once with frozen weights) | `tools/sound-eval.py` | See below and `docs/INTELLIGENCE_ACCURACY.md` |
-| CSP hashes | `python3 tools/csp-hash.py --check` | TODO |
-| Vendored libraries byte-identical to npm, SRI hashes | `python3 tools/verify-vendor.py` | TODO |
-| Secret scan, tracked files and full history | `python3 tools/secret-scan.py --history` | TODO |
-| `npm audit` | `npm audit` | TODO |
-| Performance, before and after | `tests/perf.py` | TODO |
+| CSP hashes | `python3 tools/csp-hash.py --check` | Up to date (on `33e2b70`, `2026.12.10-4`) |
+| Vendored libraries byte-identical to npm, SRI hashes | `python3 tools/verify-vendor.py` | Pass: peerjs 1.5.5 and qrcode-generator 1.4.4 byte-identical to npm, SRI matches. An earlier run failed only because the local `node_modules` still held qrcode-generator 1.5.2 from the Dependabot branch; after `npm ci` it passed |
+| Secret scan, tracked files and full history | `python3 tools/secret-scan.py --history` | No secrets found |
+| `npm audit` | `npm audit` | 0 vulnerabilities |
+| Performance, before and after | `tests/perf.py` | Released `2026.12.08-6` against `2026.12.10-2` with analysis off and on, 2 alternating runs each, every run valid. No measurable CPU change on the nursery or phones; phone heap about 0.3–0.4 MB higher, nursery about 0.35 MB higher with analysis on; bitrate unchanged. Page +22.0 KB gzip (135.7 KB). Details: `docs/PERFORMANCE_REPORT.md` |
 | Endurance, real time, sound analysis on | `tests/endurance.py --sound-analysis` | TODO |
 | Lint of the inline script (ESLint 9, recommended rules, browser globals) | (not in the repository) | 0 problems apart from the `peerjs` global the vendored library defines |
 
