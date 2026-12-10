@@ -1,6 +1,6 @@
 # Phase 7 test results
 
-Final regression on `9f21f52` (version `2026.12.10-2`), branch `phase-7-intelligence`, 10 December 2026. These are automated browser tests on Linux:
+Final regression on `33e2b70` (version `2026.12.10-4`, the code in the pull request), branch `phase-7-intelligence`, 10 December 2026. These are automated browser tests on Linux:
 - fake cameras and microphones
 - local PeerJS and static servers
 - made-up care entries
@@ -12,8 +12,9 @@ Final regression on `9f21f52` (version `2026.12.10-2`), branch `phase-7-intellig
 
 | Run | Command | Result |
 |---|---|---|
-| Playwright Chromium, every group (includes the new `intel` group) | `CHROME=/opt/pw-browsers/chromium bash tests/run.sh` | **500/500**: `intel` 82, `care` 88, other groups 330 (the same 330 as in Phase 6) |
-| Cross-browser pairs (Chromium, Firefox, WebKit), with a care check and a Phase 7 check in every pair | `bash tests/run.sh compat` (on `35a1699`, test-only changes since `9f21f52`) | **182/182**, all 8 engine pairs. In each pair, sound analysis runs on the nursery's engine, a detected episode reaches the phone and Insights draws it. axe-core is clean on Care › Insights in Firefox and WebKit |
+| Playwright Chromium, every group (includes the new `intel` group) | `CHROME=/opt/pw-browsers/chromium bash tests/run.sh` | **501/502**: `intel` 84, `care` 88, other groups 329 of 330. The one failure, "a wrong invite code is denied" in `attacks`, was a test connection that closed before the nursery's challenge (see [Intermittent: a test connection closes before the challenge](#intermittent-a-test-connection-closes-before-the-challenge)). The earlier full run on `2026.12.10-2` passed 500/500 |
+| `attacks` group repeated, after the full run | `bash tests/run.sh attacks`, 39 times | 35 of 39 runs passed 57/57. 4 hit the same intermittent connection problem |
+| Cross-browser pairs (Chromium, Firefox, WebKit), with a care check and a Phase 7 check in every pair | `bash tests/run.sh compat` (here on `35a1699`, version `2026.12.10-2`; CI's cross-browser job ran it again on the pull request at `2026.12.10-4` and passed) | **182/182**, all 8 engine pairs. In each pair, sound analysis runs on the nursery's engine, a detected episode reaches the phone and Insights draws it. axe-core is clean on Care › Insights in Firefox and WebKit |
 | Sound analysis accuracy, held-out synthetic test set (170 clips, run once with frozen weights) | `tools/sound-eval.py` | See below and `docs/INTELLIGENCE_ACCURACY.md` |
 | CSP hashes | `python3 tools/csp-hash.py --check` | Up to date (on `33e2b70`, `2026.12.10-4`) |
 | Vendored libraries byte-identical to npm, SRI hashes | `python3 tools/verify-vendor.py` | Pass: peerjs 1.5.5 and qrcode-generator 1.4.4 byte-identical to npm, SRI matches. An earlier run failed only because the local `node_modules` still held qrcode-generator 1.5.2 from the Dependabot branch; after `npm ci` it passed |
@@ -23,7 +24,7 @@ Final regression on `9f21f52` (version `2026.12.10-2`), branch `phase-7-intellig
 | Endurance, real time, sound analysis on | `tests/endurance.py --sound-analysis` | TODO |
 | Lint of the inline script (ESLint 9, recommended rules, browser globals) | (not in the repository) | 0 problems apart from the `peerjs` global the vendored library defines |
 
-## The `intel` group (82 checks)
+## The `intel` group (84 checks)
 
 What it covers, against a real nursery and real paired phones (owner, parent, viewer, and a phone running the released Phase 6 page):
 
@@ -99,7 +100,29 @@ Each was fixed in the app or the test, and the affected groups were rerun. No ch
 | Screenshot review | "6:30 AM – 6:30 AM" when every recorded night was the same; the nursery card read "high confidence Room not learned yet" | Wording (phone, nursery) | One time ("about 6:30 AM"); a full stop |
 | compat (new Phase 7 check) | The check looked for the word "Detected", but the episodes card says "Crying and fussing (detected)" | Test bug | Looks for the heading and the episode count line |
 
+## Intermittent: a test connection closes before the challenge
+
+**What happens.** Now and then, a test connection from `tests/attacker.html` to the nursery closes before the nursery sends its challenge (`chal`). The check that follows then has nothing to judge. It happened once in the final full run ("a wrong invite code is denied"). In 39 more runs of the `attacks` group it happened 4 times:
+- run 3: "a phone running the old protocol is told to update" failed;
+- run 14: "a valid invite still needs approval" failed with only `closed` in the log;
+- runs 26 and 27: the new diagnostic itself stopped on a script error, since fixed.
+
+It hit different checks each time, and none of them can pass without the challenge. 35 of the 39 runs passed 57/57.
+
+**What changed.** The checks are unchanged. The `fresh()` helper now waits for the challenge. If a connection closes without one, the helper prints a `NOTE` line and connects again, up to twice, as a real phone does (it reconnects every 12 s). The `NOTE` line says whether the nursery still held an entry for that peer id.
+
+**Not yet known.** I haven't found the cause. After the fix, 12 runs passed without hitting it, so no `NOTE` line has been captured yet.
+- **One possible cause:** the nursery closes a new connection from a peer id it still holds.
+- **Another:** WebRTC set-up failing on a busy machine.
+
+**Why this doesn't affect the security result.** A failed set-up never gives an attacker anything. The nursery sends nothing before the challenge.
+
+**Not checked:** whether the released Phase 6 code does the same. A real phone that hits this would see one slow connection and retry.
+
 ## Earlier runs
+
+- **Full regression on `2026.12.10-2`** (`9f21f52`): **500/500**.
+- **`intel` on `2026.12.10-4`**: the "Crying ended" card check timed out. The fake microphone's beeps kept the detector on Fussing, which hides the card. The test now silences the nursery's microphone track for that section and turns it back on afterwards. That changes the sound the detector hears, not what the app does or how health is reported. `intel` then passed 84/84 twice, and again in the final full run.
 
 - **`intel` development runs** on `2026.12.10-1`: failures as listed above, each fixed. The final `intel` run on `2026.12.10-1` passed 81/81.
 - **`ui` and `care`** on `2026.12.10-1`: `care` passed in full; `ui` had 3 failures (the preferences check, and contrast in the light and night themes), all fixed.

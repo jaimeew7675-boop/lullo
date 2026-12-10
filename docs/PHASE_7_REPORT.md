@@ -25,7 +25,7 @@ Lullo is not a medical device and does not monitor breathing. Phase 7 makes no d
 - **Routines:** morning, bedtime, feeding, pumping, tummy time, bath, handoff or custom. Suggestions from records are applied only after review. Snooze and Dismiss work per phone. An optional locked-phone alert carries no details. The app explains what a browser can't do while closed.
 - **Settings › Intelligence:** per-phone switches, a review of what is used, and the estimate shift. Owners can also turn sound analysis on or off, learn the room, reset what it learned, and clear intelligence history. Deleting records deletes what was learned from them; nothing derived is kept on phones.
 - **Security:** three new messages and three new record kinds, each with a schema, a permission, limits and tests. Viewers get no insights or episodes, and phones can't forge detected records. Older phones and nurseries keep working.
-- **Tests:** a new `intel` group, the synthetic accuracy evaluation, and the full regression. TODO numbers. Details: [PHASE_7_TEST_RESULTS.md](PHASE_7_TEST_RESULTS.md).
+- **Tests:** a new `intel` group, the synthetic accuracy evaluation, and the full regression: 501 of 502 checks on the final code (`intel` 84/84, `care` 88/88), the one failure being an intermittent test connection problem described below; cross-browser 182/182. Details: [PHASE_7_TEST_RESULTS.md](PHASE_7_TEST_RESULTS.md).
 - **Screenshots:** [PHASE_7_SCREENSHOTS.md](PHASE_7_SCREENSHOTS.md) (synthetic data, fake camera and microphone, simulated crying).
 - **Not verified:** no real device ([MANUAL_DEVICE_TESTING.md](MANUAL_DEVICE_TESTING.md), test 13, plus tests 1–12 still outstanding from earlier phases) and no real infant recordings.
 
@@ -130,7 +130,7 @@ No new outside service was added, and nothing new leaves the house apart from th
 
 | Run | Result |
 |---|---|
-| Every group in Playwright Chromium (`bash tests/run.sh`), on `2026.12.10-4` | TODO |
+| Every group in Playwright Chromium (`bash tests/run.sh`), on `2026.12.10-4` | **501/502**. The failure was a test connection that closed before the nursery's challenge. It happened in 5 of 40 runs of the `attacks` group, each time on a different check. The cause is not yet found; the test now reports it and reconnects, with no check changed ([details](PHASE_7_TEST_RESULTS.md#intermittent-a-test-connection-closes-before-the-challenge)). The earlier full run on `2026.12.10-2` passed 500/500 |
 | Cross-browser: every pair of Chromium, Firefox and WebKit (`bash tests/run.sh compat`), with a care check and a Phase 7 check in each | **182/182** (on `2026.12.10-2`) |
 | Endurance in real time, sound analysis on | TODO |
 | Vendored libraries, secret scan with history, `npm audit`, CSP hashes | All pass on `2026.12.10-4`: libraries byte-identical to npm with matching SRI, no secrets, 0 vulnerabilities, hashes up to date |
@@ -171,6 +171,7 @@ Monitoring costs the same as before. The setup was `tests/perf.py --seconds 60`,
 - **Routine reminders** show on phones with Lullo open. A locked phone gets one only through ntfy (opt-in per routine). Browsers can't wake a closed app.
 - **One profile per nursery** (multiple babies is Phase 8).
 - **Sound analysis cost on old devices** is unmeasured. The cost guard drops to a lighter mode or pauses, and says so.
+- **An intermittent test connection problem** in the `attacks` group: now and then, a connection closes before the nursery's challenge (5 of 40 runs). The cause is not found yet, and it is not known whether the released version does the same. The nursery sends nothing before the challenge, so it gives an attacker nothing; a phone that hits it would retry.
 - **Daylight saving and time zones:** times are local clock times on each phone. Two phones in different time zones show the same records in their own local times.
 
 ## Remaining real-device testing
