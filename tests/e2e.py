@@ -691,7 +691,7 @@ async def fresh(a, nid, ser="json"):
         # checked on it. Say so (with what the nursery holds for this peer id) and connect again, as a phone would.
         st = await _ATK["n"].evaluate(
             f"(()=>{{const p={LN}.parents.get({json.dumps(await a.evaluate('atk.peer.id'))});"
-            "return p?{dev:!!p.dev,pend:!!p.pend,age:Date.now()-p.t0}:null}})()") if _ATK.get("n") else "?"
+            "return p?{dev:!!p.dev,pend:!!p.pend,age:Date.now()-p.t0}:null})()") if _ATK.get("n") else "?"
         print(f"NOTE  connection {attempt + 1} closed before the nursery's challenge "
               f"(opened: {ok}, log: {await a.evaluate('atk.types()')}, nursery entry: {st}); connecting again")
         await wait_for(a, "!atk.isOpen()", 3000)
