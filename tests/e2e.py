@@ -672,15 +672,35 @@ async def new_attacker(ctx):
     return pg
 
 
+_ATK = {}
+# What each side holds when a connection misses the nursery's challenge (printed with the NOTE line in fresh()).
+ATK_DIAG = """(()=>{const now=Date.now(),d=c=>{const pc=c.peerConnection;return {cid:c.connectionId.slice(-6),open:c.open,
+  closedAgo:c.closedAt?now-c.closedAt:null,dc:c.dataChannel?c.dataChannel.readyState:null,pc:pc?pc.connectionState:null,ice:pc?pc.iceConnectionState:null}};
+  return {log:atk.types(),last:atk.conns.slice(-3).map(d),peerOpen:atk.peer.open,peerDisc:atk.peer.disconnected}})()"""
+N_DIAG = """(pid)=>{const N=window.__lullo.N,pr=N.peer,now=Date.now(),cs=(pr&&pr._connections&&pr._connections.get(pid))||[];
+  return {parents:[...N.parents.entries()].map(([k,p])=>({who:k===pid?'this peer':'other',auth:!!p.dev,pend:!!p.pend,age:now-p.t0,
+    cid:p.conn.connectionId.slice(-6),open:p.conn.open})),
+   sec:(N.secLog||[]).slice(-5).map(x=>[now-x.t,x.what]),
+   peerjs:cs.slice(-3).map(c=>({cid:c.connectionId.slice(-6),open:c.open,dc:c.dataChannel?c.dataChannel.readyState:null,
+     pc:c.peerConnection?c.peerConnection.connectionState:null})),serverOpen:pr?pr.open:null,serverDisc:pr?pr.disconnected:null}}"""
+
+
 async def fresh(a, nid, ser="json"):
     """New connection from the attacker page, with an empty log.
 
     Waits for the previous connection to close first: the nursery ignores a second connection
-    from a peer id it still has open, which would make the next check depend on timing."""
-    await wait_for(a, "!atk.isOpen()", 3000)
+    from a peer id it still has open, which would make the next check depend on timing.
+    On a JSON connection the nursery's challenge must arrive; it is sent again until answered (F32),
+    so a connection that never gets one is a failure, reported with what each side holds."""
+    prev_closed = await wait_for(a, "!atk.isOpen()", 3000)
     await a.wait_for_timeout(200)
     await a.evaluate("atk.log=[]")
     ok = await a.evaluate(f"atk.connect('{nid}','{ser}')")
+    if ser == "json" and not await wait_for(a, "atk.types().includes('chal')", 7000):
+        pid = await a.evaluate("atk.peer.id")
+        check("the nursery's challenge reaches every new connection", False,
+              f"opened: {ok}, previous connection closed first: {prev_closed}; phone side: {await a.evaluate(ATK_DIAG)}; "
+              f"nursery side: {await _ATK['n'].evaluate(N_DIAG, pid) if _ATK.get('n') else '?'}")
     await a.wait_for_timeout(300)
     return ok
 
@@ -698,6 +718,7 @@ async def test_attacks(browser):
     n = await nctx.new_page()
     n.on("dialog", lambda d: asyncio.ensure_future(d.accept()))
     watch_errors(n, "nursery", errors)
+    _ATK["n"] = n
     code = await start_nursery(n)
     nid = "lullo-" + code.lower()
     light0 = await n.evaluate(f"JSON.stringify({LN}.light)")
@@ -709,7 +730,7 @@ async def test_attacks(browser):
     await a.wait_for_timeout(1200)
     t = await a.evaluate("atk.types()")
     check("room code alone gets only a challenge: no history, status, levels or info",
-          t[:1] == ["chal"] and not set(t) & {"hello", "info", "lv", "st", "hb", "mv", "logs"}, str(t))
+          t[:1] == ["chal"] and set(t) == {"chal"}, str(t))
     await a.evaluate("atk.send({t:'light',c:'rose',b:100})")
     await a.wait_for_timeout(1200)
     check("a command before authentication is refused and the connection closed",
@@ -718,17 +739,21 @@ async def test_attacks(browser):
 
     await fresh(a, nid)
     await a.evaluate(f"atk.auth({{room:'{code}'}})")
-    check("an unknown device without an invite is denied", await deny_of(a) == "unknown")
+    w = await deny_of(a)
+    check("an unknown device without an invite is denied", w == "unknown", f"{w} {await a.evaluate('atk.types()')}")
 
     await fresh(a, nid)
     await a.evaluate(f"atk.auth({{room:'{code}',v:1}})")
-    check("a phone running the old protocol (no media hold-back) is told to update", await deny_of(a) == "update")
+    w = await deny_of(a)
+    check("a phone running the old protocol (no media hold-back) is told to update", w == "update",
+          f"{w} {await a.evaluate('atk.types()')}")
     check("old-version refusals don't count towards the pairing lockout", await n.evaluate(f"{LN}.fails.length") == 0,
           str(await n.evaluate(f"{LN}.fails.length")))
 
     await fresh(a, nid)
     await a.evaluate(f"atk.auth({{room:'{code}',inv:'ABCDEFGH'}})")
-    check("a wrong invite code is denied", await deny_of(a) == "invite")
+    w = await deny_of(a)
+    check("a wrong invite code is denied", w == "invite", f"{w} {await a.evaluate('atk.types()')}")
 
     await fresh(a, nid, "binary")
     await a.wait_for_timeout(1000)
@@ -1027,6 +1052,115 @@ async def test_attacks(browser):
           await wait_for(pa, "!window.__lullo.C.auth", 4000))
     check("no script errors", not errors, "; ".join(errors[:3]))
     for c in (nctx, actx, actx2, vctx, tctx):
+        await c.close()
+    await test_lost_challenge(browser)
+    await test_double_open(browser)
+
+
+# Throw away the first challenge on every data channel the nursery opens, as Chromium sometimes does on its own (F32):
+# the message is accepted at "open" and never transmitted. Test-side only (an init script on the nursery's browser context).
+DROP_FIRST_CHAL = """(()=>{const S=RTCDataChannel.prototype.send;window.__chal={dropped:0,sent:0};
+  RTCDataChannel.prototype.send=function(m){let s='';try{s=typeof m==='string'?m:new TextDecoder().decode(m)}catch(e){}
+    if(/"t":"chal"/.test(s)){window.__chal.sent++;if(!this.__chalSeen){this.__chalSeen=true;window.__chal.dropped++;return}}
+    return S.call(this,m)}})()"""
+
+
+async def test_lost_challenge(browser):
+    """F32: a challenge lost in transit must not leave a phone waiting; the nursery sends it again until answered."""
+    print("\n== A lost first challenge (F32) ==")
+    errors = []
+    nctx = await context(browser)
+    await nctx.add_init_script(DROP_FIRST_CHAL)
+    n = await nctx.new_page()
+    watch_errors(n, "nursery", errors)
+    code = await start_nursery(n)
+    nid = "lullo-" + code.lower()
+    actx = await browser.new_context()
+    a = await new_attacker(actx)
+    await a.evaluate("atk.log=[]")
+    await a.evaluate(f"atk.connect('{nid}','json')")
+    got = await wait_for(a, "atk.types().includes('chal')", 3000)
+    dropped = await n.evaluate("window.__chal.dropped")
+    check("when the first challenge is lost, the nursery sends it again within a second or so", got and dropped >= 1,
+          f"dropped {dropped}, attacker got {await a.evaluate('atk.types()')}")
+    chal = await a.evaluate("atk.last('chal')")
+    await n.wait_for_timeout(1000)
+    again = [x for x in await a.evaluate("atk.log") if x and x.get("t") == "chal"]
+    check("before an answer only challenges arrive, and every repeat is the same challenge (same nonce and key)",
+          set(await a.evaluate("atk.types()")) == {"chal"} and all(x == chal for x in again), str(len(again)))
+    inv = await n.evaluate(f"{LN}.invites.filter(x=>!x.used).pop().short")
+    await a.evaluate(f"atk.auth({{room:'{code}',inv:'{inv}',name:'Late'}})")
+    w = await a.evaluate("atk.waitFor('wait')")
+    sent_at_answer = await n.evaluate("window.__chal.sent")
+    await n.wait_for_timeout(6000)
+    after = await a.evaluate("(()=>{const i=atk.log.findIndex(x=>x&&x.t==='wait');return atk.log.slice(i+1).map(x=>x&&x.t)})()")
+    check("an answer to the repeated challenge is accepted (the invite puts it in the waiting list)", bool(w))
+    check("once the phone has answered, the nursery stops sending the challenge",
+          await n.evaluate("window.__chal.sent") == sent_at_answer and "chal" not in after, f"{after}")
+    check("still nothing but the challenge and 'wait' before approval: no history, status, levels or media",
+          set(await a.evaluate("atk.types()")) <= {"chal", "wait"} and await a.evaluate("atk.calls") == 0,
+          str(await a.evaluate("atk.types()")))
+    await n.evaluate("document.querySelector('#pendL [data-rej]')&&document.querySelector('#pendL [data-rej]').click()")
+    # A real phone whose first challenge is lost pairs without waiting for its 15 s retry
+    pctx = await context(browser, 390, 844)
+    p = await pctx.new_page()
+    watch_errors(p, "phone", errors)
+    t0 = time.time()
+    await p.goto(await invite_link(n))
+    asked = await wait_for(n, "!!document.querySelector('#pendL [data-acc]')", 12000)
+    took = time.time() - t0
+    check("a real phone whose first challenge is lost reaches the nursery's Accept in seconds, not after its 15 s retry",
+          asked and took < 10, f"{took:.1f} s, challenges dropped {await n.evaluate('window.__chal.dropped')}")
+    if asked:
+        await n.click("#pendL [data-acc]")
+    live = await wait_for(p, "window.__lullo.C.auth&&document.querySelector('#pv').videoWidth>0", 15000)
+    check("that phone pairs and gets live video", live)
+    check("no errors on the nursery or the phone", not errors, "; ".join(errors)[:300])
+    for c in (nctx, actx, pctx):
+        await c.close()
+
+
+# Fire "open" a second time on every data channel the nursery receives, as Chromium sometimes does on its own (F32). PeerJS
+# passes each one on, so the nursery's handler runs twice for one connection. Test-side only (an init script on the nursery).
+DOUBLE_OPEN = """(()=>{const O=window.RTCPeerConnection;window.__dbl=0;
+  function W(...a){const pc=new O(...a);pc.addEventListener('datachannel',e=>{const c=e.channel;let once=false;
+    c.addEventListener('open',()=>{if(once)return;once=true;setTimeout(()=>{window.__dbl++;c.dispatchEvent(new Event('open'))},0)})});return pc}
+  W.prototype=O.prototype;Object.setPrototypeOf(W,O);window.RTCPeerConnection=W})()"""
+
+
+async def test_double_open(browser):
+    """F32: a data channel that reports "open" twice is still one connection; the challenge must go out and a phone must pair."""
+    print("\n== A data channel that opens twice (F32) ==")
+    errors = []
+    nctx = await context(browser)
+    await nctx.add_init_script(DOUBLE_OPEN)
+    n = await nctx.new_page()
+    watch_errors(n, "nursery", errors)
+    code = await start_nursery(n)
+    nid = "lullo-" + code.lower()
+    actx = await browser.new_context()
+    a = await new_attacker(actx)
+    _ATK["n"] = n
+    for i in range(3):
+        await fresh(a, nid)
+        check(f"connection {i + 1}: after a repeated 'open' the connection stays up and gets only the challenge",
+              await a.evaluate("atk.isOpen()") and set(await a.evaluate("atk.types()")) == {"chal"},
+              f"repeats fired {await n.evaluate('window.__dbl')}, attacker got {await a.evaluate('atk.types()')}")
+        await a.evaluate(f"atk.auth({{room:'{code}'}})")
+        check(f"connection {i + 1}: an unknown device is still refused", await deny_of(a) == "unknown")
+    check("the nursery still holds one entry per connection", await n.evaluate(f"{LN}.parents.size") <= 1)
+    pctx = await context(browser, 390, 844)
+    p = await pctx.new_page()
+    watch_errors(p, "phone", errors)
+    await p.goto(await invite_link(n))
+    asked = await wait_for(n, "!!document.querySelector('#pendL [data-acc]')", 12000)
+    check("a real phone pairs through channels that open twice", asked, f"repeats fired {await n.evaluate('window.__dbl')}")
+    if asked:
+        await n.click("#pendL [data-acc]")
+    live = await wait_for(p, "window.__lullo.C.auth&&document.querySelector('#pv').videoWidth>0", 15000)
+    check("that phone gets live video", live)
+    check("no errors on the nursery or the phone", not errors, "; ".join(errors)[:300])
+    for c in (nctx, actx, pctx):
         await c.close()
 
 
@@ -1878,7 +2012,7 @@ async def test_ui(browser):
     await wait_for(p, "document.querySelector('#pv').videoWidth>0", 20000)
     check("preferences are kept after a reload", await p.evaluate("document.documentElement.dataset.theme==='night'&&document.documentElement.dataset.text==='xl'"))
     await p.evaluate("""localStorage.setItem('lullo-prefs',JSON.stringify({theme:'<img src=x>',text:'huge',density:1,start:'evil',
-      order:['bogus','quick','quick'],hide:['quick','__proto__'],favs:['x:y','<b>',42],ns:{layout:'nope',bright:900,dim:'yes'},__proto__:{p:1}}))""")
+      order:['bogus','quick','quick'],hide:['quick','__proto__'],favs:['x:y','<b>',42],ns:{layout:'nope',bright:900,dim:'yes'},ai:{on:'yes',nap:1,adj:999,sth:null,x:'<b>'},__proto__:{p:1}}))""")
     await p.reload()
     pr = await p.evaluate("(()=>{const d=document.documentElement.dataset;return [d.theme,d.text,d.density]})()")
     check("damaged or hostile preferences fall back to safe values", pr[0] in ("dark", "light") and pr[1] == "m" and pr[2] == "cozy" and
@@ -1888,7 +2022,8 @@ async def test_ui(browser):
     await p.wait_for_timeout(500)
     stored = await p.evaluate("JSON.parse(localStorage.getItem('lullo-prefs')||'{}')")
     check("cleaned preferences keep every card once, only known favourites, and a valid Nightstand",
-          sorted(stored.get("order", [])) == sorted(["quick", "care", "alerts", "sound", "health", "duty"]) and
+          sorted(stored.get("order", [])) == sorted(["quick", "care", "alerts", "sound", "health", "duty", "ins"]) and
+          stored.get("ai") == {"on": True, "nap": True, "sth": True, "ctx": True, "rtn": True, "adj": 0} and
           stored.get("favs") == [] and stored.get("ns", {}).get("layout") == "status" and
           0 <= stored.get("ns", {}).get("bright", -1) <= 100, str(stored)[:200])
     await p.click("#nav [data-tab=set]")
@@ -2712,10 +2847,392 @@ async def test_care(browser):
         await c.close()
 
 
+P6_SITE = {}
+
+
+def p6_site():
+    """The Phase 6 production version (2026.12.08-6) on 127.0.0.1:8082, for older-phone and older-nursery checks."""
+    if not P6_SITE:
+        import atexit
+        import time
+        import urllib.request
+        site = OUT / "p6-site"
+        site.mkdir(parents=True, exist_ok=True)
+        (site / "index.html").write_text((ROOT / "tests" / "fixtures" / "index-2026.12.08-6.html").read_text(encoding="utf-8"), encoding="utf-8")
+        for f in ("vendor", "fonts", "manifest.webmanifest", "icon-180.png", "icon-192.png", "icon-512.png", "og-image.png"):
+            if not (site / f).exists():
+                (site / f).symlink_to(ROOT / f)
+        proc = subprocess.Popen([sys.executable, "-m", "http.server", "8082", "--bind", "127.0.0.1", "--directory", str(site)],
+                                stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        atexit.register(proc.terminate)
+        for _ in range(40):
+            try:
+                urllib.request.urlopen("http://127.0.0.1:8082/index.html", timeout=1).read()
+                break
+            except Exception:
+                time.sleep(0.25)
+        P6_SITE["base"] = "http://127.0.0.1:8082/"
+    return P6_SITE["base"]
+
+
+def sleeps(now, days, nap_gap_min=90, tz_off=0):
+    """Recorded sleep for the last `days` days: a night sleep 19:30-06:30 and three naps with awake windows of about
+    nap_gap_min minutes (times are relative to each local day the phone computes)."""
+    return f"""(()=>{{const R=[],now={now},M=60000,id=()=>Math.random().toString(36).slice(2,10).toUpperCase().padEnd(16,'X').slice(0,16);
+     for(let i=1;i<={days};i++){{const d=new Date(now);d.setDate(d.getDate()-i);d.setHours(6,30,0,0);let t=d.getTime();
+      for(const g of [{nap_gap_min}+5*((i%3)-1),{nap_gap_min},{nap_gap_min}+10]){{t+=g*M;R.push({{id:id(),k:'sleep',ca:'nap',t,e:t+45*M}});t+=45*M}}
+      const b=new Date(d);b.setHours(19,30,0,0);const e=new Date(d);e.setDate(e.getDate()+1);e.setHours(6,30,0,0);R.push({{id:id(),k:'sleep',ca:'night',t:b.getTime(),e:Math.min(e.getTime(),now-M)}})}}
+     return R}})()"""
+
+
+async def test_intel(browser):
+    """Phase 7: sound analysis (experimental, off by default and never in charge of alerts), detected episodes and
+    feedback, soothing sessions, insights from recorded care, routines, settings, permissions, hostile messages, clearing,
+    retention, older versions, layout and accessibility."""
+    print("\n== intel ==")
+    errors = []
+    nctx = await context(browser, tz="America/New_York")
+    n = await nctx.new_page()
+    watch_errors(n, "nursery", errors)
+    await start_nursery(n)
+    actx = await context(browser, 390, 844, tz="America/New_York")
+    a = await actx.new_page()
+    watch_errors(a, "phone A", errors)
+    await connect_phone(a, n, "owner")
+    await a.evaluate("document.querySelector('#pname').value='Sam'")
+    await a.dispatch_event("#pname", "change")
+    bctx = await context(browser, 390, 844, tz="America/New_York")
+    b = await bctx.new_page()
+    watch_errors(b, "phone B", errors)
+    await connect_phone(b, n, "parent")
+    await synced(a)
+    await synced(b)
+
+    # ---- sound analysis: off by default, owners only, alerts unchanged ----
+    check("sound analysis is off by default on the nursery", await n.evaluate("window.__lullo.SND.SA.on===false"))
+    check("phones learn its state (off) and show no analysis card",
+          await wait_for(a, "window.__lullo.C.sai&&window.__lullo.C.sai.on===false", 5000) and await a.is_hidden("#saiC"))
+    await raw(b, {"t": "sactl", "a": "on"})
+    await b.wait_for_timeout(800)
+    check("a parent can't turn sound analysis on", await n.evaluate("window.__lullo.SND.SA.on===false") and
+          "nope" in await b.evaluate("(window.__rx||[]).map(d=>d.t)"))
+    await raw(a, {"t": "sactl", "a": "bogus"})
+    await raw(a, {"t": "sactl", "a": "on", "x": 1})
+    await raw(a, {"t": "sactl"})
+    await a.wait_for_timeout(800)
+    check("malformed or extra-key sound-analysis commands change nothing", await n.evaluate("window.__lullo.SND.SA.on===false"))
+    await a.click("#nav [data-tab=set]")
+    await a.click("#sidx [data-sg=g-ai]")
+    check("Settings › Intelligence shows the owner's sound-analysis controls", await a.is_visible("#aiSAOn"))
+    await a.click("#aiSAOn")
+    check("an owner turns sound analysis on from the phone", await wait_for(n, "window.__lullo.SND.SA.on===true", 5000) and
+          await wait_for(a, "window.__lullo.C.sai&&window.__lullo.C.sai.on===true", 5000) and await wait_for(b, "window.__lullo.C.sai&&window.__lullo.C.sai.on===true", 5000))
+    check("parents see the state but not the owner controls", await b.evaluate("(()=>{document.querySelector('#nav [data-tab=set]').click();return document.querySelector('#aiSAB').hidden})()"))
+    # alerts don't depend on it: the detector's state reaches phones exactly as before.
+    # The fake microphone's regular beeps can make the detector report fussing, which (rightly) hides the "Crying ended"
+    # card; silence the track (still live, so health is unaffected) until the feedback below is saved.
+    await n.evaluate("window.__lullo.N.stream.getAudioTracks().forEach(t=>t.enabled=false)")
+    await n.evaluate("window.__lullo.setSt('cry')")
+    got = await wait_for(a, "window.__lullo.C.st==='cry'", 5000)
+    check("with sound analysis on, crying still reaches the phones from the cry detector", got)
+    await a.click("#nav [data-tab=home]")
+    check("the context card shows recent care while crying is detected", await wait_for(a, "!document.querySelector('#ctxC').hidden&&/Last feed/.test(document.querySelector('#ctxC').textContent)", 4000))
+    check("it says it isn't the reason for crying", "can’t tell why a baby cries" in await a.inner_text("#ctxC"))
+    sec = await a.evaluate("(()=>{const r=document.querySelector('#pst').getBoundingClientRect();return r.height>0})()")
+    check("the crying status stays on screen with the context card", sec)
+    await n.evaluate("window.__lullo.setSt('quiet')")
+    check("an episode is recorded on the nursery when it ends", await wait_for(n, LIVE + ".some(r=>r.k==='epi'&&r.pk==='cry'&&r.e>=r.t)", 5000))
+    eid = await n.evaluate(f"({LIVE}.find(r=>r.k==='epi')||{{}}).id")
+    check("the episode reaches phones with history permission", await wait_for(a, f"window.__lullo.PC.recs.has('{eid}')", 8000) and await wait_for(b, f"window.__lullo.PC.recs.has('{eid}')", 8000))
+    check("afterwards the phone asks what happened (optional)", await wait_for(a, "!document.querySelector('#fbC').hidden", 4000))
+    # the card hides again if the cry detector hears fussing (the fake microphone beeps), so wait for it and retry
+    for i in range(4):
+        await wait_for(a, "!document.querySelector('#fbC').hidden", 15000)
+        try:
+            await a.click("#fbA", timeout=5000)
+            break
+        except Exception:
+            if i == 3:
+                print("      (feedback card hid: " + str(await a.evaluate("(()=>{const L=window.__lullo;return{st:L.C.st,lost:L.C.lost,hidden:document.querySelector('#fbC').hidden}})()")) + ")")
+                raise
+    await a.click("#cedB [data-multi] [data-v=fed]")
+    await a.click("#cedB [data-multi] [data-v=held]")
+    await a.click("#cedOk")
+    r = None
+    for _ in range(40):
+        r = await nrec(n, eid)
+        if r and r.get("o"):
+            break
+        await n.wait_for_timeout(150)
+    check("feedback is saved on the episode for everyone, with who added it", r and sorted(r.get("o", [])) == ["fed", "held"] and r.get("ub") == "Sam", str(r)[:200])
+    await n.evaluate("window.__lullo.N.stream.getAudioTracks().forEach(t=>t.enabled=true)")
+    check("the question goes away once answered", await wait_for(a, "document.querySelector('#fbC').hidden", 3000))
+
+    # ---- hostile and malformed feedback ----
+    T = await n.evaluate("Date.now()")
+    dia = rop(16)
+    await put(a, {"id": dia, "k": "diaper", "ty": "wet", "t": T})
+    res = []
+    for m in [{"o": ["poison"]}, {"o": ["fed"] * 7}, {"nc": "bogus"}, {"o": "fed"}, {"o": ["fed"], "x": 1}]:
+        op = rop()
+        await raw(a, dict({"t": "cfb", "op": op, "id": eid}, **m))
+        res.append(await answer(a, op, 1500))
+    op = rop()
+    await raw(a, {"t": "cfb", "op": op, "id": dia, "o": ["fed"]})
+    notepi = await answer(a, op)
+    await a.evaluate("""id=>window.__lullo.C.conn.send(JSON.parse('{"t":"cfb","op":"POLLUTE00002","id":"'+id+'","o":["fed"],"__proto__":{"polluted":1}}'))""", eid)
+    await a.wait_for_timeout(1000)
+    r2 = await nrec(n, eid)
+    check("malformed feedback is refused and changes nothing", all(x is None for x in res) and sorted(r2.get("o", [])) == ["fed", "held"], str(res))
+    check("feedback can only go on a detected episode", notepi and notepi.get("t") == "cno" and notepi.get("why") == "gone", str(notepi))
+    check("prototype pollution through feedback has no effect", await n.evaluate("({}).polluted===undefined"))
+    for kind, extra in (("epi", {"pk": "cry", "e": T}), ("sth", {"s": "shush", "e": T})):
+        ans = await put(a, dict({"id": rop(16), "k": kind, "t": T - 60000}, **extra))
+        check(f"phones can't create or edit {kind} records (only the nursery records them)", ans and ans.get("why") == "kind", str(ans))
+    ans = await put(a, {"id": eid, "k": "epi", "t": r2["t"], "e": r2["e"], "pk": "fuss"}, r2["rev"])
+    check("an existing episode can't be rewritten by a phone", ans and ans.get("why") == "kind" and (await nrec(n, eid))["pk"] == "cry", str(ans))
+    check("the phone stays connected after bad Phase 7 messages", await a.evaluate("window.__lullo.C.auth"))
+    op = rop()
+    await raw(a, {"t": "cfb", "op": op, "id": eid, "nc": "talk"})
+    ans = await answer(a, op)
+    check("marking an episode as talking or TV is kept", ans and ans.get("t") == "cok" and (await nrec(n, eid)).get("nc") == "talk")
+    await a.wait_for_timeout(3000)
+    await a.evaluate("id=>{const c=window.__lullo.C.conn;for(let i=0;i<60;i++)c.send({t:'cfb',op:'FBURST'+String(i).padStart(6,'0'),id,o:[i%2?'fed':'held']})}", eid)
+    await a.wait_for_timeout(2500)
+    nb = await a.evaluate("(window.__rx||[]).filter(d=>d.t==='cok'&&String(d.op).startsWith('FBURST')).length")
+    check("bursts of feedback are rate-limited", 0 < nb < 40, f"{nb} of 60 accepted")
+    check("the phone is still connected after the burst", await a.evaluate("window.__lullo.C.auth"))
+    await a.wait_for_timeout(3000)
+
+    # ---- viewers get no care insights ----
+    vctx = await context(browser, 390, 844)
+    v = await vctx.new_page()
+    watch_errors(v, "viewer", errors)
+    await connect_phone(v, n, "viewer")
+    await v.wait_for_timeout(1500)
+    await raw(v, {"t": "cfb", "op": rop(), "id": eid, "o": ["fed"]})
+    await raw(v, {"t": "sactl", "a": "off"})
+    await raw(v, {"t": "csync", "seq": 0})
+    await v.wait_for_timeout(1200)
+    rx = await v.evaluate("(window.__rx||[]).map(d=>d.t)")
+    check("a viewer gets no episodes or insights and is refused feedback and settings",
+          "care" not in rx and rx.count("nope") >= 3 and await v.evaluate("window.__lullo.PC.recs.size") == 0 and await v.is_hidden("[data-card=ins]") and
+          await n.evaluate("window.__lullo.SND.SA.on===true"), str(rx))
+
+    # ---- soothing sessions ----
+    await b.click("#nav [data-tab=soothe]")
+    await b.click("[data-item='sound:shush']")
+    await b.wait_for_timeout(11500)
+    await b.click("#stopB")
+    check("a sound played for 10 s or more is recorded as a soothing session, with who started it",
+          await wait_for(n, LIVE + ".some(r=>r.k==='sth'&&r.s==='shush'&&r.e-r.t>=10000&&r.by)", 5000))
+    await b.click("[data-item='sound:rain']")
+    await b.wait_for_timeout(2500)
+    await b.click("#stopB")
+    await b.wait_for_timeout(800)
+    check("a sound stopped within 10 s isn't recorded", not await n.evaluate(LIVE + ".some(r=>r.k==='sth'&&r.s==='rain')"))
+    check("Soothe shows what has been used, with the correlation caveat", await wait_for(b, "!document.querySelector('#sthC').hidden&&/Shush/.test(document.querySelector('#sthL').textContent)", 6000) and
+          "doesn’t mean it caused it" in await b.inner_text("#sthC"))
+    check("sessions never raise the volume", await n.evaluate("window.__lullo.N.vol") <= 100)
+
+    # ---- insights from recorded sleep ----
+    await a.click("#nav [data-tab=care]")
+    await view(a, "ins")
+    check("with little sleep recorded the estimate says it's learning", "Learning your routine" in await a.inner_text("#cView"))
+    now = await n.evaluate("Date.now()")
+    recs = await a.evaluate(sleeps(now, 7))
+    for r in recs:
+        await put(a, r)
+    await synced(a)
+    await view(a, "ins")
+    txt = await a.inner_text("#cView")
+    check("after a week of recorded naps the nap window is estimated, with confidence and sources",
+          "Estimated" in txt and "confidence" in txt and "awake windows on" in txt and "not a schedule" in txt, txt[:300])
+    est = await a.evaluate("(()=>{const ne=window.__lullo.IN.napEst(window.__lullo.IN.all(),window.__lullo.IN.now());return ne.learn?null:[ne.lo,ne.hi]})()")
+    check("the estimated awake window matches the recorded ones (85–100 min)", est and 80 * 60000 <= est[0] <= est[1] <= 105 * 60000, str(est))
+    await a.click("#cView [data-ia=adj][data-v='15']")
+    est2 = await a.evaluate("(()=>{const ne=window.__lullo.IN.napEst(window.__lullo.IN.all(),window.__lullo.IN.now());return ne.learn?null:[ne.lo,ne.hi]})()")
+    check("a caregiver can shift the estimate", est2 and abs(est2[0] - est[0] - 15 * 60000) < 1000, str(est2))
+    await a.click("#cView [data-ia=adj][data-v='0']")
+    check("typical bedtime comes from recorded night sleep", "7:30" in txt and "Typical bedtime" in txt, txt[txt.find('Typical bedtime'):][:80])
+    check("sleep patterns compare yesterday, this week, the week before and 30 days", all(s in txt for s in ("Yesterday", "Last 7 days", "7 days before", "Last 30 days", "Days with sleep recorded")))
+    check("every insight is labelled recorded, detected or estimated", all(s in txt for s in ("Recorded", "Detected", "Estimated")))
+    # edge cases worked out directly: days without records, midnight bedtimes, daylight saving
+    edge = await a.evaluate("""(()=>{const I=window.__lullo.IN,M=60000,H=60*M,mk=(t,e,ca)=>({id:'E'+t,k:'sleep',ca,t,e});
+      const d=new Date(2026,2,1,0,0).getTime(),R=[];for(let i=0;i<3;i++){const x=new Date(2026,2,1+i*2,13,0).getTime();R.push(mk(x,x+H,'nap'))}
+      const s=I.sleepIns(R,d,new Date(2026,2,8).getTime(),new Date(2026,2,9).getTime());
+      const N=[mk(new Date(2026,2,2,23,30).getTime(),new Date(2026,2,3,6).getTime(),'night'),mk(new Date(2026,2,4,0,30).getTime(),new Date(2026,2,4,6).getTime(),'night')];
+      const n1=I.nightsIn(N,new Date(2026,2,1).getTime(),new Date(2026,2,6).getTime());
+      const D=[mk(new Date(2026,2,7,19,30).getTime(),new Date(2026,2,8,6,0).getTime(),'night'),mk(new Date(2026,2,8,19,30).getTime(),new Date(2026,2,9,6,0).getTime(),'night'),
+               mk(new Date(2026,2,8,0,0).getTime(),new Date(2026,2,8,1,30).getTime(),'nap'),mk(new Date(2026,2,8,4,0).getTime(),new Date(2026,2,8,5,0).getTime(),'nap')];
+      const n2=I.nightsIn(D,new Date(2026,2,7).getTime(),new Date(2026,2,10).getTime()),w=I.awakeWins(D.filter(r=>r.ca==='nap'),0,9e15);
+      return{n:s.n,nd:s.nd,bed:n1.bed,dst:n2.bed,win:w.map(x=>x.ms/M)}})()""")
+    check("averages use only the days with sleep recorded (missing days aren't counted as none)", edge["n"] == 3 and edge["nd"] == 7, str(edge))
+    check("bedtimes either side of midnight stay together", sorted(edge["bed"]) == [690, 750], str(edge["bed"]))
+    check("bedtimes keep their local time across the daylight-saving change", edge["dst"] == [450, 450], str(edge["dst"]))
+    check("awake windows across the daylight-saving change use real elapsed time", edge["win"] == [90], str(edge["win"]))
+    # a night waking gives no nap window; wake-ups either side of midnight stay together (found in the Phase 7 screenshots)
+    nw = await a.evaluate("""(()=>{const I=window.__lullo.IN,M=60000,H=60*M,R=[],at=(d,h,m)=>new Date(2026,5,d,h,m).getTime(),mk=(t,e,ca)=>({id:'N'+t,k:'sleep',ca,t,e});
+      for(let d=1;d<=8;d++){let t=at(d,6,30);for(let i=0;i<3;i++){t+=90*M;R.push(mk(t,t+45*M,'nap'));t+=45*M}R.push(mk(at(d,19,30),d===8?at(9,1,40):at(d+1,6,30),'night'))}
+      const night=I.napEst(R,at(9,2,0)),morn=I.napEst(R.concat([mk(at(9,2,30),at(9,6,30),'night')]),at(9,8,0));
+      const W=I.nightsIn([mk(at(1,19,30),at(2,1,38),'night'),mk(at(2,19,30),at(3,6,30),'night')],at(1,12,0),at(4,0,0)).wake;
+      return{nightNext:night.next,nightNw:night.nw===at(9,1,40),mornNext:morn.next&&[morn.next.from===at(9,6,30),Math.round((morn.next.a-at(9,6,30))/M)],
+        wake:W.map(w=>(w+720)%1440)}})()""")
+    check("a night waking doesn't get a nap window; the morning wake-up does", nw["nightNext"] is None and nw["nightNw"] and nw["mornNext"] and nw["mornNext"][0] and 80 <= nw["mornNext"][1] <= 100, str(nw))
+    check("wake-ups at 1:38 AM and 6:30 AM are both counted as early morning (not wrapped to the next night)", sorted(nw["wake"]) == [98, 390], str(nw["wake"]))
+    check("sleep is never inferred: no sleep record comes from detection", not await n.evaluate(LIVE + ".some(r=>r.k==='sleep'&&!r.by)"))
+
+    # ---- weekly report ----
+    W = await a.evaluate("[...document.querySelectorAll('#cView .card')].find(c=>/Weekly report/.test(c.textContent)).textContent")
+    check("the weekly report lists feeds, sleep, diapers, tummy time, crying and soothing with changes",
+          all(s in W for s in ("Weekly report", "Feeds", "Sleep (recorded)", "Diapers", "Tummy time", "Crying episodes (detected)", "Soothing sounds played", "Change", "4-week average")), W[:200])
+    async with a.expect_download() as dl:
+        await a.click("#cView [data-ia=wcsv]")
+    data = Path(await (await dl.value).path()).read_text(encoding="utf-8")
+    check("the weekly report exports as a CSV made on the phone", data.startswith("﻿measure,this_week") and "Soothing sounds played" in data, data[:120])
+    bad = [w for w in ("normal", "abnormal", "healthy", "concern", "should", "too few", "too many", "good", "bad") if w in data.lower() or w in W.lower()]
+    check("the weekly report makes no health or parenting judgements", not bad, str(bad))
+    await a.evaluate("window.print=()=>{window.__printed=document.querySelector('#report').innerText}")
+    await a.click("#cView [data-ia=wprint]")
+    pr = await a.evaluate("window.__printed||''")
+    await a.evaluate("dispatchEvent(new Event('afterprint'))")
+    check("the weekly report prints with the not-a-medical-device statement", "Weekly care summary" in pr and "does not monitor breathing" in pr)
+
+    # ---- routines ----
+    for i in range(1, 6):
+        await put(a, {"id": rop(16), "k": "act", "a": "bath", "t": await a.evaluate(f"(()=>{{const d=new Date();d.setDate(d.getDate()-{i});d.setHours(18,0,0,0);return d.getTime()}})()")})
+    await synced(a)
+    await view(a, "rtn")
+    rt = await a.inner_text("#cView")
+    check("routines are suggested from history and need approval", "Bath time around 6:00" in rt and "Nothing is added until you review it" in rt, rt[:300])
+    check("routines say what notifications can't do", "Browsers can’t wake a closed app" in rt)
+    check("bedtime is suggested from recorded nights too", "Bedtime around 7:30" in rt)
+    await a.click("#cView li:has-text('Bath time') [data-ia=rsug]")
+    check("Review opens the routine form with the suggested time", await a.evaluate("document.querySelector('#cedF [name=tm]').value") == "18:00")
+    await a.click("#cedOk")
+    check("saving adds the routine on the nursery", await wait_for(n, LIVE + ".some(r=>r.k==='rtn'&&r.ca==='bath'&&r.tm===1080)", 5000))
+    tm = await a.evaluate("(()=>{const d=new Date(Date.now()-5*60000);return d.getHours()*60+d.getMinutes()})()")
+    rid = rop(16)
+    ans = await put(a, {"id": rid, "k": "rtn", "t": await n.evaluate("Date.now()"), "nm": "Vitamin drops", "ca": "custom", "tm": tm})
+    check("a custom routine is accepted", ans and ans.get("t") == "cok", str(ans))
+    await synced(a)
+    await a.click("#nav [data-tab=home]")
+    await a.evaluate("window.__lullo.IN.rtnCheck()")
+    check("a due routine shows on Home with Snooze and Dismiss", await wait_for(a, "!document.querySelector('#rtnC').hidden&&/Vitamin drops/.test(document.querySelector('#rtnC').textContent)", 6000))
+    await a.click(f"#rtnC [data-ia=rsn][data-id='{rid}']")
+    check("Snooze hides it on this phone only", await a.is_hidden("#rtnC") and await a.evaluate(f"JSON.parse(localStorage.getItem('lullo-rtnS'))['{rid}'].sn>Date.now()"))
+    await b.click("#nav [data-tab=home]")
+    await b.evaluate("window.__lullo.IN.rtnCheck()")
+    check("other phones still show it", await wait_for(b, "!document.querySelector('#rtnC').hidden", 5000))
+    await b.click(f"#rtnC [data-ia=rdm][data-id='{rid}']")
+    check("Dismiss hides it until the next day", await b.is_hidden("#rtnC"))
+    for bad_r in ({"tm": 1440}, {"ca": "bogus"}, {"nm": "x" * 61}, {"dw": 0}, {"dw": 128}, {"on": "yes"}):
+        ans = await put(a, dict({"id": rop(16), "k": "rtn", "t": await n.evaluate("Date.now()"), "nm": "R", "ca": "custom", "tm": 600}, **bad_r))
+        check(f"a routine with a bad value is refused: {list(bad_r)[0]}", ans is None or ans.get("t") == "cno", str(ans))
+    check("the nursery marks a due routine as reminded (for locked-phone alerts)", await wait_for(n, f"!!(window.__lullo.CS.recs.get('{rid}')||{{}}).ls", 40000))
+    rid2 = rop(16)
+    await put(a, {"id": rid2, "k": "rtn", "t": await n.evaluate("Date.now()"), "nm": "Walk", "ca": "custom", "tm": tm})
+    await synced(a)
+    due1 = await a.evaluate("window.__lullo.IN.dueN()")
+    await a.click("#nav [data-tab=set]")
+    await a.click("#sidx [data-sg=g-ai]")
+    await a.click("[data-ai=rtn]")
+    check("routine reminders can be turned off on one phone", due1 >= 1 and await a.evaluate("window.__lullo.IN.dueN()") == 0, str(due1))
+    await a.click("[data-ai=rtn]")
+
+    # ---- deleting and clearing removes derived data too ----
+    await n.evaluate(f"(()=>{{const S=window.__lullo.SND.SA;S.ef['{eid}']=[.9,.7,.8,.2,.4];S.fb.push({{id:'{eid}',f:[.9,.7,.8,.2,.4],y:0}})}})()")
+    op = rop()
+    await raw(a, {"t": "cdel", "op": op, "id": eid})
+    await answer(a, op)
+    check("deleting an episode deletes what was learned from it", await wait_for(n, f"!window.__lullo.SND.SA.ef['{eid}']&&!window.__lullo.SND.SA.fb.some(e=>e.id==='{eid}')", 4000))
+    await n.evaluate("window.__lullo.setSt('fuss')")
+    await n.wait_for_timeout(300)
+    await n.evaluate("window.__lullo.setSt('quiet')")
+    await wait_for(n, LIVE + ".some(r=>r.k==='epi')", 5000)
+    eid = await n.evaluate(f"({LIVE}.find(r=>r.k==='epi')||{{}}).id")
+    await a.click("#aiSAClr")
+    await confirm_ok(a)
+    check("Clear intelligence history deletes episodes, soothing history and learning everywhere, and keeps care entries",
+          await wait_for(n, "!" + LIVE + ".some(r=>r.k==='epi'||r.k==='sth')&&!window.__lullo.SND.SA.room&&!window.__lullo.SND.SA.fb.length", 6000) and
+          await wait_for(a, "![...window.__lullo.PC.recs.values()].some(r=>!r.del&&(r.k==='epi'||r.k==='sth'))", 8000) and
+          await n.evaluate(LIVE + ".some(r=>r.k==='sleep')"))
+    st = await n.evaluate("JSON.stringify(localStorage)")
+    check("no hidden copy of cleared episodes is kept on the nursery", eid not in st)
+
+    # ---- retention ----
+    exp = await a.evaluate("""(()=>{const F=window.__lullo.CF.cExpired,D=864e5,n=Date.now();return[F({k:'epi',t:n-91*D,e:n-91*D},365,n),F({k:'epi',t:n-80*D,e:n-80*D},365,n),F({k:'epi',t:n-40*D,e:n-40*D},30,n),
+      F({k:'sth',t:n-91*D,e:n-91*D},0,n),F({k:'rtn',t:n-800*D,nm:'x',ca:'bed',tm:1},730,n)]})()""")
+    check("detected episodes and soothing sessions are kept at most 90 days (less with shorter retention); routines stay", exp == [True, False, True, True, False], str(exp))
+
+    # ---- older versions ----
+    base = p6_site()
+    octx = await context(browser, 390, 844)
+    o = await octx.new_page()
+    oerr = []
+    watch_errors(o, "Phase 6 phone", oerr)
+    link = await invite_link(n, "parent")
+    await o.goto(link.replace("127.0.0.1:8080", "127.0.0.1:8082"))
+    if await wait_for(n, "!!document.querySelector('#pendL [data-acc]')", 30000):
+        await n.click("#pendL [data-acc]")
+    ok6 = await wait_for(o, "!!(window.__lullo&&window.__lullo.C.auth&&window.__lullo.PC.ok)", 20000)
+    await n.evaluate("window.__lullo.setSt('fuss')")
+    await n.wait_for_timeout(300)
+    await n.evaluate("window.__lullo.setSt('quiet')")
+    await o.wait_for_timeout(2500)
+    check("a Phase 6 phone keeps working with this nursery and skips the new record kinds",
+          ok6 and await o.evaluate("window.__lullo.C.auth&&![...window.__lullo.PC.recs.values()].some(r=>['epi','sth','rtn'].includes(r.k))") and not oerr, str(oerr)[:200])
+
+    # ---- layout and accessibility ----
+    mctx = await context(browser, 320, 640)
+    m = await mctx.new_page()
+    watch_errors(m, "phone 320", errors)
+    await connect_phone(m, n, "parent")
+    await synced(m)
+    for sec, sel in (("care", "ins"), ("care", "rtn"), ("set", None)):
+        if sel:
+            await view(m, sel)
+        else:
+            await m.click("#nav [data-tab=set]")
+        wide = await m.evaluate("document.documentElement.scrollWidth>document.documentElement.clientWidth+1")
+        who = await m.evaluate("[...document.querySelectorAll('body *')].filter(e=>{const r=e.getBoundingClientRect();return r.width&&r.right>document.documentElement.clientWidth+1&&!e.parentElement.closest('.rwrap,.ctabs,.sidx')}).slice(0,4).map(e=>e.tagName+'#'+e.id+'.'+e.className+' '+Math.round(e.getBoundingClientRect().right)+' '+(e.textContent||'').trim().slice(0,30))")
+        if wide:
+            who = await m.evaluate("""(()=>{const D=document.documentElement,o=[];for(const c of document.querySelectorAll('#cView > .card > *, #cView .dnav > *, #cView .card > .row > *')){const d=c.style.display;c.style.display='none';const w=D.scrollWidth>D.clientWidth+1;c.style.display=d;if(!w)o.push((c.id||c.className)+' '+(c.textContent||'').trim().slice(0,25))}return[D.scrollWidth,D.clientWidth,o]})()""")
+        check(f"no sideways scrolling at 320 px ({sel or 'Settings'})", not wide, str(who))
+    for theme in ("dark", "light", "night"):
+        await m.evaluate(f"(()=>{{const p=JSON.parse(localStorage.getItem('lullo-prefs')||'{{}}');p.theme='{theme}';localStorage.setItem('lullo-prefs',JSON.stringify(p));document.documentElement.dataset.theme='{theme}'}})()")
+        await view(m, "ins")
+        await axe(m, f"Care › Insights ({theme})")
+    await view(m, "rtn")
+    await axe(m, "Care › Routines")
+    await m.click("#nav [data-tab=set]")
+    await axe(m, "Settings › Intelligence")
+    await m.click("#nav [data-tab=home]")
+    await axe(m, "Home with Insights")
+    await m.screenshot(path=str(OUT / "intel-home-320.png"), full_page=True)
+    check("monitoring carried on throughout", await video_moving(a) and await a.evaluate("Date.now()-window.__lullo.C.lvAt<2500"))
+
+    # ---- a nursery reloaded with sound analysis on and a learned room starts normally (F31) ----
+    rctx = await context(browser)
+    r = await rctx.new_page()
+    watch_errors(r, "reloaded nursery", errors)
+    await start_nursery(r)
+    await r.evaluate("(async()=>{const S=window.__lullo.SND;await S.saCtl('on');S.SA.room={at:Date.now(),b:Array(24).fill(-70)};await S.saCtl('on')})()")
+    saved = await r.evaluate("JSON.parse(localStorage.getItem('lullo-sa')||'{}')")
+    await r.reload()
+    await resume(r)
+    back = await wait_for(r, "window.__lullo&&window.__lullo.SND.SA.on===true&&!!window.__lullo.SND.SA.room&&document.querySelector('#nSAOn').textContent==='Turn off'", 15000)
+    check("a nursery reloaded with sound analysis on and a learned room starts and shows its analysis card",
+          bool(saved.get("on")) and bool(saved.get("room")) and back, str(saved)[:120])
+    check("no errors on the nursery or phones", not errors, "; ".join(errors)[:300])
+    for c in (nctx, actx, bctx, vctx, octx, mctx, rctx):
+        await c.close()
+
+
 TESTS = {"ipad": test_ipad, "pairing": test_pairing, "camera": test_camera, "update": test_update, "security": test_security,
          "extras": test_extras, "attacks": test_attacks, "fake": test_fake_nursery, "health": test_health, "data": test_data,
          "a11y": test_a11y, "mobile": test_mobile, "outage": test_outage, "preview": test_preview, "stall": test_stall,
-         "saver": test_saver, "ui": test_ui, "care": test_care}
+         "saver": test_saver, "ui": test_ui, "care": test_care, "intel": test_intel}
 EXTRA = {"live": test_live, "network": test_network, "ntfy": test_ntfy_live}
 
 

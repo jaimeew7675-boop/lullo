@@ -12,7 +12,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%2315111b'/%3E%3Cpath d='M40 12a22 22 0 1 0 14 34A18 18 0 0 1 40 12z' fill='%23ffb385'/%3E%3C/svg%3E">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-61QV6+Z3C8+oVztXpO6HaS60KdRuOQKAosgQpkPvQbA='; style-src 'self' 'sha256-B/rGHBH9QIpSLkR4RGmBDAn5aO/Rtb2PoTkWcWYpiHU='; font-src 'self'; frame-src 'none'; worker-src 'none'; manifest-src 'self'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self' https://0.peerjs.com wss://0.peerjs.com https://ntfy.sh http://127.0.0.1:* ws://127.0.0.1:* http://localhost:* ws://localhost:*; object-src 'none'; base-uri 'none'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-jT8PRYWmfTaHz33YJRsv5VLH5s+/N/12nZgJZaUag2k='; style-src 'self' 'sha256-SbqgLC2AiRI1bpzkUa6XO7XuMzOSWDasfbvgpmIEchU='; font-src 'self'; frame-src 'none'; worker-src 'none'; manifest-src 'self'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self' https://0.peerjs.com wss://0.peerjs.com https://ntfy.sh http://127.0.0.1:* ws://127.0.0.1:* http://localhost:* ws://localhost:*; object-src 'none'; base-uri 'none'; form-action 'self'">
 <title>Lullo Baby Monitor</title>
 <meta name="description" content="A private baby monitor for the devices you already own: live video and sound, cry alerts, soothing sounds and a shared care log. No account, nothing recorded. Not a medical device.">
 <meta property="og:type" content="website">
@@ -543,7 +543,7 @@ body.has-nav .testv{bottom:calc(var(--nav) + 6px + env(safe-area-inset-bottom))}
 @media(max-width:899px){.nset{grid-template-columns:minmax(0,1fr)}.hero{grid-template-columns:minmax(0,1fr)}.mock{display:none}.feats{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(min-width:640px) and (max-width:1023px){.hgrid{grid-template-columns:repeat(2,minmax(0,1fr))}.hgrid>.wide{grid-column:1/-1}}
 @media(max-width:640px){.feats,.how,.devs,.cols2{grid-template-columns:minmax(0,1fr)}.who{display:none}.pair{grid-template-columns:118px minmax(0,1fr)}.cam{border-radius:18px}#pwrap{aspect-ratio:16/9}.tb{font-size:.68rem;min-height:54px}.stats{grid-template-columns:repeat(2,minmax(0,1fr))}.facts{grid-template-columns:repeat(2,minmax(0,1fr))}.invbox{grid-template-columns:minmax(0,1fr)}.invbox .qr{max-width:180px}.place{grid-template-columns:minmax(0,1fr)}.place svg{display:none}}
-@media(max-width:380px){.qa{grid-template-columns:repeat(2,minmax(0,1fr))}.tb span{display:none}.tb{min-height:48px}}
+@media(max-width:380px){.qa{grid-template-columns:repeat(2,minmax(0,1fr))}.tb span{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}.tb{min-height:48px}}
 @media(orientation:landscape) and (max-height:520px){.watch{position:static}#pwrap{max-width:calc((100svh - 185px)*16/10);width:100%;margin-inline:auto}.nav{grid-template-columns:repeat(5,minmax(0,1fr))}.nav button{min-height:44px;flex-direction:row;gap:6px}:root{--nav:52px}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 html:not(.ready) *,html:not(.ready) *::before,html:not(.ready) *::after{transition:none!important}
@@ -822,6 +822,11 @@ html.printing,html.printing body{background:#fff!important}
     <div class="mt10 row"><button class="btn" id="nBak"><svg class="ic" aria-hidden="true"><use href="#i-dl"/></svg>Back up</button><label class="btn" id="nResL"><svg class="ic" aria-hidden="true"><use href="#i-ul"/></svg>Restore<input type="file" id="nRes" accept=".json,application/json" class="vh"></label></div>
     <p class="mt6 small" id="nResT" role="status">A backup is a file of the care entries, made on this device. Keep it private. Restoring adds its entries and keeps newer ones already here.</p>
    </div>
+   <div class="card nc d-only" id="nSA"><div class="chd"><svg class="ic" aria-hidden="true"><use href="#i-wave"/></svg><h3>Sound analysis</h3><span class="badge">Experimental</span></div>
+    <p class="sub" id="nSAS" role="status">Off. The cry detector works the same either way.</p>
+    <div class="mt10 row"><button class="btn" id="nSAOn" aria-pressed="false">Turn on</button><button class="btn" id="nSALearn">Learn the room</button><button class="btn" id="nSARst">Reset learning</button></div>
+    <p class="mt6 small">Describes what the microphone hears (cry-like, talking or TV, steady noise) with a confidence, so phones can show it. It never turns an alert off or delays one: crying and lost-connection alerts work exactly as before. Analysed on this device only; no sound is recorded or sent. Tested only with synthetic sounds, not real babies.</p>
+   </div>
    <details class="card adv nc d-only"><summary>Placement and setup tips</summary><ul class="mt8 tips" id="tips2"></ul></details>
    <div class="card nc d-only zone"><h3>Stop or reset</h3>
     <div class="row"><button class="btn" id="offN"><svg class="ic" aria-hidden="true"><use href="#i-power"/></svg>Turn off nursery</button><button class="btn" id="clrLog">Clear care history</button><button class="btn danger" id="revAll">Remove all phones</button></div>
@@ -888,6 +893,9 @@ html.printing,html.printing body{background:#fff!important}
     <div class="hgrid" id="hcards">
      <div class="card wide" data-card="welcome" id="welC" hidden><div class="chd"><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg><h3>You're connected</h3></div><p class="sub" id="welT"></p><ul class="mt8 roles" id="welL"></ul>
       <div class="mt12 row"><button class="btn" id="welA">Set up alerts</button><button class="btn main" id="welX">Done</button></div></div>
+     <div class="card wide ctx" id="ctxC" hidden><div class="chd"><svg class="ic" aria-hidden="true"><use href="#i-heart"/></svg><h3 id="ctxH">Recent care, for context</h3></div><ul class="mini" id="ctxL"></ul><p class="small mt6">Observations from your records, not the reason for crying: Lullo can’t tell why a baby cries. Check on your baby.</p></div>
+     <div class="card wide" id="fbC" hidden><h4>Crying ended</h4><p class="sub" id="fbT"></p><div class="mt8 row"><button class="btn main" id="fbA">Add what happened</button><button class="btn ghost" id="fbX">Not now</button></div></div>
+     <div class="card wide" id="rtnC" hidden><h4>Routine reminder</h4><ul class="mini" id="rtnL"></ul></div>
      <div class="card wide" data-card="quick"><h4>Quick actions</h4><div class="qa" id="qa">
       <button data-qa="monitor"><svg class="ic" aria-hidden="true"><use href="#i-video"/></svg>Watch</button>
       <button data-qa="listen" aria-pressed="true"><svg class="ic" aria-hidden="true"><use href="#i-ear"/></svg><span>Listening</span></button>
@@ -902,6 +910,7 @@ html.printing,html.printing body{background:#fff!important}
      <div class="card" data-card="alerts"><h4>Recent alerts</h4><ul class="mini" id="recent"></ul></div>
      <div class="card" data-card="sound" id="soundC"><h4>Soothing</h4><div id="hSound"></div></div>
      <div class="card" data-card="health"><h4>Nursery and connection</h4><div class="hl" id="hHealth"></div></div>
+     <div class="card" data-card="ins" id="insC"><h4>Insights</h4><div id="hIns"></div></div>
      <div class="card" data-card="duty" id="dutyC"><h4>On duty</h4><p id="hDuty" class="sub"></p><button class="mt8 btn" id="hDutyB">Go on duty</button></div>
     </div>
    </div>
@@ -911,6 +920,7 @@ html.printing,html.printing body{background:#fff!important}
     <div class="card"><h4>Connection</h4><div class="hl" id="mConn"></div>
      <details class="mt10 adv" id="diagD"><summary>Connection details</summary><p class="sub">Measured on this phone from the live connection. Nothing here is sent anywhere.</p><dl class="diag" id="diag"></dl></details></div>
     <div class="card"><div class="set"><div><b>Hide controls on the picture</b><p class="sub">In full screen, the buttons fade after a few seconds. Tap the picture to show them. Warnings always stay.</p></div><button class="sw" id="ahSw" role="switch" aria-checked="false" aria-label="Hide controls on the picture"></button></div></div>
+    <div class="card" id="saiC" hidden><div class="chd2"><h4>Sound analysis</h4><span class="badge">Experimental</span></div><p class="sub" id="saiT" role="status"></p><p class="small mt6">Labels what the nursery microphone hears. It doesn’t decide alerts: crying alerts work exactly the same with it on or off. Tested on synthetic recordings only, not on real babies.</p></div>
     <div class="card"><h4>Last 12 hours</h4><ul class="mini" id="mRecent"></ul></div>
     <p class="small">Lullo is not a medical device and does not monitor breathing. The sound meter shows sound level only.</p>
    </div>
@@ -921,6 +931,7 @@ html.printing,html.printing body{background:#fff!important}
      <div class="lbl"><b>Fade out after</b><span class="sub" id="leftV"></span></div><div class="timers" id="timers"></div></div>
     <div class="cats" id="scat" role="group" aria-label="Sound categories"></div>
     <div class="grid" id="sounds"></div>
+    <div class="card" id="sthC" hidden><h4>What you’ve used</h4><div id="sthL"></div></div>
     <div class="card"><div class="pb0 set"><div><b>Auto-soothe</b><p class="sub">Plays shush in the nursery after 5 s of crying, and stops after 2 minutes of quiet.</p><p class="small" id="autoS"></p></div><button class="sw" id="autoSw" role="switch" aria-checked="false" aria-label="Auto-soothe"></button></div></div>
     <div class="card">
      <div class="lbl"><b>Night light</b><span class="sub" id="brV">Off</span></div>
@@ -990,6 +1001,21 @@ html.printing,html.printing body{background:#fff!important}
       <div class="set"><div><b>Reports and exports</b><p class="sub">Summaries, spreadsheet, printable report and backup, made on this phone.</p></div><button class="btn" id="cRepG">Open</button></div>
       <div class="set"><div><b>Copy on this phone</b><p class="sub" id="cCopyS"></p></div><button class="btn" id="cCopyX">Delete copy</button></div>
      </div>
+    </div>
+    <div class="sgrp" id="g-ai"><h3><svg class="ic" aria-hidden="true"><use href="#i-chart"/></svg>Intelligence</h3>
+     <div class="card">
+      <div class="set"><div><b id="lb-aiOn">Insights on this phone</b><p class="sub">Patterns from your care records, worked out on this phone. Nothing is uploaded and no AI service is used.</p></div><button class="sw" role="switch" data-ai="on" aria-checked="true" aria-label="Insights on this phone"></button></div>
+      <div class="set"><div><b id="lb-aiNap">Nap-window estimates</b><p class="sub">From recorded sleep only. A guide, never a schedule.</p></div><button class="sw" role="switch" data-ai="nap" aria-checked="true" aria-label="Nap-window estimates"></button></div>
+      <div class="db set"><b>Adjust nap-window estimates</b><p class="sub">If they run early or late for your baby, shift them.</p><div class="mt6 seg" id="aiAdj" role="group" aria-label="Adjust nap-window estimates"></div></div>
+      <div class="set"><div><b id="lb-aiSth">Soothing summaries</b><p class="sub">Which sounds you’ve used and what happened after.</p></div><button class="sw" role="switch" data-ai="sth" aria-checked="true" aria-label="Soothing summaries"></button></div>
+      <div class="set"><div><b id="lb-aiCtx">Context when crying is detected</b><p class="sub">Last feed, diaper and sleep while the nursery hears crying or fussing, and an optional question afterwards.</p></div><button class="sw" role="switch" data-ai="ctx" aria-checked="true" aria-label="Context when crying is detected"></button></div>
+      <div class="set"><div><b id="lb-aiRtn">Routine reminders on this phone</b><p class="sub">Shown while Lullo is open. Add and change routines under Care › Routines.</p></div><button class="sw" role="switch" data-ai="rtn" aria-checked="true" aria-label="Routine reminders on this phone"></button></div>
+      <div class="set"><div><b>Review and correct</b><p class="sub">Detected episodes, what was noted afterwards, and what each estimate is based on.</p></div><button class="btn" id="aiRev">Open</button></div>
+     </div>
+     <div class="card mt8" id="aiSA"><div class="chd2"><h4>Sound analysis on the nursery</h4><span class="badge">Experimental</span></div><p class="sub" id="aiSAS" role="status"></p>
+      <div class="mt8 row" id="aiSAB" hidden><button class="btn" id="aiSAOn">Turn on</button><button class="btn" id="aiSALearn">Learn the room</button><button class="btn" id="aiSARst">Reset learning</button><button class="btn danger" id="aiSAClr">Clear intelligence history</button></div>
+      <p class="small mt6">Off unless an owner turns it on. It labels sounds (cry-like, talking or TV, music, steady noise) and learns from episodes you mark as “not crying”. It never mutes, delays or replaces crying alerts. Tested only on synthetic recordings, not on real babies. Clearing deletes detected episodes, soothing history and what it learned, on the nursery and every phone.</p></div>
+     <p class="small">Clearing care history on the nursery also deletes detected episodes, soothing history and everything learned from them. Insights aren’t medical advice. Lullo is not a medical device and does not monitor breathing.</p>
     </div>
     <div class="sgrp" id="g-look"><h3><svg class="ic" aria-hidden="true"><use href="#i-sun"/></svg>Appearance</h3>
      <div class="card">
@@ -1230,9 +1256,9 @@ const itemOf=(kind,k)=>ITEMS.find(i=>i.kind===kind&&i.k===k);
 const WORD={quiet:'Quiet',fuss:'Fussing',cry:'Crying'};
 /* ---------- preferences: appearance and layout, kept on this device only and checked on load ----------
    Nothing here can hide a warning: banners for the connection, camera and microphone are not cards. */
-const CARDS={quick:'Quick actions',care:'Last care',alerts:'Recent alerts',sound:'Soothing',health:'Nursery and connection',duty:'On duty'};
+const CARDS={quick:'Quick actions',care:'Last care',alerts:'Recent alerts',sound:'Soothing',health:'Nursery and connection',duty:'On duty',ins:'Insights'};
 const NSLAY={status:'Clock and status',meter:'Clock and sound',video:'Clock and video',minimal:'Minimal',full:'Full video'};
-const PDEF={theme:'system',text:'m',density:'cozy',motion:'system',clock:'auto',start:'home',order:Object.keys(CARDS),hide:[],favs:[],ns:{layout:'status',bright:60,dim:true,alert:true},autoHide:false,units:(()=>{const us=/-(US|LR|MM)$/i.test((navigator.languages&&navigator.languages[0])||navigator.language||'');return{v:us?'oz':'ml',w:us?'lb':'kg',l:us?'in':'cm'}})()};
+const PDEF={theme:'system',text:'m',density:'cozy',motion:'system',clock:'auto',start:'home',order:Object.keys(CARDS),hide:[],favs:[],ns:{layout:'status',bright:60,dim:true,alert:true},autoHide:false,ai:{on:true,nap:true,sth:true,ctx:true,rtn:true,adj:0},units:(()=>{const us=/-(US|LR|MM)$/i.test((navigator.languages&&navigator.languages[0])||navigator.language||'');return{v:us?'oz':'ml',w:us?'lb':'kg',l:us?'in':'cm'}})()};
 function cleanPrefs(r){const o=JSON.parse(JSON.stringify(PDEF));if(!isObj(r))return o;
  const pick=(k,a)=>{if(a.includes(r[k]))o[k]=r[k]};pick('theme',['system','light','dark','night']);pick('text',['m','l','xl']);pick('density',['cozy','compact']);pick('motion',['system','reduce']);pick('clock',['auto','12','24']);pick('start',['home','monitor','soothe','care']);
  if(Array.isArray(r.order)){const a=r.order.filter((k,i)=>typeof k==='string'&&own(CARDS,k)&&r.order.indexOf(k)===i);o.order=[...a,...Object.keys(CARDS).filter(k=>!a.includes(k))]}
@@ -1240,6 +1266,7 @@ function cleanPrefs(r){const o=JSON.parse(JSON.stringify(PDEF));if(!isObj(r))ret
  if(Array.isArray(r.favs))o.favs=[...new Set(r.favs.filter(k=>typeof k==='string'&&ITEMS.some(i=>i.kind+':'+i.k===k)))].slice(0,12);
  if(isObj(r.ns)){if(typeof r.ns.layout==='string'&&own(NSLAY,r.ns.layout))o.ns.layout=r.ns.layout;if(Number.isInteger(r.ns.bright)&&r.ns.bright>=10&&r.ns.bright<=100)o.ns.bright=r.ns.bright;if(typeof r.ns.dim==='boolean')o.ns.dim=r.ns.dim;if(typeof r.ns.alert==='boolean')o.ns.alert=r.ns.alert}
  if(typeof r.autoHide==='boolean')o.autoHide=r.autoHide;
+ if(isObj(r.ai)){for(const k of['on','nap','sth','ctx','rtn'])if(typeof r.ai[k]==='boolean')o.ai[k]=r.ai[k];if([-30,-15,0,15,30].includes(r.ai.adj))o.ai.adj=r.ai.adj}
  if(isObj(r.units)){const u=r.units;if(['ml','oz'].includes(u.v))o.units.v=u.v;if(['kg','lb'].includes(u.w))o.units.w=u.w;if(['cm','in'].includes(u.l))o.units.l=u.l}return o}
 PREFS=cleanPrefs(store.get('prefs',null));
 const savePrefs=()=>store.set('prefs',PREFS);
@@ -1371,9 +1398,16 @@ function flip(){if(N.cams.length<2){toast('This nursery device has only one came
 if(navigator.mediaDevices&&navigator.mediaDevices.addEventListener)navigator.mediaDevices.addEventListener('devicechange',()=>{if(N.stream)listDevs()});
 function listenMic(s){const a=ac();if(!a)return;try{N.src&&N.src.disconnect()}catch(e){}N.src=a.createMediaStreamSource(new MediaStream(s.getAudioTracks()));N.an=a.createAnalyser();N.an.fftSize=2048;const z=a.createGain();z.gain.value=0;N.src.connect(N.an);N.an.connect(z);z.connect(a.destination)}
 const td=new Float32Array(2048),fd=new Uint8Array(1024);
-function measure(){if(!N.an)return[0,0];N.an.getFloatTimeDomainData(td);let s=0;for(let i=0;i<td.length;i++)s+=td[i]*td[i];const v=clamp((20*Math.log10(Math.sqrt(s/td.length)+1e-9)+60)/50);N.an.getByteFrequencyData(fd);const hz=AC.sampleRate/2/fd.length;let tot=0,band=0;for(let i=1;i<fd.length;i++){const e=fd[i]*fd[i],f=i*hz;tot+=e;if(f>=250&&f<=4000)band+=e}return[v,tot?band/tot:0]}
-const base=()=>.6-N.sens/100*.35;
-const cryT=()=>clamp(N.floor+base()+(N.play?.08:0),0,.98),stirT=()=>clamp(N.floor+base()*.45+(N.play?.06:0),0,.95);
+/* the cry detector, in pure functions so the accuracy harness (test hook) runs exactly the code that runs here */
+function levelOf(td){let s=0;for(let i=0;i<td.length;i++)s+=td[i]*td[i];return clamp((20*Math.log10(Math.sqrt(s/td.length)+1e-9)+60)/50)}
+function ratioOf(fd,sr){const hz=sr/2/fd.length;let tot=0,band=0;for(let i=1;i<fd.length;i++){const e=fd[i]*fd[i],f=i*hz;tot+=e;if(f>=250&&f<=4000)band+=e}return tot?band/tot:0}
+function measure(){if(!N.an)return[0,0];N.an.getFloatTimeDomainData(td);N.an.getByteFrequencyData(fd);return[levelOf(td),ratioOf(fd,AC.sampleRate)]}
+const floorStep=(f,v)=>{if(v<f)f+=(v-f)*.05;else if(v<f+.1)f+=(v-f)*.004;return clamp(f,.02,.6)};
+const thrOf=(floor,sens,play)=>{const b=.6-sens/100*.35;return[clamp(floor+b+(play?.08:0),0,.98),clamp(floor+b*.45+(play?.06:0),0,.95)]};
+const cryT=()=>thrOf(N.floor,N.sens,!!N.play)[0],stirT=()=>thrOf(N.floor,N.sens,!!N.play)[1];
+/* one decision a second from the average level and the share of energy in 250–4000 Hz; D holds st, hi, mid, low */
+function detStep(D,avg,vr,cry,stir){if(avg>cry&&vr>.45){D.hi++;D.mid++;D.low=0}else if(avg>stir){D.mid++;D.hi=0;D.low=0}else{D.low++;D.hi=0;D.mid=0}
+ if(D.hi>=3)return 'cry';if(D.st==='cry'&&D.hi===0&&D.mid>=10)return 'fuss';if(D.mid>=3&&D.st==='quiet')return 'fuss';if(D.low>=20&&D.st!=='quiet')return 'quiet';return ''}
 const authed=()=>[...N.parents.values()].filter(p=>p.dev);
 /* PeerJS's JSON channel throws on some inputs (a bare null); drop those quietly instead */
 function guardConn(conn){const h=conn._handleDataMessage;if(typeof h==='function')conn._handleDataMessage=function(e){try{return h.call(this,e)}catch(x){}}}
@@ -1388,15 +1422,15 @@ function ntfyPost(id,msg,prio,test,tries=0){if(!own(N.push,id))return;const topi
   if(!ok&&!test&&tries<1)setTimeout(()=>{if(N.push[id]===topic)ntfyPost(id,msg,prio,test,tries+1)},15000)};
  try{fetch(NTFY,{method:'POST',body:JSON.stringify({topic,title:'Lullo',message:msg,priority:prio,tags:['baby']})}).then(r=>done(r.ok)).catch(()=>done(false))}catch(e){done(false)}}
 function sendPush(msg,all){const t=Date.now();if(!all&&t-N.lastPush<60000)return;N.lastPush=t;const d=dutyEff(),ids=!all&&d?[d]:Object.keys(N.push);for(const id of ids)ntfyPost(id,msg,5,false)}
-function setSt(st){if(N.st===st)return;const t=Date.now();N.st=st;N.since=t;N.events.push({t,st});if(N.events.length>300)N.events.shift();store.set('ev',N.events);if(st==='cry'){N.cryAll=false;sendPush('Crying in the nursery',false)}broadcast({t:'st',st,since:t},'view');renderN()}
+function setSt(st){if(N.st===st)return;const t=Date.now(),prev=N.st;N.st=st;try{epTrack(prev,st,t)}catch(e){}N.since=t;N.events.push({t,st});if(N.events.length>300)N.events.shift();store.set('ev',N.events);if(st==='cry'){N.cryAll=false;sendPush('Crying in the nursery',false)}broadcast({t:'st',st,since:t},'view');renderN()}
 function renderN(){const s=$('#nState');s.textContent=WORD[N.st];s.classList.toggle('cry',N.st==='cry');const A=authed(),n=A.length,phones=n+(n>1?' phones':' phone');$('#nPar').textContent=n?phones+' watching':'No phones yet';$('#nctlP').textContent=n?'Watching now: '+A.map(p=>p.name).join(', '):'No phones connected yet.';$('#nstat').textContent=`Still watching · ${n?phones+' connected':'no phones connected'} · tap for controls`}
 function applyGlow(){MV.mute=Date.now()+3000;document.documentElement.style.setProperty('--lc',own(LIGHTS,N.light.c)?LIGHTS[N.light.c]:LIGHTS.peach);$('#glow').style.opacity=(N.light.b/100*.9).toFixed(2);setRange($('#nbright'),N.light.b);$('#nbrV').textContent=$('#dbrV').textContent=N.light.b?N.light.b+'%':'Off';setRange($('#dbright'),N.light.b);$$('[data-nl]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.nl===N.light.c))}
 /* sounds on the nursery speaker */
-function stopPlay(fast){if(!N.play)return;const p=N.play;N.play=null;clearTimeout(p.to);clearInterval(p.iv);p.out.gain.setTargetAtTime(0,AC.currentTime,fast?.05:.8);setTimeout(()=>{p.stops.forEach(x=>{try{x.stop()}catch(e){}});try{p.out.disconnect()}catch(e){}},fast?300:3000);broadcastInfo()}
+function stopPlay(fast){if(!N.play)return;const p=N.play;N.play=null;sthSave(p);clearTimeout(p.to);clearInterval(p.iv);p.out.gain.setTargetAtTime(0,AC.currentTime,fast?.05:.8);setTimeout(()=>{p.stops.forEach(x=>{try{x.stop()}catch(e){}});try{p.out.disconnect()}catch(e){}},fast?300:3000);broadcastInfo()}
 /* software volume limit: 100% maps to gain 0.7. This does not guarantee a safe sound level; see the safety notes. */
 const gainOf=v=>clamp(v,0,100)/100*.7;
 function newOut(auto){const a=ac();stopPlay(true);master.gain.value=gainOf(N.vol);const out=a.createGain();out.gain.value=0;out.connect(master);out.gain.setTargetAtTime(1,a.currentTime,auto?1.5:.3);return out}
-function startSound(k,auto){if(!itemOf('sound',k)||!ac())return;const a=AC,out=newOut(auto),p={kind:'sound',k,auto:!!auto,out,stops:[],end:N.timer?Date.now()+N.timer*MIN:0};
+function startSound(k,auto){if(!itemOf('sound',k)||!ac())return;const a=AC,out=newOut(auto),p={kind:'sound',k,auto:!!auto,out,stops:[],end:N.timer?Date.now()+N.timer*MIN:0,t0:Date.now(),by:auto?'':N.playBy||''};N.playBy='';if(EP.cur)EP.cur.sd.add(k);
  if(k==='heart'){const beat=()=>{const t=a.currentTime+.05;[0,.28].forEach((o,i)=>{const os=a.createOscillator(),g=a.createGain();os.frequency.value=58;g.gain.setValueAtTime(0,t+o);g.gain.linearRampToValueAtTime(i?.5:.8,t+o+.02);g.gain.exponentialRampToValueAtTime(.001,t+o+.22);os.connect(g).connect(out);os.start(t+o);os.stop(t+o+.3)})};beat();p.iv=setInterval(beat,857)}
  else{const src=a.createBufferSource();src.loop=true;src.buffer=noise(k==='rain'?'pink':k==='brown'||k==='ocean'?'brown':'white');const f=a.createBiquadFilter(),g=a.createGain();
   if(k==='white'){f.type='lowpass';f.frequency.value=9000;g.gain.value=.35}
@@ -1406,7 +1440,7 @@ function startSound(k,auto){if(!itemOf('sound',k)||!ac())return;const a=AC,out=n
   if(k==='shush'){f.type='bandpass';f.frequency.value=2300;f.Q.value=.7;g.gain.value=.5;p.stops.push(lfo(g.gain,.8,.42))}
   src.connect(f);f.connect(g);g.connect(out);src.start();p.stops.push(src)}
  N.play=p;broadcastInfo()}
-function startSong(k,auto){if(!itemOf('song',k)||!ac())return;const a=AC,out=newOut(auto),p={kind:'song',k,auto:!!auto,out,stops:[],end:N.timer?Date.now()+N.timer*MIN:0};N.play=p;
+function startSong(k,auto){if(!itemOf('song',k)||!ac())return;const a=AC,out=newOut(auto),p={kind:'song',k,auto:!!auto,out,stops:[],end:N.timer?Date.now()+N.timer*MIN:0,t0:Date.now(),by:auto?'':N.playBy||''};N.playBy='';if(EP.cur)EP.cur.sd.add(k);N.play=p;
  const go=()=>{if(N.play!==p)return;const notes=k==='drift'?drift():MEL[k],beat=60/64;let t=a.currentTime+.1;for(let i=0;i<notes.length;i+=2){note(notes[i],t,notes[i+1]*beat,out);t+=notes[i+1]*beat}p.to=setTimeout(go,(t-a.currentTime+1.2)*1000)};go();broadcastInfo()}
 /* pairing and streaming */
 function startPeer(){if(N.peer){try{N.peer.destroy()}catch(e){}}if(typeof Peer==='undefined'){nStatus('Connection library missing. Reload when online.');return}const pr=new Peer(NID(N.code),peerCfg());N.peer=pr;setLink('Connecting','wait');
@@ -1423,14 +1457,27 @@ function startPeer(){if(N.peer){try{N.peer.destroy()}catch(e){}}if(typeof Peer==
 /* talk-back plays only from an authenticated phone with talk permission, whose call matched the session, while it holds Talk (60 s at most) */
 function routeTalk(){const a=$('#talkA'),t=Date.now(),p=authed().find(q=>q.talk&&q.tok&&q.tstream&&can(q,'talk')&&t-q.talkAt<60000);if(p){if(a.srcObject!==p.tstream)a.srcObject=p.tstream;a.muted=false;a.play().catch(()=>{})}else{a.muted=true}}
 const MAXCONN=12,MAXUNAUTH=4,MAXPEND=3;
+/* The challenge is the first message on a new data channel. Sent in the same moment the channel reports "open", Chromium
+   sometimes accepts it and never transmits it (F32: messagesSent stays 0, no error, later messages arrive), and the phone then
+   waits in silence. So it goes out 100 ms after "open" and again at about 0.8, 2.3 and 5.3 s until the phone answers. The
+   repeats carry the same nonce and key; phones answer the first one they see and ignore the rest (pChal, since protocol 2). */
+const CHAL_AT=[100,700,1500,3000];
+function sendChal(p,m){const conn=p.conn;let i=0;
+ const tx=()=>{if(p.tried||N.parents.get(conn.peer)!==p||!conn.open)return;try{conn.send(m)}catch(e){}if(++i<CHAL_AT.length)setTimeout(tx,CHAL_AT[i])};
+ setTimeout(tx,CHAL_AT[0])}
 function onConn(conn){if(conn.serialization!=='json'){conn.on('open',()=>{try{conn.close()}catch(e){}});return}
- guardConn(conn);conn.on('open',()=>{if(N.parents.has(conn.peer)){try{conn.close()}catch(e){}return}
+ guardConn(conn);let opened=false;conn.on('open',()=>{
+  /* Chromium can fire "open" twice on one data channel (F32); a repeat must not be mistaken for a second connection from
+     this peer, which used to close the connection before the challenge went out. A second connection from a peer id that
+     still has a live one is refused as before; one whose earlier connection is already closed replaces that stale entry. */
+  if(opened)return;opened=true;const old=N.parents.get(conn.peer);
+  if(old){if(old.conn.open){try{conn.close()}catch(e){}return}dropParent(conn.peer,old.conn)}
   /* when the slots for unauthenticated connections are full, the oldest gives way instead of the newcomer being refused,
      so junk connections from someone who knows the room code can't keep a paired phone out */
   const un=[...N.parents.values()].filter(q=>!q.dev&&!q.pend).sort((a,b)=>a.t0-b.t0);
   if(un.length>=MAXUNAUTH||N.parents.size>=MAXCONN){if(un.length){secNote('evicted');dropParent(un[0].conn.peer,un[0].conn)}else{try{conn.close()}catch(e){}return}}
   const p={conn,dev:null,id:'',name:'',seen:Date.now(),t0:Date.now(),n:b64u(rnd(16)),rl:bucket(20,8),rc:bucket(6,2),cw:bucket(20,4),drops:0,call:null,tcall:null,talk:false,talkAt:0};
-  N.parents.set(conn.peer,p);myKey().then(k=>{try{conn.send({t:'chal',v:2,n:p.n,pk:k.pub})}catch(e){}})});
+  N.parents.set(conn.peer,p);myKey().then(k=>sendChal(p,{t:'chal',v:2,n:p.n,pk:k.pub}))});
  conn.on('data',d=>{onMsg(d,conn).catch(()=>{})});const bye=()=>dropParent(conn.peer,conn);conn.on('close',bye);conn.on('error',bye)}
 function dropParent(id,conn){const p=N.parents.get(id);if(!p||(conn&&p.conn!==conn))return;if(p.talk)N.muteUntil=Date.now()+3000;N.parents.delete(id);
  for(const c of[p.call,p.tcall])try{c&&c.close()}catch(e){}try{p.conn.close()}catch(e){}p.talk=false;routeTalk();renderN();renderPending();renderDevs();broadcastInfo();sendDevs()}
@@ -1465,7 +1512,127 @@ const CF={feed:{n:nt},breast:{sg:vSegs,n:nt},bottle:{mk:vIn(['breast','formula',
 const vPairs=(n,f)=>v=>Array.isArray(v)&&v.length<=n&&v.every(f);
 const CM={rev:vInt(1,9e15),u:vTs,by:opt(vName),ub:opt(vName),ak:opt(vPairs(12,a=>Array.isArray(a)&&a.length===2&&vName(a[0])&&vTs(a[1]))),
  lf:opt(vMl),hs:opt(vPairs(40,a=>Array.isArray(a)&&a.length===3&&MACT.includes(a[0])&&vTs(a[1])&&vMl(a[2]))),x:opt(vIn(['','used','discarded'])),
- th:opt(vTs),mt:opt(vTs),inv:opt(vStr(16,RID)),sent:opt(vTs)};
+ th:opt(vTs),mt:opt(vTs),inv:opt(vStr(16,RID)),sent:opt(vTs),ls:opt(vTs)};
+/* Phase 7. Detected episodes (epi: the cry detector's own Fussing / Crying periods) and soothing sessions (sth: a sound the
+   nursery played) are written only by the nursery, never by a phone; caregivers can add feedback to an episode (cfb) or delete
+   it. Routines (rtn) are set by caregivers. All three are care records: same sync, permissions, export and deletion. */
+const OUTS={fed:'Fed',diaper:'Changed diaper',held:'Held or comforted',sound:'Soothing sound',self:'Settled on their own',other:'Something else'};
+const NCS={talk:'Talking or TV',noise:'Another noise',other:'Not crying'};
+const RTC={morning:'Morning care',bed:'Bedtime',feed:'Feeding log',pump:'Pumping',tummy:'Tummy time',bath:'Bath time',hand:'Caregiver handoff',custom:'Custom'};
+const SLB={cry:'Cry-like',talk:'Talking or TV',music:'Music or tones',noise:'Steady noise',other:'Unclear'};
+const SKEYS=ITEMS.map(i=>i.k);
+Object.assign(CK,{epi:'Crying or fussing (detected)',sth:'Soothing sound',rtn:'Routine'});
+Object.assign(CF,{epi:{pk:vIn(['fuss','cry']),sl:opt(vIn(Object.keys(SLB))),sc:opt(vInt(0,100)),sd:opt(vPairs(8,k=>SKEYS.includes(k))),o:opt(vPairs(6,k=>own(OUTS,k))),nc:opt(vIn(['',...Object.keys(NCS)])),n:nt},
+ sth:{s:vIn(SKEYS),a:opt(vBool),vl:opt(vInt(0,100))},
+ rtn:{nm:vTxt(60),ca:vIn(Object.keys(RTC)),tm:vInt(0,1439),dw:opt(vInt(1,127)),on:opt(vBool),pu:opt(vBool),n:nt}});
+CDUR.push('epi','sth');
+const CNUR=['epi','sth'],DETKEEP=90;
+/* a routine's time today (local clock, so daylight-saving days keep the same wall-clock time), or 0 if not today */
+function rtnDue(r,now){const d=new Date(now);d.setHours(Math.floor(r.tm/60),r.tm%60,0,0);if(r.dw&&!((r.dw>>d.getDay())&1))return 0;return d.getTime()}
+/* ---------- Phase 7: sound analysis (experimental, off by default) ----------
+   It runs beside the cry detector and never changes it: Quiet / Fussing / Crying and every alert are decided exactly as before,
+   whether this is on or off. It only describes what the microphone hears (cry-like, talking or TV, steady noise, unclear) with a
+   confidence, using pitch, voicing, spectral flatness and how far the sound stands out from the room's usual background. No
+   sound is recorded, kept or sent: only these numbers, for the last 3 seconds, in memory. Tested on synthetic sounds only. */
+const SAB=Array.from({length:25},(_,i)=>100*Math.pow(80,i/24));/* 24 bands from 100 Hz to 8 kHz */
+const SA=(()=>{const x=store.get('sa',null),o={on:false,room:null,fb:[],ef:{}};if(!isObj(x))return o;o.on=x.on===true;
+ const num=v=>typeof v==='number'&&isFinite(v),vf=f=>Array.isArray(f)&&f.length===5&&f.every(v=>num(v)&&v>=0&&v<=2);
+ if(isObj(x.room)&&vTs(x.room.at)&&Array.isArray(x.room.b)&&x.room.b.length===24&&x.room.b.every(v=>num(v)&&v>-140&&v<40))o.room={at:x.room.at,b:x.room.b};
+ if(Array.isArray(x.fb))o.fb=x.fb.filter(e=>isObj(e)&&typeof e.id==='string'&&RID.test(e.id)&&vf(e.f)&&(e.y===0||e.y===1)).slice(-60);
+ if(isObj(x.ef))for(const[k,f]of Object.entries(x.ef).slice(-60))if(RID.test(k)&&vf(f))o.ef[k]=f;return o})();
+const saSave=()=>store.set('sa',{on:SA.on,room:SA.room,fb:SA.fb,ef:SA.ef});
+const SAR={fr:[],l:SA.on?'quiet':'off',c:0,sm:false,md:'full',cost:[],learn:null,st:SA.room?{room:SA.room.b}:{},last:'',at:0,note:''};
+/* pitch: normalised autocorrelation of a half-rate copy (70–1000 Hz); returns [f0 Hz, voicing 0–1] */
+const saDec=new Float32Array(1024),saR=new Float32Array(400);
+function saPitch(td,sr){const n=512;let pv=0;for(let i=0;i<1024;i++){const s=(td[2*i]+td[2*i+1])/2;saDec[i]=s-.95*pv;pv=s}/* pre-emphasis: low rumble can't pass for a voice */const r2=sr/2,lo=Math.max(2,Math.floor(r2/1000)),hi=Math.min(Math.ceil(r2/70),1023-n,399);
+ let e0=0;for(let i=0;i<n;i++)e0+=saDec[i]*saDec[i];if(e0<1e-7)return[0,0];let et=0;for(let i=lo;i<lo+n;i++)et+=saDec[i]*saDec[i];let best=0;
+ for(let k=lo;k<=hi;k++){let s=0;for(let i=0;i<n;i++)s+=saDec[i]*saDec[i+k];const r=et>1e-9?s/Math.sqrt(e0*et):0;saR[k]=r;if(r>best)best=r;et+=saDec[k+n]*saDec[k+n]-saDec[k]*saDec[k]}
+ if(best<.3)return[0,best];/* the shortest period close to the best one, so a doubled period isn't taken for the pitch */
+ let mn=1;for(let k=lo+1;k<hi;k++){mn=Math.min(mn,saR[k]);if(saR[k]>=.9*best&&saR[k]>=saR[k-1]&&saR[k]>=saR[k+1])return saR[k]-mn>=.25?[r2/k,best]:[0,best*.5]}return[0,best]}
+/* spectrum: flatness (1 = noise-like, near 0 = tonal) and novelty (how far the 250–4000 Hz bands rise above the room) */
+function saSpec(fd,sr,st){const hz=sr/2/fd.length;if(!st.map||st.sr!==sr||st.len!==fd.length){st.sr=sr;st.len=fd.length;st.map=new Int8Array(fd.length).fill(-1);
+  for(let i=1;i<fd.length;i++){const f=i*hz;if(f<100||f>=8000)continue;let b=0;while(b<23&&f>=SAB[b+1])b++;st.map[i]=b}}
+ const P=st.P||(st.P=new Float64Array(24));P.fill(0);let gl=0,ar=0,nb=0;
+ for(let i=1;i<fd.length;i++){const b=st.map[i];if(b<0)continue;const pw=Math.pow(10,(-100+fd[i]*70/255)/10);P[b]+=pw;const f=i*hz;if(f>=150&&f<=6000){gl+=Math.log(pw);ar+=pw;nb++}}
+ const fl=nb&&ar>0?Math.exp(gl/nb)/(ar/nb):1,bf=st.bf||(st.bf=new Float64Array(24).fill(-200)),db=st.db||(st.db=new Float64Array(24));let nov=0,nn=0;
+ for(let b=0;b<24;b++){db[b]=10*Math.log10(P[b]+1e-13);if(bf[b]<-150)bf[b]=db[b];else bf[b]+=(db[b]-bf[b])*(db[b]<bf[b]?.2:.003);
+  if(SAB[b]>=250&&SAB[b+1]<=4100){const ref=st.room?Math.max(st.room[b],bf[b]-3):bf[b];nov+=Math.max(0,db[b]-ref-6);nn++}}
+ return[fl,clamp(nov/nn/20)]}
+/* one frame (10 a second): level, active (above the room), pitch, voicing, flatness, novelty */
+function saFrame(td,fd,sr,v,floor,st,skipPitch){let f0,r;if(skipPitch&&st.lp){[f0,r]=st.lp}else{[f0,r]=saPitch(td,sr);st.lp=[f0,r]}const[fl,nov]=saSpec(fd,sr,st);
+ return{v,act:v>floor+.06,f0,r,fl,nov}}
+const mean=a=>a.length?a.reduce((x,y)=>x+y,0)/a.length:0,sig=x=>1/(1+Math.exp(-x));
+/* the last 3 seconds (30 frames): summary numbers and three scores; weights set on the development recordings only */
+const SAW={vr:.5,split:290,cry:[8,4,1.2,6,3],talk:[10,3,1.2,5,10],noise:[8,8,10],music:[12,2,4],mg:.8};
+function saSum(fr){const A=fr.filter(f=>f.act);if(A.length<fr.length*.25)return null;const V=A.filter(f=>f.r>=SAW.vr&&f.f0>0),nv=Math.max(1,V.length);
+ const f0s=V.map(f=>f.f0).sort((a,b)=>a-b),f0m=f0s.length?f0s[f0s.length>>1]:0;let pp=0,ps=0;for(let i=1;i<fr.length;i++){const a=fr[i-1],b=fr[i];if(a.act&&b.act&&a.f0>0&&b.f0>0&&a.r>=SAW.vr&&b.r>=SAW.vr){pp++;if(Math.abs(b.f0-a.f0)/a.f0<.007)ps++}}let runs=[],k=0;for(const f of fr){if(f.act&&f.r>=SAW.vr&&f.f0>0)k++;else if(k){runs.push(k);k=0}}if(k)runs.push(k);
+ return{vf:V.length/A.length,hi:V.filter(f=>f.f0>=SAW.split&&f.f0<=1000).length/nv,lo:V.filter(f=>f.f0>=70&&f.f0<SAW.split).length/nv,pf:pp>=3?ps/pp:0,seg:mean(runs),fl:mean(A.map(f=>f.fl)),nov:mean(A.map(f=>f.nov)),
+  md:Math.sqrt(mean(A.map(f=>f.v*f.v))-mean(A.map(f=>f.v))**2),f0m}}
+const saVec=s=>[s.hi,s.vf,Math.min(s.seg,20)/10,s.fl,Math.min(s.f0m,1000)/1000];
+function saClassify(fr,ctx){const s=saSum(fr);if(!s)return{l:'quiet',c:0,sm:false,x:null,cry:0};const W=SAW,sg=Math.min(s.seg,10);
+ const music=sig(W.music[0]*(s.pf-.45)+W.music[1]*(s.vf-.4)-W.music[2]*(s.fl-.35)),/* a held, steady pitch: music or a tone */
+  talk=sig(W.talk[0]*(s.lo-.4)+W.talk[1]*(s.vf-.25)-W.talk[2]*(sg-4)/3-W.talk[3]*(s.fl-.4)+W.talk[4]*(s.md-.05)),
+  noise=sig(W.noise[0]*(s.fl-.2)-W.noise[1]*(s.vf-.15)-W.noise[2]*(s.md-.08));
+ let cry=sig(W.cry[0]*(s.hi-s.lo-.2)+W.cry[1]*(s.vf-.35)+W.cry[2]*(sg-3)/3-W.cry[3]*(s.fl-.35)+W.cry[4]*(s.nov-.25))*(1-W.mg*music);
+ const x=saVec(s);let sm=false;
+ /* caregivers' corrections: closer to what they marked "not crying" than to what they confirmed lowers the cry-like score
+    (and says so). It never mutes or delays an alert. */
+ if(ctx&&ctx.fb&&ctx.fb.length){const cen=y=>{const L=ctx.fb.filter(e=>e.y===y);return L.length>=2?x.map((_,i)=>mean(L.map(e=>e.f[i]))):null},d=c=>Math.sqrt(c.reduce((a,v,i)=>a+(v-x[i])**2,0));
+  const neg=cen(0),pos=cen(1)||[.9,.7,.8,.25,.45];if(neg&&d(neg)<.35&&d(neg)<d(pos)){cry=Math.max(0,cry-.2);sm=true}}
+ if(ctx&&ctx.play)cry*=.9;/* Lullo's own sound is playing: a little less sure */
+ const sc={cry,talk,noise,music},best=Object.keys(sc).reduce((a,b)=>sc[b]>sc[a]?b:a);const l=sc[best]>=.5?best:'other';
+ return{l,c:Math.round((l==='other'?1-sc[best]:sc[best])*100),sm,x,cry:Math.round(cry*100),s,sc}}
+/* live: frames from the detector's own analyser readings; costs are watched, and a slow device does less, then stops */
+function saTick(v){if(SAR.md==='paused')return;const t0=performance.now(),f=saFrame(td,fd,AC.sampleRate,v,N.floor,SAR.st,SAR.md==='lite'&&(nTick&1));
+ SAR.fr.push(f);if(SAR.fr.length>30)SAR.fr.shift();if(SAR.learn){const L=SAR.learn;L.n++;if(f.act)L.act++;for(let b=0;b<24;b++)L.sum[b]+=SAR.st.db[b]}
+ const c=performance.now()-t0;SAR.cost.push(c);if(SAR.cost.length>50){SAR.cost.shift();const m=mean(SAR.cost);
+  if(SAR.md==='full'&&m>3){SAR.md='lite';SAR.cost=[]}else if(SAR.md==='lite'&&m>6){SAR.md='paused';SAR.fr=[];SAR.note='This device is too slow for sound analysis, so it has stopped. The cry detector keeps working.';saSend(true);renderNSA()}}}
+function saSecond(t,live){let l,c=0,sm=false,cry=0,x=null;
+ if(SAR.learn){const L=SAR.learn;l='learn';if(t>=L.until){SAR.learn=null;if(L.n>=150&&L.act<=L.n*.3){SA.room={at:t,b:Array.from(L.sum,s=>Math.round(s/L.n*10)/10)};SAR.st.room=SA.room.b;saSave();SAR.note='Learned this room’s usual background sound.'}
+  else SAR.note='It was too loud to learn the room. Try again when it’s quiet.';l='quiet';renderNSA()}}
+ else if(SAR.md==='paused')l='paused';else if(!live){l='paused';SAR.fr=[]}
+ else{const r=saClassify(SAR.fr,{fb:SA.fb,play:!!N.play});l=r.l;c=r.c;sm=r.sm;cry=r.cry;x=r.x}
+ SAR.l=l;SAR.c=c;SAR.sm=sm;
+ const E=EP.cur;if(E&&x&&l!=='quiet'){E.ls[l]=(E.ls[l]||0)+1;E.sc.push(cry);if(E.xs.length<600)E.xs.push(x)}
+ const key=l+'|'+(c<60?0:c<80?1:2)+'|'+sm;if(key!==SAR.last&&t-SAR.at>=2000){SAR.last=key;SAR.at=t;saSend(false);renderNSA()}}
+const saMsg=()=>({t:'sai',on:SA.on,l:SA.on?SAR.l:'off',c:SA.on?SAR.c:0,lr:!!SA.room,md:SAR.md,sm:SA.on&&SAR.sm});
+function saSend(){broadcast(saMsg(),'view')}
+function saReset(){SA.room=null;SA.fb=[];SA.ef={};SAR.st={};SAR.fr=[];SAR.learn=null;saSave()}
+/* owners: on, off, learn the room (30 s of the usual background), reset what was learned, clear detected history too */
+async function saCtl(a){if(a==='on'||a==='off'){SA.on=a==='on';SAR.fr=[];SAR.md='full';SAR.cost=[];SAR.note='';SAR.l=SA.on?'quiet':'off';SAR.c=0;if(SA.room)SAR.st.room=SA.room.b;saSave()}
+ else if(a==='learn'){if(!SA.on)return;SAR.learn={until:Date.now()+30000,n:0,act:0,sum:new Float64Array(24)};SAR.note='Learning the room for 30 seconds. Keep it as it usually is at night.'}
+ else if(a==='reset'){saReset();SAR.note='What sound analysis learned was reset.'}
+ else if(a==='clear'){saReset();EP.cur=null;EP.last=null;const L=[...CS.recs.values()].filter(r=>!r.del&&CNUR.includes(r.k)).map(r=>({id:r.id,k:r.k,t:r.t,del:1}));
+  if(L.length&&CS.ok){try{await cCommit(L)}catch(e){}}SAR.note='Detected episodes, soothing history and sound learning were cleared.'}
+ SAR.last='';saSend();renderNSA()}
+/* feedback that no longer belongs to a live episode (deleted, expired, cleared) is dropped: nothing is kept after its record */
+function saPrune(){const live=id=>{const r=CS.recs.get(id);return !!r&&!r.del&&r.k==='epi'};const n=SA.fb.length+Object.keys(SA.ef).length;
+ SA.fb=SA.fb.filter(e=>live(e.id));for(const k of Object.keys(SA.ef))if(!live(k))delete SA.ef[k];if(SA.fb.length+Object.keys(SA.ef).length!==n)saSave()}
+function saLearn(x){const f=SA.ef[x.id];if(!f)return;SA.fb=SA.fb.filter(e=>e.id!==x.id);if(x.nc)SA.fb.push({id:x.id,f,y:0});else if(x.o&&x.o.length)SA.fb.push({id:x.id,f,y:1});SA.fb=SA.fb.slice(-60);saSave()}
+/* detected episodes: from the detector's own Fussing / Crying until Quiet; two within 2 minutes are one episode */
+const EP={cur:null,last:null};
+function epTrack(prev,st,t){if(!CS.ok)return;
+ if(prev==='quiet'&&st!=='quiet'){const L=EP.last&&cLive(EP.last.id);
+  if(L&&t-L.e<2*MIN)EP.cur={id:L.id,t:L.t,pk:L.pk,sd:new Set(L.sd||[]),ls:{},sc:[],xs:[],keep:L};
+  else{const day=[...CS.recs.values()].filter(r=>r.k==='epi'&&!r.del&&t-r.t<DAY).length;if(day>=150)return;EP.cur={id:rcode(16),t,pk:st,sd:new Set(),ls:{},sc:[],xs:[]}}
+  if(N.play)EP.cur.sd.add(N.play.k)}
+ if(EP.cur&&st==='cry')EP.cur.pk='cry';
+ if(EP.cur&&st==='quiet'){const c=EP.cur;EP.cur=null;const e=Math.max(c.t,t-(N.low>=20?20000:0)),k=c.keep||{};
+  const r={id:c.id,k:'epi',t:c.t,e,pk:c.pk};if(c.sd.size)r.sd=[...c.sd].slice(0,8);for(const f of['o','nc','n'])if(k[f]!==undefined)r[f]=k[f];
+  const n=Object.values(c.ls).reduce((a,b)=>a+b,0);if(n){r.sl=Object.keys(c.ls).reduce((a,b)=>c.ls[b]>c.ls[a]?b:a);if(!own(SLB,r.sl))delete r.sl;r.sc=Math.round(mean(c.sc));
+   const med=i=>{const a=c.xs.map(x=>x[i]).sort((p,q)=>p-q);return Math.round(a[a.length>>1]*1000)/1000};if(c.xs.length){SA.ef[c.id]=[0,1,2,3,4].map(med);const ks=Object.keys(SA.ef);if(ks.length>60)delete SA.ef[ks[0]];saSave()}}
+  else if(k.sl){r.sl=k.sl;if(k.sc!==undefined)r.sc=k.sc}
+  EP.last={id:c.id};cCommit([r]).catch(()=>{})}}
+/* soothing sessions: a sound that played for at least 10 seconds, who started it, and for how long */
+function sthSave(p){const t=Date.now();if(!CS.ok||!p.t0||t-p.t0<10000)return;if([...CS.recs.values()].filter(r=>r.k==='sth'&&!r.del&&t-r.t<DAY).length>=300)return;
+ const r={id:rcode(16),k:'sth',t:p.t0,e:t,s:p.k,vl:N.vol};if(p.auto)r.a=true;if(p.by)r.by=p.by;cCommit([r]).catch(()=>{})}
+async function cFb(p,{op,id,o,nc}){if(CS.ops.has(op))return cOk(p,op);if(!CS.ok)return cNo(p,op,'storage');const cur=cLive(id);if(!cur||cur.k!=='epi')return cNo(p,op,'gone');
+ const x=copy(cur);if(o!==undefined){if(o.length)x.o=[...new Set(o)];else delete x.o}if(nc!==undefined){if(nc)x.nc=nc;else delete x.nc}x.ub=p.name;
+ try{await cCommit([x],op)}catch(e){return cNo(p,op,'storage')}cOk(p,op);saLearn(x)}
+function renderNSA(){const el=$('#nSA');if(!el)return;const b=$('#nSAOn');b.textContent=SA.on?'Turn off':'Turn on';b.setAttribute('aria-pressed',SA.on);$('#nSALearn').disabled=!SA.on||!!SAR.learn;
+ const now=!SA.on?'Off.':SAR.l==='learn'?'Learning the room…':SAR.l==='paused'?(SAR.md==='paused'?'Stopped on this device.':'Paused while a parent talks.'):SAR.l==='quiet'?'Listening: quiet.':'Hears: '+(SLB[SAR.l]||'Unclear')+' · '+confWord(SAR.c)+(SAR.sm?' · like sounds marked “not crying”':'')+'.';
+ $('#nSAS').textContent=now+(SA.on?(SA.room?' Room learned '+new Date(SA.room.at).toLocaleDateString([],{month:'short',day:'numeric'})+'.':' Room not learned yet (it adapts by itself).'):' The cry detector works the same either way.')+(SAR.note?' '+SAR.note:'')}
+const confWord=c=>c>=80?'high confidence':c>=60?'medium confidence':'low confidence';
 function vRec(r,inb){if(!isObj(r)||typeof r.k!=='string'||!own(CF,r.k)||!vStr(16,RID)(r.id)||!vTs(r.t))return false;const ks=Object.keys(r);if(ks.length>24)return false;
  if(r.del!==undefined)return inb&&r.del===1&&ks.every(k=>['id','k','t','del','rev','u'].includes(k))&&CM.rev(r.rev)&&vTs(r.u);
  const f=CF[r.k];for(const k of ks){if(k==='id'||k==='k'||k==='t'||k==='e')continue;const v=own(f,k)?f[k]:inb&&own(CM,k)?CM[k]:null;if(!v||!v(r[k]))return false}
@@ -1513,7 +1680,9 @@ function milkGuide(x){const base=x.pa||x.t,addM=(t,m)=>{const d=new Date(t);d.se
 /* retention: what the nursery and every phone drop once it is older than the chosen limit (running timers, reminders not
    done and stored milk still left are kept) */
 const cEnd=r=>r.e>0?r.e:r.t;
-const cExpired=(r,ret,now)=>!!ret&&!r.del&&now-cEnd(r)>ret*DAY&&r.e!==0&&!(r.k==='milk'&&!r.x&&r.lf>0)&&!(r.k==='rem'&&!r.dn);
+/* detected episodes and soothing sessions are kept at most 90 days (less if care history is kept for less); routines stay */
+const cExpired=(r,ret,now)=>{if(r.del||r.k==='rtn')return false;if(CNUR.includes(r.k))ret=ret?Math.min(ret,DETKEEP):DETKEEP;
+ return !!ret&&now-cEnd(r)>ret*DAY&&r.e!==0&&!(r.k==='milk'&&!r.x&&r.lf>0)&&!(r.k==='rem'&&!r.dn)};
 const nightAt=t=>{const h=new Date(t).getHours();return h>=19||h<7};
 /* units: stored as ml, g and mm; shown in the units chosen on each phone */
 const OZ=29.5735,LB=453.59237,INCH=25.4;
@@ -1522,7 +1691,7 @@ const OZ=29.5735,LB=453.59237,INCH=25.4;
    written in one transaction and only then kept in memory, sent to phones and acknowledged, so a storage failure is reported
    to the phone (which keeps the entry and tries again) instead of looking saved. */
 const CS={ok:false,err:'',meta:null,recs:new Map(),ops:new Map(),q:Promise.resolve(),ready:null,remLog:[]};
-const CARE_T=new Set(['csync','cput','cdel','ctmr','cmilk','chack','cret']);
+const CARE_T=new Set(['csync','cput','cdel','ctmr','cmilk','chack','cret','cfb']);
 function idbGet(st,k){return tx([st],'readonly',t=>{const o={};const r=t.objectStore(st).get(k);r.onsuccess=()=>{o.v=r.result};return o}).then(o=>o.v)}
 function idbAll(st){return tx([st],'readonly',t=>{const o={v:[]};const r=t.objectStore(st).getAll();r.onsuccess=()=>{o.v=r.result||[]};return o}).then(o=>o.v)}
 function cInit(){if(CS.ready)return CS.ready;return CS.ready=(async()=>{
@@ -1544,7 +1713,7 @@ function cCommit(list,op,patch){const p=CS.q.then(async()=>{if(!CS.ok)throw new 
  CS.q=p.catch(()=>{});return p}
 function cDrop(ids,purged){const p=CS.q.then(async()=>{const meta=Object.assign({},CS.meta,{purged:Math.max(CS.meta.purged||0,purged||0)});
  await tx(['care','meta'],'readwrite',t=>{const s=t.objectStore('care');for(const id of ids)s.delete(id);t.objectStore('meta').put(meta,'care')});
- CS.meta=meta;for(const id of ids)CS.recs.delete(id);renderNCare()});CS.q=p.catch(()=>{});return p}
+ CS.meta=meta;for(const id of ids)CS.recs.delete(id);saPrune();renderNCare()});CS.q=p.catch(()=>{});return p}
 /* what a phone receives: the record without the nursery's own bookkeeping (device ids of acknowledgements) */
 const cPub=r=>{if(!r.aki)return r;const x=Object.assign({},r);delete x.aki;return x};
 /* send records to one phone in messages under 16 KB (PeerJS's limit) */
@@ -1568,14 +1737,14 @@ function cTimeOk(r,now){const lo=now-(CLONG.includes(r.k)?3*365:400)*DAY,hi=now+
  if(r.t<lo||r.t>hi)return false;if(r.e>0&&r.e>now+5*MIN)return false;if(r.sg&&r.sg.some(s=>s[2]>now+5*MIN||s[1]>now+5*MIN))return false;if(r.pa&&r.pa>now+5*MIN)return false;return true}
 const nextDay=t=>{const d=new Date(t);d.setDate(d.getDate()+1);return d.getTime()};
 async function cPut(p,d){const{op,r,b}=d;if(CS.ops.has(op))return cOk(p,op);if(!CS.ok)return cNo(p,op,'storage');
- const now=Date.now(),cur=CS.recs.get(r.id);if(!cTimeOk(r,now))return cNo(p,op,'time');
+ const now=Date.now(),cur=CS.recs.get(r.id);if(CNUR.includes(r.k)||(cur&&CNUR.includes(cur.k)))return cNo(p,op,'kind');if(!cTimeOk(r,now))return cNo(p,op,'time');
  if(cur&&cur.del)return cNo(p,op,'gone');
  if(cur){if(b===undefined)return cOk(p,op)/* the same new entry sent twice */;if(cur.k!==r.k)return cNo(p,op,'kind');if(cur.rev!==b)return cNo(p,op,'conflict',cur)}
  else if(b!==undefined)return cNo(p,op,'gone');
  /* one running timer of each kind (each activity), so two caregivers can't start the same feed twice */
  if(r.e===0&&(!cur||cur.e!==0)){const run=[...CS.recs.values()].find(x=>!x.del&&x.e===0&&x.k===r.k&&x.id!==r.id&&(r.k!=='act'||x.a===r.a));if(run)return cNo(p,op,'running',run)}
  const x=copy(r);x.by=cur?cur.by:p.name;if(cur)x.ub=p.name;
- if(cur)for(const k of['ak','aki','lf','hs','x','th','mt','inv','sent'])if(cur[k]!==undefined)x[k]=cur[k];
+ if(cur)for(const k of['ak','aki','lf','hs','x','th','mt','inv','sent','ls'])if(cur[k]!==undefined)x[k]=cur[k];
  const list=[x];
  if(r.k==='milk'){if(cur){x.st=cur.st;const used=cur.ml-(cur.lf===undefined?cur.ml:cur.lf);x.lf=Math.max(0,Math.round((r.ml-used)*10)/10);if(!x.lf&&!x.x)x.x='used';if(x.lf&&x.x)delete x.x}
   else{if(r.st==='thawed'){x.th=r.t}x.lf=r.ml;x.hs=[['store',r.t,r.ml]];x.mt=r.t}}
@@ -1585,7 +1754,7 @@ async function cPut(p,d){const{op,r,b}=d;if(CS.ops.has(op))return cOk(p,op);if(!
  if(r.k==='pump'&&r.iv&&!(cur&&cur.inv)){const ml=Math.round(pumpTot(r)*10)/10,at=r.e>0?r.e:r.t;if(ml>0&&ml<=2000){const mid=rcode(16);x.inv=mid;list.push({id:mid,k:'milk',t:at,ml,st:r.iv,pa:at,lf:ml,hs:[['store',at,ml]],mt:at,by:p.name})}}
  try{await cCommit(list,op)}catch(e){return cNo(p,op,'storage')}cOk(p,op)}
 async function cDel(p,{op,id}){if(CS.ops.has(op))return cOk(p,op);if(!CS.ok)return cNo(p,op,'storage');const cur=cLive(id);if(!cur)return cOk(p,op);
- try{await cCommit([{id,k:cur.k,t:cur.t,del:1}],op)}catch(e){return cNo(p,op,'storage')}cOk(p,op)}
+ try{await cCommit([{id,k:cur.k,t:cur.t,del:1}],op)}catch(e){return cNo(p,op,'storage')}cOk(p,op);if(cur.k==='epi')saPrune()}
 async function cTmr(p,{op,id,a,at,s}){if(CS.ops.has(op))return cOk(p,op);if(!CS.ok)return cNo(p,op,'storage');const cur=cLive(id);if(!cur)return cNo(p,op,'gone');
  const now=Date.now(),x=tmrApply(cur,a,Math.min(at===undefined?now:at,now),s);if(!x)return cNo(p,op,'state',cur);x.ub=p.name;
  try{await cCommit([x],op)}catch(e){return cNo(p,op,'storage')}cOk(p,op)}
@@ -1607,7 +1776,10 @@ function cPurge(){if(!CS.ok)return;const now=Date.now(),ret=CS.meta.ret,ids=[];l
    locked-phone alerts get a notification that says only "Care reminder" (the reminder's text never leaves the house) */
 function cRemTick(){if(!CS.ok)return;const now=Date.now();CS.remLog=CS.remLog.filter(t=>now-t<HOUR);
  for(const r of CS.recs.values()){if(r.del||r.k!=='rem'||r.dn||r.sent||r.t>now||now-r.t>DAY)continue;
-  cCommit([Object.assign(copy(r),{sent:now})]).then(()=>{if(r.pu&&CS.remLog.length<12){CS.remLog.push(now);for(const id of Object.keys(N.push))ntfyPost(id,'Care reminder from Lullo. Open Lullo to see it.',3,false)}}).catch(()=>{})}}
+  cCommit([Object.assign(copy(r),{sent:now})]).then(()=>{if(r.pu&&CS.remLog.length<12){CS.remLog.push(now);for(const id of Object.keys(N.push))ntfyPost(id,'Care reminder from Lullo. Open Lullo to see it.',3,false)}}).catch(()=>{})}
+ /* routines: once a day at their time (within 30 minutes, so a nursery that was off doesn't remind hours late) */
+ for(const r of CS.recs.values()){if(r.del||r.k!=='rtn'||r.on===false)continue;const due=rtnDue(r,now);if(!due||now<due||now-due>30*MIN||(r.ls&&r.ls>=due))continue;
+  cCommit([Object.assign(copy(r),{ls:now})]).then(()=>{if(r.pu&&CS.remLog.length<12){CS.remLog.push(now);for(const id of Object.keys(N.push))ntfyPost(id,'Routine reminder from Lullo. Open Lullo to see it.',3,false)}}).catch(()=>{})}}
 /* the care log as it was before Phase 6 (localStorage, feed / diaper / asleep / awake) becomes records once; the old copy is
    removed only after the new one is saved */
 async function cMigrate(){if(CS.meta.mig)return;const old=store.get('log',[]),L=(Array.isArray(old)?old:[]).filter(x=>isObj(x)&&vTs(x.t)&&['feed','diaper','sleep','wake'].includes(x.k)).sort((a,b)=>a.t-b.t);
@@ -1620,7 +1792,9 @@ async function cMigrate(){if(CS.meta.mig)return;const old=store.get('log',[]),L=
  try{await cCommit(ok,null,{mig:1});try{localStorage.removeItem(SK+'log')}catch(e){}}catch(e){}}
 /* history cleared on the nursery: a new epoch, so every phone replaces its copy with the (empty) new one */
 async function cClear(){if(!CS.ok)return;const p=CS.q.then(async()=>{const meta=Object.assign({},CS.meta,{ep:rcode(12),purged:0,ops:[]});
- await tx(['care','meta'],'readwrite',t=>{t.objectStore('care').clear();t.objectStore('meta').put(meta,'care')});CS.meta=meta;CS.recs.clear();CS.ops.clear()});
+ await tx(['care','meta'],'readwrite',t=>{t.objectStore('care').clear();t.objectStore('meta').put(meta,'care')});CS.meta=meta;CS.recs.clear();CS.ops.clear();
+  /* learning from caregivers' feedback goes with the history it came from */
+  SA.fb=[];SA.ef={};saSave();EP.cur=null;EP.last=null});
  CS.q=p.catch(()=>{});try{await p}catch(e){return}for(const q of authed())if(can(q,'hist')){if(q.cv)cSend(q,[],true);else cLegacy(q)}renderNCare()}
 /* old phones (before Phase 6) send log / edlog / unlog */
 async function cLegacyCmd(p,d){if(!CS.ok)return;const now=Date.now();
@@ -1654,11 +1828,11 @@ const TO_N={auth:{v:vIn([1,2]),n:vStr(22,RE.nonce),pk:vStr(87,RE.pk),sig:vStr(86
  csync:{ep:opt(vStr(12,REP)),seq:vInt(0,9e15)},cput:{op:vStr(16,ROP),r:v=>vRec(v,false),b:opt(vInt(1,9e15))},cdel:{op:vStr(16,ROP),id:vStr(16,RID)},
  ctmr:{op:vStr(16,ROP),id:vStr(16,RID),a:vIn(['pause','resume','switch','stop']),at:opt(vTs),s:opt(vIn(['L','R']))},
  cmilk:{op:vStr(16,ROP),id:vStr(16,RID),a:vIn(['use','discard','thaw','move']),ml:opt(vNum(.1,2000)),st:opt(vIn(['room','fridge','freezer'])),at:opt(vTs)},
- chack:{op:vStr(16,ROP),id:vStr(16,RID)},cret:{d:vIn(RETS)},unlog:{id:vStr(16,/^[A-Z0-9]{1,16}$/)},edlog:{id:vStr(16,/^[A-Z0-9]{1,16}$/),k:vIn(Object.keys(LOGK)),at:vNum(0,4e12)},
+ chack:{op:vStr(16,ROP),id:vStr(16,RID)},cret:{d:vIn(RETS)},cfb:{op:vStr(16,ROP),id:vStr(16,RID),o:opt(vPairs(6,k=>own(OUTS,k))),nc:opt(vIn(['',...Object.keys(NCS)]))},sactl:{a:vIn(['on','off','learn','reset','clear'])},unlog:{id:vStr(16,/^[A-Z0-9]{1,16}$/)},edlog:{id:vStr(16,/^[A-Z0-9]{1,16}$/),k:vIn(Object.keys(LOGK)),at:vNum(0,4e12)},
  devs:{},approve:{rid:vStr(8,RE.code)},reject:{rid:vStr(8,RE.code)},revoke:{id:vStr(16,RE.id)},mkinv:{role:vIn(['owner','parent','viewer','temp'])},clearlog:{}};
 const NEED={ping:'view',name:'view',q:'view',mfp:'view',snd:'ctl',song:'ctl',stop:'ctl',vol:'ctl',timer:'ctl',light:'ctl',sens:'ctl',auto:'ctl',flip:'ctl',
  talk:'talk',duty:'duty',push:'push',ptest:'push',log:'log',unlog:'log',edlog:'log',
- csync:'hist',cput:'log',cdel:'log',ctmr:'log',cmilk:'log',chack:'log',cret:'manage',devs:'manage',approve:'manage',reject:'manage',revoke:'manage',mkinv:'manage',clearlog:'manage'};
+ csync:'hist',cput:'log',cdel:'log',ctmr:'log',cmilk:'log',chack:'log',cfb:'log',cret:'manage',sactl:'manage',devs:'manage',approve:'manage',reject:'manage',revoke:'manage',mkinv:'manage',clearlog:'manage'};
 function secNote(what){N.secLog=(N.secLog||[]).slice(-49);N.secLog.push({t:Date.now(),what})}
 async function onMsg(d,conn){const p=N.parents.get(conn.peer);if(!p||p.conn!==conn)return;
  if(!p.rl.take()){if(++p.drops>100){secNote('flood');dropParent(conn.peer,conn)}return}
@@ -1691,7 +1865,7 @@ async function admit(p,dev){p.dev=dev;p.pend=null;dev.last=Date.now();dev.name=p
  const sig=await sign('N|'+p.T),ok={t:'ok',sig,role:dev.role,exp:dev.exp||0,id:p.id};if(p.invSec)ok.pv=await hmac(p.invSec,'NINV|'+p.T);if(N.parents.get(p.conn.peer)!==p)return;
  try{p.conn.send(ok);sendHello(p);p.conn.send(info(p))}catch(e){}
  callParent(p.conn.peer,p);renderN();renderPending();renderDevs();broadcastInfo();sendDevs()}
-function sendHello(p){const h=can(p,'hist');p.conn.send({t:'hello',st:N.st,since:N.since,on:N.started,events:h?N.events.slice(-100):[],moves:h?N.moves.slice(-100).map(x=>x.t):[],logs:h?legacyLogs():[],role:p.dev.role})}
+function sendHello(p){const h=can(p,'hist');p.conn.send({t:'hello',st:N.st,since:N.since,on:N.started,events:h?N.events.slice(-100):[],moves:h?N.moves.slice(-100).map(x=>x.t):[],logs:h?legacyLogs():[],role:p.dev.role});try{p.conn.send(saMsg())}catch(e){}}
 function approveReq(rid){const p=[...N.parents.values()].find(q=>q.pend&&q.pend.rid===rid);if(!p)return;const{role,hrs}=p.pend;
  N.devs[p.id]={pk:p.pk,name:p.name,role,exp:hrs?Date.now()+hrs*HOUR:0,added:Date.now(),last:Date.now()};saveDevs();admit(p,N.devs[p.id])}
 function rejectReq(rid){const p=[...N.parents.values()].find(q=>q.pend&&q.pend.rid===rid);if(!p)return;secNote('request rejected');try{p.conn.send({t:'deny',why:'rejected'})}catch(e){}setTimeout(()=>dropParent(p.conn.peer,p.conn),300)}
@@ -1721,12 +1895,14 @@ function cmd(d,p){switch(d.t){case 'ping':return;
   /* care tracker (Phase 6): every change is acknowledged with cok, or refused with cno and the reason */
   case 'csync':cSync(p,d);return;case 'cput':cPut(p,d);return;case 'cdel':cDel(p,d);return;case 'ctmr':cTmr(p,d);return;
   case 'cmilk':cMilk(p,d);return;case 'chack':cHack(p,d);return;case 'cret':cRet(d.d);return;
+  /* Phase 7: feedback on a detected episode (log permission); sound analysis settings (owners) */
+  case 'cfb':cFb(p,d);return;case 'sactl':saCtl(d.a);return;
   case 'clearlog':clearHistory();return;
   case 'devs':try{p.conn.send(devList())}catch(e){}return;
   case 'approve':approveReq(d.rid);return;case 'reject':rejectReq(d.rid);return;
   case 'revoke':if(d.id!==p.id)removeDev(d.id);return;
   case 'mkinv':{const x=makeInvite(d.role);renderInvite();myKey().then(k=>{try{p.conn.send({t:'inv',link:inviteLink(x,k.id),room:N.code,short:x.short,exp:x.exp,role:d.role})}catch(e){}});return}
-  case 'snd':startSound(d.k);break;case 'song':startSong(d.k);break;case 'stop':stopPlay();break;
+  case 'snd':N.playBy=p.name;startSound(d.k);break;case 'song':N.playBy=p.name;startSong(d.k);break;case 'stop':stopPlay();break;
   case 'vol':N.vol=d.v;if(master)master.gain.value=gainOf(N.vol);break;
   case 'timer':N.timer=d.v;if(N.play)N.play.end=N.timer?Date.now()+N.timer*MIN:0;break;
   case 'light':{const t=Date.now();if(t-(N.lightAt||0)<1500)return;/* no faster than every 1.5 s, so the light can't be made to flash */N.lightAt=t;N.light={c:d.c,b:d.b};applyGlow();break}
@@ -1772,12 +1948,13 @@ function mvTick(){const v=$('.nprev'),vt=N.stream&&N.stream.getVideoTracks()[0];
 /* listening loop: 10 readings a second, decisions once a second */
 let nTick=0;
 function nLoop(){const[v,r]=measure();N.lv.push(v);N.vr.push(r);if(N.lv.length>10){N.lv.shift();N.vr.shift()}
- if(v<N.floor)N.floor+=(v-N.floor)*.05;else if(v<N.floor+.1)N.floor+=(v-N.floor)*.004;N.floor=clamp(N.floor,.02,.6);
+ N.floor=floorStep(N.floor,v);if(SA.on)saTick(v);
  nMeter.set(v,cryT(),stirT());nTick++;if(nTick%3===0)broadcast({t:'lv',v:+v.toFixed(3),c:+cryT().toFixed(3),s:+stirT().toFixed(3)});
  if(nTick%10===0)nSecond()}
 function nSecond(){const t=Date.now(),avg=N.lv.reduce((a,b)=>a+b,0)/N.lv.length,vr=N.vr.reduce((a,b)=>a+b,0)/N.vr.length;$('#nLvl').textContent=avg>cryT()?'Crying level':avg>stirT()?'Some noise':'Quiet';
- const micOk=micLive();if(micOk&&t>N.muteUntil&&!authed().some(p=>p.talk)){const cry=avg>cryT()&&vr>.45,fuss=avg>stirT();if(cry){N.hi++;N.mid++;N.low=0}else if(fuss){N.mid++;N.hi=0;N.low=0}else{N.low++;N.hi=0;N.mid=0}
-  if(N.hi>=3)setSt('cry');else if(N.st==='cry'&&N.hi===0&&N.mid>=10)setSt('fuss');else if(N.mid>=3&&N.st==='quiet')setSt('fuss');if(N.low>=20&&N.st!=='quiet')setSt('quiet')}
+ const micOk=micLive(),talking=authed().some(p=>p.talk);if(micOk&&t>N.muteUntil&&!talking){const s=detStep(N,avg,vr,cryT(),stirT());if(s)setSt(s)}
+ /* sound analysis only describes; the decision above (and every alert) is made without it */
+ if(SA.on)saSecond(t,micOk&&t>N.muteUntil&&!talking);
  if(N.st==='cry'&&!N.cryAll&&t-N.since>180000){N.cryAll=true;sendPush('Still crying after 3 minutes',true)}
  if(N.auto&&N.st==='cry'&&t-N.since>5000&&!N.play)startSound('shush',true);
  if(N.play&&N.play.auto&&N.st==='quiet'&&t-N.since>120000)stopPlay();
@@ -1822,7 +1999,21 @@ $('#nSkip').onclick=()=>nStep('done');
 $('#nStopS').onclick=()=>stopPlay();
 $('#nDiagD').addEventListener('toggle',nDiag);
 /* test hook, local pages only: state access for the automated tests */
-if(LOCAL)window.__lullo={setSt,get N(){return N},get C(){return C},get CS(){return CS},get PC(){return PC},get CF(){return{sleepStats,feedStats,dStats,addDays,sod,careCSV,milkGuide,cExpired}},authed:()=>authed()};
+/* accuracy harness (test hook, localhost only): a recording runs offline through exactly the detector and sound-analysis code
+   above, 10 readings a second, without a microphone. o: sens, play (Lullo playing a sound), learn (seconds of room learning) */
+async function sndEval(url,o){o=o||{};const sr=48000,raw=await(await fetch(url)).arrayBuffer(),ab=await new OfflineAudioContext(1,1,sr).decodeAudioData(raw);
+ const oc=new OfflineAudioContext(1,ab.length,sr),src=oc.createBufferSource(),an=oc.createAnalyser();an.fftSize=2048;src.buffer=ab;src.connect(an);an.connect(oc.destination);
+ const T=new Float32Array(2048),F=new Uint8Array(1024),D={st:'quiet',hi:0,mid:0,low:0},st={},fr=[],out=[],lv=[],vr=[],L={n:0,sum:new Float64Array(24)};let floor=.15,k=0,cost=0;
+ const n=Math.floor(ab.duration*10)-1;
+ for(let i=1;i<=n;i++)oc.suspend(i/10).then(()=>{an.getFloatTimeDomainData(T);an.getByteFrequencyData(F);const v=levelOf(T),r=ratioOf(F,sr);lv.push(v);vr.push(r);if(lv.length>10){lv.shift();vr.shift()}floor=floorStep(floor,v);
+  const c0=performance.now(),f=saFrame(T,F,sr,v,floor,st,false);cost+=performance.now()-c0;fr.push(f);if(fr.length>30)fr.shift();k++;
+  if(o.learn&&k<=o.learn*10){L.n++;for(let b=0;b<24;b++)L.sum[b]+=st.db[b];if(k===o.learn*10)st.room=Array.from(L.sum,s=>s/L.n)}
+  if(k%10===0){const[cy,sti]=thrOf(floor,o.sens===undefined?60:o.sens,!!o.play),s=detStep(D,mean(lv),mean(vr),cy,sti);if(s)D.st=s;const c=saClassify(fr,{fb:o.fb||[],play:!!o.play});
+   out.push({s:k/10,st:D.st,l:c.l,c:c.c,cry:c.cry,x:c.x&&c.x.map(z=>Math.round(z*1000)/1000),f:o.feat&&c.s,sc:o.feat&&c.sc})}oc.resume()});
+ src.start();await oc.startRendering();return{out,ms:cost/Math.max(1,k)}}
+if(LOCAL)window.__lullo={setSt,get N(){return N},get C(){return C},get CS(){return CS},get PC(){return PC},get CF(){return{sleepStats,feedStats,dStats,addDays,sod,careCSV,milkGuide,cExpired}},authed:()=>authed(),
+ get IN(){return{napEst,sleepIns,nightsIn,awakeWins,all:cAll,now:cnow,rtnCheck,dueN:()=>rtnDueList(cnow()).length}},
+ SND:{evalClip:sndEval,get SA(){return SA},get SAR(){return SAR},get SAW(){return SAW},saCtl,saClassify}};
 /* camera and mic pickers: computers only (USB webcams). On an iPad or phone the parent's Camera button switches cameras. */
 if(MOBILE)$('.devs').hidden=true;
 $('#camSel').onchange=e=>setCam(e.target.value);
@@ -1832,6 +2023,10 @@ $('#newInv').onclick=()=>{newInvite();toast('New invite ready')};$('#invRole').o
 $('#pendL').onclick=e=>{const a=e.target.closest('[data-acc]'),r=e.target.closest('[data-rej]');if(a)approveReq(a.dataset.acc);if(r)rejectReq(r.dataset.rej)};
 $('#devL').onclick=e=>{const b=e.target.closest('[data-rm]');if(b)ask('Remove this phone?','It is cut off at once and needs a new invite to come back.','Remove',true).then(y=>{if(y)removeDev(b.dataset.rm)})};
 $('#revAll').onclick=async()=>{if(await ask('Remove every phone?','Every phone is cut off and the room code changes. Everyone will need a new invite.','Remove all',true)){revokeAll();toast('All phones removed. The room code changed.')}};
+$('#nSAOn').onclick=()=>saCtl(SA.on?'off':'on');
+$('#nSALearn').onclick=()=>saCtl('learn');
+$('#nSARst').onclick=async()=>{if(await ask('Reset sound learning?','Forgets the room’s learned background sound and what caregivers’ feedback taught it. Detected episodes stay in the care history. The cry detector isn’t affected.','Reset'))saCtl('reset')};
+renderNSA();
 $('#clrLog').onclick=async()=>{if(await ask('Clear care history?','Deletes every care entry, the cry history and the movement history on this nursery, and the copies on every phone the next time it connects. Backups and files already exported aren’t affected.','Clear history',true)){clearHistory();toast('Care history cleared')}};
 $('#nRet').onchange=async e=>{const d=+e.target.value;if(!RETS.includes(d))return;const sh=CS.meta&&d&&(!CS.meta.ret||d<CS.meta.ret);
  if(sh&&!await ask('Keep care entries for '+e.target.selectedOptions[0].textContent+'?','Entries older than that are deleted now, on this device and on every phone.','Delete older entries',true)){renderNCare();return}cRet(d);toast('Care history setting saved')};
@@ -1878,6 +2073,7 @@ const FROM_N={chal:{v:vIn([1,2]),n:vStr(22,RE.nonce),pk:vStr(87,RE.pk)},wait:{},
  care:{ep:vStr(12,REP),seq:vInt(0,9e15),ret:vIn(RETS),now:vT,full:vBool,more:vBool,items:vArr(400)},cok:{op:vStr(16,ROP)},cno:{op:vStr(16,ROP),why:vStr(12,/^[a-z]+$/),r:opt(isObj)},
  mfp:{id:vStr(64,/^[\w-]+$/),l:vStr(220,RE.fp),r:vStr(220,RE.fp)},
  hb:{cam:vIn([0,1,2]),mic:vIn([0,1,2]),vis:vBool,bat:vNum(-1,100),chg:vBool},
+ sai:{on:vBool,l:vIn(['off','quiet','learn','paused',...Object.keys(SLB)]),c:vInt(0,100),lr:vBool,md:vIn(['full','lite','paused']),sm:vBool},
  devs:{list:vArr(50),pend:vArr(10)},inv:{link:vStr(400),room:vStr(12,/^[A-Z0-9]{12}$/),short:vStr(10,RE.inv),exp:vT,role:vStr(8)}};
 const cleanEv=a=>a.filter(e=>isObj(e)&&vT(e.t)&&vSt(e.st)).slice(-300);
 /* this phone's own record of lost connections (24 h), for the Care timeline */
@@ -1923,9 +2119,10 @@ async function onData(d,conn){if(!isObj(d)||typeof d.t!=='string'||!own(FROM_N,d
  else if(d.t==='logs'){PH.logs=cleanLogs(d.items);renderHist();renderHome()}
  else if(d.t==='cleared'){C.events=[];PH.moves=[];PH.logs=[];renderHist()}
  else if(d.t==='lv'){C.c=d.c||.6;C.s=d.s||.3;C.lvAt=Date.now();pMeter.set(micOk()?d.v:0,C.c,C.s);if(NS.on)nsMeter.set(micOk()?d.v:0,C.c,C.s)}
- else if(d.t==='st'){C.st=d.st;C.since=d.since;C.events.push({t:d.since,st:d.st});C.events=C.events.slice(-300);if(d.st==='cry'&&!offDuty())alarm('cry');renderP();renderHist()}
+ else if(d.t==='st'){C.st=d.st;C.since=d.since;C.events.push({t:d.since,st:d.st});C.events=C.events.slice(-300);if(d.st==='cry'&&!offDuty())alarm('cry');renderP();renderHist();renderIns()}
  else if(d.t==='info'){const ov=C.info&&C.info.ver;C.info=d;renderInfo();renderP();renderHome();if(d.ver!==ov)renderHist()}
  else if(d.t==='hb'){C.hb=d;C.hbAt=Date.now();health()}
+ else if(d.t==='sai'){C.sai=d;renderSai()}
  else if(d.t==='mfp'&&C.tcall&&C.tcall.connectionId===d.id){const c=C.tcall,[mine,theirs]=fps(c.peerConnection);
   if(mine&&theirs&&same(d.l,theirs)&&same(d.r,mine)){C.tok=true;release(c.peerConnection,C.mic)}else{try{c.close()}catch(e){}C.tcall=null;toast('Talk-back was blocked because the call didn’t match this session.')}}
  else if(d.t==='mfp'){const c=C.vcall&&C.vcall.connectionId===d.id?C.vcall:null;if(!c)return;const[mine,theirs]=fps(c.peerConnection);
@@ -2051,7 +2248,7 @@ function pcSave(){clearTimeout(PC.saveT);PC.saveT=setTimeout(async()=>{const ful
  catch(e){PC.err='This phone couldn’t save its copy of the care history (storage full or unavailable). The nursery still has everything.';PC.ep='';renderCare()}},400)}
 const saveQ=()=>{store.set('cq',PC.q);try{if(JSON.stringify(store.get('cq',[]))!==JSON.stringify(PC.q))throw 0}catch(e){toast('This phone couldn’t store the entry offline. Keep it connected.')}};
 const saveConf=()=>store.set('cconf',PC.conf.slice(-20));
-async function pcWipe(keepQ){clearTimeout(PC.saveT);PC.dirty.clear();PC.full=false;/* a save still waiting would write the sync note back after the wipe */PC.recs.clear();PC.ep='';PC.seq=0;PC.v=null;PC.stage=null;if(!keepQ){PC.q=[];PC.conf=[];store.set('cq',[]);store.set('cconf',[])}store.set('cmeta',null);
+async function pcWipe(keepQ){clearTimeout(PC.saveT);PC.dirty.clear();PC.full=false;/* a save still waiting would write the sync note back after the wipe */PC.recs.clear();PC.ep='';PC.seq=0;PC.v=null;PC.stage=null;if(!keepQ){PC.q=[];PC.conf=[];store.set('cq',[]);store.set('cconf',[])}for(const k of Object.keys(RTS))delete RTS[k];saveRTS();fbX.clear();saveFbX();store.set('cmeta',null);
  try{await tx(['pcare'],'readwrite',t=>{t.objectStore('pcare').clear()})}catch(e){}renderCare()}
 function cPurgeLocal(){const now=cnow();let n=0;for(const r of PC.recs.values())if(cExpired(r,PC.ret,now)){PC.recs.delete(r.id);PC.dirty.add(r.id);n++}if(n){PC.v=null;pcSave()}}
 function careIn(d){if(PC.room!==C.code)return;PC.off=d.now-Date.now();PC.ret=d.ret;
@@ -2081,7 +2278,8 @@ function cView(){if(PC.v)return PC.v;const m=new Map(PC.recs);
   else if(q.t==='cdel')m.delete(id);
   else if(q.t==='ctmr'&&c){const x=tmrApply(c,q.a,q.at,q.s);if(x)m.set(id,Object.assign(x,{pend:1}))}
   else if(q.t==='cmilk'&&c){const[x]=milkApply(c,q.a,q.ml,q.st,q.at);if(x)m.set(id,Object.assign(x,{pend:1}))}
-  else if(q.t==='chack'&&c){const x=copy(c);x.ak=[...(x.ak||[]),[pname(),q.at||cnow()]];x.pend=1;m.set(id,x)}}
+  else if(q.t==='chack'&&c){const x=copy(c);x.ak=[...(x.ak||[]),[pname(),q.at||cnow()]];x.pend=1;m.set(id,x)}
+  else if(q.t==='cfb'&&c){const x=copy(c);if(q.o){if(q.o.length)x.o=q.o;else delete x.o}if(q.nc!==undefined){if(q.nc)x.nc=q.nc;else delete x.nc}x.pend=1;m.set(id,x)}}
  return PC.v=m}
 const cAll=()=>[...cView().values()];
 const cOf=(...ks)=>cAll().filter(r=>ks.includes(r.k)).sort((a,b)=>b.t-a.t);
@@ -2115,7 +2313,7 @@ const dshort=t=>new Date(t).toLocaleDateString([],{weekday:'short',month:'short'
 const dtime=t=>dshort(t)+' '+fmt(t);
 const SIDE={L:'Left',R:'Right',B:'Both'},MK={breast:'Breast milk',formula:'Formula',mixed:'Mixed'},DTY={wet:'Wet',dirty:'Dirty',mixed:'Wet and dirty',dry:'Dry'},
  ACT={tummy:'Tummy time',bath:'Bath',walk:'Walk',play:'Playtime',other:'Activity'},APT={doctor:'Doctor',vaccine:'Vaccination',other:'Appointment'};
-const CIC={feed:'bottle',breast:'drop',bottle:'bottle',pump:'pump',diaper:'diaper',sleep:'bed',wake:'sun',growth:'ruler',act:'star',appt:'cal',note:'note',rem:'bell',hand:'hand',milk:'milk'};
+const CIC={feed:'bottle',breast:'drop',bottle:'bottle',pump:'pump',diaper:'diaper',sleep:'bed',wake:'sun',growth:'ruler',act:'star',appt:'cal',note:'note',rem:'bell',hand:'hand',milk:'milk',epi:'wave',sth:'music',rtn:'clock'};
 /* a record as a line of text: what it was, and its details */
 function cDesc(r,now){now=now||cnow();const run=r.e===0,d=[];let l=CK[r.k];
  if(r.k==='breast'){const o=bOpen(r);l='Breastfeeding'+(run?o?' · '+SIDE[o[0]]+' now':' · paused':'');const L=bSide(r,now,'L'),R=bSide(r,now,'R');if(L)d.push('Left '+dur(L));if(R)d.push('Right '+dur(R));if(!run)d.push('last side '+SIDE[lastSide(r)])}
@@ -2129,6 +2327,9 @@ function cDesc(r,now){now=now||cnow();const run=r.e===0,d=[];let l=CK[r.k];
  else if(r.k==='rem'){l='Reminder: '+r.nm;d.push(r.dn?'done':r.t<=now?'due':'due '+dtime(r.t));if(r.rp==='day')d.push('every day')}
  else if(r.k==='hand'){l='Handoff note';if(r.ak&&r.ak.length)d.push('acknowledged by '+r.ak.map(a=>a[0]).join(', '))}
  else if(r.k==='milk'){l='Stored milk · '+MST[r.st];d.push((r.lf!==undefined?fVol(r.lf)+' left of ':'')+fVol(r.ml));if(r.x)d.push(r.x)}
+ else if(r.k==='epi'){l=(r.pk==='cry'?'Crying':'Fussing')+' (detected)';if(r.e>r.t)d.push(dur(r.e-r.t));if(r.sl)d.push('sound analysis: '+SLB[r.sl].toLowerCase());if(r.sd&&r.sd.length)d.push('playing: '+r.sd.map(k=>(ITEMS.find(i=>i.k===k)||{n:k}).n).join(', '));if(r.o&&r.o.length)d.push('noted: '+r.o.map(k=>OUTS[k].toLowerCase()).join(', '));if(r.nc)d.push('marked: '+NCS[r.nc].toLowerCase())}
+ else if(r.k==='sth'){l=((ITEMS.find(i=>i.k===r.s)||{n:'Sound'}).n)+' played';if(r.e>r.t)d.push(dur(r.e-r.t));if(r.a)d.push('by auto-soothe');if(r.vl!==undefined)d.push('volume '+r.vl+'%')}
+ else if(r.k==='rtn'){l=r.nm;d.push(RTC[r.ca]+' at '+fTod(r.tm)+', '+dwText(r.dw));if(r.on===false)d.push('off')}
  if(r.n&&r.k!=='note'&&r.k!=='hand')d.push('“'+r.n.slice(0,60)+(r.n.length>60?'…':'')+'”');
  if((r.k==='note'||r.k==='hand')&&r.n)d.unshift(r.n.slice(0,90)+(r.n.length>90?'…':''));
  return{i:CIC[r.k],l,s:d.join(' · ')}}
@@ -2138,6 +2339,8 @@ const FB={dt:(n,l,t,optional)=>`<label class="dsel"><span class="small">${l}</sp
  seg:(n,l,opts,v)=>`<div class="dsel"><span class="small" id="sg-${n}">${l}</span><div class="seg" role="group" aria-labelledby="sg-${n}" data-seg="${n}">${opts.map(([k,t])=>`<button type="button" data-v="${k}" aria-pressed="${k===v}">${t}</button>`).join('')}</div></div>`,
  sel:(n,l,opts,v)=>`<label class="dsel"><span class="small">${l}</span><select name="${n}">${opts.map(([k,t])=>`<option value="${esc(k)}"${k===v?' selected':''}>${esc(t)}</option>`).join('')}</select></label>`,
  txt:(n,l,v,max,area)=>`<label class="dsel"><span class="small">${l}</span>${area?`<textarea name="${n}" maxlength="${max}" rows="3">${esc(v||'')}</textarea>`:`<input type="text" name="${n}" maxlength="${max}" value="${esc(v||'')}" autocomplete="off">`}</label>`,
+ tm:(n,l,m)=>`<label class="dsel"><span class="small">${l}</span><input type="time" name="${n}" value="${p2(Math.floor(m/60))}:${p2(m%60)}" required></label>`,
+ days:(n,l,mask)=>`<div class="dsel"><span class="small" id="sg-${n}">${l}</span><div class="seg" role="group" aria-labelledby="sg-${n}" data-dw>${[1,2,3,4,5,6,0].map(d=>{const x=new Date(2024,0,7+d);return `<button type="button" data-v="${d}" aria-pressed="${!!((mask>>d)&1)}" aria-label="${esc(x.toLocaleDateString([],{weekday:'long'}))}">${esc(x.toLocaleDateString([],{weekday:'narrow'}))}</button>`}).join('')}</div></div>`,
  sw:(n,l,v,sub)=>`<div class="set"><div><b id="lb-${n}">${l}</b>${sub?`<p class="small">${sub}</p>`:''}</div><button type="button" class="sw" role="switch" data-f="${n}" aria-checked="${!!v}" aria-labelledby="lb-${n}"></button></div>`};
 const volV=ml=>ml===undefined?'':uV()==='oz'?Math.round(ml/OZ*10)/10:Math.round(ml);
 const lenV=mm=>mm===undefined?'':PREFS.units.l==='in'?Math.round(mm/INCH*10)/10:Math.round(mm)/10;
@@ -2170,6 +2373,8 @@ function cForm(x){const f=[],run=x.e===0,ts=x.t-PC.off,te=x.e>0?x.e-PC.off:0,not
  case 'note':f.push(FB.dt('t','Time',ts),FB.txt('n','Note',x.n,600,true));break;
  case 'rem':f.push(FB.txt('nm','Remind about',x.nm,80),FB.dt('t','When',ts),FB.sw('rp','Every day',x.rp==='day'),FB.sw('pu','Also send a locked-phone alert',x.pu,'To phones with locked-phone alerts on, while the nursery is running. The alert says only “Care reminder”.'));if(CE.cur)f.push(FB.sw('dn','Done',x.dn));
   f.push('<p class="small">Reminders show on phones that have Lullo open. A locked phone gets one only through locked-phone alerts.</p>');break;
+ case 'rtn':f.push(FB.txt('nm','Name',x.nm||RTC[x.ca||'custom'],60),FB.sel('ca','Kind',Object.entries(RTC),x.ca||'custom'),FB.tm('tm','Time',x.tm==null?540:x.tm),FB.days('dw','Days',x.dw||127),FB.sw('on','On',x.on!==false),FB.sw('pu','Also send a locked-phone alert',x.pu,'To phones with locked-phone alerts on, while the nursery is running. The alert says only “Routine reminder”.'),
+  '<p class="small">A gentle reminder, not a schedule. Phones with Lullo open show it when it’s due; each phone can snooze or dismiss it.</p>',note());break;
  case 'hand':f.push(FB.txt('n','Handoff note',x.n,600,true),'<p class="small">The other caregivers see this with the latest feed, diaper, sleep, timers and reminders under Care › Handoff.</p>');break;
  case 'milk':f.push(FB.num('ml','Amount',volV(x.ml),uV(),uV()==='oz'?.1:5,uV()==='oz'?60:2000));if(!CE.cur)f.push(FB.seg('st','Stored in',[['fridge','Fridge'],['freezer','Freezer'],['room','Room']],x.st||'fridge'));else f.push(`<p class="small">Now: ${esc(MST[x.st])}${x.lf!==undefined?' · '+esc(fVol(x.lf))+' left':''}</p>`);
   f.push(FB.dt('pa','Pumped',x.pa?x.pa-PC.off:ts,true),FB.txt('lb','Label (optional)',x.lb,24),FB.txt('lc','Where (optional, e.g. top shelf)',x.lc,30),note());break}
@@ -2195,18 +2400,20 @@ function cRead(x){const F=$('#cedF'),v=n=>F.elements[n]?F.elements[n].value.trim
  case 'act':r.a=seg('a');r.nm=r.a==='other'?txt('nm'):undefined;if(x.e!==0)withDur();break;
  case 'appt':r.a=seg('a');r.nm=txt('nm');break;
  case 'rem':r.nm=txt('nm');r.rp=sw('rp')?'day':undefined;r.pu=sw('pu')||undefined;r.dn=sw('dn')||undefined;break;
+ case 'rtn':{r.nm=txt('nm');r.ca=v('ca')||'custom';const m=/^(\d\d):(\d\d)$/.exec(v('tm'));if(!m||!r.nm||!own(RTC,r.ca))return null;r.tm=Math.min(1439,+m[1]*60+ +m[2]);let dw=0;F.querySelectorAll('[data-dw] [aria-pressed=true]').forEach(b=>{dw|=1<<+b.dataset.v});if(!dw)return null;r.dw=dw===127?undefined:dw;r.on=sw('on')?undefined:false;r.pu=sw('pu')||undefined;break}
  case 'milk':r.ml=vol('ml');if(!CE.cur)r.st=seg('st');r.pa=dt('pa');r.lb=txt('lb');r.lc=txt('lc');break}
  for(const k of Object.keys(r))if(Number.isNaN(r[k]))return null;return tidy(r)}
-function cEdit(id,k,pre){const cur=id?cView().get(id):null;if(id&&!cur)return;k=cur?cur.k:k;const x=cur?copy(cur):Object.assign({k,t:Math.round(cnow())},pre||{});CE={id:cur?cur.id:newId(),k,cur,mode:'edit'};x.id=CE.id;
+function cEdit(id,k,pre){const cur=id?cView().get(id):null;if(id&&!cur)return;if(cur&&CNUR.includes(cur.k)){if(cur.k==='epi')cFbAsk(id);return}k=cur?cur.k:k;const x=cur?copy(cur):Object.assign({k,t:Math.round(cnow())},pre||{});CE={id:cur?cur.id:newId(),k,cur,mode:'edit'};x.id=CE.id;
  $('#cedT').textContent=cur?cDesc(cur).l:'Add '+(k==='act'&&pre&&pre.a?ACT[pre.a]:CK[k]).toLowerCase().replace(/^./,c=>c.toUpperCase());
  $('#cedM').textContent=cur?['Logged'+(cur.by?' by '+cur.by:'')+(cur.u?' · saved '+dtime(cur.u):''),cur.ub?'changed by '+cur.ub:'',cur.pend?'not sent to the nursery yet':''].filter(Boolean).join(' · '):'';
  $('#cedB').innerHTML=cForm(x);$('#cedDel').hidden=!cur;$('#cedOk').textContent='Save';openD($('#ced'));const f=$('#cedB').querySelector('input,select,textarea,.seg button');if(f&&!MOBILE)f.focus()}
 /* use or discard part of a container */
 function cMilkAsk(id,a){const m=cView().get(id);if(!m)return;CE={id,k:'milk',cur:m,mode:a};$('#cedT').textContent=a==='use'?'Use stored milk':'Discard stored milk';$('#cedM').textContent=MST[m.st]+' · '+fVol(m.lf)+' left · pumped '+dtime(m.pa||m.t);
  $('#cedB').innerHTML=FB.num('ml','Amount',volV(m.lf),uV(),uV()==='oz'?.1:5,uV()==='oz'?60:2000)+'<p class="small">'+(a==='use'?'Taken out for a feed. The rest stays in the list.':'Thrown away. Lullo records it so the totals stay right.')+'</p>';$('#cedDel').hidden=true;$('#cedOk').textContent=a==='use'?'Use':'Discard';openD($('#ced'))}
-$('#ced').addEventListener('click',e=>{const b=e.target.closest('.seg button');if(b){$$('button',b.parentNode).forEach(x=>x.setAttribute('aria-pressed',x===b));if(b.closest('[data-seg=a]')&&CE&&CE.k==='appt'){const l=$('#cedF [name=nm]');if(l)l.previousElementSibling.textContent=b.dataset.v==='vaccine'?'Vaccine (as written on the record)':'What'}}
+$('#ced').addEventListener('click',e=>{const b=e.target.closest('.seg button');if(b&&b.closest('[data-dw],[data-multi]'))b.setAttribute('aria-pressed',b.getAttribute('aria-pressed')!=='true');else if(b){$$('button',b.parentNode).forEach(x=>x.setAttribute('aria-pressed',x===b));if(b.closest('[data-seg=a]')&&CE&&CE.k==='appt'){const l=$('#cedF [name=nm]');if(l)l.previousElementSibling.textContent=b.dataset.v==='vaccine'?'Vaccine (as written on the record)':'What'}}
  const s=e.target.closest('.sw[data-f]');if(s)s.setAttribute('aria-checked',s.getAttribute('aria-checked')!=='true')});
 $('#cedF').onsubmit=e=>{e.preventDefault();if(!CE)return;
+ if(CE.mode==='fb'){const o=[...$$('#cedF [data-multi] [aria-pressed=true]')].map(b=>b.dataset.v),nc=$('#cedF').elements.nc.value;if(cq({t:'cfb',id:CE.id,o,nc})){fbX.add(CE.id);saveFbX();toast('Saved')}closeD($('#ced'));return}
  if(CE.mode==='use'||CE.mode==='discard'){const z=+String($('#cedF').elements.ml.value).replace(',','.'),ml=Math.round((uV()==='oz'?z*OZ:z)*10)/10;if(!(ml>0)||ml>CE.cur.lf+.05){toast('Choose an amount up to '+fVol(CE.cur.lf));return}
   if(cMilkOp(CE.id,CE.mode,Math.min(ml,CE.cur.lf)))toast(CE.mode==='use'?'Marked as used':'Marked as discarded');closeD($('#ced'));return}
  const r=cRead(CE.cur||{id:CE.id,k:CE.k,t:Math.round(cnow())});if(!r){toast('Check the values: something is missing or out of range.');return}
@@ -2271,9 +2478,125 @@ const tummy=(R,a,b,now)=>R.filter(r=>r.k==='act'&&r.a==='tummy'&&(r.e===0||r.e>0
 /* night wakings: gaps between night sleeps that night (18:00 to 10:00), and any "woke up" entries in that time */
 function nightWakes(R,n0){const a=n0+18*HOUR,b=n0+34*HOUR,s=R.filter(r=>r.k==='sleep'&&r.ca==='night'&&r.e>0&&r.e>a&&r.t<b).sort((x,y)=>x.t-y.t),w=[];
  for(let i=1;i<s.length;i++)if(s[i].t-s[i-1].e>=MIN)w.push({t:s[i-1].e,b:s[i].t});for(const r of R)if(r.k==='wake'&&r.t>=a&&r.t<b&&!w.some(x=>Math.abs(x.t-r.t)<10*MIN))w.push({t:r.t,b:0});return w.sort((x,y)=>x.t-y.t)}
+/* ---------- Phase 7: insights, worked out on this phone from the shared care records ----------
+   Plain statistics (medians and ranges) of what caregivers recorded and what the nursery detected. No model, nothing
+   uploaded, and nothing kept apart from the records themselves: delete a record and it leaves every insight. */
+const qtl=(a,p)=>{if(!a.length)return 0;const s=a.slice().sort((x,y)=>x-y),i=(s.length-1)*p,lo=Math.floor(i);return s[lo]+((lo+1<s.length?s[lo+1]:s[lo])-s[lo])*(i-lo)};
+/* time of day in minutes after a local wrap time (noon for bedtimes, so 11 pm and 1 am stay together); follows daylight saving */
+const todW=(t,w)=>{const d=new Date(t);return(d.getHours()*60+d.getMinutes()-w+1440)%1440};
+const fTod=m=>{m=((Math.round(m)%1440)+1440)%1440;const d=new Date();d.setHours(Math.floor(m/60),m%60,0,0);return fmt(d.getTime())};
+const TAG={rec:['Recorded','calm'],det:['Detected',''],est:['Estimated','ok']};
+const tag=k=>`<span class="badge itag ${TAG[k][1]}">${TAG[k][0]}</span>`;
+const CONFW={high:'Higher confidence',medium:'Medium confidence',low:'Low confidence'};
+const cRecK=r=>!CNUR.includes(r.k)&&r.k!=='rtn';/* what caregivers log, without detected episodes, soothing sessions and routines */
+const aiOn=()=>PREFS.ai.on&&pcan('hist')&&!legacyCare();
+/* results are kept only until the records or the minute change */
+const IM={v:null,m:0,c:{}};
+function insMemo(k,fn){const v=cView(),m=Math.floor(cnow()/MIN);if(IM.v!==v||IM.m!==m){IM.v=v;IM.m=m;IM.c={}}return own(IM.c,k)?IM.c[k]:(IM.c[k]=fn())}
+/* awake windows: from the end of one recorded sleep to the start of the next. Gaps over 8 hours are left out: they
+   usually mean a sleep wasn't recorded, not that the baby was awake that long. */
+function awakeWins(R,a,b){const S=R.filter(r=>r.k==='sleep'&&r.e>r.t).sort((x,y)=>x.t-y.t),W=[];let pv=null;
+ for(const n of S){if(pv&&n.t>=a&&n.t<b){const g=n.t-pv.e;if(g>=10*MIN&&g<=8*HOUR)W.push({a:pv.e,b:n.t,ms:g,to:n.ca==='night'?'night':'nap'})}if(!pv||n.e>pv.e)pv=n}return W}
+const confOf=(n,sp,hiN,midN)=>n>=hiN&&sp<=.35?'high':n>=midN&&sp<=.6?'medium':'low';
+/* nap window: the middle half of the awake windows that ended in a nap (the last 7 days if there are enough, else 14) */
+const AIN=6;
+function napEst(R,now){const W=awakeWins(R,now-14*DAY,now).filter(w=>w.to==='nap'),rec=W.filter(w=>w.b>now-7*DAY),use=rec.length>=AIN?rec:W,days=new Set(use.map(w=>isoDay(w.b))).size;
+ if(use.length<AIN||days<3)return{learn:true,n:use.length,need:AIN,days};
+ const ms=use.map(w=>w.ms),adj=PREFS.ai.adj*MIN,lo=Math.max(5*MIN,qtl(ms,.25)+adj),hi=Math.max(lo+5*MIN,qtl(ms,.75)+adj),run=R.some(r=>r.k==='sleep'&&r.e===0&&!r.del),
+  lw=R.reduce((a,r)=>r.k==='sleep'&&!r.del&&r.e>0&&r.e<=now+MIN&&(!a||r.e>a.e)?r:a,null),hr=lw?new Date(lw.e).getHours():12,nw=!!lw&&lw.ca==='night'&&(hr>=20||hr<5)&&now-lw.e<8*HOUR;
+ return{learn:false,lo,hi,conf:confOf(use.length,(qtl(ms,.75)-qtl(ms,.25))/qtl(ms,.5),15,8),n:use.length,days,span:[use[0].b,use[use.length-1].b],wk:use===rec,
+  next:!run&&!nw&&lw&&now-lw.e<8*HOUR?{a:lw.e+lo,b:lw.e+hi,from:lw.e}:null,nw:!run&&nw?lw.e:0}}
+/* bedtime: the first night sleep of each evening; wake time: the end of the last night sleep of that night */
+function nightsIn(R,a,b){const bed=new Map(),wake=new Map();for(const r of R)if(r.k==='sleep'&&r.ca==='night'&&r.t>=a&&r.t<b){const k=isoDay(r.t-12*HOUR);if(!bed.has(k)||r.t<bed.get(k))bed.set(k,r.t);if(r.e>0&&(!wake.has(k)||r.e>wake.get(k)))wake.set(k,r.e)}
+ return{bed:[...bed.values()].map(t=>todW(t,720)),wake:[...wake.values()].map(t=>todW(t,720))}}
+function timeEst(v,w,need){if(v.length<need)return{learn:true,n:v.length,need};const lo=qtl(v,.25),hi=qtl(v,.75);return{learn:false,lo:lo+w,hi:hi+w,m:qtl(v,.5)+w,n:v.length,conf:confOf(v.length,(hi-lo)/120,10,6)}}
+const nightEst=(R,now)=>{const n=nightsIn(R,now-14*DAY,now);return{bed:timeEst(n.bed,720,4),wake:timeEst(n.wake,720,4)}};
+/* sleep for a period of whole days: averages over the days that have sleep recorded, so a missing day doesn't count as none */
+function sleepIns(R,a,b,now){const nd=Math.max(1,Math.round((b-a)/DAY)),days=dayList(a,nd),S=R.filter(r=>r.k==='sleep'&&r.e>r.t&&r.t<b&&r.e>a),
+ has=days.map(d=>S.some(r=>r.t<addDays(d,1)&&r.e>d)),st=days.map(d=>sleepStats(R,d,addDays(d,1),now)).filter((_,i)=>has[i]),
+ hasN=d=>S.some(r=>r.ca==='night'&&r.t<d+10*HOUR&&r.e>d-6*HOUR),wk=days.filter(hasN).map(d=>nightWakes(R,addDays(d,-1)).length),ni=nightsIn(R,addDays(a,-1)+12*HOUR,b),
+ naps=S.filter(r=>r.ca!=='night'&&r.t>=a),W=awakeWins(R,a,b).filter(w=>w.to==='nap');
+ return{nd,n:st.length,tot:mean(st.map(x=>x.tot)),nap:mean(st.map(x=>x.nap)),night:mean(st.map(x=>x.night)),avgNap:mean(naps.map(r=>r.e-r.t)),awake:mean(W.map(w=>w.ms)),
+  long:S.reduce((m,r)=>Math.max(m,r.e-r.t),0),wakes:wk.length?mean(wk):null,bed:ni.bed.length?qtl(ni.bed,.5)+720:null,wake:ni.wake.length?qtl(ni.wake,.5)+720:null}}
+/* soothing: sessions the nursery recorded (a sound that played 10 s or more), and how soon a detected episode ended after it started */
+function sootheIns(R,now){const S=R.filter(r=>r.k==='sth'&&r.e>r.t&&r.t>now-30*DAY),E=R.filter(r=>r.k==='epi'&&r.e>=r.t&&r.t>now-31*DAY),by={};
+ for(const s of S){const o=by[s.s]||(by[s.s]={k:s.s,n:0,ms:0,last:0,auto:0,set:[],fb:0});o.n++;o.ms+=s.e-s.t;o.last=Math.max(o.last,s.t);if(s.a)o.auto++;
+  const e=E.find(x=>s.t>=x.t-MIN&&s.t<=x.e);if(e){o.set.push(Math.max(0,e.e-s.t));if((e.o||[]).includes('sound'))o.fb++}}
+ return Object.values(by).map(o=>Object.assign(o,{it:ITEMS.find(i=>i.k===o.k),avg:o.ms/o.n,st:o.set.length>=3?qtl(o.set,.5):null})).filter(o=>o.it).sort((a,b)=>b.n-a.n||b.last-a.last)}
+function outcomeIns(R,now){const E=R.filter(r=>r.k==='epi'&&r.t>now-30*DAY),c={};for(const e of E)for(const o of e.o||[])c[o]=(c[o]||0)+1;return{n:E.length,with:E.filter(e=>e.o&&e.o.length).length,nc:E.filter(e=>e.nc).length,c}}
+/* a week of what was recorded and detected, for the weekly report */
+function wkStats(R,a,b,now){const days=dayList(a,7),F=days.map(d=>feedStats(R,d,addDays(d,1),now)),S=days.map(d=>sleepStats(R,d,addDays(d,1),now)),D=days.map(d=>dStats(R,d,addDays(d,1))),sm=(A,f)=>A.reduce((t,x)=>t+f(x),0),
+ E=R.filter(r=>r.k==='epi'&&inDay(r,a,b)),T=R.filter(r=>r.k==='sth'&&inDay(r,a,b)&&r.e>0),C=R.filter(r=>cRecK(r)&&inDay(r,a,b));
+ return{feeds:sm(F,x=>x.n),br:sm(F,x=>x.L+x.R),bn:sm(F,x=>x.bn),bml:sm(F,x=>x.bml),pn:R.filter(r=>r.k==='pump'&&inDay(r,a,b)).length,pump:sm(days,d=>pStats(R,d,addDays(d,1))),
+  dia:sm(D,x=>x.n),wet:sm(D,x=>x.wet+x.mixed),dirty:sm(D,x=>x.dirty+x.mixed),sleep:sm(S,x=>x.tot),night:sm(S,x=>x.night),nap:sm(S,x=>x.nap),tummy:sm(days,d=>tummy(R,d,addDays(d,1),now)),
+  cry:E.filter(e=>e.pk==='cry').length,fuss:E.filter(e=>e.pk!=='cry').length,cryMs:sm(E,e=>Math.max(0,(e.e||e.t)-e.t)),sth:T.length,sthMs:sm(T,s=>s.e-s.t),days:new Set(C.map(r=>isoDay(r.t))).size}}
+const mdOnly=t=>new Date(t).toLocaleDateString([],{month:'short',day:'numeric'});
+const sgn=(d,f)=>d===0?'Same':(d>0?'+':'−')+f(Math.abs(d));
+const fD=v=>v?dur(v):'None',fC=v=>fmtN(v,0),fC1=v=>fmtN(v,1);
+const WKROWS=[['Feeds','feeds',fC],['Breastfeeding','br',fD],['Bottles','bn',fC],['Bottle taken','bml',fVol],['Pumping sessions','pn',fC],['Pumped','pump',fVol],['Diapers','dia',fC],['· wet','wet',fC],['· dirty','dirty',fC],
+ ['Sleep (recorded)','sleep',fD],['· night','night',fD],['· naps','nap',fD],['Tummy time','tummy',fD],['Crying episodes (detected)','cry',fC],['Fussing episodes (detected)','fuss',fC],['Crying and fussing time (detected)','cryMs',fD],
+ ['Soothing sounds played','sth',fC],['Soothing time','sthMs',fD],['Days with entries','days',fC]];
+function weekRep(R,now){const b=addDays(sod(now),1+CU.wk*7),a=addDays(b,-7),W=[0,1,2,3,4].map(i=>wkStats(R,addDays(a,-7*i),addDays(b,-7*i),now)),avg={};
+ for(const[,k]of WKROWS)avg[k]=(W[1][k]+W[2][k]+W[3][k]+W[4][k])/4;return{a,b,cur:W[0],prev:W[1],avg}}
+function wkRows(W){return WKROWS.map(([l,k,f])=>[l,f(W.cur[k]),f(W.prev[k]),k==='days'?'':sgn(W.cur[k]-W.prev[k],k==='bml'||k==='pump'?fVol:['br','sleep','night','nap','tummy','cryMs','sthMs'].includes(k)?dur:fC),k==='days'?'':(['br','sleep','night','nap','tummy','cryMs','sthMs'].includes(k)?fD:k==='bml'||k==='pump'?fVol:fC1)(W.avg[k])])}
+function wkTable(W){return `<div class="rwrap" tabindex="0" role="region" aria-label="Weekly report table"><table class="rtab"><caption class="vh">Week compared with the week before</caption><tr><th scope="col">Recorded or detected</th><th scope="col">This week</th><th scope="col">Week before</th><th scope="col">Change</th><th scope="col">4-week average</th></tr>${wkRows(W).map(r=>`<tr><th scope="row">${esc(r[0])}</th>${r.slice(1).map(c=>`<td>${esc(c)}</td>`).join('')}</tr>`).join('')}</table></div>`}
+function weekCSV(W){const H=['measure','this_week','week_before','change','four_week_average'];return '﻿'+H.join(',')+'\r\n'+wkRows(W).map(r=>r.map(csvCell).join(',')).join('\r\n')+'\r\n'}
+function printWeek(now){const W=weekRep(cAll(),now),el=$('#report');
+ el.innerHTML=`<h1>Weekly care summary</h1><p>${esc(dshort(W.a))} to ${esc(dshort(addDays(W.b,-1)))}, compared with the 7 days before · made ${esc(dtime(Date.now()))} with Lullo</p>
+ <p><b>What caregivers recorded and what the nursery detected. Not a medical record or assessment.</b> Sleep is only what was recorded. Crying and soothing count only while the nursery was running. Lullo is not a medical device and does not monitor breathing.</p>${wkTable(W)}`;
+ const h=document.documentElement;h.classList.add('printing');const done=()=>{h.classList.remove('printing');el.innerHTML=''};addEventListener('afterprint',done,{once:true});setTimeout(done,120000);window.print()}
+/* routines: suggested times from the last 14 days, offered only as a starting point (nothing is added without Save) */
+function rtnSuggest(R,now){const a=now-14*DAY,one=(ca,f)=>{const ts=R.filter(r=>f(r)&&r.t>=a&&r.t<=now).map(r=>todW(r.t,240));if(ts.length<4)return null;return{ca,tm:(Math.round(qtl(ts,.5)/5)*5+240)%1440,n:ts.length}},ne=nightEst(R,now),rd=m=>(Math.round(m/5)*5+1440)%1440;
+ return[!ne.bed.learn&&{ca:'bed',tm:rd(ne.bed.m),n:ne.bed.n},!ne.wake.learn&&{ca:'morning',tm:rd(ne.wake.m),n:ne.wake.n},one('bath',r=>r.k==='act'&&r.a==='bath'),one('tummy',r=>r.k==='act'&&r.a==='tummy')]
+  .filter(Boolean).filter(s=>!R.some(x=>x.k==='rtn'&&x.ca===s.ca))}
+const dwText=m=>!m||m===127?'every day':[1,2,3,4,5,6,0].filter(d=>(m>>d)&1).map(d=>new Date(2024,0,7+d).toLocaleDateString([],{weekday:'short'})).join(' ');
+/* routine reminders on this phone: snooze and dismiss are kept on this phone only */
+const RTS=(o=>isObj(o)?o:{})(store.get('rtnS',{}));const saveRTS=()=>store.set('rtnS',RTS);
+const fbX=new Set((a=>Array.isArray(a)?a.filter(x=>typeof x==='string').slice(-50):[])(store.get('fbX',[])));const saveFbX=()=>store.set('fbX',[...fbX].slice(-50));
+function rtnDueList(now){if(!aiOn()||!PREFS.ai.rtn)return[];const L=[];for(const r of cOf('rtn')){if(r.on===false)continue;const due=rtnDue(r,now);if(!due||now<due||now-due>HOUR)continue;const s=RTS[r.id]||{};if(s.dm===due||(s.sn&&now<s.sn))continue;L.push({r,due})}return L}
+function rtnCheck(){const now=cnow();let ch=false;for(const{r,due}of rtnDueList(now)){const s=RTS[r.id]||(RTS[r.id]={});if(s.sh!==due){s.sh=due;delete s.sn;ch=true;toast('Routine: '+r.nm);if(C.alert)chime('move')}}
+ for(const id of Object.keys(RTS))if(!cView().has(id)){delete RTS[id];ch=true}if(ch){saveRTS();renderIns()}}
+const ibtn=(ia,label,icon,data,cls)=>`<button class="btn ${cls||''}" data-ia="${ia}"${Object.entries(data||{}).map(([k,v])=>` data-${k}="${esc(v)}"`).join('')}>${icon?ic(icon):''}${esc(label)}</button>`;
+/* Insights: estimates, sleep patterns, soothing and detected episodes, each marked recorded, detected or estimated */
+function napCard(R,now,compact){if(!PREFS.ai.nap)return'';const ne=insMemo('nap',()=>napEst(R,now));
+ if(ne.learn)return `<div class="ins"><p><b>Learning your routine</b> ${tag('rec')}</p><progress max="${ne.need}" value="${Math.min(ne.n,ne.need)}" aria-label="Awake windows recorded">${ne.n} of ${ne.need}</progress><p class="small">${ne.n} of ${ne.need} awake windows before a nap recorded${ne.days<3?', on at least 3 different days':''}. Record when naps start and end (Care › Sleep) and an estimate appears.</p></div>`;
+ const rng=dur(ne.lo)+' – '+dur(ne.hi);
+ return `<div class="ins"><p><b>${ne.next?'Next nap window about '+esc(fmt(ne.next.a))+' – '+esc(fmt(ne.next.b)):'Usual awake time before a nap: '+esc(rng)}</b> ${tag('est')} <span class="badge">${CONFW[ne.conf]}</span></p>
+ <p class="small">${ne.next?'Awake since '+esc(fmt(ne.next.from))+'; usual awake time '+esc(rng)+'. ':ne.nw?'Night waking at '+esc(fmt(ne.nw))+': nap windows are estimated for the daytime only. ':''}From ${ne.n} awake windows on ${ne.days} days (${esc(dshort(ne.span[0]))} to ${esc(dshort(ne.span[1]))}), recorded sleep only${PREFS.ai.adj?', shifted '+(PREFS.ai.adj>0?'+':'−')+Math.abs(PREFS.ai.adj)+' min by you':''}. A guide, not a schedule: follow your baby’s cues.</p>
+ ${compact?'':`<div class="seg mt6" role="group" aria-label="Adjust the estimate">${[[-30,'−30 min'],[-15,'−15'],[0,'As shown'],[15,'+15'],[30,'+30 min']].map(([v,l])=>`<button data-ia="adj" data-v="${v}" aria-pressed="${PREFS.ai.adj===v}">${l}</button>`).join('')}</div><button class="mt6 link" data-ia="napoff">Turn off nap-window estimates</button>`}</div>`}
+function vIns(R,now){if(!PREFS.ai.on)return empty('Insights are off on this phone','Turn them on in Settings › Intelligence.');
+ const d0=sod(now),ne=nightEst(R,now),cols=[['Yesterday',addDays(d0,-1),d0],['Last 7 days',addDays(d0,-7),d0],['7 days before',addDays(d0,-14),addDays(d0,-7)],['Last 30 days',addDays(d0,-30),d0]].map(([l,a,b])=>[l,sleepIns(R,a,b,now)]),
+ row=(l,f)=>`<tr><th scope="row">${esc(l)}</th>${cols.map(([,s])=>`<td>${esc(s.n?f(s):'—')}</td>`).join('')}</tr>`,tE=e=>e.learn?'Learning ('+e.n+' of '+e.need+' nights)':fTod(e.lo)===fTod(e.hi)?'about '+fTod(e.lo):fTod(e.lo)+' – '+fTod(e.hi);
+ let h=card('Nap window',napCard(R,now,false)||'<p class="sub">Nap-window estimates are off. Turn them on in Settings › Intelligence.</p>');
+ h+=card('Bedtime and waking',`<dl class="hand"><dt>Typical bedtime</dt><dd>${esc(tE(ne.bed))} ${ne.bed.learn?'':tag('est')+' <span class="badge">'+CONFW[ne.bed.conf]+'</span>'}</dd><dt>Typical wake-up</dt><dd>${esc(tE(ne.wake))} ${ne.wake.learn?'':tag('est')+' <span class="badge">'+CONFW[ne.wake.conf]+'</span>'}</dd></dl><p class="small mt6">The middle half of the last 14 nights’ recorded night sleep (first sleep of the evening, last wake-up of the night).</p>`);
+ h+=card('Sleep patterns',`<div class="rwrap" tabindex="0" role="region" aria-label="Sleep patterns table"><table class="rtab"><caption class="vh">Recorded sleep, compared</caption><tr><th scope="col">${tag('rec')}</th>${cols.map(([l])=>`<th scope="col">${esc(l)}</th>`).join('')}</tr>
+  ${row('Days with sleep recorded',s=>s.n+' of '+s.nd)}${row('Sleep a day',s=>dur(s.tot))}${row('· day (naps)',s=>dur(s.nap))}${row('· night',s=>dur(s.night))}${row('Average nap',s=>s.avgNap?dur(s.avgNap):'—')}${row('Average awake time before a nap',s=>s.awake?dur(s.awake):'—')}
+  ${row('Typical bedtime',s=>s.bed==null?'—':fTod(s.bed))}${row('Typical wake-up',s=>s.wake==null?'—':fTod(s.wake))}${row('Longest sleep',s=>s.long?dur(s.long):'—')}${row('Night wakings',s=>s.wakes==null?'—':fmtN(s.wakes,1)+' a night')}</table></div>
+  <p class="small mt6">Averages are over the days that have sleep recorded, so a day you didn’t record doesn’t count as no sleep. Sleep crossing midnight is split between the days. Lullo only uses the sleep you record; it never infers sleep.</p>`);
+ if(PREFS.ai.sth)h+=card('Soothing',sthHtml(R,now,false));
+ const E=R.filter(r=>r.k==='epi'&&r.t>now-7*DAY).sort((a,b)=>b.t-a.t),oc=outcomeIns(R,now);
+ h+=card('Crying and fussing (detected)',(E.length?`<p class="sub">${E.length} episode${E.length===1?'':'s'} in the last 7 days. Add what happened to keep notes for everyone; marking one as not crying helps sound analysis (if it’s on).</p><ul class="mini mt8">${E.slice(0,15).map(e=>{const d=cDesc(e);return `<li><span class="tm">${esc(fmt(e.t))}</span>${ic(e.pk==='cry'?'bell':'wave')}<span class="f1">${esc(dshort(e.t)+' · '+d.l)}<small class="small db">${esc(d.s||'')}${e.pend?' · not sent yet':''}</small></span>${ccan('log')?`<button class="btn ghost" data-ia="fb" data-id="${esc(e.id)}">${e.o||e.nc?'Edit':'What happened?'}</button>`:''}</li>`}).join('')}</ul>`
+  :'<p class="sub">No crying or fussing detected in the last 7 days.</p>')+(oc.with?`<p class="small mt8">Noted afterwards (30 days, ${oc.with} of ${oc.n} episodes): ${esc(Object.entries(oc.c).sort((a,b)=>b[1]-a[1]).map(([k,n])=>OUTS[k].toLowerCase()+' '+n).join(', '))}.</p>`:'')
+  +'<p class="small mt6">Episodes come from the nursery’s cry detector (Fussing or Crying until Quiet). Lullo can’t tell why a baby cries.</p>');
+ const W=weekRep(R,now);
+ h+=card('Weekly report',`<div class="dnav"><button class="btn ghost" data-ia="wk" data-v="-1" aria-label="Previous week">${ic('back')}</button><b>${esc(mdOnly(W.a))} – ${esc(mdOnly(addDays(W.b,-1)))}</b><span class="small"></span><button class="btn ghost" data-ia="wk" data-v="1" aria-label="Next week"${CU.wk>=0?' disabled':''}>${ic('chev')}</button></div><p class="small">Compared with the week before and the 4 weeks before that.</p>
+  ${wkTable(W)}<div class="mt8 row">${ibtn('wcsv','Spreadsheet (CSV)','dl')}${ibtn('wprint','Print or save as PDF','print')}</div><p class="small mt6">Counts and totals only, with no judgement of what they mean. Made on this phone; nothing is uploaded.</p>`);
+ return h+'<p class="small">Insights describe what was recorded or detected. They aren’t medical advice, can’t tell why a baby cries and don’t predict anything for certain. Lullo is not a medical device and does not monitor breathing.</p>'}
+function sthHtml(R,now,compact){const S=insMemo('sth',()=>sootheIns(R,now)),fav=PREFS.favs.map(k=>itemOf(...k.split(':'))).filter(Boolean),ls=cOf('sth')[0];
+ if(!S.length)return `<p class="sub">No sounds played from Lullo in the last 30 days.${fav.length?' Your favourites: '+esc(fav.map(i=>i.n).join(', '))+'.':''}</p>`;
+ const top=S.slice(0,compact?3:6);
+ return `<ul class="mini">${top.map(o=>`<li>${ic(o.it.i)}<span class="f1"><b>${esc(o.it.n)}</b>${PREFS.favs.includes(o.it.kind+':'+o.k)?' '+ic('star'):''}<small class="small db">${o.n} time${o.n===1?'':'s'} in 30 days · about ${esc(dur(o.avg))} each · last ${esc(dshort(o.last))}${o.auto?' · '+o.auto+' by auto-soothe':''}</small>${o.st!=null?`<small class="small db">Detected crying or fussing ended a median ${esc(dur(o.st))} after it started (${o.set.length} times)</small>`:''}${o.fb?`<small class="small db">Noted as helping ${o.fb} time${o.fb===1?'':'s'}</small>`:''}</span></li>`).join('')}</ul>
+ ${compact?'':`<p class="small mt6">${ls?'Most recent: '+esc((ITEMS.find(i=>i.k===ls.s)||{n:ls.s}).n)+', '+esc(dtime(ls.t))+'. ':''}${tag('rec')} sessions are what the nursery played; ${tag('det')} times come from the cry detector.</p>`}
+ <p class="small mt6">Babies often settle anyway, so a sound being used before quiet doesn’t mean it caused it. Lullo never raises the volume or plays longer by itself.</p>`}
+/* Routines: gentle reminders with suggested times; never a schedule */
+function vRtn(R,now){const L=R.filter(r=>r.k==='rtn').sort((a,b)=>a.tm-b.tm),S=aiOn()?rtnSuggest(R,now):[],man=ccan('log')&&!!C.sai;/* an older nursery can't store routines */
+ if(C.auth&&!C.sai)return empty('Routines need the latest Lullo on the nursery','Reload Lullo on the nursery when no one is watching, and routines appear here.');
+ return `<div class="note"><svg class="ic" aria-hidden="true"><use href="#i-help"/></svg><p><b>Reminders, not a schedule.</b> A phone with Lullo open shows a routine when it’s due; snooze or dismiss it on that phone. A locked phone gets one only through locked-phone alerts (if turned on for the routine), sent by the nursery while it’s running. Browsers can’t wake a closed app.</p></div>
+ ${card('Routines',L.length?`<ul class="mini">${L.map(r=>`<li><span class="tm">${esc(fTod(r.tm))}</span>${ic('clock')}<span class="f1"><b>${esc(r.nm)}</b><small class="small db">${esc(RTC[r.ca]+' · '+dwText(r.dw)+(r.pu?' · locked-phone alert':'')+(r.on===false?' · off':''))}${r.pend?' · not sent yet':''}</small></span>${man?`<button class="btn ghost" data-ia="rtog" data-id="${esc(r.id)}" aria-pressed="${r.on!==false}">${r.on===false?'Turn on':'Turn off'}</button><button class="btn ghost" data-ia="redit" data-id="${esc(r.id)}" aria-label="Edit ${esc(r.nm)}">${ic('edit')}</button>`:''}</li>`).join('')}</ul>`:'<p class="sub">No routines yet.</p>',man?ibtn('radd','Add','plus'):'')}
+ ${S.length&&man?card('Suggested from your records',`<ul class="mini">${S.map((s,i)=>`<li>${ic('star')}<span class="f1"><b>${esc(RTC[s.ca])} around ${esc(fTod(s.tm))}</b><small class="small db">From ${s.n} entries in the last 14 days ${tag('est')}</small></span><button class="btn" data-ia="rsug" data-i="${i}">Review</button></li>`).join('')}</ul><p class="small mt6">Nothing is added until you review it and tap Save.</p>`):''}`}
 /* ----- the views ----- */
-const CV=[['today','Today'],['feed','Feeding'],['sleep','Sleep'],['diaper','Diapers'],['pump','Pumping'],['milk','Milk'],['growth','Growth'],['act','Activities'],['hand','Handoff'],['hist','History'],['rep','Reports']];
-const CU={v:'today',day:0,zoom:24,pan:0,hf:'all',hn:60,rg:7,rf:'',rt:'',gr:180,sr:7,pr:7,fr:7};
+const CV=[['today','Today'],['ins','Insights'],['feed','Feeding'],['sleep','Sleep'],['diaper','Diapers'],['pump','Pumping'],['milk','Milk'],['growth','Growth'],['act','Activities'],['rtn','Routines'],['hand','Handoff'],['hist','History'],['rep','Reports']];
+const CU={v:'today',wk:0,day:0,zoom:24,pan:0,hf:'all',hn:60,rg:7,rf:'',rt:'',gr:180,sr:7,pr:7,fr:7};
 const stat=(l,v,s)=>`<div class="stat"><span class="small">${esc(l)}</span><p>${esc(v)}</p>${s?`<small class="small">${esc(s)}</small>`:''}</div>`;
 const card=(t,body,act)=>`<div class="card"><div class="chd2"><h4>${esc(t)}</h4>${act||''}</div>${body}</div>`;
 const abtn=(ca,label,icon,data,cls)=>`<button class="btn ${cls||''}" data-ca="${ca}"${Object.entries(data||{}).map(([k,v])=>` data-${k}="${esc(v)}"`).join('')}>${icon?ic(icon):''}${esc(label)}</button>`;
@@ -2391,13 +2714,14 @@ function vHand(R,now){const i=C.info||{},lf=cLast('feed','breast','bottle'),ld=c
  ${card('Last 6 hours',rec.length?rec.slice(0,30).map(r=>evRow(r,now)).join(''):'<p class="sub">Nothing logged in the last 6 hours.</p>')}
  ${H.length>1?card('Earlier handoffs',H.slice(1,10).map(r=>evRow(r,now)).join('')):''}`}
 /* History: everything logged plus what the nursery detected, with filters and conflicts */
-const HF2=[['all','All'],['feed','Feeding'],['sleep','Sleep'],['diaper','Diapers'],['pump','Pumping'],['milk','Milk'],['growth','Growth'],['act','Activities'],['note','Notes'],['cry','Crying'],['mv','Movement'],['conn','Connection']];
+const HF2=[['all','All'],['feed','Feeding'],['sleep','Sleep'],['diaper','Diapers'],['pump','Pumping'],['milk','Milk'],['growth','Growth'],['act','Activities'],['note','Notes'],['cry','Crying'],['sth','Soothing'],['mv','Movement'],['conn','Connection']];
 const hcat=r=>['feed','breast','bottle'].includes(r.k)?'feed':r.k==='wake'?'sleep':['appt','rem','act'].includes(r.k)?'act':r.k==='hand'?'note':r.k;
 function vHist(R,now){const F=CU.hf;let h='';
  if(PC.conf.length)h+=`<div class="card warnc"><div class="chd2"><h4>Changes that weren’t saved</h4></div><p class="sub">Another caregiver changed or deleted these first. Apply yours on top, or discard it.</p><ul class="mini">${PC.conf.map((c,i)=>{const r=c.m.r||cView().get(c.m.id)||{k:'note',t:c.at};return `<li><span class="f1">${esc(c.m.r?cDesc(c.m.r).l:c.m.t==='cdel'?'Delete':c.m.t==='ctmr'?'Timer change':c.m.t==='cmilk'?'Milk change':'Change')} · ${esc(dtime(r.t||c.at))}<small class="small db">${esc(CNO[c.why]||c.why)}</small></span>${c.m.t==='cput'&&c.why!=='running'?abtn('capply','Apply mine','check',{i}):''}${abtn('cdrop','Discard','trash',{i})}</li>`}).join('')}</ul></div>`;
  h+=`<div class="cats" role="group" aria-label="Show">${HF2.map(([k,n])=>`<button class="chip" data-ca="hf" data-v="${k}" aria-pressed="${F===k}">${n}</button>`).join('')}</div>`;
  const rows=[];if(['all','feed','sleep','diaper','pump','milk','growth','act','note'].includes(F))for(const r of R)if(F==='all'||hcat(r)===F)rows.push({t:r.t,r});
  if(F==='all'||F==='cry')for(const e of episodes())rows.push({t:e.s,d:{k:e.cry?'cr':'fu',i:e.cry?'bell':'wave',l:(e.cry?'Cried':'Fussed')+(e.e?' for '+dur(e.e-e.s):' (now)'),s:'Detected by the nursery'}});
+ if(F==='all'||F==='sth')for(const r of cOf('sth')){const d=cDesc(r);rows.push({t:r.t,d:{k:'snd',i:'music',l:d.l,s:d.s+(d.s?' · ':'')+'recorded by the nursery'}})}
  if(F==='all'||F==='mv')for(const t of PH.moves)rows.push({t,d:{k:'mv',i:'move',l:'Moved',s:'Detected by the camera'}});
  if(F==='all'||F==='conn')for(const o of PH.outs)rows.push({t:o.s,d:{k:'out',i:'unlink',l:'Connection lost'+(o.e?' for '+dur(o.e-o.s):' (now)'),s:'On this phone'}});
  rows.sort((a,b)=>b.t-a.t);let last='',body='';for(const x of rows.slice(0,CU.hn)){const d=dayOf(x.t);if(d!==last){body+=`<p class="hday">${esc(d)}</p>`;last=d}
@@ -2433,6 +2757,7 @@ function careCSV(R,now){const H=['category','type','start','end','duration_min',
   else if(r.k==='bottle'){o.type=MK[r.mk];o.amount_ml=r1(r.ml);o.amount_oz=r.ml==null?'':r1(r.ml/OZ);o.offered_ml=r1(r.of)}
   else if(r.k==='pump'){o.type=SIDE[r.sd];const t=pumpTot(r);o.amount_ml=r1(t);o.amount_oz=r1(t/OZ);o.left_ml=r1(r.l);o.right_ml=r1(r.r)}
   else if(r.k==='milk'){o.type=MST[r.st];o.amount_ml=r1(r.lf);o.amount_oz=r1((r.lf||0)/OZ);o.offered_ml=''}
+  else if(r.k==='epi')o.type=r.pk==='cry'?'Crying':'Fussing';else if(r.k==='sth')o.type=(ITEMS.find(i=>i.k===r.s)||{n:r.s}).n;
   else if(r.k==='diaper')o.type=DTY[r.ty]||'';else if(r.k==='sleep')o.type=r.ca==='night'?'Night':'Nap';else if(r.k==='act')o.type=r.a==='other'&&r.nm?r.nm:ACT[r.a];else if(r.k==='appt')o.type=APT[r.a]+': '+r.nm;else if(r.k==='rem')o.type=r.nm;
   else if(r.k==='growth'){if(r.wg){o.weight_kg=Math.round(r.wg)/1000;o.weight_lb=Math.round(r.wg/LB*100)/100}if(r.ln){o.length_cm=r1(r.ln/10);o.length_in=r1(r.ln/INCH)}if(r.hc){o.head_cm=r1(r.hc/10);o.head_in=r1(r.hc/INCH)}}
   return H.map(k=>csvCell(o[k])).join(',')});return '﻿'+H.join(',')+'\r\n'+rows.join('\r\n')+'\r\n'}
@@ -2444,18 +2769,18 @@ function printReport(R,now){const D=repData(R,now),el=$('#report');
  ${$('#cView').querySelector('.chart')?[...$$('#cView .chart')].map(f=>f.outerHTML).join(''):''}
  ${D.growth.length?'<h2>Growth</h2><ul>'+D.growth.map(r=>`<li>${esc(dshort(r.t))}: ${esc(cDesc(r).s)}</li>`).join('')+'</ul>':''}
  ${D.appts.length?'<h2>Appointments and vaccinations recorded</h2><ul>'+D.appts.map(r=>`<li>${esc(dtime(r.t))}: ${esc(APT[r.a]+': '+r.nm)}${r.n?' · '+esc(r.n):''}</li>`).join('')+'</ul>':''}
- <h2>Entries</h2><table class="rtab"><tr><th>When</th><th>What</th><th>Details</th></tr>${D.inR.slice().sort((a,b)=>a.t-b.t).map(r=>{const d=cDesc(r,now);return `<tr><td>${esc(dtime(r.t))}</td><td>${esc(d.l)}</td><td>${esc(d.s)}</td></tr>`}).join('')}</table>`;
+ <h2>Entries</h2><table class="rtab"><tr><th>When</th><th>What</th><th>Details</th></tr>${D.inR.filter(r=>r.k!=='rtn').sort((a,b)=>a.t-b.t).map(r=>{const d=cDesc(r,now);return `<tr><td>${esc(dtime(r.t))}</td><td>${esc(d.l)}</td><td>${esc(d.s)}</td></tr>`}).join('')}</table>`;
  const h=document.documentElement;h.classList.add('printing');const done=()=>{h.classList.remove('printing');el.innerHTML=''};addEventListener('afterprint',done,{once:true});setTimeout(done,120000);window.print()}
 /* ----- rendering ----- */
 const setH=(el,h)=>{if(el._h!==h){const a=document.activeElement,key=a&&el.contains(a)?['ca','id','v','k','s','a','i'].map(k=>a.dataset[k]||'').join('|'):null;el.innerHTML=h;el._h=h;
  if(key)for(const b of $$('[data-ca]',el))if(['ca','id','v','k','s','a','i'].map(k=>b.dataset[k]||'').join('|')===key){b.focus();break}}};
-function renderCare(){renderCareBits();if($('#pmain').dataset.sec!=='care'||!$('#tab-care'))return;const now=cnow(),R=cAll(),old=legacyCare();
+function renderCare(){renderCareBits();renderIns();if($('#pmain').dataset.sec!=='care'||!$('#tab-care'))return;const now=cnow(),RA=cAll(),R=RA.filter(cRecK),old=legacyCare();
  $('#cOld').hidden=!old;$('#cErr').hidden=!PC.err&&!(PC.stErr&&PC.q.length);$('#cErr').textContent=PC.err||(PC.stErr?'The nursery couldn’t save care entries. They’re kept on this phone and sent again.':'');
  $('#cQ').hidden=!PC.q.length;$('#cQ').textContent=PC.q.length?PC.q.length+' change'+(PC.q.length===1?' is':'s are')+' waiting to be sent to the nursery'+(C.auth&&!C.lost?'…':' (not connected).'):'';
  setH($('#ctabs'),CV.map(([k,n])=>`<button class="chip" data-cv="${k}" aria-pressed="${CU.v===k}">${n}</button>`).join(''));
  setH($('#cTim'),old?'':timerCards(now));
- const V={today:vToday,feed:vFeed,sleep:vSleep,diaper:vDiaper,pump:vPump,milk:vMilk,growth:vGrowth,act:vAct,hand:vHand,hist:vHist,rep:vRep}[CU.v]||vToday;
- setH($('#cView'),old?vLegacy(now):V(R,now));$$('#tbar i').forEach(i=>{i.style.left=i.dataset.l+'%';if(i.dataset.w)i.style.width=i.dataset.w+'%'});cTick()}
+ const V={today:vToday,ins:vIns,feed:vFeed,sleep:vSleep,diaper:vDiaper,pump:vPump,milk:vMilk,growth:vGrowth,act:vAct,rtn:vRtn,hand:vHand,hist:vHist,rep:vRep}[CU.v]||vToday;
+ setH($('#cView'),old?vLegacy(now):V(CU.v==='ins'||CU.v==='rtn'?RA:R,now));$$('#tbar i').forEach(i=>{i.style.left=i.dataset.l+'%';if(i.dataset.w)i.style.width=i.dataset.w+'%'});cTick()}
 /* the nursery hasn't updated yet: the log it understands (feed, diaper, asleep, awake) */
 function vLegacy(now){const L=PH.logs.slice().sort((a,b)=>b.t-a.t);return card('Care log',L.length?L.slice(0,60).map(x=>`<div class="ev"><span class="tm">${esc(fmt(x.t))}</span><span class="ei k-lg">${ic(LOGI[x.k])}</span><span class="eb">${esc(LOGK[x.k])}<small>${esc(dayOf(x.t)+(x.by?' · '+x.by:''))}</small></span><span></span></div>`).join(''):'<p class="sub">Nothing logged yet.</p>')}
 /* dock labels and the bits shown outside Care (Home, Nightstand) */
@@ -2477,7 +2802,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-ca]');if(!
  else if(a==='ack'){if(cq({t:'chack',id}))toast('Handoff acknowledged')}else if(a==='rdone'){const r=cView().get(id);if(r){const x=cEditable(r);x.dn=true;if(cPutRec(x,r))toast(r.rp==='day'?'Done. Next reminder tomorrow.':'Reminder done')}}
  else if(a==='capply'){const c=PC.conf[+b.dataset.i];if(!c)return;const cur=cView().get(c.m.r.id);PC.conf.splice(+b.dataset.i,1);saveConf();if(cPutRec(c.m.r,cur))toast('Your change was sent again')}
  else if(a==='cdrop'){PC.conf.splice(+b.dataset.i,1);saveConf();renderCare()}
- else if(a==='csv'){const D=repData(cAll(),now);shareOrSave('lullo-care-'+isoDay(D.d0)+'-to-'+isoDay(addDays(D.d1,-1))+'.csv',careCSV(D.inR,now),'text/csv')}
+ else if(a==='csv'){const D=repData(cAll(),now);shareOrSave('lullo-care-'+isoDay(D.d0)+'-to-'+isoDay(addDays(D.d1,-1))+'.csv',careCSV(D.inR.filter(r=>r.k!=='rtn'),now),'text/csv')}
  else if(a==='print')printReport(cAll(),now);else if(a==='bak')shareOrSave('lullo-care-backup-'+isoDay(Date.now())+'.json',cBackupJSON(cAll().filter(r=>!r.pend),'phone'),'application/json')});
 $('#tab-care').addEventListener('change',e=>{if(e.target.id==='rgF'){CU.rf=e.target.value;renderCare()}if(e.target.id==='rgT'){CU.rt=e.target.value;renderCare()}});
 /* tap a mark on the timeline: the nearest entry in that lane opens */
@@ -2503,7 +2828,7 @@ const left=end=>{const m=Math.max(0,Math.ceil((end-Date.now())/MIN));return (m<6
 /* Home: cards built from what the nursery and this phone actually know; empty states instead of made-up values */
 const RDESC={owner:'Watch, listen, talk, soothe, log care, be on duty, and accept, invite and remove phones.',parent:'Watch, listen, talk, soothe, log care and be on duty.',viewer:'Watch and listen only: no talking, sounds, history or nursery settings.'};
 function renderHome(){const sec=$('#pmain').dataset.sec;if(sec!=='home'&&sec!=='monitor')return;const i=C.info||{},h=C.hb,hist=pcan('hist'),ctl=pcan('ctl'),now=Date.now(),t0=now-12*HOUR;
- const allow={quick:true,care:hist,alerts:true,sound:true,health:true,duty:pcan('duty')};
+ const allow={quick:true,care:hist,alerts:true,sound:true,health:true,duty:pcan('duty'),ins:aiOn()};
  PREFS.order.forEach((k,n)=>{const el=$(`[data-card="${k}"]`);if(el){el.style.order=n+1;el.hidden=!allow[k]||PREFS.hide.includes(k)}});
  const qs=$('[data-qa=listen]');qs.setAttribute('aria-pressed',C.listen);qs.querySelector('span').textContent=C.listen?'Listening':'Muted';
  renderCareBits();const sl=lastLog('sleep','wake');
@@ -2525,10 +2850,37 @@ function renderHome(){const sec=$('#pmain').dataset.sec;if(sec!=='home'&&sec!=='
   +cell('Camera',h?HS[h.cam]:'Checking',h&&h.cam===2?'bad':h&&h.cam===1?'ok':'')+cell('Microphone',h?HS[h.mic]:'Checking',h&&h.mic===2?'bad':h&&h.mic===1?'ok':'')
   +cell('Nursery battery',h?(h.bat<0?'Not reported':h.bat+'%'+(h.chg?' · charging':'')):'Checking',h&&h.bat>=0&&h.bat<=15&&!h.chg?'bad':'');$('#mConn').innerHTML=$('#hHealth').innerHTML;
  const du=i.duty;$('#hDuty').textContent=du?du===C.me?'You’re on duty: this phone chimes for crying. The others stay quiet unless it goes on for 3 minutes.':(i.dutyName||'Another phone')+' is on duty. This phone stays quiet unless crying goes on for 3 minutes.':'Nobody is on duty, so every phone chimes for crying.';$('#hDutyB').textContent=du===C.me?'Go off duty':'Go on duty';
- renderWelcome()}
+ renderWelcome();renderIns()}
 function renderWelcome(){const w=store.get('wel',{}),on=C.auth&&!!C.code&&isObj(w)&&!w[C.code];$('#welC').hidden=!on;if(!on)return;const pr=store.get('pair',null)||{};
  $('#welT').textContent='This phone is paired as '+(ROLES[C.role]||'')+(pr.exp?' until '+fmt(pr.exp):'')+': '+(RDESC[C.role]||'');
  $('#welL').innerHTML=['Keep Lullo open on screen: iPhones pause web sound when locked.','It chimes when crying starts and if the connection drops, so keep the volume up.',pcan('push')?'Locked-phone alerts can also notify you through the free ntfy app.':''].filter(Boolean).map(x=>`<li>${esc(x)}</li>`).join('');$('#welA').hidden=!pcan('push')}
+/* ----- Phase 7 on Home, Monitor, Soothe and Settings ----- */
+function ctxHtml(now){const R=cAll(),lf=cLast('feed','breast','bottle'),ld=cLast('diaper'),run=cRunning().find(r=>r.k==='sleep'),lw=lastWoke(),sl=sleepStats(R,now-DAY,now,now).tot,
+ act=cOf('act').find(r=>r.t>now-3*HOUR&&r.t<=now),pl=C.info&&C.info.play,it=pl?itemOf(pl.kind,pl.k):null,ls=cOf('sth')[0],lit=ls&&now-ls.e<HOUR?ITEMS.find(i=>i.k===ls.s):null,ne=PREFS.ai.nap?insMemo('nap',()=>napEst(R,now)):null,s=C.sai;
+ const L=[lf?['drop','Last feed',ago(lf.t)+(lf.k==='breast'&&lastSide(lf)?' · last side '+SIDE[lastSide(lf)].toLowerCase():lf.k==='bottle'&&lf.ml!==undefined?' · '+fVol(lf.ml):''),'rec']:['drop','Last feed','none recorded','rec'],
+  ld?['diaper','Last diaper',ago(ld.t)+(ld.ty?' · '+DTY[ld.ty].toLowerCase():''),'rec']:['diaper','Last diaper','none recorded','rec'],
+  run?['bed','Asleep since',fmt(run.t)+' (timer running)','rec']:lw?['sun','Awake since',fmt(lw.e)+' · '+dur(now-lw.e),'rec']:null,
+  ne&&!ne.learn&&!run&&lw?['clock','Usual awake time before a nap',dur(ne.lo)+' – '+dur(ne.hi),'est']:null,
+  ['moon','Sleep in the last 24 hours',sl?dur(sl):'none recorded','rec'],act?['star','Recent activity',cDesc(act).l+' · '+ago(act.t),'rec']:null,
+  it?['music','Playing in the nursery',it.n+(pl.auto?' (auto-soothe)':''),'det']:lit?['music','Last sound',lit.n+' · ended '+ago(ls.e),'rec']:null,
+  s&&s.on&&s.l&&own(SLB,s.l)?['wave','Sound analysis (experimental)',SLB[s.l]+' · '+confWord(s.c).replace(/ confidence/,'')+' confidence','det']:null].filter(Boolean);
+ return L.map(([i,l,v,k])=>`<li>${ic(i)}<span class="f1">${esc(l)}<small class="small db">${esc(v)}</small></span>${tag(k)}</li>`).join('')}
+function renderIns(){const on=aiOn(),now=cnow(),R=on?cAll():[];
+ const cx=$('#ctxC');if(cx){const show=on&&PREFS.ai.ctx&&C.auth&&!C.lost&&(C.st==='cry'||C.st==='fuss');cx.hidden=!show;if(show){$('#ctxH').textContent=(C.st==='cry'?'Crying':'Fussing')+' detected: recent care, for context';setH($('#ctxL'),ctxHtml(now))}}
+ const fb=$('#fbC');if(fb){const e=on&&PREFS.ai.ctx&&ccan('log')?cOf('epi').find(x=>x.e>0&&now-x.e<30*MIN&&!x.o&&!x.nc&&!fbX.has(x.id)):null;fb.hidden=!e||C.st!=='quiet';
+  if(e&&!fb.hidden){$('#fbT').textContent=(e.pk==='cry'?'Crying':'Fussing')+' (detected) ended at '+fmt(e.e)+' after '+dur(e.e-e.t)+'. What happened? It’s optional, and it helps everyone see what has helped before.';fb.dataset.id=e.id}}
+ const rc=$('#rtnC');if(rc){const L=on?rtnDueList(now):[];rc.hidden=!L.length;setH($('#rtnL'),L.map(({r,due})=>`<li>${ic('clock')}<span class="f1"><b>${esc(r.nm)}</b><small class="small db">${esc(RTC[r.ca]+' · '+fmt(due))}</small></span><button class="btn ghost" data-ia="rsn" data-id="${esc(r.id)}">Snooze 15 min</button><button class="btn" data-ia="rdm" data-id="${esc(r.id)}" data-v="${due}">Dismiss</button></li>`).join(''))}
+ const hi=$('#hIns');if(hi&&on){const d0=sod(now),td=sleepStats(R,d0,now,now).tot,wk=sleepIns(R,addDays(d0,-7),d0,now),E=R.filter(r=>r.k==='epi'&&r.t>=d0),S=PREFS.ai.sth?insMemo('sth',()=>sootheIns(R,now)):[];
+  setH(hi,napCard(R,now,true)+`<ul class="mini mt8"><li>${ic('moon')}<span class="f1">Sleep today ${esc(td?dur(td):'none recorded')}<small class="small db">${wk.n?'7-day average '+esc(dur(wk.tot))+' a day (from '+wk.n+' days)':'No sleep recorded in the last 7 days'}</small></span>${tag('rec')}</li>
+   <li>${ic('wave')}<span class="f1">Crying or fussing today: ${E.length}<small class="small db">${E.filter(e=>e.pk==='cry').length} crying · ${E.filter(e=>e.pk!=='cry').length} fussing</small></span>${tag('det')}</li>
+   ${S.length?`<li>${ic(S[0].it.i)}<span class="f1">Most used sound: ${esc(S[0].it.n)}<small class="small db">${S[0].n} time${S[0].n===1?'':'s'} in 30 days</small></span>${tag('rec')}</li>`:''}</ul>${ibtn('ins','All insights','chart',null,'mt8')}`)}
+ const st=$('#sthC');if(st){const show=on&&PREFS.ai.sth;st.hidden=!show;if(show)setH($('#sthL'),sthHtml(R,now,true))}}
+function renderSai(){const s=C.sai,c=$('#saiC');if(c){c.hidden=!s||!s.on;if(s&&s.on)$('#saiT').textContent=s.l==='learn'?'Learning the room…':s.l==='paused'?(s.md==='paused'?'Stopped: the nursery device is too slow for it.':'Paused while a parent talks.'):s.l==='quiet'?'Quiet.':'Hears: '+(SLB[s.l]||'Unclear')+' · '+confWord(s.c)+(s.sm?' · like sounds marked “not crying”':'')+(s.md==='lite'?' · light mode on this device':'')}
+ renderAiSet();renderIns()}
+function renderAiSet(){const g=$('#g-ai');if(!g)return;$$('[data-ai]',g).forEach(b=>{b.setAttribute('aria-checked',!!PREFS.ai[b.dataset.ai]);if(b.dataset.ai!=='on')b.disabled=!PREFS.ai.on});
+ $$('#aiAdj [data-v]').forEach(b=>{b.setAttribute('aria-pressed',+b.dataset.v===PREFS.ai.adj);b.disabled=!PREFS.ai.on||!PREFS.ai.nap});
+ const s=C.sai,own_=pcan('manage');$('#aiSAB').hidden=!own_||!C.auth||!s;$('#aiSAOn').textContent=s&&s.on?'Turn off':'Turn on';$('#aiSALearn').disabled=!(s&&s.on)||s.l==='learn';
+ $('#aiSAS').textContent=!C.auth?'Connect to the nursery to see it.':!s?'This nursery’s Lullo doesn’t have sound analysis yet.':(s.on?'On. '+(s.lr?'The room’s usual background sound is learned.':'The room isn’t learned yet: it adapts by itself, or tap Learn the room when it’s as usual at night.'):'Off.')+(own_?'':' Only an owner can change it.');$('#aiRev').disabled=!aiOn()}
 const sensLabel=()=>{const v=+$('#sens').value;$('#sensV').textContent=v<40?'Low':v<75?'Medium':'High'};
 /* parent controls */
 const tb=(id,icon,label)=>{$(id).innerHTML=ic(icon)+'<span>'+label+'</span>'};
@@ -2555,7 +2907,7 @@ function pSecond(){const t=Date.now();C.tick++;$('#pclock').textContent=' · '+f
  {const lg=legacyCare();if(lg!==PC.lg){PC.lg=lg;PC.v=null;renderCare();renderHome()}}
  /* no fresh sound levels (lost, not yet connected, microphone off): the meter falls flat and says so, it never keeps moving */
  const nd=!C.auth||C.lost||!micOk()||t-(C.lvAt||0)>2500;if(nd){pMeter.set(0,C.c,C.s);nsMeter.set(0,C.c,C.s)}const ndl=$('#noData');ndl.hidden=!nd;ndl.textContent=C.auth&&!C.lost&&!micOk()?'Sound unavailable':'No sound data';
- leftTick();cTick();if(C.tick%5===0)remCheck();
+ leftTick();cTick();if(C.tick%5===0){remCheck();rtnCheck()}if(C.tick%30===0)renderIns();
  /* care: a change the nursery never answered is sent again; temporary access that has ended deletes this phone's copy */
  if(PC.fl&&t-PC.fl.at>8000){PC.fl=null;cpump()}else if(PC.stErr&&!PC.fl&&PC.q.length&&t-PC.stErr>=30000&&C.tick%5===0)cpump()
  if(C.tick%10===0&&(PC.recs.size||PC.q.length)){const pr=store.get('pair',null);if(pr&&pr.exp&&t>pr.exp)pcWipe(false)}
@@ -2667,7 +3019,42 @@ $('#custL').onclick=e=>{const m=e.target.closest('[data-mv]'),v=e.target.closest
 $('#custR').onclick=()=>{PREFS.order=Object.keys(CARDS);PREFS.hide=[];savePrefs();renderCust();renderHome()};
 $('#custX').onclick=()=>closeD($('#custD'));
 /* Settings: index, appearance preferences, roles, diagnostics */
-$('#sidx').innerHTML=[['g-mon','Monitoring'],['g-snd','Alerts'],['g-ntf','Notifications'],['g-care','Care'],['g-look','Appearance'],['g-fam','Family'],['g-priv','Privacy'],['g-help','Help']].map(([id,n])=>`<button class="chip" data-sg="${id}">${n}</button>`).join('');
+/* Phase 7 handlers */
+/* feedback after an episode: what happened (optional), or "it wasn't crying" */
+function cFbAsk(id){const e=cView().get(id);if(!e||e.k!=='epi')return;if(!ccan('log')){toast('This phone’s access doesn’t allow logging.');return}CE={id,k:'epi',cur:e,mode:'fb'};
+ $('#cedT').textContent='What happened?';$('#cedM').textContent=cDesc(e).l+' · '+dtime(e.t)+(e.e>e.t?' · '+dur(e.e-e.t):'');
+ $('#cedB').innerHTML=`<div class="dsel"><span class="small" id="sg-fo">What you did or what helped (optional, choose any)</span><div class="seg" role="group" aria-labelledby="sg-fo" data-multi>${Object.entries(OUTS).map(([k,l])=>`<button type="button" data-v="${k}" aria-pressed="${(e.o||[]).includes(k)}">${esc(l)}</button>`).join('')}</div></div>`
+  +FB.sel('nc','Was it crying or fussing?',[['','Yes, or not sure'],...Object.entries(NCS).map(([k,l])=>[k,k==='other'?'No, not crying':'No: '+l.toLowerCase()])],e.nc||'')
+  +'<p class="small">Notes for you and the other caregivers. Lullo doesn’t work out why a baby cries. Marking “No” helps sound analysis (if it’s on) recognise similar sounds; it never turns off or delays crying alerts.</p>';
+ $('#cedDel').hidden=true;$('#cedOk').textContent='Save';openD($('#ced'))}
+document.addEventListener('click',async e=>{const b=e.target.closest('[data-ia]');if(!b||b.disabled)return;const a=b.dataset.ia,id=b.dataset.id,now=cnow();
+ if(a==='ins'){go('care');CU.v='ins';renderCare()}
+ else if(a==='fb')cFbAsk(id);
+ else if(a==='adj'){PREFS.ai.adj=+b.dataset.v;savePrefs();IM.v=null;renderCare();renderIns();renderAiSet()}
+ else if(a==='napoff'){PREFS.ai.nap=false;savePrefs();IM.v=null;toast('Nap-window estimates are off. Turn them on again in Settings › Intelligence.');renderCare();renderIns();renderAiSet()}
+ else if(a==='wk'){CU.wk=Math.min(0,CU.wk+ +b.dataset.v);renderCare()}
+ else if(a==='wcsv'){const W=weekRep(cAll(),now);shareOrSave('lullo-week-'+isoDay(W.a)+'.csv',weekCSV(W),'text/csv')}
+ else if(a==='wprint')printWeek(now);
+ else if(a==='radd')cEdit(null,'rtn',{ca:'custom',tm:Math.round(tod0(now)/15)*15%1440});
+ else if(a==='rsug'){const s=rtnSuggest(cAll(),now)[+b.dataset.i];if(s)cEdit(null,'rtn',{ca:s.ca,tm:s.tm,nm:RTC[s.ca]})}
+ else if(a==='redit')cEdit(id);
+ else if(a==='rtog'){const r=cView().get(id);if(r){const x=cEditable(r);x.on=r.on===false?undefined:false;if(cPutRec(x,r))toast(r.on===false?'Routine on':'Routine off')}}
+ else if(a==='rsn'){const s=RTS[id]||(RTS[id]={});s.sn=now+15*MIN;s.sh=0;saveRTS();toast('Snoozed for 15 minutes on this phone');renderIns()}
+ else if(a==='rdm'){const s=RTS[id]||(RTS[id]={});s.dm=+b.dataset.v;saveRTS();renderIns()}});
+const tod0=t=>{const d=new Date(t);return d.getHours()*60+d.getMinutes()};
+$('#fbA').onclick=()=>{const id=$('#fbC').dataset.id;if(id)cFbAsk(id)};
+$('#fbX').onclick=()=>{const id=$('#fbC').dataset.id;if(id){fbX.add(id);saveFbX()}renderIns()};
+$('#g-ai').addEventListener('click',async e=>{const s=e.target.closest('[data-ai]');if(s&&!s.disabled){const k=s.dataset.ai;PREFS.ai[k]=!PREFS.ai[k];savePrefs();IM.v=null;renderAiSet();renderHome();renderIns();renderCare();renderNS();return}
+ if(e.target.closest('#aiRev')){go('care');CU.v='ins';renderCare();return}
+ const b=e.target.closest('#aiSAB button');if(!b||!pcan('manage'))return;const on=C.sai&&C.sai.on;
+ if(b.id==='aiSAOn'){if(send({t:'sactl',a:on?'off':'on'},true))toast(on?'Sound analysis turned off':'Sound analysis turned on (experimental)')}
+ else if(b.id==='aiSALearn'){if(send({t:'sactl',a:'learn'},true))toast('Learning the room for 30 seconds')}
+ else if(b.id==='aiSARst'){if(await ask('Reset what sound analysis learned?','The room’s background sound and what you marked as “not crying” are forgotten on the nursery. Detected episodes and notes stay.','Reset',true))send({t:'sactl',a:'reset'},true)}
+ else if(b.id==='aiSAClr'){if(await ask('Clear intelligence history?','Deletes detected crying episodes (with the notes added to them), soothing history and everything sound analysis learned, on the nursery and every phone. Care entries you logged stay.','Clear',true)&&send({t:'sactl',a:'clear'},true))toast('Intelligence history cleared')}});
+$('#aiAdj').innerHTML=[[-30,'−30 min'],[-15,'−15'],[0,'As shown'],[15,'+15'],[30,'+30 min']].map(([v,l])=>`<button data-v="${v}" aria-pressed="false">${l}</button>`).join('');
+$('#aiAdj').onclick=e=>{const b=e.target.closest('[data-v]');if(!b||b.disabled)return;PREFS.ai.adj=+b.dataset.v;savePrefs();IM.v=null;renderAiSet();renderIns();renderCare()};
+renderAiSet();
+$('#sidx').innerHTML=[['g-mon','Monitoring'],['g-snd','Alerts'],['g-ntf','Notifications'],['g-care','Care'],['g-ai','Intelligence'],['g-look','Appearance'],['g-fam','Family'],['g-priv','Privacy'],['g-help','Help']].map(([id,n])=>`<button class="chip" data-sg="${id}">${n}</button>`).join('');
 $('#sidx').onclick=e=>{const b=e.target.closest('[data-sg]');if(b)$('#'+b.dataset.sg).scrollIntoView({block:'start'})};
 const SEGS={prTheme:['theme',[['system','System'],['light','Light'],['dark','Dark'],['night','Night']]],prText:['text',[['m','Default'],['l','Large'],['xl','Larger']]],prDens:['density',[['cozy','Comfortable'],['compact','Compact']]],
  prClock:['clock',[['auto','Automatic'],['12','12-hour'],['24','24-hour']]],prStart:['start',[['home','Home'],['monitor','Monitor'],['soothe','Soothe'],['care','Care']]]};
@@ -2716,7 +3103,7 @@ function renderNS(){if(!NS.on)return;const s=$('#nstand'),[k,w]=pState(),i=C.inf
  const lt=$('#linkT')?$('#linkT').textContent:'',lc=$('#link').className;$('#nsLinkT').textContent=lt;$('#nsLink .dot').className='dot '+(/\bok\b/.test(lc)?'ok':/\bbad\b/.test(lc)?'bad':'wait');
  const hb=$('#healthB'),warn=C.lost?'Not connected to the nursery. Reconnecting…':k==='cry'?'Crying in the nursery':!hb.hidden?hb.textContent:'',we=$('#nsWarn');we.hidden=!warn;we.textContent=warn;s.style.setProperty('--nsw',warn?we.offsetHeight+14+'px':'0px');s.classList.toggle('alert',!!warn&&PREFS.ns.alert);
  const H=pcan('hist'),L=legacyCare(),f=H?(L?lastLog('feed'):cLast('feed','breast','bottle')):null,dp=H?(L?lastLog('diaper'):cLast('diaper')):null,pl=i.play?itemOf(i.play.kind,i.play.k):null,du=i.duty,run=H&&!L?cRunning():[];
- $('#nsInfo').innerHTML=[f?'Fed <b>'+esc(fmt(f.t))+'</b>'+(f.k==='breast'&&lastSide(f)?' '+esc(SIDE[lastSide(f)].toLowerCase()):''):'',...run.map(r=>esc(cDesc(r).l.replace(/ ·.*/,''))+' <b data-run="'+esc(r.id)+'">'+esc(clk(recMs(r,cnow())))+'</b>'),dp?'Diaper <b>'+esc(fmt(dp.t))+'</b>':'',du?'On duty <b>'+esc(du===C.me?'you':i.dutyName||'another phone')+'</b>':'',pl?'Playing <b>'+esc(pl.n)+'</b>':''].filter(Boolean).map(x=>`<span>${x}</span>`).join('')||'<span>Nothing logged yet</span>';
+ $('#nsInfo').innerHTML=[f?'Fed <b>'+esc(fmt(f.t))+'</b>'+(f.k==='breast'&&lastSide(f)?' '+esc(SIDE[lastSide(f)].toLowerCase()):''):'',...run.map(r=>esc(cDesc(r).l.replace(/ ·.*/,''))+' <b data-run="'+esc(r.id)+'">'+esc(clk(recMs(r,cnow())))+'</b>'),dp?'Diaper <b>'+esc(fmt(dp.t))+'</b>':'',du?'On duty <b>'+esc(du===C.me?'you':i.dutyName||'another phone')+'</b>':'',(()=>{if(!H||L||!aiOn()||!PREFS.ai.nap)return'';const ne=insMemo('nap',()=>napEst(cAll(),cnow()));return ne.next?'Nap window <b>'+esc(fmt(ne.next.a))+'–'+esc(fmt(ne.next.b))+'</b> (estimate)':''})(),pl?'Playing <b>'+esc(pl.n)+'</b>':''].filter(Boolean).map(x=>`<span>${x}</span>`).join('')||'<span>Nothing logged yet</span>';
  $('#nsShush span').textContent=pl?'Stop sound':'Play shush';nsLook()}
 $('#nstand').addEventListener('pointerdown',nsWake);
 $('#nstand').addEventListener('keydown',e=>{nsWake();if(e.key==='Escape')closeStand()});
@@ -2739,7 +3126,7 @@ document.addEventListener('focusin',e=>{const el=e.target,m=$('#pmain');if(m.hid
    On open, on return to the app and every 10 min, compare with the server.
    Idle: reload into the new version straight away.
    Monitoring or watching: never cut the stream; update the moment the session ends, or on tap. */
-const VER='2026.12.08-6';
+const VER='2026.12.11-2';
 if(PREVIEW){$('#testV').hidden=false;document.title='TEST · '+document.title}
 $('#verH').textContent='Version '+VER+(PREVIEW?' (test version)':'');$('#verS').textContent='Version '+VER+'.';
 let pendingVer=null;

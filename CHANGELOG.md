@@ -2,6 +2,45 @@
 
 Versions are the app's `VER` (date and a counter). Lullo is not a medical device and does not monitor breathing.
 
+## 2026.12.11-2: Phase 7A stabilization (candidate, not released)
+
+On branch `phase-7-intelligence` with Phase 7, awaiting the owner's approval. Not verified on real devices. Lullo is not a medical device and does not monitor breathing.
+
+**Nursery (iPad, tablet or computer)**
+- **Fixed: a phone could sometimes wait 12–15 seconds to connect (F32).** Now and then the nursery's first message to a newly connected phone, the pairing challenge, never arrived, and the phone waited in silence until it rebuilt the connection. On a busy computer this happened to about 3–5 % of connections; the released version (`2026.12.08-6`) does the same. There were two causes in Chrome's WebRTC: a message sent at the very moment the connection opens can be silently lost, and the "connection open" event can fire twice, which the nursery took for a second connection and closed. The nursery now waits 100 ms before sending the challenge, sends the same challenge again until the phone answers, and treats a repeated "open" as the same connection. Pairing, keys, invites and every check after the challenge are unchanged; nothing new is sent before a phone proves its key. Phones need no change (they have ignored repeated challenges since protocol 2), but get the update like every other device.
+- `2026.12.11-1` was an intermediate build with only the challenge timing.
+
+**Repository**
+- `qrcode-generator` 1.5.2 (the 9 December maintenance below) is merged into this branch, so it ships with Phase 7; the vendored file is unchanged (byte-identical to 1.4.4).
+- Tests: two new `attacks` checks reproduce each cause on purpose (a lost first challenge; a channel that opens twice). The test helper no longer reconnects when a challenge is missing: a missing challenge now fails the test.
+
+## 2026.12.10-4: Phase 7 Lullo Intelligence (candidate, not released)
+
+`2026.12.10-1` to `-3` were intermediate builds of this list. Fixed in `-2` to `-4`: the Settings › Intelligence switches are named like the other switches; a night waking no longer shows a nap window (on Insights and the Nightstand), it says nap windows are estimated for the daytime; a typical wake-up no longer comes out as an afternoon time when one night ended before 4 am; a range whose ends are equal shows one time; the nursery's sound analysis card reads as a sentence.
+
+On branch `phase-7-intelligence`, awaiting the owner's approval. Not verified on real devices (`docs/MANUAL_DEVICE_TESTING.md`, test 13). Lullo is not a medical device and does not monitor breathing. Nothing here diagnoses, detects emergencies or explains why a baby cries. Everything is worked out on the family's own devices: there is no AI service, account, cloud processing or subscription.
+
+**Caregiver phone**
+- **Care › Insights:** nap window (an estimated range from recorded awake times, with confidence and the records it used; "Learning your routine" until there are enough; shift it by 15 or 30 minutes or turn it off), typical bedtime and waking, sleep compared across yesterday, the last 7 days, the 7 before and the last 30 days (recorded sleep only, averaged over days with sleep recorded), soothing sounds used (with a note that settling after a sound doesn't mean the sound caused it), detected crying and fussing with "What happened?", and a weekly report (this week, the week before, the 4-week average) to save as a spreadsheet or print. Each item says whether it was recorded, detected or estimated.
+- **While crying is detected:** Home shows the care context (last feed and side, last diaper, how long awake, the usual awake window, what is playing), labelled "not the reason for crying". When it ends, a short "What happened?" question (fed, changed, soothed, and so on) can be answered or dismissed.
+- **Care › Routines:** morning, bedtime, feeding, pumping, tummy time, bath, handoff or your own, on chosen days; reminders on open phones with Snooze and Dismiss (per phone) and, if you choose, a detail-free locked-phone alert. Suggestions from your records are added only after you review and save them.
+- **Home:** an Insights card (can be hidden with Customise). **Soothe:** recent soothing sessions. **Monitor:** the sound analysis status. **Nightstand:** the nap window estimate. Crying, connection and health warnings still come first everywhere.
+- **Settings › Intelligence:** switch insights, nap estimate, soothing summaries, the crying context card and routine reminders on or off for this phone; review what is used; owners turn sound analysis on or off, learn the room, reset what it learned, or clear intelligence history.
+- Accessibility fix: on screens narrower than 380 px the live toolbar buttons kept their visible icons but lost their names for screen readers; they now keep them.
+
+**Nursery**
+- Records detected crying and fussing episodes (from the existing detector's own states) and soothing sounds that played for 10 seconds or more; kept at most 90 days.
+- **Sound analysis (experimental, off by default):** labels sounds as cry-like, talking or TV, music, steady noise or unclear, learns the room's usual background, and learns from "not crying" answers. Tested only on synthetic recordings (`docs/INTELLIGENCE_ACCURACY.md`). It never changes alerts: crying alerts, the lost-connection alarm and locked-phone alerts work exactly as before, with it on or off. It switches itself to a lighter mode or pauses on a slow device.
+- Fixed before release: a crash on reload with sound analysis on and the room learned (a date helper used before it was defined).
+
+**Security:** three new messages (`sai`, `cfb`, `sactl`) and three new record kinds (`epi`, `sth`, `rtn`), each with a schema, a permission and tests; viewers get no insights or episodes; phones can't create or rewrite detected records. See `docs/THREAT_MODEL.md` (Phase 7) and `docs/INTELLIGENCE_ARCHITECTURE.md`.
+
+**Older versions:** a Phase 6 phone keeps working with this nursery and ignores the new records. A Phase 7 phone with a Phase 6 nursery hides sound analysis and Routines and says the nursery needs updating.
+
+## Repository maintenance, 9 December 2026 (no change to the app)
+
+- `qrcode-generator` 1.4.4 → 1.5.2 (Dependabot pull request [jaimeew7675-boop/lullo#7](https://github.com/jaimeew7675-boop/lullo/pull/7), done by hand so the vendored copy stays checked). The library's `qrcode.js` in 1.5.2 is byte-identical to 1.4.4, so `vendor/qrcode.js` and its integrity hash are unchanged and devices download nothing new; `VER` stays `2026.12.08-6`. Updated: `package.json`, `package-lock.json`, the pin in `tools/verify-vendor.py`, and `docs/sbom.cdx.json` (regenerated; it now also lists `axe-core`, the test-only accessibility checker added in Phase 4).
+
 ## 2026.12.08-6: Phase 6 care diary (production, released 8 December 2026)
 
 Released on 8 December 2026 with the owner's approval (pull request [jaimeew7675-boop/lullo#8](https://github.com/jaimeew7675-boop/lullo/pull/8)). Served by GitHub Pages within a minute of the merge (`52f9e15`); on the live site the live test passed 7/7 through the real PeerJS cloud and the release check workflow was green. Not verified on real devices: test 12 in `docs/MANUAL_DEVICE_TESTING.md` is still to be run. On first load the nursery moves the old care log into the new diary; after the update, take a care backup on the nursery (dashboard, Care history, Back up).

@@ -1,0 +1,148 @@
+[
+ {
+  "phones": 1,
+  "sound_analysis": null,
+  "phones_connected": 1,
+  "valid": true,
+  "data_saver": false,
+  "night_screen": false,
+  "seconds": 60,
+  "nursery": {
+   "cpu_pct": 2.42,
+   "script_pct": 1.32,
+   "layouts_per_min": 60.0,
+   "style_recalcs_per_min": 60.0,
+   "heap_mb": 3.21,
+   "nodes": 3933,
+   "pcs": 2,
+   "acs": 1,
+   "intervals": 8,
+   "timeouts": 1
+  },
+  "phone1": {
+   "cpu_pct": 1.22,
+   "script_pct": 0.38,
+   "layouts_per_min": 45.0,
+   "style_recalcs_per_min": 90.0,
+   "heap_mb": 3.26,
+   "nodes": 4100,
+   "pcs": 2,
+   "acs": 1,
+   "intervals": 6,
+   "timeouts": 1
+  },
+  "phone_kbps": [
+   722
+  ]
+ },
+ {
+  "phones": 1,
+  "sound_analysis": null,
+  "phones_connected": 1,
+  "valid": true,
+  "data_saver": false,
+  "night_screen": true,
+  "seconds": 60,
+  "nursery": {
+   "cpu_pct": 2.42,
+   "script_pct": 1.25,
+   "layouts_per_min": 60.0,
+   "style_recalcs_per_min": 240.0,
+   "heap_mb": 3.21,
+   "nodes": 3934,
+   "pcs": 2,
+   "acs": 1,
+   "intervals": 8,
+   "timeouts": 1
+  },
+  "phone1": {
+   "cpu_pct": 1.2,
+   "script_pct": 0.37,
+   "layouts_per_min": 45.0,
+   "style_recalcs_per_min": 90.0,
+   "heap_mb": 3.28,
+   "nodes": 4100,
+   "pcs": 2,
+   "acs": 1,
+   "intervals": 6,
+   "timeouts": 1
+  },
+  "phone_kbps": [
+   720
+  ]
+ },
+ {
+  "phones": 3,
+  "sound_analysis": null,
+  "phones_connected": 3,
+  "valid": true,
+  "data_saver": false,
+  "night_screen": true,
+  "seconds": 60,
+  "nursery": {
+   "cpu_pct": 3.56,
+   "script_pct": 1.88,
+   "layouts_per_min": 68.0,
+   "style_recalcs_per_min": 251.0,
+   "heap_mb": 3.68,
+   "nodes": 4066,
+   "pcs": 6,
+   "acs": 1,
+   "intervals": 8,
+   "timeouts": 1
+  },
+  "phone1": {
+   "cpu_pct": 1.38,
+   "script_pct": 0.4,
+   "layouts_per_min": 44.0,
+   "style_recalcs_per_min": 90.0,
+   "heap_mb": 3.53,
+   "nodes": 4179,
+   "pcs": 2,
+   "acs": 1,
+   "intervals": 6,
+   "timeouts": 1
+  },
+  "phone_kbps": [
+   760,
+   736,
+   751
+  ]
+ },
+ {
+  "phones": 1,
+  "sound_analysis": null,
+  "phones_connected": 1,
+  "valid": true,
+  "data_saver": true,
+  "night_screen": true,
+  "seconds": 60,
+  "nursery": {
+   "cpu_pct": 2.33,
+   "script_pct": 1.18,
+   "layouts_per_min": 61.0,
+   "style_recalcs_per_min": 214.0,
+   "heap_mb": 3.34,
+   "nodes": 3968,
+   "pcs": 2,
+   "acs": 1,
+   "intervals": 8,
+   "timeouts": 1
+  },
+  "phone1": {
+   "cpu_pct": 1.29,
+   "script_pct": 0.39,
+   "layouts_per_min": 46.0,
+   "style_recalcs_per_min": 91.0,
+   "heap_mb": 3.45,
+   "nodes": 4154,
+   "pcs": 2,
+   "acs": 1,
+   "intervals": 6,
+   "timeouts": 1
+  },
+  "phone_kbps": [
+   273
+  ]
+ }
+]

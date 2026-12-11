@@ -9,6 +9,8 @@ The caregiver app has five sections: Home, Monitor, Soothe, Care and Settings, i
 
 **Care** is a diary the caregivers share: breastfeeding timers (left/right, pause, switch), bottles, pumping, a breast-milk inventory, diapers, sleep, growth, tummy time and other activities, appointments, reminders, notes and handoff summaries, with charts, a CSV export and a printable report. The nursery device keeps the shared copy (in its browser storage, never on a server); phones keep a copy that works offline and catches up when they reconnect. Viewers see no care data. Care never interrupts the live picture or alerts. It records what you log; it doesn't infer sleep, judge milk safety or make medical assessments.
 
+**Insights** (in testing, not released yet) are worked out on your own devices from what you record: an estimated nap window shown as a range, typical bedtime and waking, sleep compared across days and weeks, which soothing sounds were used, a weekly report and routine reminders. Each one says whether it was recorded, detected or estimated, and you can correct or turn off each one. While crying is detected, Home shows recent care (last feed, diaper, how long awake) as context; Lullo doesn't claim to know why a baby cries. An experimental sound analysis on the nursery, off by default, labels sounds (cry-like, talking or TV, music, noise). It has only been tested on synthetic recordings, and it never changes alerts. No AI service, account or subscription is involved.
+
 Each invite works once, for 10 minutes. Each phone gets its own access (Owner, Parent, Babysitter for 12 hours, or Viewer) and can be removed on its own.
 
 Video and audio go peer to peer over WebRTC (encrypted). PeerJS's free public server is used only so the two devices can find each other. See [PRIVACY.md](PRIVACY.md) and [SECURITY.md](SECURITY.md).
@@ -42,4 +44,5 @@ More documents:
 - [docs/ROADMAP.md](docs/ROADMAP.md): what is planned.
 - [docs/DESIGN_SYSTEM.md](docs/DESIGN_SYSTEM.md), [docs/UI_ARCHITECTURE.md](docs/UI_ARCHITECTURE.md), [docs/ACCESSIBILITY.md](docs/ACCESSIBILITY.md): how the interface is built.
 - [docs/CARE_DATA_ARCHITECTURE.md](docs/CARE_DATA_ARCHITECTURE.md): how the care diary is stored and synced.
-- [docs/PHASE_6_REPORT.md](docs/PHASE_6_REPORT.md): the latest report (care tracker); [docs/PHASE_5_REPORT.md](docs/PHASE_5_REPORT.md): interface overhaul; [docs/PHASE_4_REPORT.md](docs/PHASE_4_REPORT.md): security and reliability verification.
+- [docs/INTELLIGENCE_ARCHITECTURE.md](docs/INTELLIGENCE_ARCHITECTURE.md), [docs/INTELLIGENCE_ACCURACY.md](docs/INTELLIGENCE_ACCURACY.md): how insights and sound analysis work, and what their accuracy measurements do and don't show.
+- [docs/PHASE_7_REPORT.md](docs/PHASE_7_REPORT.md): the latest report (Lullo Intelligence, not released yet); [docs/PHASE_6_REPORT.md](docs/PHASE_6_REPORT.md): care tracker; [docs/PHASE_5_REPORT.md](docs/PHASE_5_REPORT.md): interface overhaul; [docs/PHASE_4_REPORT.md](docs/PHASE_4_REPORT.md): security and reliability verification.

@@ -76,10 +76,20 @@ def watch(page, tag, sink):
 
 async def wait_for(page, js, ms=15000):
     for _ in range(ms // 250):
-        if await page.evaluate(js):
+        if await answer(page, js):
             return True
         await page.wait_for_timeout(250)
     return False
+
+
+async def answer(page, js, arg=None, s=20):
+    """page.evaluate with a limit. A page that stops answering would otherwise stall the whole job until CI cancels it
+    (seen twice in CI with a Firefox nursery and a WebKit phone); this fails the pair at once and says which page hung."""
+    try:
+        return await asyncio.wait_for(page.evaluate(js) if arg is None else page.evaluate(js, arg), s)
+    except asyncio.TimeoutError:
+        who = f"{page.context.browser.browser_type.name} page {page.url.split('?')[0].rsplit('/', 1)[-1] or 'index'}"
+        raise RuntimeError(f"{who} did not answer within {s} s: {js[:90]}") from None
 
 
 FRAMES = """(async()=>{const c=window.__lullo.C.vcall,pc=c&&c.peerConnection;if(!pc)return -1;let n=-1;
@@ -91,9 +101,9 @@ AUDIO = """(async()=>{const c=window.__lullo.C.vcall,pc=c&&c.peerConnection;if(!
 
 
 async def advancing(page, js, ms=4000):
-    a = await page.evaluate(js)
+    a = await answer(page, js)
     await page.wait_for_timeout(ms)
-    b = await page.evaluate(js)
+    b = await answer(page, js)
     return a >= 0 and b > a, f"{a} -> {b}"
 
 
@@ -106,11 +116,11 @@ SETTLE = """Promise.race([Promise.all(document.getAnimations().filter(a=>{const 
 
 async def axe(page, label):
     """axe-core WCAG 2.1 A/AA in this engine (evaluated by the test driver; the page's CSP is unchanged)."""
-    if not await page.evaluate("typeof window.axe!=='undefined'"):
-        await page.evaluate(AXE.read_text())
-    await page.evaluate(SETTLE)
-    res = await page.evaluate("""async()=>{const r=await axe.run(document,{runOnly:{type:'tag',values:['wcag2a','wcag2aa','wcag21a','wcag21aa']},
-      resultTypes:['violations']});return r.violations.filter(v=>v.impact==='serious'||v.impact==='critical').map(v=>v.id+'×'+v.nodes.length)}""")
+    if not await answer(page, "typeof window.axe!=='undefined'"):
+        await answer(page, AXE.read_text(), s=60)
+    await answer(page, SETTLE, s=60)
+    res = await answer(page, """async()=>{const r=await axe.run(document,{runOnly:{type:'tag',values:['wcag2a','wcag2aa','wcag21a','wcag21aa']},
+      resultTypes:['violations']});return r.violations.filter(v=>v.impact==='serious'||v.impact==='critical').map(v=>v.id+'×'+v.nodes.length)}""", s=60)
     check(f"{label}: no serious or critical WCAG 2.1 AA problems (axe-core)", not res, ", ".join(res))
 
 
@@ -131,13 +141,13 @@ async def run_pair(pw, ne, pe):
         ready = await wait_for(n, "document.querySelector('#linkT').textContent==='Ready to pair'")
         if await n.is_visible("#nSkip"):
             await n.click("#nSkip")
-        check(f"{tag}: nursery starts camera and microphone", ready and await n.evaluate(
+        check(f"{tag}: nursery starts camera and microphone", ready and await answer(n, 
             "(()=>{const s=window.__lullo.N.stream;return !!s&&s.getVideoTracks().length>0&&s.getAudioTracks().length>0})()"),
             await n.text_content("#linkT"))
-        check(f"{tag}: device key is non-extractable", await n.evaluate(
+        check(f"{tag}: device key is non-extractable", await answer(n, 
             "new Promise(r=>{const q=indexedDB.open('lullo');q.onsuccess=()=>{const t=q.result.transaction('keys').objectStore('keys').get('device');"
             "t.onsuccess=()=>{const k=t.result;r(!!k&&k.priv&&k.priv.extractable===false)};t.onerror=()=>r(false)};q.onerror=()=>r(false)})"))
-        link = await n.evaluate("document.querySelector('#qr').dataset.link||''")
+        link = await answer(n, "document.querySelector('#qr').dataset.link||''")
         await p.goto(link)
         asked = await wait_for(n, "!!document.querySelector('#pendL [data-acc]')", 30000)
         check(f"{tag}: nursery asks before the phone can watch", asked, await p.text_content("#pwaitT"))
@@ -175,7 +185,7 @@ async def run_pair(pw, ne, pe):
         idb = "st=>new Promise(r=>{const q=indexedDB.open('lullo');q.onsuccess=()=>{try{const t=q.result.transaction(st).objectStore(st).count();t.onsuccess=()=>r(t.result);t.onerror=()=>r(-1)}catch(e){r(-2)}};q.onerror=()=>r(-3)})"
         n_idb = p_idb = 0
         for _ in range(20):
-            n_idb, p_idb = await n.evaluate(idb, "care"), await p.evaluate(idb, "pcare")
+            n_idb, p_idb = await answer(n, idb, "care"), await answer(p, idb, "pcare")
             if n_idb >= 2 and p_idb >= 2:
                 break
             await p.wait_for_timeout(250)
@@ -184,15 +194,31 @@ async def run_pair(pw, ne, pe):
               f"synced {synced}, diaper {diaper}, timer {timing}, finished {fed}, phone {on_phone}, nursery db {n_idb}, phone db {p_idb}")
         await p.click("[data-tab=soothe]")
 
-        await n.evaluate("window.__lullo.N.hi=window.__lullo.N.mid=window.__lullo.N.low=0;window.__lullo.setSt('cry')")
+        await answer(n, "window.__lullo.SND.saCtl('on')")  # Phase 7: the experimental sound analysis, on in this engine
+        await answer(n, "window.__lullo.N.hi=window.__lullo.N.mid=window.__lullo.N.low=0;window.__lullo.setSt('cry')")
         cried = await wait_for(p, "/Crying/.test(document.querySelector('#pH').textContent)", 5000)
         check(f"{tag}: phone shows Crying", cried, await p.text_content("#pH"))
-        await n.evaluate("window.__lullo.N.hi=window.__lullo.N.mid=window.__lullo.N.low=0;window.__lullo.setSt('quiet')")
+        await answer(n, "window.__lullo.N.hi=window.__lullo.N.mid=window.__lullo.N.low=0;window.__lullo.setSt('quiet')")
         await wait_for(p, "!/Crying/.test(document.querySelector('#pH').textContent)", 5000)
+
+        # Lullo Intelligence (Phase 7): sound analysis runs in the nursery's engine, the detected episode reaches the phone,
+        # and the phone's Insights view draws it
+        sa = await wait_for(n, "window.__lullo.SND.SAR.fr.length>0&&window.__lullo.SND.SAR.md!=='paused'&&!!window.__lullo.SND.SAR.l", 8000)
+        sa_st = await answer(n, "(()=>{const R=window.__lullo.SND.SAR;return R.l+' '+R.md+' '+R.fr.length})()")
+        epi = await wait_for(p, "[...window.__lullo.PC.recs.values()].some(r=>r.k==='epi'&&!r.del)", 8000)
+        await p.click("[data-tab=care]")
+        await p.click("#ctabs [data-cv=ins]")
+        shown = await wait_for(p, "(t=>/Crying and fussing \\(detected\\)/.test(t)&&/\\d+ episodes? in the last 7 days/.test(t)&&/Learning your routine/.test(t))(document.querySelector('#cView').textContent)", 5000)
+        check(f"{tag}: insights: sound analysis runs on the nursery, the detected crying reaches the phone and Insights shows it",
+              sa and epi and shown, f"analysis {sa} ({sa_st}), episode on phone {epi}, Insights {shown}")
+        if ne == pe and AXE.exists():
+            await axe(p, f"{NAMES[pe]} phone, Care › Insights")
+        await answer(n, "window.__lullo.SND.saCtl('off')")
+        await p.click("[data-tab=soothe]")
 
         await p.click('[data-item="sound:white"]')
         played = await wait_for(p, "/White noise/.test(document.querySelector('#playS').textContent)", 5000)
-        check(f"{tag}: phone starts white noise on the nursery", played and await n.evaluate("!!window.__lullo.N.play"))
+        check(f"{tag}: phone starts white noise on the nursery", played and await answer(n, "!!window.__lullo.N.play"))
         await p.click("#stopB")
         await wait_for(p, "/Nothing playing/.test(document.querySelector('#playS').textContent)", 5000)
 
@@ -202,7 +228,7 @@ async def run_pair(pw, ne, pe):
         await p.mouse.move(box["x"] + 20, box["y"] + 20)
         await p.mouse.down()
         talking = await wait_for(n, "!document.querySelector('#talkA').muted&&!!document.querySelector('#talkA').srcObject", 8000)
-        live = talking and await n.evaluate(
+        live = talking and await answer(n, 
             "document.querySelector('#talkA').srcObject.getAudioTracks().some(t=>t.readyState==='live')")
         check(f"{tag}: hold-to-talk plays in the nursery", live)
         await p.mouse.up()
@@ -214,10 +240,10 @@ async def run_pair(pw, ne, pe):
         await p.wait_for_timeout(3000)
         moving, d = await advancing(p, FRAMES, 3000)
         check(f"{tag}: video keeps playing with Data saver on", moving, d)
-        b0 = await p.evaluate(BYTES)
+        b0 = await answer(p, BYTES)
         await p.wait_for_timeout(10000)
-        kbps = (await p.evaluate(BYTES) - b0) * 8 / 10000
-        enc = await n.evaluate("""(()=>{const q=window.__lullo.authed()[0];const s=q.call.peerConnection.getSenders().find(x=>x.track&&x.track.kind==='video');
+        kbps = (await answer(p, BYTES) - b0) * 8 / 10000
+        enc = await answer(n, """(()=>{const q=window.__lullo.authed()[0];const s=q.call.peerConnection.getSenders().find(x=>x.track&&x.track.kind==='video');
           return s.getParameters().encodings[0]})()""")
         asked = enc.get("maxBitrate") == 250000 and enc.get("maxFramerate") == 15
         if ne == "webkit":
@@ -231,7 +257,7 @@ async def run_pair(pw, ne, pe):
         await p.click("#qSw")
 
         await p.click("[data-tab=monitor]")
-        await p.evaluate("document.querySelector('#diagD').open=true")
+        await answer(p, "document.querySelector('#diagD').open=true")
         await p.wait_for_timeout(2500)
         diag = await p.text_content("#diag")
         check(f"{tag}: Connection details shows the path and frames", bool(re.search(r"Direct|Relayed", diag)) and
@@ -239,7 +265,7 @@ async def run_pair(pw, ne, pe):
 
         await p.wait_for_timeout(12000)  # the phone's 2 s video check must not cry wolf in this engine
         check(f"{tag}: no false Video frozen or lost-connection warning over 15 s",
-              not await p.evaluate("window.__lullo.C.frozen") and not await p.is_visible("#lostB"),
+              not await answer(p, "window.__lullo.C.frozen") and not await p.is_visible("#lostB"),
               (await p.text_content("#healthB") or "").strip()[:80])
 
         PAUSED["on"] = True
@@ -264,11 +290,13 @@ async def run_pair(pw, ne, pe):
         check(f"{tag}: phone raises the lost-connection banner when the nursery closes", lost)
         check(f"{tag}: no script errors", not errors, "; ".join(errors[:3]))
     finally:
-        await nctx.close()
-        await pctx.close()
-        await nb.close()
-        if pb is not nb:
-            await pb.close()
+        # a hung page can also hang its close; give each close a limit so the other pairs still run
+        for c in (nctx, pctx, nb, pb if pb is not nb else None):
+            if c is not None:
+                try:
+                    await asyncio.wait_for(c.close(), 30)
+                except Exception as e:
+                    print(f"NOTE  closing after {NAMES[ne]} nursery + {NAMES[pe]} phone: {type(e).__name__}")
 
 
 async def main(pairs):

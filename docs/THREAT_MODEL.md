@@ -263,6 +263,39 @@ Phase 6 turns the care log into a care diary shared between caregivers: feeds wi
 - **Issue:** during Phase 6, the compatibility path for old phones clamped a `log` time more than 60 s ahead to "now" instead of refusing it as Phase 5 did. Found by the existing `attacks` test.
 - **Fix:** refused again. **Verification:** `attacks`.
 
+## Phase 7 (Lullo Intelligence, candidate 2026.12.10-4; Phase 7A 2026.12.11-2)
+
+Phase 7 adds insights worked out on each phone from the care diary, detected crying episodes and soothing sessions recorded by the nursery, routines, and an experimental sound analysis on the nursery. Design: `docs/INTELLIGENCE_ARCHITECTURE.md`. Pairing, keys, the handshake, media hold-back, the CSP (apart from the two hashes) and the libraries are unchanged. No new outside service; no audio is stored or sent anywhere for analysis.
+
+- **Alerts can't be suppressed by the new code.** Crying, fussing, chimes, the lost-connection alarm and locked-phone alerts still come only from the unchanged detector. Sound analysis and feedback change only a label; there is no code path from them into `detStep` or `setSt`. Tests: `intel` (crying reaches every phone with analysis on and with "not crying" feedback learned) and the unchanged `extras`, `health`, `fake` groups.
+- **Three new messages.** `sai` (nursery → phones) is validated on the phone with enumerated values only; it carries the live label, the same class of information as `st`, so viewers receive it too. `cfb` (phone → nursery, `NEED` log, care rate limit, idempotent op) accepts only known outcome keys and a known "not crying" value, and only for an existing `epi` record. `sactl` (`NEED` manage, owners) accepts five fixed actions. Tests: `intel` (malformed, unknown keys, `__proto__`, wrong target kind, burst of 60 refused after 20, parent and viewer refused for `sactl`, viewer refused for `cfb`).
+- **Nursery-managed records.** `epi` and `sth` are created only by the nursery; `cput` with those kinds is refused (`kind`), so a phone can't forge detected crying or soothing history. A phone with `log` can delete them, as it can any care entry. `rtn` uses the existing `cput` path with its own validated schema (`CF.rtn`). Tests: `intel`.
+- **Viewers and revoked devices.** Episodes, soothing sessions and routines are care records: sent only with `hist` (viewers get none) and subject to the existing removal, expiry and copy-deletion rules. Insights are computed from that copy, so a phone without care data has no insights. Tests: `intel` (viewer gets no care records and is refused), `care` (removed and expired phones).
+- **Deletion and hidden copies.** Learning from an episode is deleted with the episode, on retention, on Clear intelligence history, Clear care history and Delete all data (`saPrune`). Insights are never stored; the phone keeps only switch settings and snoozed or dismissed ids (`lullo-rtnS`, `lullo-fbX`), cleared with the phone's copy. Tests: `intel` (deleting an episode removes its learning; clear leaves no `epi`/`sth` and no learning; no care text in phone `localStorage`).
+- **Routine alerts through ntfy:** fixed text "Routine reminder from Lullo. Open Lullo to see it.", never the routine's name, under the existing 12-an-hour reminder limit.
+- **Compatibility as a security boundary.** A Phase 6 nursery counts unknown messages and drops a phone after 20; a Phase 7 phone therefore sends `sactl`, `cfb` and routine writes only after the nursery has announced `sai`. A Phase 6 phone ignores `sai` and skips the new record kinds. Tests: `intel` (Phase 6 phone against this nursery, using the released page as a fixture).
+- **Denial of service by load.** Sound analysis times itself and drops to a lighter mode over 3 ms per frame and pauses over 6 ms, so a slow device keeps the detector's timing. Episodes are capped at 150 a day and soothing sessions at 300 a day; the learning store at 60 + 60 entries.
+- **New markup** escapes every recorded value with `esc()`; no `style` attributes.
+
+### F31. A reload with sound analysis on and a learned room would stop the nursery page — Medium (reliability), Confirmed in review, Fixed
+
+- **Issue (found during Phase 7 development, never released):** the nursery's sound analysis card used a date helper before it was defined, so with analysis on and a room profile saved, the script stopped on reload.
+- **Fix:** the card formats the date itself. **Verification:** `intel` (reload with analysis on).
+
+### F32. A new connection could stall before the nursery's challenge — Medium (reliability), Confirmed, Fixed in `2026.12.11-2`; also present in production `2026.12.08-6`
+
+- **Issue:** now and then a phone's new data connection got no challenge (`chal`) from the nursery, so it waited in silence until its own rebuild (12–15 s). Seen first as an intermittent failure in the `attacks` test group. Measured on a loaded 4-core machine: about 3–5 % of connections (P7 9/250, 9/200, 6/200; released Phase 6 7/200); none in 300 cycles on an idle machine. Two causes in Chromium (158), both shown with `getStats` and a wrapped `RTCPeerConnection`:
+  - **A, the first message is lost.** The challenge was sent in the same moment the channel reported "open". Chromium accepted it without an error and never sent it (`messagesSent` stayed 0); a probe sent seconds later on the same channel arrived.
+  - **B, "open" fires twice.** Chromium sometimes fires `open` twice on one data channel; PeerJS passes both on. The nursery's handler took the repeat for a second connection from the same phone and closed the connection.
+- **Fix:** the challenge goes out 100 ms after "open" and again at about 0.8, 2.3 and 5.3 s until the phone answers, with the same nonce and key (phones have answered only the first challenge they see since protocol 2, so a repeat changes nothing in the handshake). The nursery ignores a repeated "open" on the same connection. A new connection from a peer id whose earlier connection is already closed replaces that stale entry; one whose earlier connection is still open is still refused.
+- **Security:** nothing new is sent before authentication (only the same `chal`); repeats stop once the phone answers, when the connection closes or is replaced; the unauthenticated-connection limits and 10 s watchdog are unchanged. Replacing an entry needs that entry's own connection to be closed already, so a second connection can't push out a live phone (and the PeerJS server lets only one peer hold an id).
+- **Verification:** `attacks`: "A lost first challenge" (drops the first challenge on every channel: repeat within a second, identical repeats, stops after the answer, a real phone reaches Accept in seconds and pairs) and "A data channel that opens twice" (fires `open` twice on every channel: fails on the previous code, passes now, a real phone pairs). The `fresh()` test helper no longer reconnects after a missing challenge: a missing challenge is a failure. Load stress results: `docs/PHASE_7_TEST_RESULTS.md`.
+
+### Live toolbar lost its accessible names on narrow screens — Low (accessibility), Confirmed, Fixed
+
+- **Issue (pre-existing since Phase 5):** below 380 px the toolbar labels were hidden with `display:none`, which also removed them from screen readers. Found by axe in the Phase 7 320 px test.
+- **Fix:** visually hidden instead. **Verification:** `intel` and `a11y` axe runs.
+
 ## Status after the security passes (version 2026.12.04-3)
 
 | Finding | Severity | Status | Evidence |

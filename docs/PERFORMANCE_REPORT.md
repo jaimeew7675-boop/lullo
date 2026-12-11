@@ -60,6 +60,32 @@ The phone page has fewer DOM nodes, because the old care list was replaced by vi
 
 `index.html` is 113.6 KB gzip, up 39.1 KB from 74.5 KB (353.5 KB uncompressed, up from 237.3 KB). Outside the Care section, the care code does little: a once-a-second update of running timers and a reminder check every 5 seconds on phones, and a reminder check every 30 seconds on the nursery. With 5,000 entries, every Care view rendered in 27–53 ms on this machine in the final run (`care` group checks under 500 ms).
 
+## Phase 7: production `2026.12.08-6` vs Lullo Intelligence `2026.12.10-2`
+
+`tests/perf.py --seconds 60`, two runs of each, alternating (before, after with sound analysis off, after with it on), mean shown; all runs valid.
+- The old version was served from a local copy of `d223f5a` (`LULLO_URL=http://127.0.0.1:8081/`).
+- Nothing else was running on the machine.
+- "Analysis on" uses `--sound-analysis`, which turns on the experimental sound analysis and confirms it stayed in full mode.
+- Raw: `docs/evidence/perf-phase7-*.json`.
+
+Each cell is before → after (analysis off) → after (analysis on).
+
+| Scenario | Nursery CPU % | Phone CPU % | Nursery heap MB | Phone heap MB | Phone DOM nodes | Phone kbit/s |
+|---|---|---|---|---|---|---|
+| 1 phone | 2.37 → 2.22 → 2.55 | 1.25 → 1.16 → 1.20 | 3.20 → 3.29 → 3.62 | 3.25 → 3.66 → 3.61 | 4100 → 4400 → 4593 | 724 → 727 → 728 |
+| 1 phone, night screen | 2.52 → 2.40 → 2.54 | 1.18 → 1.26 → 1.27 | 3.26 → 3.26 → 3.71 | 3.31 → 3.65 → 3.71 | 4112 → 4400 → 4534 | 722 → 712 → 722 |
+| 3 phones, night screen | 3.94 → 3.30 → 3.40 | 1.50 → 1.33 → 1.21 | 3.74 → 3.67 → 4.00 | 3.53 → 3.82 → 3.84 | 4186 → 4456 → 4469 | 766 → 757 → 756 |
+| 1 phone, Data saver, night screen | 2.33 → 2.43 → 2.42 | 1.25 → 1.23 → 1.27 | 3.36 → 3.54 → 3.53 | 3.41 → 3.74 → 3.64 | 4168 → 4493 → 4440 | 270 → 271 → 271 |
+
+**CPU and bitrate are unchanged** within the spread between runs of the same version. For example, nursery CPU with 3 phones was 4.32 % and 3.56 % in the two "before" runs, and 2.84 % and 3.95 % with analysis on. Sound analysis measured about 0.21 ms per 100 ms frame in the accuracy evaluation, which is about 0.2 % of one core. That is below what these runs can resolve.
+
+**Memory:**
+- The phone's heap is about 0.3–0.4 MB higher, from the insight code and the extra Home and Settings markup.
+- The nursery's heap is about 0.35 MB higher with analysis on, from its 3-second buffer of frame summaries.
+- The phone has about 300 more DOM nodes (the Insights card, context and feedback cards, and Settings › Intelligence).
+
+`index.html` is 135.7 KB gzip, up 22.0 KB from 113.7 KB (413.4 KB uncompressed, up from 353.8 KB). Insights are computed only when Care › Insights, Home or the Nightstand is drawn, and reused until the records change or the minute turns over. Routines are checked every 5 seconds on phones. The nursery records episodes and soothing sessions only when the detector's state or the playing sound changes.
+
 ## Endurance
 
 `tests/endurance.py` runs a scripted night in real time: every minute volume and night-light changes; every 3 minutes fuss → cry → quiet; every 5 minutes a care-log entry and a sound change (white noise, rain, ocean, shush, deep hum, heartbeat); every 7 minutes the phone goes to the background for 20 s; every 10 minutes the second phone reloads and taps Watch the nursery. Night screen on. It samples once a minute.
@@ -72,6 +98,9 @@ The phone page has fewer DOM nodes, because the old care list was replaced by vi
 | 4 | `37307a5`, as run 3 | **480.1 minutes** (8 hours) | 3 | **PASS**, all 12 checks |
 | 5 | Phase 5 `2026.12.06-8` (`index.html` identical to the released file) | **180.1 minutes** (3 hours) | 2 | **PASS**, all 11 checks |
 | 6 | Phase 6 `2026.12.08-4` (`a58566c`; `index.html` identical to `523a398`, the final regression) | **60.1 minutes** (1 hour) | 2 | **PASS**, all 11 checks |
+| 7a | Phase 7 `2026.12.10-4` (`33e2b70`), sound analysis on | **60.1 minutes** (1 hour) | 2 | **FAIL**: 12 of 13 checks passed. The new cry check failed because of a fault in the check itself (below) |
+| 7b | Phase 7 `2026.12.10-4` (`index.html` as in 7a), sound analysis on, cry check fixed | **60.1 minutes** (1 hour) | 2 | **PASS**, all 13 checks |
+| 7c | Phase 7A `2026.12.11-2` (`0bbf36d`, with the F32 connection fix), sound analysis on | **60.1 minutes** (1 hour) | 2 | **PASS**, all 13 checks |
 
 **Run 1 details (60.1 min):**
 
@@ -125,6 +154,44 @@ The phone page has fewer DOM nodes, because the old care list was replaced by vi
 - Raw results: `docs/evidence/endurance-60m-phase6-523a398.json`.
 
 An earlier attempt at run 1 was stopped at 17 minutes and discarded: the script didn't tap Watch the nursery after reloading, so from minute 10 only one phone was really being tested. The script now does, and fails the run if a phone doesn't rejoin within 60 s.
+
+**Runs 7a and 7b (Phase 7, sound analysis on):**
+
+- **What they covered:**
+  - Two 1-hour runs, not a night. 7a ran from 03:31 to 04:31 UTC and 7b from 04:36 to 05:36 UTC, both on 10 December 2026.
+  - The script turned the experimental sound analysis on for the whole run (`--sound-analysis`). It adds two checks:
+    - every simulated cry reaches the main phone as Crying;
+    - analysis stays on in full mode, and its learning store stays within 60 entries.
+- **The fault in 7a's check.** 7a looked at the phone once, 5 s after each simulated cry, and recorded all 20 as missed.
+  - A trace showed the nursery's own detector putting the state back to Quiet within about a second.
+  - With a sound playing, the fake microphone's beeps fall below the raised lines.
+  - The released `2026.12.08-6` does exactly the same with analysis off, so the detector is unchanged.
+  - The check now watches for each cry as it arrives, as the e2e tests do. In 7b, all 20 reached the phone.
+- **Sound analysis in 7b:** on and in full mode at the end, never slowed or paused by its cost guard. 8 detected episodes and 12 soothing sessions were recorded; 3 learning examples were kept.
+- **Monitoring:**
+  - Live at all 60 samples in both runs. Both phones were authenticated with video frames advancing, and neither was ever marked lost.
+  - The second phone rejoined within 60 s after each reload.
+- **Memory (7b):**
+  - Nursery heap 3.2–4.2 MB (3.46 MB after warm-up → 3.64 MB at the end).
+  - Phone 1 heap 3.0–3.5 MB (3.24 → 3.34 MB).
+  - Phone 2, which reloads, 3.1–4.2 MB (3.51 → 4.20 MB, within the 1.5× limit).
+  - Nursery DOM nodes 4,097–4,163.
+- **Resources:**
+  - At most 4 open peer connections on the nursery.
+  - 1 AudioContext.
+  - 8–9 interval timers and at most 1 pending timeout.
+  - No script or console errors.
+- **CPU and network:**
+  - Nursery main-thread CPU 8.6% of one core (7a: 7.8%).
+  - Phone bitrate 636–754 kbit/s; round trip 0–4 ms (same machine).
+  - Compare CPU only within a run. The like-for-like comparison is the Phase 7 section above.
+- **Raw results:** `docs/evidence/endurance-60m-sa.json` (7b) and `docs/evidence/endurance-60m-sa-run1.json` (7a).
+
+**Run 7c (Phase 7A, `2026.12.11-2`, 60.1 min, 11 December 2026):** the same test on the code with the F32 connection fix, which changes only when the nursery sends its challenge, so the reloading phone's six reconnections (one every 10 minutes) go through the new code.
+- All 13 checks pass. Live at all 60 samples; every simulated cry reached the main phone; the reloading phone rejoined within 60 s each time; sound analysis stayed in full mode (11 episodes, 12 soothing sessions recorded).
+- Nursery heap 3.52 → 3.96 MB; phone 1 3.15 → 3.34 MB; phone 2 4.10 → 3.87 MB; DOM nodes 4,097–4,162; at most 4 peer connections, 1 AudioContext, 8–9 intervals, at most 1 pending timeout; no errors.
+- Nursery main-thread CPU 10.7% of one core. For the first half the `attacks` test group ran beside it on the same 4-core machine (6 of 10 repeated runs), so compare it only with itself.
+- Raw results: `docs/evidence/endurance-60m-sa-phase7a.json`.
 
 ### Not run here
 

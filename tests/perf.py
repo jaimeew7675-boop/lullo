@@ -4,7 +4,7 @@ bitrate on the nursery and phones over a fixed real-time window, with 1 and 3 ph
 Data saver. Same conditions every run (Chromium, fake camera and mic, local servers), so runs
 before and after a change are comparable. Absolute numbers depend on the machine.
 
-    python3 tests/perf.py [--seconds 60] [--label before]
+    python3 tests/perf.py [--seconds 60] [--label before] [--sound-analysis]
 Writes tests/out/perf-<label>.json.
 """
 import argparse
@@ -34,11 +34,13 @@ def rate(a, b, secs):
             "heap_mb": round(b["JSHeapUsedSize"] / 1e6, 2), "nodes": int(b["Nodes"])}
 
 
-async def scenario(browser, phones, saver, secs, night):
+async def scenario(browser, phones, saver, secs, night, sa=False):
     nctx = await e2e.context(browser)
     await nctx.add_init_script(PROBE)
     n = await nctx.new_page()
     await e2e.start_nursery(n)
+    if sa:  # Phase 7 and later: the experimental sound analysis, on
+        await n.evaluate("window.__lullo.SND.saCtl('on')")
     pages, ctxs = [], [nctx]
     for i in range(phones):
         c = await e2e.context(browser, 390, 844)
@@ -63,7 +65,8 @@ async def scenario(browser, phones, saver, secs, night):
     nb, pb = await snap(ncdp), await snap(pcdp)
     connected = await n.evaluate("window.__lullo.authed().length")
     kbps = [await p.evaluate("window.__lullo.C.net?Math.round(window.__lullo.C.net.kbps):null") for p in pages]
-    res = {"phones": phones, "phones_connected": connected, "valid": connected == phones, "data_saver": saver, "night_screen": night, "seconds": secs,
+    sa_state = await n.evaluate("window.__lullo.SND?{on:window.__lullo.SND.SA.on,md:window.__lullo.SND.SAR.md}:null") if sa else None
+    res = {"phones": phones, "sound_analysis": sa_state, "phones_connected": connected, "valid": connected == phones and (not sa or bool(sa_state and sa_state["on"])), "data_saver": saver, "night_screen": night, "seconds": secs,
            "nursery": {**rate(na, nb, secs), **await n.evaluate(COUNTS)},
            "phone1": {**rate(pa, pb, secs), **await pages[0].evaluate(COUNTS)},
            "phone_kbps": kbps}
@@ -72,21 +75,22 @@ async def scenario(browser, phones, saver, secs, night):
     return res
 
 
-async def main(secs, label, only=None):
+async def main(secs, label, only=None, sa=False):
     async with async_playwright() as pw:
         browser = await pw.chromium.launch(executable_path=os.environ.get("CHROME") or None, args=e2e.ARGS)
         out = []
         for phones, saver, night in [(1, False, False), (1, False, True), (3, False, True), (1, True, True)]:
             if only and phones != only:
                 continue
-            r = await scenario(browser, phones, saver, secs, night)
+            r = await scenario(browser, phones, saver, secs, night, sa)
             out.append(r)
             print(("" if r["valid"] else f"INVALID (only {r['phones_connected']} of {phones} phones connected) ") +
                   f"{phones} phone(s), data saver {'on' if saver else 'off'}, night screen {'on' if night else 'off'}: "
                   f"nursery CPU {r['nursery']['cpu_pct']}% (script {r['nursery']['script_pct']}%), "
                   f"{r['nursery']['layouts_per_min']} layouts/min | phone CPU {r['phone1']['cpu_pct']}% "
                   f"(script {r['phone1']['script_pct']}%), {r['phone1']['layouts_per_min']} layouts/min, "
-                  f"{r['phone1']['style_recalcs_per_min']} style recalcs/min | kbit/s {r['phone_kbps']}", flush=True)
+                  f"{r['phone1']['style_recalcs_per_min']} style recalcs/min | kbit/s {r['phone_kbps']}" +
+                  (f" | sound analysis {r['sound_analysis']}" if sa else ""), flush=True)
         await browser.close()
     e2e.OUT.mkdir(parents=True, exist_ok=True)
     (e2e.OUT / f"perf-{label}.json").write_text(json.dumps(out, indent=1))
@@ -98,5 +102,6 @@ if __name__ == "__main__":
     ap.add_argument("--seconds", type=int, default=60)
     ap.add_argument("--label", default="run")
     ap.add_argument("--phones", type=int, help="only the scenarios with this many phones")
+    ap.add_argument("--sound-analysis", action="store_true", help="turn on the experimental sound analysis (Phase 7 copies only)")
     a = ap.parse_args()
-    sys.exit(asyncio.run(main(a.seconds, a.label, a.phones)))
+    sys.exit(asyncio.run(main(a.seconds, a.label, a.phones, a.sound_analysis)))
