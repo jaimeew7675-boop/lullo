@@ -1054,6 +1054,7 @@ async def test_attacks(browser):
     for c in (nctx, actx, actx2, vctx, tctx):
         await c.close()
     await test_lost_challenge(browser)
+    await test_double_open(browser)
 
 
 # Throw away the first challenge on every data channel the nursery opens, as Chromium sometimes does on its own (F32):
@@ -1114,6 +1115,50 @@ async def test_lost_challenge(browser):
         await n.click("#pendL [data-acc]")
     live = await wait_for(p, "window.__lullo.C.auth&&document.querySelector('#pv').videoWidth>0", 15000)
     check("that phone pairs and gets live video", live)
+    check("no errors on the nursery or the phone", not errors, "; ".join(errors)[:300])
+    for c in (nctx, actx, pctx):
+        await c.close()
+
+
+# Fire "open" a second time on every data channel the nursery receives, as Chromium sometimes does on its own (F32). PeerJS
+# passes each one on, so the nursery's handler runs twice for one connection. Test-side only (an init script on the nursery).
+DOUBLE_OPEN = """(()=>{const O=window.RTCPeerConnection;window.__dbl=0;
+  function W(...a){const pc=new O(...a);pc.addEventListener('datachannel',e=>{const c=e.channel;let once=false;
+    c.addEventListener('open',()=>{if(once)return;once=true;setTimeout(()=>{window.__dbl++;c.dispatchEvent(new Event('open'))},0)})});return pc}
+  W.prototype=O.prototype;Object.setPrototypeOf(W,O);window.RTCPeerConnection=W})()"""
+
+
+async def test_double_open(browser):
+    """F32: a data channel that reports "open" twice is still one connection; the challenge must go out and a phone must pair."""
+    print("\n== A data channel that opens twice (F32) ==")
+    errors = []
+    nctx = await context(browser)
+    await nctx.add_init_script(DOUBLE_OPEN)
+    n = await nctx.new_page()
+    watch_errors(n, "nursery", errors)
+    code = await start_nursery(n)
+    nid = "lullo-" + code.lower()
+    actx = await browser.new_context()
+    a = await new_attacker(actx)
+    _ATK["n"] = n
+    for i in range(3):
+        await fresh(a, nid)
+        check(f"connection {i + 1}: after a repeated 'open' the connection stays up and gets only the challenge",
+              await a.evaluate("atk.isOpen()") and set(await a.evaluate("atk.types()")) == {"chal"},
+              f"repeats fired {await n.evaluate('window.__dbl')}, attacker got {await a.evaluate('atk.types()')}")
+        await a.evaluate(f"atk.auth({{room:'{code}'}})")
+        check(f"connection {i + 1}: an unknown device is still refused", await deny_of(a) == "unknown")
+    check("the nursery still holds one entry per connection", await n.evaluate(f"{LN}.parents.size") <= 1)
+    pctx = await context(browser, 390, 844)
+    p = await pctx.new_page()
+    watch_errors(p, "phone", errors)
+    await p.goto(await invite_link(n))
+    asked = await wait_for(n, "!!document.querySelector('#pendL [data-acc]')", 12000)
+    check("a real phone pairs through channels that open twice", asked, f"repeats fired {await n.evaluate('window.__dbl')}")
+    if asked:
+        await n.click("#pendL [data-acc]")
+    live = await wait_for(p, "window.__lullo.C.auth&&document.querySelector('#pv').videoWidth>0", 15000)
+    check("that phone gets live video", live)
     check("no errors on the nursery or the phone", not errors, "; ".join(errors)[:300])
     for c in (nctx, actx, pctx):
         await c.close()
