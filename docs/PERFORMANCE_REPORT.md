@@ -84,6 +84,8 @@ Each cell is before → after (analysis off) → after (analysis on).
 - The nursery's heap is about 0.35 MB higher with analysis on, from its 3-second buffer of frame summaries.
 - The phone has about 300 more DOM nodes (the Insights card, context and feedback cards, and Settings › Intelligence).
 
+**Phase 7A (`2026.12.11-2`), one run, analysis off, 11 December 2026, nothing else running:** nursery CPU 2.34 / 2.65 / 3.87 / 2.54 % and phone CPU 1.41 / 1.32 / 1.34 / 1.36 % for the four scenarios above; bitrate 723 / 721 / 737–763 / 273 kbit/s. All within the spread of the runs above: the F32 change only affects the first seconds of a connection. Raw: `docs/evidence/perf-phase7a.json`.
+
 `index.html` is 135.7 KB gzip, up 22.0 KB from 113.7 KB (413.4 KB uncompressed, up from 353.8 KB). Insights are computed only when Care › Insights, Home or the Nightstand is drawn, and reused until the records change or the minute turns over. Routines are checked every 5 seconds on phones. The nursery records episodes and soothing sessions only when the detector's state or the playing sound changes.
 
 ## Endurance

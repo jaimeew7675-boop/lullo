@@ -1,6 +1,6 @@
 # Phase 7 report: Lullo Intelligence
 
-Version `2026.12.11-2` (Phase 7 `2026.12.10-4` plus the Phase 7A stabilization), branch `phase-7-intelligence`, built on production `2026.12.08-6` (`main` at `d223f5a`). **Not released.** It needs the owner's approval to merge, and the preview has not been published.
+Version `2026.12.11-2` (Phase 7 `2026.12.10-4` plus the Phase 7A stabilization), built on `2026.12.08-6` (`main` at `d223f5a`). **Released on 11 December 2026** with the owner's approval (jaimeew7675-boop/lullo#9, `ffdc327`); the live test passed 7/7 on the live site. The preview was not published. Real-device tests are still outstanding (below).
 
 Lullo is not a medical device and does not monitor breathing. Phase 7 makes no diagnosis and doesn't detect emergencies. It makes no claim about SIDS, doesn't explain why a baby cries, and doesn't replace an adult watching the baby. It shows observations and estimates from what caregivers record and what the existing detector hears, each one labelled as such.
 

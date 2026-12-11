@@ -17,7 +17,7 @@ Lullo is not a medical device and does not monitor breathing. No phase changes t
 | 4 | Release verification | Implemented; released 7 Dec 2026 (`2026.12.06-4`); not Verified (owner device tests outstanding) |
 | 5 | Complete UI/UX overhaul | Implemented; released 7 Dec 2026 (`2026.12.06-8`); not Verified (owner device tests outstanding) |
 | 6 | Advanced baby care | Implemented; released 8 Dec 2026 (`2026.12.08-6`); not Verified (owner device tests outstanding) |
-| 7 | Lullo Intelligence | Implemented on branch `phase-7-intelligence` (`2026.12.11-2`, with the Phase 7A connection fix F32); not released; not Verified. Sound analysis experimental and off by default |
+| 7 | Lullo Intelligence | Implemented; released 11 Dec 2026 (`2026.12.11-2`, with the Phase 7A connection fix F32); not Verified (owner device tests outstanding). Sound analysis experimental and off by default |
 | 8 | Advanced monitoring | Planned (some parts already exist) |
 | 9 | Independent infrastructure | Planned; needs owner decision on spending |
 | 10 | Native applications | Planned; needs developer accounts |
@@ -95,7 +95,7 @@ Lullo is not a medical device and does not monitor breathing. No phase changes t
 - **Security requirements:** on-device processing only; no audio leaves the nursery for analysis. Met: three new messages (`sai`, `cfb`, `sactl`) with schemas, permissions and tests; `docs/THREAT_MODEL.md` (Phase 7).
 - **Testing:** labelled test recordings, false-positive rates published: synthetic only so far (`docs/INTELLIGENCE_ACCURACY.md`). **Not met for real crying:** no consented real recordings were available, so sound analysis stays experimental and off by default.
 - **Phase 7A stabilization (11 Dec 2026):** the intermittent connection failure before the nursery's challenge was traced to two Chromium WebRTC behaviours and fixed in the nursery (F32; production Phase 6 has the same problem and gets the fix with this release); qrcode-generator 1.5.2 merged; full regression 520/520.
-- **Complexity:** High. **Status:** Implemented on `phase-7-intelligence` (`2026.12.11-2`), not released, not Verified. Report: `docs/PHASE_7_REPORT.md`. **Blockers:** owner approval to release; owner device tests (`docs/MANUAL_DEVICE_TESTING.md`, tests 12 and 13, including 13.13 for the connection fix; tests 1–11 also outstanding); a consented, licensed set of real infant recordings before sound analysis could leave experimental status.
+- **Complexity:** High. **Status:** Implemented; released 11 Dec 2026 (`2026.12.11-2`), not Verified. Report: `docs/PHASE_7_REPORT.md`. **Blockers:** owner device tests (`docs/MANUAL_DEVICE_TESTING.md`, tests 12 and 13, including 13.13 for the connection fix; tests 1–11 also outstanding); a consented, licensed set of real infant recordings before sound analysis could leave experimental status.
 
 ## Phase 8: Advanced monitoring
 
