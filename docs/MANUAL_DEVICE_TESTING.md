@@ -2,7 +2,7 @@
 
 A step-by-step checklist for testing Lullo on your own devices. Automated tests run in a desktop browser with a fake camera and microphone; they can't show how a real iPad, iPhone, webcam, Wi-Fi network or locked screen behaves. Only these tests can.
 
-**Status, 8 December 2026:** production is `2026.12.08-6` (Phases 4, 5 and 6), released by the owner's decision before any of these tests were run. Every step is NOT VERIFIED until you test it. Tests 1 to 12 apply to the live version; test 11 covers the Phase 5 interface and test 12 the Phase 6 care diary. Test 13 covers the Phase 7 candidate (`2026.12.10-4`, not released): run it on the preview or a local copy. Tests 1 to 12 are still outstanding and still matter; Phase 7 doesn't replace them.
+**Status, 8 December 2026:** production is `2026.12.08-6` (Phases 4, 5 and 6), released by the owner's decision before any of these tests were run. Every step is NOT VERIFIED until you test it. Tests 1 to 12 apply to the live version; test 11 covers the Phase 5 interface and test 12 the Phase 6 care diary. Test 13 covers the Phase 7 candidate (`2026.12.11-2`, not released): run it on the preview or a local copy. Tests 1 to 12 are still outstanding and still matter; Phase 7 doesn't replace them.
 
 **Before you start**
 
@@ -172,7 +172,7 @@ Use the preview copy or a local copy; don't test on the live site until it is re
 | 12.10 | While logging care on the phone, make a crying sound near the iPad | Crying alarm still sounds at once; video keeps playing | | NOT VERIFIED | | |
 | 12.11 | A reminder 2 minutes ahead, marked for locked phones, with ntfy on | The ntfy app shows "Care reminder from Lullo" with no details; an open phone shows the reminder | | NOT VERIFIED | | |
 
-## Test 13: Phase 7 Lullo Intelligence (`2026.12.10-4`, candidate)
+## Test 13: Phase 7 Lullo Intelligence (`2026.12.11-2`, candidate)
 
 Use the preview copy or a local copy, not the live site. Use a played crying sound from another device, never a real baby. Lullo is not a medical device and does not monitor breathing; keep normal supervision in place.
 
@@ -190,3 +190,4 @@ Use the preview copy or a local copy, not the live site. Use a played crying sou
 | 13.10 | Owner iPhone: Clear intelligence history | Detected crying and soothing history are gone on every phone; feeds, diapers and sleep entries stay | | NOT VERIFIED | | |
 | 13.11 | iPhone in Night theme in a dark room: Home with the context card, Care › Insights, Nightstand | Readable and dim; crying and connection warnings stay on top | | NOT VERIFIED | | |
 | 13.12 | VoiceOver: Care › Insights and the "What happened?" dialog | Labels such as Recorded, Detected and Estimated are read; buttons have sensible names | | NOT VERIFIED | | |
+| 13.13 | Connection (F32, `2026.12.11-2`): with the iPad monitoring, close and reopen Lullo on the iPhone 10 times, and once switch the iPhone between Wi-Fi and mobile data | Each time the iPhone shows live video within a few seconds; it never sits on "Authenticating" for 10 s or more. Note any slow attempt and how long it took | | NOT VERIFIED | | |

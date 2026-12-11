@@ -2,6 +2,18 @@
 
 Versions are the app's `VER` (date and a counter). Lullo is not a medical device and does not monitor breathing.
 
+## 2026.12.11-2: Phase 7A stabilization (candidate, not released)
+
+On branch `phase-7-intelligence` with Phase 7, awaiting the owner's approval. Not verified on real devices. Lullo is not a medical device and does not monitor breathing.
+
+**Nursery (iPad, tablet or computer)**
+- **Fixed: a phone could sometimes wait 12–15 seconds to connect (F32).** Now and then the nursery's first message to a newly connected phone, the pairing challenge, never arrived, and the phone waited in silence until it rebuilt the connection. On a busy computer this happened to about 3–5 % of connections; the released version (`2026.12.08-6`) does the same. There were two causes in Chrome's WebRTC: a message sent at the very moment the connection opens can be silently lost, and the "connection open" event can fire twice, which the nursery took for a second connection and closed. The nursery now waits 100 ms before sending the challenge, sends the same challenge again until the phone answers, and treats a repeated "open" as the same connection. Pairing, keys, invites and every check after the challenge are unchanged; nothing new is sent before a phone proves its key. Phones need no change (they have ignored repeated challenges since protocol 2), but get the update like every other device.
+- `2026.12.11-1` was an intermediate build with only the challenge timing.
+
+**Repository**
+- `qrcode-generator` 1.5.2 (the 9 December maintenance below) is merged into this branch, so it ships with Phase 7; the vendored file is unchanged (byte-identical to 1.4.4).
+- Tests: two new `attacks` checks reproduce each cause on purpose (a lost first challenge; a channel that opens twice). The test helper no longer reconnects when a challenge is missing: a missing challenge now fails the test.
+
 ## 2026.12.10-4: Phase 7 Lullo Intelligence (candidate, not released)
 
 `2026.12.10-1` to `-3` were intermediate builds of this list. Fixed in `-2` to `-4`: the Settings › Intelligence switches are named like the other switches; a night waking no longer shows a nap window (on Insights and the Nightstand), it says nap windows are estimated for the daytime; a typical wake-up no longer comes out as an afternoon time when one night ended before 4 am; a range whose ends are equal shows one time; the nursery's sound analysis card reads as a sentence.
