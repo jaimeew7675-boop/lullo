@@ -135,7 +135,7 @@ No new outside service was added, and nothing new leaves the house apart from th
 | Every group in Playwright Chromium (`bash tests/run.sh`), on `2026.12.11-2` | **520/520**, including the two new F32 tests. On `2026.12.10-4` it was 501/502; the failure was F32, now fixed ([details](PHASE_7_TEST_RESULTS.md#f32-a-connection-that-stalled-before-the-challenge-root-cause-found-and-fixed-phase-7a)) |
 | Connection stress under CPU load (F32) | **0 of 300** connections without a challenge, against 6–10 per 200–250 before the fix and 7 of 200 on released Phase 6 |
 | Cross-browser: every pair of Chromium, Firefox and WebKit (`bash tests/run.sh compat`), with a care check and a Phase 7 check in each | **182/182** on `2026.12.11-2` (also on `2026.12.10-2`). One CI run timed out reloading a WebKit phone page; see [test results](PHASE_7_TEST_RESULTS.md) |
-| Endurance in real time, sound analysis on | **PASS** on a second 60.1-minute run (13/13 checks). The first run's cry check was faulty and has been fixed; [details](PERFORMANCE_REPORT.md) |
+| Endurance in real time, sound analysis on | **PASS**, 13/13 over 60.1 minutes on `2026.12.11-2` (run 7c), as on `2026.12.10-4` (run 7b). The first Phase 7 run's cry check was faulty and has been fixed; [details](PERFORMANCE_REPORT.md) |
 | Vendored libraries, secret scan with history, `npm audit`, CSP hashes | All pass on `2026.12.11-2` (after `npm ci`, with qrcode-generator 1.5.2): libraries byte-identical to npm with matching SRI, no secrets, 0 vulnerabilities, hashes up to date |
 | CI on the pull request | **Green** on jaimeew7675-boop/lullo#9: end-to-end, security, accessibility and mobile; cross-browser (Firefox, WebKit, Edge); supply chain, secrets and CSP |
 
@@ -220,7 +220,7 @@ Revert the Phase 7 merge on `main` with a **higher `VER`**.
 | Alerts not suppressed | PASS | No code path from analysis or feedback into the detector; tested with analysis on |
 | Security | PASS | New messages with schemas, permissions, limits and tests; viewers get nothing; older versions handled; no new services |
 | Performance | PASS | Monitoring CPU and bitrate unchanged; memory +0.3–0.4 MB |
-| Automated tests and CI | PASS | 520/520 on `2026.12.11-2`; the Phase 7 intermittent failure is fixed at its cause (F32), 0 of 300 under load; `intel` 84/84; cross-browser 182/182; endurance 13/13 over 60 minutes with analysis on; CI CI_SHORT |
+| Automated tests and CI | PASS | 520/520 on `2026.12.11-2`; the Phase 7 intermittent failure is fixed at its cause (F32), 0 of 300 under load; `intel` 84/84; cross-browser 182/182; endurance 13/13 over 60 minutes with analysis on (`2026.12.11-2`); CI green on the pull request (one cross-browser job timed out reloading a WebKit page and passed on re-run) |
 | Accessibility | PARTIAL | axe clean in three themes and in Firefox and WebKit, 320 px reflow; no real screen reader |
 | Mobile | PARTIAL | Emulated sizes only |
 | Production readiness | NOT VERIFIED | Needs the owner's approval and device tests 13 (including 13.13 for F32) and 1–12 |

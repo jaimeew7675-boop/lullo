@@ -100,6 +100,7 @@ Each cell is before → after (analysis off) → after (analysis on).
 | 6 | Phase 6 `2026.12.08-4` (`a58566c`; `index.html` identical to `523a398`, the final regression) | **60.1 minutes** (1 hour) | 2 | **PASS**, all 11 checks |
 | 7a | Phase 7 `2026.12.10-4` (`33e2b70`), sound analysis on | **60.1 minutes** (1 hour) | 2 | **FAIL**: 12 of 13 checks passed. The new cry check failed because of a fault in the check itself (below) |
 | 7b | Phase 7 `2026.12.10-4` (`index.html` as in 7a), sound analysis on, cry check fixed | **60.1 minutes** (1 hour) | 2 | **PASS**, all 13 checks |
+| 7c | Phase 7A `2026.12.11-2` (`0bbf36d`, with the F32 connection fix), sound analysis on | **60.1 minutes** (1 hour) | 2 | **PASS**, all 13 checks |
 
 **Run 1 details (60.1 min):**
 
@@ -185,6 +186,12 @@ An earlier attempt at run 1 was stopped at 17 minutes and discarded: the script 
   - Phone bitrate 636–754 kbit/s; round trip 0–4 ms (same machine).
   - Compare CPU only within a run. The like-for-like comparison is the Phase 7 section above.
 - **Raw results:** `docs/evidence/endurance-60m-sa.json` (7b) and `docs/evidence/endurance-60m-sa-run1.json` (7a).
+
+**Run 7c (Phase 7A, `2026.12.11-2`, 60.1 min, 11 December 2026):** the same test on the code with the F32 connection fix, which changes only when the nursery sends its challenge, so the reloading phone's six reconnections (one every 10 minutes) go through the new code.
+- All 13 checks pass. Live at all 60 samples; every simulated cry reached the main phone; the reloading phone rejoined within 60 s each time; sound analysis stayed in full mode (11 episodes, 12 soothing sessions recorded).
+- Nursery heap 3.52 → 3.96 MB; phone 1 3.15 → 3.34 MB; phone 2 4.10 → 3.87 MB; DOM nodes 4,097–4,162; at most 4 peer connections, 1 AudioContext, 8–9 intervals, at most 1 pending timeout; no errors.
+- Nursery main-thread CPU 10.7% of one core. For the first half the `attacks` test group ran beside it on the same 4-core machine (6 of 10 repeated runs), so compare it only with itself.
+- Raw results: `docs/evidence/endurance-60m-sa-phase7a.json`.
 
 ### Not run here
 
