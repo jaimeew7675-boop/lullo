@@ -1,6 +1,6 @@
 # Phase 7 report: Lullo Intelligence
 
-Version `2026.12.10-4`, branch `phase-7-intelligence`, built on production `2026.12.08-6` (`main` at `d223f5a`). **Not released.** It needs the owner's approval to merge, and the preview has not been published.
+Version `2026.12.11-2` (Phase 7 `2026.12.10-4` plus the Phase 7A stabilization), branch `phase-7-intelligence`, built on production `2026.12.08-6` (`main` at `d223f5a`). **Not released.** It needs the owner's approval to merge, and the preview has not been published.
 
 Lullo is not a medical device and does not monitor breathing. Phase 7 makes no diagnosis and doesn't detect emergencies. It makes no claim about SIDS, doesn't explain why a baby cries, and doesn't replace an adult watching the baby. It shows observations and estimates from what caregivers record and what the existing detector hears, each one labelled as such.
 
@@ -25,7 +25,8 @@ Lullo is not a medical device and does not monitor breathing. Phase 7 makes no d
 - **Routines:** morning, bedtime, feeding, pumping, tummy time, bath, handoff or custom. Suggestions from records are applied only after review. Snooze and Dismiss work per phone. An optional locked-phone alert carries no details. The app explains what a browser can't do while closed.
 - **Settings › Intelligence:** per-phone switches, a review of what is used, and the estimate shift. Owners can also turn sound analysis on or off, learn the room, reset what it learned, and clear intelligence history. Deleting records deletes what was learned from them; nothing derived is kept on phones.
 - **Security:** three new messages and three new record kinds, each with a schema, a permission, limits and tests. Viewers get no insights or episodes, and phones can't forge detected records. Older phones and nurseries keep working.
-- **Tests:** a new `intel` group, the synthetic accuracy evaluation, and the full regression: 501 of 502 checks on the final code (`intel` 84/84, `care` 88/88), the one failure being an intermittent test connection problem described below; cross-browser 182/182. Details: [PHASE_7_TEST_RESULTS.md](PHASE_7_TEST_RESULTS.md).
+- **Phase 7A stabilization:** the intermittent connection failure before the nursery's challenge is found and fixed at its cause (F32, below). It also affects the released Phase 6. qrcode-generator 1.5.2 is merged in (the served file is unchanged).
+- **Tests:** a new `intel` group, the synthetic accuracy evaluation, and the full regression: **520/520** on `2026.12.11-2` (`attacks` 75, `intel` 84, `care` 88); cross-browser 182/182. Details: [PHASE_7_TEST_RESULTS.md](PHASE_7_TEST_RESULTS.md).
 - **Screenshots:** [PHASE_7_SCREENSHOTS.md](PHASE_7_SCREENSHOTS.md) (synthetic data, fake camera and microphone, simulated crying).
 - **Not verified:** no real device ([MANUAL_DEVICE_TESTING.md](MANUAL_DEVICE_TESTING.md), test 13, plus tests 1–12 still outstanding from earlier phases) and no real infant recordings.
 
@@ -121,6 +122,7 @@ The full list is in [THREAT_MODEL.md](THREAT_MODEL.md) (Phase 7). In short:
 | Markup | Recorded values escaped; no `style` attributes; CSP unchanged apart from the hashes | `intel`, `security`, `a11y` |
 
 **Findings:**
+- **F32 (Medium, reliability; also in production `2026.12.08-6`; fixed in Phase 7A).** Now and then a newly connected phone got no challenge and waited 12–15 s for its own retry: about 3–5 % of connections on a busy computer. Two causes in Chromium's WebRTC: a message sent at the very moment the channel opens can be silently lost, and the channel can report "open" twice, which the nursery took for a second connection and closed. The nursery now sends the challenge 100 ms after open and repeats the same challenge until the phone answers, and treats a repeated "open" as the same connection. Nothing new is sent before authentication. Under the same load: 0 of 300 connections missed, against 6–10 per 200–250 before. Two tests reproduce each cause on purpose. [Details](PHASE_7_TEST_RESULTS.md#f32-a-connection-that-stalled-before-the-challenge-root-cause-found-and-fixed-phase-7a).
 - **F31 (Medium, reliability; never released).** With analysis on and a room learned, the nursery page would stop on reload: a date helper was used before it was defined. Fixed, and a test was added.
 - **Accessibility (Low, since Phase 5).** Below 380 px the live toolbar buttons lost their names for screen readers. Fixed.
 
@@ -130,10 +132,11 @@ No new outside service was added, and nothing new leaves the house apart from th
 
 | Run | Result |
 |---|---|
-| Every group in Playwright Chromium (`bash tests/run.sh`), on `2026.12.10-4` | **501/502**. The failure was a test connection that closed before the nursery's challenge. It happened in 5 of 40 runs of the `attacks` group, each time on a different check. The cause is not yet found; the test now reports it and reconnects, with no check changed ([details](PHASE_7_TEST_RESULTS.md#intermittent-a-test-connection-closes-before-the-challenge)). The earlier full run on `2026.12.10-2` passed 500/500 |
-| Cross-browser: every pair of Chromium, Firefox and WebKit (`bash tests/run.sh compat`), with a care check and a Phase 7 check in each | **182/182** (on `2026.12.10-2`) |
+| Every group in Playwright Chromium (`bash tests/run.sh`), on `2026.12.11-2` | **520/520**, including the two new F32 tests. On `2026.12.10-4` it was 501/502; the failure was F32, now fixed ([details](PHASE_7_TEST_RESULTS.md#f32-a-connection-that-stalled-before-the-challenge-root-cause-found-and-fixed-phase-7a)) |
+| Connection stress under CPU load (F32) | **0 of 300** connections without a challenge, against 6–10 per 200–250 before the fix and 7 of 200 on released Phase 6 |
+| Cross-browser: every pair of Chromium, Firefox and WebKit (`bash tests/run.sh compat`), with a care check and a Phase 7 check in each | **182/182** on `2026.12.11-2` (also on `2026.12.10-2`). One CI run timed out reloading a WebKit phone page; see [test results](PHASE_7_TEST_RESULTS.md) |
 | Endurance in real time, sound analysis on | **PASS** on a second 60.1-minute run (13/13 checks). The first run's cry check was faulty and has been fixed; [details](PERFORMANCE_REPORT.md) |
-| Vendored libraries, secret scan with history, `npm audit`, CSP hashes | All pass on `2026.12.10-4`: libraries byte-identical to npm with matching SRI, no secrets, 0 vulnerabilities, hashes up to date |
+| Vendored libraries, secret scan with history, `npm audit`, CSP hashes | All pass on `2026.12.11-2` (after `npm ci`, with qrcode-generator 1.5.2): libraries byte-identical to npm with matching SRI, no secrets, 0 vulnerabilities, hashes up to date |
 | CI on the pull request | **Green** on jaimeew7675-boop/lullo#9: end-to-end, security, accessibility and mobile; cross-browser (Firefox, WebKit, Edge); supply chain, secrets and CSP |
 
 Bugs the tests and the screenshot review found are listed in [PHASE_7_TEST_RESULTS.md](PHASE_7_TEST_RESULTS.md#bugs-found-by-the-tests-and-fixed). The ones caregivers would have seen:
@@ -171,7 +174,7 @@ Monitoring costs the same as before. The setup was `tests/perf.py --seconds 60`,
 - **Routine reminders** show on phones with Lullo open. A locked phone gets one only through ntfy (opt-in per routine). Browsers can't wake a closed app.
 - **One profile per nursery** (multiple babies is Phase 8).
 - **Sound analysis cost on old devices** is unmeasured. The cost guard drops to a lighter mode or pauses, and says so.
-- **An intermittent test connection problem** in the `attacks` group: now and then, a connection closes before the nursery's challenge (5 of 40 runs). The cause is not found yet, and it is not known whether the released version does the same. The nursery sends nothing before the challenge, so it gives an attacker nothing; a phone that hits it would retry.
+- **F32 on real devices:** the connection fix was found and measured in Chromium on Linux. Whether Safari on iOS shows either cause is unknown; the fix is harmless either way. Device check 13.13.
 - **Daylight saving and time zones:** times are local clock times on each phone. Two phones in different time zones show the same records in their own local times.
 
 ## Remaining real-device testing
@@ -217,10 +220,10 @@ Revert the Phase 7 merge on `main` with a **higher `VER`**.
 | Alerts not suppressed | PASS | No code path from analysis or feedback into the detector; tested with analysis on |
 | Security | PASS | New messages with schemas, permissions, limits and tests; viewers get nothing; older versions handled; no new services |
 | Performance | PASS | Monitoring CPU and bitrate unchanged; memory +0.3–0.4 MB |
-| Automated tests and CI | PASS, one open item | 501/502 on the final code, with the one failure an intermittent test connection problem (5 of 40 `attacks` runs) whose cause is not found yet; `intel` 84/84; cross-browser 182/182; endurance 13/13 over 60 minutes with analysis on; CI green |
+| Automated tests and CI | PASS | 520/520 on `2026.12.11-2`; the Phase 7 intermittent failure is fixed at its cause (F32), 0 of 300 under load; `intel` 84/84; cross-browser 182/182; endurance 13/13 over 60 minutes with analysis on; CI CI_SHORT |
 | Accessibility | PARTIAL | axe clean in three themes and in Firefox and WebKit, 320 px reflow; no real screen reader |
 | Mobile | PARTIAL | Emulated sizes only |
-| Production readiness | NOT VERIFIED | Needs the owner's approval and device tests 13 (and 1–12) |
+| Production readiness | NOT VERIFIED | Needs the owner's approval and device tests 13 (including 13.13 for F32) and 1–12 |
 
 ## Not started
 

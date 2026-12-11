@@ -1,6 +1,6 @@
 # Phase 7 screenshots
 
-Version `2026.12.10-4`, branch `phase-7-intelligence`. They show Insights, the crying context card, episode feedback, routines, sound analysis and the Intelligence settings on a phone (390×844, and 320 px wide for reflow), plus the nursery dashboard.
+Version `2026.12.10-4`, branch `phase-7-intelligence` (Phase 7A, `2026.12.11-2`, changes only when the nursery sends its pairing challenge, so nothing on screen differs). They show Insights, the crying context card, episode feedback, routines, sound analysis and the Intelligence settings on a phone (390×844, and 320 px wide for reflow), plus the nursery dashboard.
 
 **How they were made:** run `python3 tools/screenshots-intel.py docs/screenshots/phase-7`, with servers as in `tests/run.sh`. The setup is:
 - headless Chromium on Linux;

@@ -1,6 +1,6 @@
 # Phase 7 test results
 
-Final regression on `33e2b70` (version `2026.12.10-4`, the code in the pull request), branch `phase-7-intelligence`, 10 December 2026. These are automated browser tests on Linux:
+Final regression on `0bbf36d` (version `2026.12.11-2`: Phase 7 plus the Phase 7A connection fix, F32), branch `phase-7-intelligence`, 11 December 2026. The Phase 7 results from 10 December (`2026.12.10-4`) are kept below where they still apply. These are automated browser tests on Linux:
 - fake cameras and microphones
 - local PeerJS and static servers
 - made-up care entries
@@ -12,14 +12,15 @@ Final regression on `33e2b70` (version `2026.12.10-4`, the code in the pull requ
 
 | Run | Command | Result |
 |---|---|---|
-| Playwright Chromium, every group (includes the new `intel` group) | `CHROME=/opt/pw-browsers/chromium bash tests/run.sh` | **501/502**: `intel` 84, `care` 88, other groups 329 of 330. The one failure, "a wrong invite code is denied" in `attacks`, was a test connection that closed before the nursery's challenge (see [Intermittent: a test connection closes before the challenge](#intermittent-a-test-connection-closes-before-the-challenge)). The earlier full run on `2026.12.10-2` passed 500/500 |
-| `attacks` group repeated, after the full run | `bash tests/run.sh attacks`, 39 times | 35 of 39 runs passed 57/57. 4 hit the same intermittent connection problem |
-| Cross-browser pairs (Chromium, Firefox, WebKit), with a care check and a Phase 7 check in every pair | `bash tests/run.sh compat` (here on `35a1699`, version `2026.12.10-2`; CI's cross-browser job ran it again on the pull request at `2026.12.10-4` and passed) | **182/182**, all 8 engine pairs. In each pair, sound analysis runs on the nursery's engine, a detected episode reaches the phone and Insights draws it. axe-core is clean on Care › Insights in Firefox and WebKit |
+| Playwright Chromium, every group, on `2026.12.11-2` | `CHROME=/opt/pw-browsers/chromium bash tests/run.sh` | **520/520**: `attacks` 75 (57 before, plus 8 for a lost challenge and 10 for a channel that opens twice), `intel` 84, `care` 88, every other group as before. No `NOTE` lines. On `2026.12.10-4` it was 501/502, the failure being F32 |
+| Connection stress under CPU load (not in the repository; F32) | connect → challenge → refusal, 6 busy loops on 4 cores | **0 of 300** connections without a challenge on `2026.12.11-2`; 6–10 per 200–250 before the fix, 7 of 200 on released Phase 6. See [F32](#f32-a-connection-that-stalled-before-the-challenge-root-cause-found-and-fixed-phase-7a) |
+| `attacks` group repeated | `bash tests/run.sh attacks` | ATTACKS_REPEAT |
+| Cross-browser pairs (Chromium, Firefox, WebKit), with a care check and a Phase 7 check in every pair | `bash tests/run.sh compat` on `2026.12.11-2` | **182/182**, all 8 engine pairs. In each pair, sound analysis runs on the nursery's engine, a detected episode reaches the phone and Insights draws it. axe-core is clean on Care › Insights in Firefox and WebKit. CI's cross-browser job failed once on this code: a WebKit phone page's `reload()` in Playwright timed out after 30 s ("Chromium nursery + WebKit phone: ran to the end"); every check before it passed, and the same job passed in the other CI run of the same commit. Locally that pair then passed 5 more times out of 5 (21/21 each). The CI re-run of that job passed. |
 | Sound analysis accuracy, held-out synthetic test set (170 clips, run once with frozen weights) | `tools/sound-eval.py` | See below and `docs/INTELLIGENCE_ACCURACY.md` |
-| CSP hashes | `python3 tools/csp-hash.py --check` | Up to date (on `33e2b70`, `2026.12.10-4`) |
-| Vendored libraries byte-identical to npm, SRI hashes | `python3 tools/verify-vendor.py` | Pass: peerjs 1.5.5 and qrcode-generator 1.4.4 byte-identical to npm, SRI matches. An earlier run failed only because the local `node_modules` still held qrcode-generator 1.5.2 from the Dependabot branch; after `npm ci` it passed |
-| Secret scan, tracked files and full history | `python3 tools/secret-scan.py --history` | No secrets found |
-| `npm audit` | `npm audit` | 0 vulnerabilities |
+| CSP hashes | `python3 tools/csp-hash.py --check` | Up to date (on `0bbf36d`, `2026.12.11-2`) |
+| Vendored libraries byte-identical to npm, SRI hashes | `npm ci`, then `python3 tools/verify-vendor.py` | Pass on `2026.12.11-2`: peerjs 1.5.5 and qrcode-generator **1.5.2** (merged from `deps-qrcode-1.5.2`) byte-identical to npm, SRI matches. `qrcode.js` in 1.5.2 is byte-identical to 1.4.4 (sha256 `18ae399f…1780`, checked against `npm pack`), so the served file and its hash are unchanged |
+| Secret scan, tracked files and full history | `python3 tools/secret-scan.py --history` | No secrets found (`2026.12.11-2`) |
+| `npm audit` | `npm audit` | 0 vulnerabilities (`2026.12.11-2`, after the qrcode merge) |
 | Performance, before and after | `tests/perf.py` | Released `2026.12.08-6` against `2026.12.10-2` with analysis off and on, 2 alternating runs each, every run valid. No measurable CPU change on the nursery or phones; phone heap about 0.3–0.4 MB higher, nursery about 0.35 MB higher with analysis on; bitrate unchanged. Page +22.0 KB gzip (135.7 KB). Details: `docs/PERFORMANCE_REPORT.md` |
 | Endurance, real time, sound analysis on | `tests/endurance.py --sound-analysis` | 60.1 minutes of real time with 2 phones and analysis on: **all 13 checks pass** (run 7b). Every simulated cry reached the phone, monitoring stayed live at all 60 samples, analysis stayed in full mode, no leaks or errors. The first run (7a) failed only its cry check, which looked once 5 s after each cry while the nursery's own detector had already returned to Quiet, as the released version also does; the check was fixed and the run repeated. Details: `docs/PERFORMANCE_REPORT.md` |
 | Lint of the inline script (ESLint 9, recommended rules, browser globals) | (not in the repository) | 0 problems apart from the `peerjs` global the vendored library defines |
@@ -101,24 +102,34 @@ Each was fixed in the app or the test, and the affected groups were rerun. No ch
 | compat (new Phase 7 check) | The check looked for the word "Detected", but the episodes card says "Crying and fussing (detected)" | Test bug | Looks for the heading and the episode count line |
 | Endurance run 7a | The cry check looked at the phone once, 5 s after each simulated cry. With a sound playing, the nursery's own detector had already put the state back to Quiet, since the fake microphone's beeps are below the raised lines. The released version does exactly the same, so the detector is unchanged | Test bug | The check now watches for each cry as it arrives; run 7b passed |
 
-## Intermittent: a test connection closes before the challenge
+## F32: a connection that stalled before the challenge (root cause found and fixed, Phase 7A)
 
-**What happens.** Now and then, a test connection from `tests/attacker.html` to the nursery closes before the nursery sends its challenge (`chal`). The check that follows then has nothing to judge. It happened once in the final full run ("a wrong invite code is denied"). In 39 more runs of the `attacks` group it happened 4 times:
-- run 3: "a phone running the old protocol is told to update" failed;
-- run 14: "a valid invite still needs approval" failed with only `closed` in the log;
-- runs 26 and 27: the new diagnostic itself stopped on a script error, since fixed.
+**Symptom.** Now and then a new connection got no challenge (`chal`) from the nursery. In the tests the next check failed (5 of 40 `attacks` runs before Phase 7A); a real phone would have waited until it rebuilt the connection, 12–15 s later.
 
-It hit different checks each time, and none of them can pass without the challenge. 35 of the 39 runs passed 57/57.
+**How it was found.** A stress script (not in the repository) repeats the `attacks` group's connect → challenge → refusal cycle, and on a miss records both sides: the nursery's connection table, `getStats` message counters for the data channel, every `RTCDataChannel.send`, and a wrapped `RTCPeerConnection` that logs each state change and who called `close()`. On an idle machine it never missed (300 cycles). On the same 4-core machine with six busy-loop processes (CPU load, nothing else changed) it missed regularly. There were two causes, both in Chromium 158's WebRTC with PeerJS 1.5.5:
+- **A: the first message is lost.** The nursery sent the challenge in the moment the channel reported "open". `send` returned without an error, but the nursery's `messagesSent` stayed 0 and the phone's `messagesReceived` stayed 0. A probe sent seconds later on the same channel arrived.
+- **B: "open" fires twice.** On some connections the nursery's data channel fired `open` twice. PeerJS passes both on. The nursery's handler took the second for a new connection from a peer id it already held and closed the connection, its own.
 
-**What changed.** The checks are unchanged. The `fresh()` helper now waits for the challenge. If a connection closes without one, the helper prints a `NOTE` line and connects again, up to twice, as a real phone does (it reconnects every 12 s). The `NOTE` line says whether the nursery still held an entry for that peer id.
+**Production Phase 6 has the same problem.** The handler and the immediate send are unchanged since protocol 2. Released `2026.12.08-6` under the same load: 7 misses in 200 cycles. The new double-open test (below) also fails on `2026.12.08-6`: the challenge arrives, then the nursery closes the connection.
 
-**Not yet known.** I haven't found the cause. After the fix, 12 runs passed without hitting it, so no `NOTE` line has been captured yet.
-- **One possible cause:** the nursery closes a new connection from a peer id it still holds.
-- **Another:** WebRTC set-up failing on a busy machine.
+**Fix (nursery only, `2026.12.11-2`).** The challenge goes out 100 ms after "open" and again at about 0.8, 2.3 and 5.3 s until the phone answers, always the same challenge (same nonce and key). Phones have answered only the first challenge they see since protocol 2, so repeats change nothing in the handshake. A repeated "open" on the same connection is ignored. A new connection may replace an entry whose own connection is already closed; one whose connection is still open is refused, as before. Nothing new is sent before authentication. The 10 s watchdog and the four unauthenticated slots are unchanged.
 
-**Why this doesn't affect the security result.** A failed set-up never gives an attacker anything. The nursery sends nothing before the challenge.
+**Measurements under the same load (connect, challenge, refusal; 6 busy loops on 4 cores):**
 
-**Not checked:** whether the released Phase 6 code does the same. A real phone that hits this would see one slow connection and retry.
+| Code | Cycles | No challenge |
+|---|---|---|
+| Released Phase 6 `2026.12.08-6` | 200 | 7 |
+| Phase 7 `2026.12.10-4` | 250 / 200 / 200 / 250 | 10 / 9 / 6 / 9 |
+| Variant: send at "open", repeat if unanswered | 250 | 2 (cause B), 5 more recovered by a repeat |
+| `2026.12.11-1`: first send after 100 ms, repeats (cause A fixed) | 300 | 7 (all cause B) |
+| **`2026.12.11-2`: also ignores a repeated "open"** | **300** | **0**, and no challenge later than 0.6 s |
+
+**Tests (in `attacks`, so in every `npm test` and CI run):**
+- "A lost first challenge (F32)": a test-side script drops the first challenge on every nursery channel. The repeat must arrive within about a second; every repeat must be identical; repeats must stop once the phone answers; only `chal` and `wait` may arrive before approval; a real phone must reach Accept in under 10 s and get live video.
+- "A data channel that opens twice (F32)": a test-side script fires `open` a second time on every nursery channel. Three attacker connections must stay up with only the challenge, and still be refused as unknown; a real phone must pair and get live video. On `2026.12.11-1` this test failed 11 of 13 checks; on `2026.12.11-2` it passes.
+- The `fresh()` helper no longer reconnects after a missing challenge (the Phase 7 workaround is gone): a missing challenge fails the run, with both sides' state printed.
+
+**Not verified on real devices.** This was found and measured in Chromium on Linux. Whether Safari on iOS shows either cause is unknown; the fix is harmless there either way. Device check: `docs/MANUAL_DEVICE_TESTING.md` 13.13.
 
 ## Earlier runs
 
