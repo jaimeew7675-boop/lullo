@@ -689,21 +689,18 @@ async def fresh(a, nid, ser="json"):
     """New connection from the attacker page, with an empty log.
 
     Waits for the previous connection to close first: the nursery ignores a second connection
-    from a peer id it still has open, which would make the next check depend on timing."""
+    from a peer id it still has open, which would make the next check depend on timing.
+    On a JSON connection the nursery's challenge must arrive; it is sent again until answered (F32),
+    so a connection that never gets one is a failure, reported with what each side holds."""
     prev_closed = await wait_for(a, "!atk.isOpen()", 3000)
     await a.wait_for_timeout(200)
-    for attempt in range(3):
-        await a.evaluate("atk.log=[]")
-        ok = await a.evaluate(f"atk.connect('{nid}','{ser}')")
-        if ser != "json" or await wait_for(a, "atk.types().includes('chal')", 6000):
-            break
-        # The connection never reached the nursery's challenge, so nothing about the nursery's answers can be
-        # checked on it. Say so (with what the nursery holds for this peer id) and connect again, as a phone would.
-        print(f"NOTE  connection {attempt + 1} closed before the nursery's challenge (opened: {ok}, previous connection closed first: {prev_closed}); connecting again\n"
-              f"      phone side: {await a.evaluate(ATK_DIAG)}\n"
-              f"      nursery side: {await _ATK['n'].evaluate(N_DIAG, await a.evaluate('atk.peer.id')) if _ATK.get('n') else '?'}")
-        await wait_for(a, "!atk.isOpen()", 3000)
-        await a.wait_for_timeout(1000)
+    await a.evaluate("atk.log=[]")
+    ok = await a.evaluate(f"atk.connect('{nid}','{ser}')")
+    if ser == "json" and not await wait_for(a, "atk.types().includes('chal')", 7000):
+        pid = await a.evaluate("atk.peer.id")
+        check("the nursery's challenge reaches every new connection", False,
+              f"opened: {ok}, previous connection closed first: {prev_closed}; phone side: {await a.evaluate(ATK_DIAG)}; "
+              f"nursery side: {await _ATK['n'].evaluate(N_DIAG, pid) if _ATK.get('n') else '?'}")
     await a.wait_for_timeout(300)
     return ok
 
@@ -733,7 +730,7 @@ async def test_attacks(browser):
     await a.wait_for_timeout(1200)
     t = await a.evaluate("atk.types()")
     check("room code alone gets only a challenge: no history, status, levels or info",
-          t[:1] == ["chal"] and not set(t) & {"hello", "info", "lv", "st", "hb", "mv", "logs"}, str(t))
+          t[:1] == ["chal"] and set(t) == {"chal"}, str(t))
     await a.evaluate("atk.send({t:'light',c:'rose',b:100})")
     await a.wait_for_timeout(1200)
     check("a command before authentication is refused and the connection closed",
@@ -1055,6 +1052,70 @@ async def test_attacks(browser):
           await wait_for(pa, "!window.__lullo.C.auth", 4000))
     check("no script errors", not errors, "; ".join(errors[:3]))
     for c in (nctx, actx, actx2, vctx, tctx):
+        await c.close()
+    await test_lost_challenge(browser)
+
+
+# Throw away the first challenge on every data channel the nursery opens, as Chromium sometimes does on its own (F32):
+# the message is accepted at "open" and never transmitted. Test-side only (an init script on the nursery's browser context).
+DROP_FIRST_CHAL = """(()=>{const S=RTCDataChannel.prototype.send;window.__chal={dropped:0,sent:0};
+  RTCDataChannel.prototype.send=function(m){let s='';try{s=typeof m==='string'?m:new TextDecoder().decode(m)}catch(e){}
+    if(/"t":"chal"/.test(s)){window.__chal.sent++;if(!this.__chalSeen){this.__chalSeen=true;window.__chal.dropped++;return}}
+    return S.call(this,m)}})()"""
+
+
+async def test_lost_challenge(browser):
+    """F32: a challenge lost in transit must not leave a phone waiting; the nursery sends it again until answered."""
+    print("\n== A lost first challenge (F32) ==")
+    errors = []
+    nctx = await context(browser)
+    await nctx.add_init_script(DROP_FIRST_CHAL)
+    n = await nctx.new_page()
+    watch_errors(n, "nursery", errors)
+    code = await start_nursery(n)
+    nid = "lullo-" + code.lower()
+    actx = await browser.new_context()
+    a = await new_attacker(actx)
+    await a.evaluate("atk.log=[]")
+    await a.evaluate(f"atk.connect('{nid}','json')")
+    got = await wait_for(a, "atk.types().includes('chal')", 3000)
+    dropped = await n.evaluate("window.__chal.dropped")
+    check("when the first challenge is lost, the nursery sends it again within a second or so", got and dropped >= 1,
+          f"dropped {dropped}, attacker got {await a.evaluate('atk.types()')}")
+    chal = await a.evaluate("atk.last('chal')")
+    await n.wait_for_timeout(1000)
+    again = [x for x in await a.evaluate("atk.log") if x and x.get("t") == "chal"]
+    check("before an answer only challenges arrive, and every repeat is the same challenge (same nonce and key)",
+          set(await a.evaluate("atk.types()")) == {"chal"} and all(x == chal for x in again), str(len(again)))
+    inv = await n.evaluate(f"{LN}.invites.filter(x=>!x.used).pop().short")
+    await a.evaluate(f"atk.auth({{room:'{code}',inv:'{inv}',name:'Late'}})")
+    w = await a.evaluate("atk.waitFor('wait')")
+    sent_at_answer = await n.evaluate("window.__chal.sent")
+    await n.wait_for_timeout(6000)
+    after = await a.evaluate("(()=>{const i=atk.log.findIndex(x=>x&&x.t==='wait');return atk.log.slice(i+1).map(x=>x&&x.t)})()")
+    check("an answer to the repeated challenge is accepted (the invite puts it in the waiting list)", bool(w))
+    check("once the phone has answered, the nursery stops sending the challenge",
+          await n.evaluate("window.__chal.sent") == sent_at_answer and "chal" not in after, f"{after}")
+    check("still nothing but the challenge and 'wait' before approval: no history, status, levels or media",
+          set(await a.evaluate("atk.types()")) <= {"chal", "wait"} and await a.evaluate("atk.calls") == 0,
+          str(await a.evaluate("atk.types()")))
+    await n.evaluate("document.querySelector('#pendL [data-rej]')&&document.querySelector('#pendL [data-rej]').click()")
+    # A real phone whose first challenge is lost pairs without waiting for its 15 s retry
+    pctx = await context(browser, 390, 844)
+    p = await pctx.new_page()
+    watch_errors(p, "phone", errors)
+    t0 = time.time()
+    await p.goto(await invite_link(n))
+    asked = await wait_for(n, "!!document.querySelector('#pendL [data-acc]')", 12000)
+    took = time.time() - t0
+    check("a real phone whose first challenge is lost reaches the nursery's Accept in seconds, not after its 15 s retry",
+          asked and took < 10, f"{took:.1f} s, challenges dropped {await n.evaluate('window.__chal.dropped')}")
+    if asked:
+        await n.click("#pendL [data-acc]")
+    live = await wait_for(p, "window.__lullo.C.auth&&document.querySelector('#pv').videoWidth>0", 15000)
+    check("that phone pairs and gets live video", live)
+    check("no errors on the nursery or the phone", not errors, "; ".join(errors)[:300])
+    for c in (nctx, actx, pctx):
         await c.close()
 
 

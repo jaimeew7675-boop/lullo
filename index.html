@@ -12,7 +12,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%2315111b'/%3E%3Cpath d='M40 12a22 22 0 1 0 14 34A18 18 0 0 1 40 12z' fill='%23ffb385'/%3E%3C/svg%3E">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-BefzvaIlBEnBvu50EJGlmFaS75PrR+zN/o0tN2fs/Gk='; style-src 'self' 'sha256-SbqgLC2AiRI1bpzkUa6XO7XuMzOSWDasfbvgpmIEchU='; font-src 'self'; frame-src 'none'; worker-src 'none'; manifest-src 'self'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self' https://0.peerjs.com wss://0.peerjs.com https://ntfy.sh http://127.0.0.1:* ws://127.0.0.1:* http://localhost:* ws://localhost:*; object-src 'none'; base-uri 'none'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-z6uZNo1tGcO/K0sJHO7KK2nfRnIToOZnQQFco7u9Ohs='; style-src 'self' 'sha256-SbqgLC2AiRI1bpzkUa6XO7XuMzOSWDasfbvgpmIEchU='; font-src 'self'; frame-src 'none'; worker-src 'none'; manifest-src 'self'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self' https://0.peerjs.com wss://0.peerjs.com https://ntfy.sh http://127.0.0.1:* ws://127.0.0.1:* http://localhost:* ws://localhost:*; object-src 'none'; base-uri 'none'; form-action 'self'">
 <title>Lullo Baby Monitor</title>
 <meta name="description" content="A private baby monitor for the devices you already own: live video and sound, cry alerts, soothing sounds and a shared care log. No account, nothing recorded. Not a medical device.">
 <meta property="og:type" content="website">
@@ -1457,6 +1457,14 @@ function startPeer(){if(N.peer){try{N.peer.destroy()}catch(e){}}if(typeof Peer==
 /* talk-back plays only from an authenticated phone with talk permission, whose call matched the session, while it holds Talk (60 s at most) */
 function routeTalk(){const a=$('#talkA'),t=Date.now(),p=authed().find(q=>q.talk&&q.tok&&q.tstream&&can(q,'talk')&&t-q.talkAt<60000);if(p){if(a.srcObject!==p.tstream)a.srcObject=p.tstream;a.muted=false;a.play().catch(()=>{})}else{a.muted=true}}
 const MAXCONN=12,MAXUNAUTH=4,MAXPEND=3;
+/* The challenge is the first message on a new data channel. Sent in the same moment the channel reports "open", Chromium
+   sometimes accepts it and never transmits it (F32: messagesSent stays 0, no error, later messages arrive), and the phone then
+   waits in silence. So it goes out 100 ms after "open" and again at about 0.8, 2.3 and 5.3 s until the phone answers. The
+   repeats carry the same nonce and key; phones answer the first one they see and ignore the rest (pChal, since protocol 2). */
+const CHAL_AT=[100,700,1500,3000];
+function sendChal(p,m){const conn=p.conn;let i=0;
+ const tx=()=>{if(p.tried||N.parents.get(conn.peer)!==p||!conn.open)return;try{conn.send(m)}catch(e){}if(++i<CHAL_AT.length)setTimeout(tx,CHAL_AT[i])};
+ setTimeout(tx,CHAL_AT[0])}
 function onConn(conn){if(conn.serialization!=='json'){conn.on('open',()=>{try{conn.close()}catch(e){}});return}
  guardConn(conn);conn.on('open',()=>{if(N.parents.has(conn.peer)){try{conn.close()}catch(e){}return}
   /* when the slots for unauthenticated connections are full, the oldest gives way instead of the newcomer being refused,
@@ -1464,7 +1472,7 @@ function onConn(conn){if(conn.serialization!=='json'){conn.on('open',()=>{try{co
   const un=[...N.parents.values()].filter(q=>!q.dev&&!q.pend).sort((a,b)=>a.t0-b.t0);
   if(un.length>=MAXUNAUTH||N.parents.size>=MAXCONN){if(un.length){secNote('evicted');dropParent(un[0].conn.peer,un[0].conn)}else{try{conn.close()}catch(e){}return}}
   const p={conn,dev:null,id:'',name:'',seen:Date.now(),t0:Date.now(),n:b64u(rnd(16)),rl:bucket(20,8),rc:bucket(6,2),cw:bucket(20,4),drops:0,call:null,tcall:null,talk:false,talkAt:0};
-  N.parents.set(conn.peer,p);myKey().then(k=>{try{conn.send({t:'chal',v:2,n:p.n,pk:k.pub})}catch(e){}})});
+  N.parents.set(conn.peer,p);myKey().then(k=>sendChal(p,{t:'chal',v:2,n:p.n,pk:k.pub}))});
  conn.on('data',d=>{onMsg(d,conn).catch(()=>{})});const bye=()=>dropParent(conn.peer,conn);conn.on('close',bye);conn.on('error',bye)}
 function dropParent(id,conn){const p=N.parents.get(id);if(!p||(conn&&p.conn!==conn))return;if(p.talk)N.muteUntil=Date.now()+3000;N.parents.delete(id);
  for(const c of[p.call,p.tcall])try{c&&c.close()}catch(e){}try{p.conn.close()}catch(e){}p.talk=false;routeTalk();renderN();renderPending();renderDevs();broadcastInfo();sendDevs()}
@@ -3113,7 +3121,7 @@ document.addEventListener('focusin',e=>{const el=e.target,m=$('#pmain');if(m.hid
    On open, on return to the app and every 10 min, compare with the server.
    Idle: reload into the new version straight away.
    Monitoring or watching: never cut the stream; update the moment the session ends, or on tap. */
-const VER='2026.12.10-4';
+const VER='2026.12.11-1';
 if(PREVIEW){$('#testV').hidden=false;document.title='TEST · '+document.title}
 $('#verH').textContent='Version '+VER+(PREVIEW?' (test version)':'');$('#verS').textContent='Version '+VER+'.';
 let pendingVer=null;
