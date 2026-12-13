@@ -196,3 +196,23 @@ Phase 7 has been on the live site since 11 December 2026, so test there or on a 
 | 13.11 | iPhone in Night theme in a dark room: Home with the context card, Care › Insights, Nightstand | Readable and dim; crying and connection warnings stay on top | | NOT VERIFIED | | |
 | 13.12 | VoiceOver: Care › Insights and the "What happened?" dialog | Labels such as Recorded, Detected and Estimated are read; buttons have sensible names | | NOT VERIFIED | | |
 | 13.13 | Connection (F32, `2026.12.11-2`): with the iPad monitoring, close and reopen Lullo on the iPhone 10 times, and once switch the iPhone between Wi-Fi and mobile data | Each time the iPhone shows live video within a few seconds; it never sits on "Authenticating" for 10 s or more. Note any slow attempt and how long it took | | NOT VERIFIED | | |
+
+## Test 14: Phase 8 Advanced monitoring (`2026.12.13-1`, pull request, not released)
+
+Not on the live site. Test on a preview copy (see "Before you start") until it is released. Needs two nursery devices (for example the iPad and a computer with a webcam) for 14.1–14.6.
+
+| # | Do this | Expected result | Actual result | Status | Device / browser | Date |
+|---|---|---|---|---|---|---|
+| 14.1 | iPhone paired with the iPad: scan the invite QR code of a second nursery (computer) | "Add this nursery as another camera?"; after Add and Accept, Monitor › Cameras lists two cameras | | NOT VERIFIED | | |
+| 14.2 | Monitor › Cameras › Watch all cameras; tap the page once when asked | Both pictures live; Grid, Split and Focus work held upright and sideways; Full screen fills the screen | | NOT VERIFIED | | |
+| 14.3 | In All cameras, play a crying sound near the second nursery | Alarm sounds on the iPhone; only that camera's tile turns red and says Crying; VoiceOver reads the camera's name | | NOT VERIFIED | | |
+| 14.4 | Close Lullo on the iPad | Its tile shows Not connected with the warning and the alarm repeats; the other camera stays live | | NOT VERIFIED | | |
+| 14.5 | Night view for 30 minutes, iPhone plugged in | Dark and readable; the iPhone stays awake, doesn't get hot; warnings still show | | NOT VERIFIED | | |
+| 14.6 | Leave All cameras open with 2 cameras for an hour | No freezes, no reloads; note battery use and warmth | | NOT VERIFIED | | |
+| 14.7 | Pinch, drag and double-tap the picture; open Picture and try Low-light boost in a dark room | Smooth zoom to 4×, Reset returns; boost brightens (on iPhone the Shadows control is hidden) | | NOT VERIFIED | | |
+| 14.8 | Tap Float, then go to the Home Screen | The picture keeps playing in a floating window | | NOT VERIFIED | | |
+| 14.9 | Settings › Monitoring › Streaming quality › Audio only for 5 minutes, play a crying sound | Sound continues, no video, no "Video frozen" warning; crying alarm sounds | | NOT VERIFIED | | |
+| 14.10 | Streaming quality › Automatic on mobile data, walk to a weak-signal spot | The picture gets softer instead of freezing; Monitor › Connection details shows the reason | | NOT VERIFIED | | |
+| 14.11 | Cover the iPad's camera with a hand for 15 s, then a cloth in a dark room for 40 s | "Camera may be covered" warning on the iPhone, no alarm; it clears soon after uncovering. Note any false warning in the normal dark nursery at night | | NOT VERIFIED | | |
+| 14.12 | Owner iPhone: Settings › Family › Babies, add a second baby; give a second phone access to one baby only | Care shows a baby switcher on the owner phone; the second phone sees only its baby's entries | | NOT VERIFIED | | |
+| 14.13 | Look through Home, Care, Settings and Nightstand on the iPhone in the new Midnight blue look, light and night themes | Easy to read, buttons easy to tap with a thumb; dialogs open as sheets from the bottom and the keyboard doesn't cover their buttons | | NOT VERIFIED | | |

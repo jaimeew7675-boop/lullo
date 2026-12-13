@@ -2,6 +2,53 @@
 
 Versions are the app's `VER` (date and a counter). Lullo is not a medical device and does not monitor breathing.
 
+## 2026.12.13-1: Phase 8 Advanced monitoring (pull request, not released)
+
+**Status:**
+- Implemented and tested in browsers on branch `claude/hopeful-fermat-mfir96`. Not merged and not on the live site.
+- Not verified on real devices. Results: `docs/PHASE_8_TEST_RESULTS.md`.
+
+Lullo is not a medical device and does not monitor breathing.
+
+**Caregiver phone**
+- **Watch up to 4 nurseries.** Opening an invite from another nursery asks "Add as another camera?".
+  - Each camera has its own pairing, permissions, alerts, warnings and reconnection.
+  - Monitor › Cameras lists them, renames this one and switches between them.
+- **All cameras:** every camera live on one screen.
+  - Layouts: Grid, Split or Focus, plus full screen.
+  - Night view: a dark page with a big clock, each camera's state and warnings in large type, pictures dimmed.
+  - Crying and lost-connection alarms sound for every camera, with the camera's name announced.
+- **Zoom and pan:** pinch, double-tap, drag, Ctrl+scroll or the +/− buttons, up to 4×.
+- **Picture:** brightness, contrast, shadows (gamma) and a Low-light boost, saved per camera on this phone. On iPhone and iPad the shadows control is hidden; the others work.
+- **Float (picture-in-picture),** where the browser supports it.
+- **Streaming quality:** Automatic (new default), Low (Data saver), Standard, High, or Audio only.
+  - Automatic starts at full quality and lowers itself on packet loss, delay or limited bandwidth, saying why.
+  - Audio only stops the video completely. Sound, crying alerts and every warning carry on.
+- **Connection details** now also show measured jitter, playback delay, dropped frames, freezes, decoding time and filled-in sound.
+- **Babies:** one nursery can keep up to 6 babies' care apart: history, timers, milk, reminders, routines and insights.
+  - Owners add, rename and remove babies and choose which phones see which baby.
+  - Care, Home, Nightstand and exports show the baby's name when there is more than one.
+- **New look: Midnight blue.**
+  - Deep navy, sky-blue buttons and mint for calm. Alarms stay clearly red, and fussing is amber.
+  - Larger touch targets (48 px) on phones and tablets, and bottom-sheet dialogs on phones.
+  - A sideways layout for phones on Home and Monitor.
+  - The nursery's night screen stays black.
+
+**Nursery (iPad, tablet or computer)**
+- Sends each phone the quality it chose, and adjusts Automatic from its own measurements.
+- **Possible obstruction:** warns the phones (and shows "Picture" on the dashboard) when the picture is very dark or has almost no detail for a while, for example a covered lens or a camera facing a wall. This is a warning, never an alarm, and it doesn't change crying alerts.
+- Keeps each baby's care separate and enforces which phones may see which baby.
+
+**Security and repository**
+- CSP `frame-src 'none'` → `'self'` for All cameras. The page still refuses to run in any frame except its own tile (F33 in `docs/THREAT_MODEL.md`).
+- New messages, each with a schema, a permission and tests:
+  - `qm`, `qi`, `ob` (monitoring);
+  - `prof`, `pedit`, `pacc`, `profs`, `pacl` (babies).
+- Branch protection for `main`:
+  - an importable ruleset (`docs/github/main-ruleset.json`), owner steps (`docs/BRANCH_PROTECTION.md`) and a read-only checker (`tools/check-protection.py`).
+  - **Not active yet:** the owner has to apply it.
+- Phase 7 and 7A release records reconciled across all documents.
+
 ## 2026.12.11-2: Phase 7 Lullo Intelligence and Phase 7A stabilization (production, released 11 December 2026)
 
 Released on 11 December 2026 with the owner's approval: pull request [jaimeew7675-boop/lullo#9](https://github.com/jaimeew7675-boop/lullo/pull/9), squash-merged into `main` as `ffdc327`. GitHub Pages served it about a minute later. On `ffdc327` the `tests` workflow and the release check workflow (live test against the site) were green, and a live test run by hand against the live site passed 7/7 through the real PeerJS cloud.

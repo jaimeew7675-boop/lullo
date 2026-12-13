@@ -18,7 +18,7 @@ Lullo is not a medical device and does not monitor breathing. No phase changes t
 | 5 | Complete UI/UX overhaul | Implemented; released 7 Dec 2026 (`2026.12.06-8`); not Verified (owner device tests outstanding) |
 | 6 | Advanced baby care | Implemented; released 8 Dec 2026 (`2026.12.08-6`); not Verified (owner device tests outstanding) |
 | 7 | Lullo Intelligence | Implemented; released 11 Dec 2026 (`2026.12.11-2`, with the Phase 7A connection fix F32); not Verified (owner device tests outstanding). Sound analysis experimental and off by default |
-| 8 | Advanced monitoring | In progress (started after the Phase 7 release); nothing released. Some parts already exist from earlier phases |
+| 8 | Advanced monitoring | Implemented in pull request (`2026.12.13-1`), not released; not Verified. Branch protection for `main` blocked on the owner applying it (`docs/BRANCH_PROTECTION.md`) |
 | 9 | Independent infrastructure | Planned; needs owner decision on spending |
 | 10 | Native applications | Planned; needs developer accounts |
 | 11 | Commercial release | Planned; blocked on Phases 4, 9 and 10 |
@@ -99,13 +99,35 @@ Lullo is not a medical device and does not monitor breathing. No phase changes t
 
 ## Phase 8: Advanced monitoring
 
-- **Objective:** better pictures and sound in more situations.
-- **Features:** [ ] multiple nursery cameras · [ ] digital zoom · [ ] low-light enhancement (software brightening only; it is **not** infrared night vision — the "brighten" button exists today) · [x] audio-only monitoring (sound-only fallback exists) · [ ] picture-in-picture · [ ] adaptive bitrate (Data saver exists) · [ ] camera obstruction detection · [x] expanded diagnostics (Connection details, Phase 4) · [ ] multiple baby profiles
-- **Dependencies:** Phase 4 diagnostics.
-- **Acceptance criteria:** each feature has health reporting so a failure is never shown as normal.
-- **Security requirements:** each new stream is bound to the session and held back until verified, like today's calls.
-- **Testing:** media binding tests per stream; endurance tests.
-- **Complexity:** Medium–High. **Status:** In progress since the Phase 7 release; the items ticked above come from earlier phases, nothing from Phase 8 is released. **Blockers:** none technical. Carried over from Phase 7: the open CI cross-browser stalls (`docs/PHASE_7_TEST_RESULTS.md`).
+- **Objective:** better pictures and sound in more situations, several nurseries, several babies.
+- **Features:**
+  - [x] multiple nursery devices (camera slots, each with its own pairing and alerts)
+  - [x] All cameras: grid, split, focus, full screen
+  - [x] multi-camera Nightstand (Night view)
+  - [x] digital zoom, pinch and pan
+  - [x] brightness, contrast, gamma and low-light boost (software brightening only; it is **not** infrared night vision)
+  - [x] picture-in-picture and on-picture zoom controls
+  - [x] streaming quality Automatic/Low/Standard/High with adaptive steps
+  - [x] user-selectable audio-only monitoring
+  - [x] expanded per-camera diagnostics from measurements
+  - [x] possible obstruction warning
+  - [x] multiple baby profiles with isolated care, timers, insights and permissions
+  - [x] Midnight blue, mobile-first restyle
+- **Dependencies:** Phase 4 diagnostics, Phase 6 care sync.
+- **Acceptance criteria:**
+  - Each camera keeps its own health reporting and alarms, so a failure is never shown as normal.
+  - Audio only never hides crying alerts or warnings.
+  - One baby's records never reach a phone on another baby's profile.
+- **Security requirements:**
+  - Each stream is bound to the session and held back until verified, as before (audio only re-attaches only on a verified call).
+  - Profile permissions are enforced on the nursery.
+  - The CSP is loosened only to `frame-src 'self'`, for Lullo's own tiles (F33).
+- **Testing:** `monitor` and `profiles` groups, plus the full regression, cross-browser and endurance runs; results in `docs/PHASE_8_TEST_RESULTS.md`; manual test 14.
+- **Complexity:** High.
+- **Status:** Implemented in a pull request, not released, not Verified.
+- **Blockers:**
+  - The owner has to apply branch protection (`docs/BRANCH_PROTECTION.md`).
+  - Real-device checks (test 14).
 
 ## Phase 9: Independent infrastructure
 

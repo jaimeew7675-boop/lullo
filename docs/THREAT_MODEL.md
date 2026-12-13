@@ -308,6 +308,28 @@ One nursery can keep up to 6 babies' care histories apart (twins, or two childre
 - **Compatibility as a security boundary.** A phone sends `prof`, `pedit` and `pacc` only after this nursery has sent `profs` in the session (an older nursery would count them against the phone). Older phones ignore `profs` and are given the device's remembered profile, else the first allowed one. Tests: `profiles` (a Phase 6 phone gets only the first baby).
 - **Names stay in the house.** Baby names are kept on the nursery and on phones that may see them; ntfy reminders keep their fixed, detail-free text and go only to phones allowed that baby.
 
+## Phase 8 (advanced monitoring)
+
+Design: `docs/MONITORING_ARCHITECTURE.md`. Pairing, the handshake, permissions and media binding are unchanged; these are the new surfaces.
+
+- **Several nurseries on one phone (camera slots).**
+  - Each slot has its own storage prefix and key database, so its own device key, pairing, pinned nursery key, role and care copy. One nursery's refusal, removal or expiry can't affect another camera.
+  - The shared list of cameras holds only room codes and names typed on the phone. It is never trusted for authentication: each slot still pins its own nursery key.
+  - An invite for a second nursery asks before adding or replacing. It never silently replaces a pairing.
+- **F33 (design decision): framing for All cameras.**
+  - The CSP was `frame-src 'none'`; it is now `frame-src 'self'`, so only Lullo's own pages can be framed, by Lullo.
+  - The frame guard still refuses to run in any frame, except a `?tile=1` page whose parent is the top-level window with the same origin and path.
+  - A tile framed by another page refuses to run (`monitor` test), so clickjacking protection is unchanged for other sites.
+  - Residual: other pages on the same GitHub Pages origin (`jaimeew7675-boop.github.io`, the owner's own repositories) could already read Lullo's storage, so this adds nothing new for them.
+  - Tiles and the page exchange only state words, warnings and measurement summaries, over `postMessage`, with the origin and the exact window checked on both sides.
+- **Alarms in All cameras.** Each tile keeps its own alarm logic and hands the alarm to the page, which chimes and repeats every 15 s while any camera cries or is lost. A paired tile that stops reporting for 12 s is treated as lost. Nothing in the grid can silence a camera's alarm.
+- **Streaming quality and audio only.**
+  - `qm {m}` has a strict schema, `NEED` view, and is refused when malformed (tested).
+  - Audio only detaches the camera with `replaceTrack(null)`. Leaving audio only re-attaches it only on a call whose fingerprints were already verified (F25 unchanged), and `release` skips video when audio only is on.
+  - A Phase 8 phone sends `qm` only after the nursery has sent `qi`, so an older nursery never counts it against the phone.
+- **Obstruction warning.** Computed on the nursery from the existing 48×27 movement frames; no image leaves the device. It is a warning only: it never suppresses or delays crying alerts, and it never raises the lost-connection alarm.
+- **Picture controls** (zoom, brightness, contrast, gamma, picture-in-picture) act on this phone's own video element. Nothing is sent to the nursery.
+
 ## Status after the security passes (version 2026.12.04-3)
 
 | Finding | Severity | Status | Evidence |
