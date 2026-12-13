@@ -12,7 +12,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%2315111b'/%3E%3Cpath d='M40 12a22 22 0 1 0 14 34A18 18 0 0 1 40 12z' fill='%23ffb385'/%3E%3C/svg%3E">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-ftI4mY7LSoNhCdalto1HhvqdzMdFmHcdUwFHeWPWRoM='; style-src 'self' 'sha256-grtowTKridDW7pZZJ1elW0zg2678OHryHQJD5S8KBoc='; font-src 'self'; frame-src 'self'; worker-src 'none'; manifest-src 'self'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self' https://0.peerjs.com wss://0.peerjs.com https://ntfy.sh http://127.0.0.1:* ws://127.0.0.1:* http://localhost:* ws://localhost:*; object-src 'none'; base-uri 'none'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-KcDiKM/5WHe3LZLrxqdy48E53Ah7xmtNj/y89OAES8A='; style-src 'self' 'sha256-grtowTKridDW7pZZJ1elW0zg2678OHryHQJD5S8KBoc='; font-src 'self'; frame-src 'self'; worker-src 'none'; manifest-src 'self'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self' https://0.peerjs.com wss://0.peerjs.com https://ntfy.sh http://127.0.0.1:* ws://127.0.0.1:* http://localhost:* ws://localhost:*; object-src 'none'; base-uri 'none'; form-action 'self'">
 <title>Lullo Baby Monitor</title>
 <meta name="description" content="A private baby monitor for the devices you already own: live video and sound, cry alerts, soothing sounds and a shared care log. No account, nothing recorded. Not a medical device.">
 <meta property="og:type" content="website">
@@ -3108,6 +3108,7 @@ function pSecond(){const t=Date.now();C.tick++;$('#pclock').textContent=' · '+f
  /* care: a change the nursery never answered is sent again; temporary access that has ended deletes this phone's copy */
  if(PC.fl&&t-PC.fl.at>8000){PC.fl=null;cpump()}else if(PC.stErr&&!PC.fl&&PC.q.length&&t-PC.stErr>=30000&&C.tick%5===0)cpump()
  if(C.tick%10===0&&(PC.recs.size||PC.q.length)){const pr=store.get('pair',null);if(pr&&pr.exp&&t>pr.exp)pcWipe(false)}
+ if(TILE)tileReport();
  if(!C.code||C.halt)return;
  if(C.tick%3===0||C.talking){if(C.auth)send({t:'ping'},true);else if(C.pend&&C.conn&&C.conn.open)try{C.conn.send({t:'ping'})}catch(e){}}
  if(C.auth&&C.hbAt&&t-C.hbAt>9000&&!C.lost){C.hb=null;C.hbAt=0}
@@ -3402,7 +3403,7 @@ if(TILE){document.documentElement.dataset.tile='';C.listen=false;
  tb('#listenB','mute','Muted');$('#listenB').setAttribute('aria-pressed',false);$('#tileOpen').innerHTML=ic('full')+'<span>Open</span>';$('#tileOpen').onclick=()=>{try{parent.location.href=slotUrl(SLOT)}catch(e){}};}
 let tileLast='',tileAt=0;
 function tileReport(force){if(!TILE)return;let[k,w]=pState();if(C.halt){k='halt';w='Not connected'}const hb=$('#healthB'),n=C.net,warn=[C.lost?$('#lostB').textContent:'',hb.hidden?'':hb.textContent].filter(Boolean).join(' '),
- m={k,w,warn:C.halt?$('#pwaitT').textContent:warn,name:camName(),paired:!!C.code,live:C.vok&&$('#pv').classList.contains('live'),n:n?{w:n.w,h:n.h,fps:n.fps==null?null:Math.round(n.fps),rtt:n.rtt,loss:n.loss==null?null:+n.loss.toFixed(1),kbps:Math.round(n.kbps||0),path:n.path||''}:null},j=JSON.stringify(m);
+ m={k,w,warn:C.halt?$('#pwaitT').textContent:warn,name:camName(),paired:!!C.code&&!!store.get('pair',null),live:C.vok&&$('#pv').classList.contains('live'),n:n?{w:n.w,h:n.h,fps:n.fps==null?null:Math.round(n.fps),rtt:n.rtt,loss:n.loss==null?null:+n.loss.toFixed(1),kbps:Math.round(n.kbps||0),path:n.path||''}:null},j=JSON.stringify(m);
  $('#tileN').textContent=m.name;if(!force&&j===tileLast&&Date.now()-tileAt<5000)return;tileLast=j;tileAt=Date.now();toGrid(m)}
 /* the All cameras page */
 const GR={tiles:new Map(),lay:'grid',focus:'1',night:false,armed:false,alarmAt:0};
@@ -3415,7 +3416,7 @@ function startGrid(){show('gridS');$('#role').textContent='All cameras';document
  W.dataset.n=ks.length;gLayout();gArm();setInterval(gTick,1000);gTick()}
 function gHello(k){const t=GR.tiles.get(k);if(!t)return;try{t.el.querySelector('iframe').contentWindow.postMessage({t:'lullo-grid',hello:1,dim:GR.night},location.origin)}catch(e){}}
 function gArm(){GR.armed=!!(AC&&AC.state==='running');$('#gTap').hidden=GR.armed}
-function gLayout(){const W=$('#gridW');W.dataset.lay=GR.lay;$$('#gridS [data-lay]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.lay===GR.lay));for(const[k,t]of GR.tiles){t.el.classList.toggle('big',GR.lay!=='grid'&&k===GR.focus);t.el.classList.toggle('side',GR.lay==='split'&&k!==GR.focus&&[...GR.tiles.keys()].filter(x=>x!==GR.focus)[0]===k)}}
+function gLayout(){const W=$('#gridW');W.dataset.lay=GR.lay;$$('#gridS .gctl [data-lay]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.lay===GR.lay));for(const[k,t]of GR.tiles){t.el.classList.toggle('big',GR.lay!=='grid'&&k===GR.focus);t.el.classList.toggle('side',GR.lay==='split'&&k!==GR.focus&&[...GR.tiles.keys()].filter(x=>x!==GR.focus)[0]===k)}}
 function gTick(){$('#gClock').textContent=fmt(Date.now());const t=Date.now();let alarmK='';
  for(const[k,x]of GR.tiles){const st=x.st;if(st&&st.paired&&t-x.at>12000&&st.k!=='off'&&st.k!=='halt'){x.st=Object.assign({},st,{k:'off',w:'Not reporting'});gPaint(k)}
   if(x.st&&(x.st.k==='cry'||x.st.k==='off'))alarmK=alarmK||x.st.k}
@@ -3430,7 +3431,7 @@ window.addEventListener('message',e=>{if(!GRID||e.origin!==location.origin||!isO
  if(d.t!=='lullo-tile'||typeof d.k!=='string'||typeof d.w!=='string')return;const prev=x.st;x.st={k:d.k,w:String(d.w).slice(0,40),warn:typeof d.warn==='string'?d.warn.slice(0,300):'',paired:!!d.paired,n:isObj(d.n)?d.n:null};x.at=Date.now();
  if(!prev)gHello(k);gPaint(k);if(!prev||prev.w!==x.st.w){const nm=camList()[k];$('#gSr').textContent=(nm?nm.n:'Camera '+k)+': '+x.st.w}});
 if(GRID){$('#gNight').innerHTML=ic('moon')+'Night view';$('#gFull').innerHTML=ic('full')+'Full screen';$('#gAdd').innerHTML=ic('plus')+'Add camera';$('#gBack').innerHTML=ic('back')+'Back';
- $('#gridS').addEventListener('click',e=>{const b=e.target.closest('[data-lay]');if(b){GR.lay=b.dataset.lay;gLayout()}const f=e.target.closest('[data-gfocus]');if(f){GR.focus=f.dataset.gfocus;if(GR.lay==='grid')GR.lay='focus';gLayout()}});
+ $('#gridS').addEventListener('click',e=>{const b=e.target.closest('.gctl [data-lay]');if(b){GR.lay=b.dataset.lay;gLayout()}const f=e.target.closest('[data-gfocus]');if(f){GR.focus=f.dataset.gfocus;if(GR.lay==='grid')GR.lay='focus';gLayout()}});
  document.addEventListener('pointerdown',()=>{ac();setTimeout(gArm,200)},{capture:true});
  $('#gTap').onclick=()=>{ac();setTimeout(gArm,200)};
  $('#gNight').onclick=()=>{GR.night=!GR.night;document.body.classList.toggle('gnight',GR.night);$('#gNight').setAttribute('aria-pressed',GR.night);for(const k of GR.tiles.keys())gHello(k)};
