@@ -67,6 +67,39 @@ phone                          nursery
 - **Timers** are stored as timestamps (start, segment starts and ends), so they keep running through reloads, lost connections and a closed app. Each phone converts with the nursery's clock (`now` in every `care` message), so a phone whose clock is wrong still logs at the right time.
 - **Milk** operations are applied on the nursery in order: amounts never go below zero, a finished container can't be used, thawed milk can't be refrozen, and the same operation id is never applied twice.
 
+## Baby profiles (Phase 8)
+
+One nursery can keep up to **6 babies** apart (twins, or two children watched from one room). Each baby has their own care history, timers, milk, reminders, routines, insights and reports.
+
+- **The nursery decides.** The list lives on the nursery (`localStorage` `lullo-bp`: `{list:[{id,n}], gone:[ids]}`). The first profile, id `a`, always exists and can't be deleted; it starts as "Baby" and owners can rename it. New ids are 6 random lowercase letters and digits, never one that was deleted (`gone`). Names follow the same rules as device names (24 characters, no markup).
+- **Records.** The nursery stores the profile in each record's own field `bp`; a record without it belongs to `a`, so everything recorded before profiles existed stays with the first baby without any migration. `bp` is never sent to a phone (`cPub` strips it) and never accepted from one (`vRec` refuses it).
+- **Room-level records.** Detected episodes (`epi`) and soothing sessions (`sth`) describe the room, not a baby. They have no profile and every profile's phones get them; feedback (`cfb`) works from any baby's history.
+- **Each connection has one active profile.** It starts as the one that device chose last, if still allowed, else the first it may see. The nursery checks every care message against it: `csync` returns only that profile's records (plus room-level ones); `cput` stamps new records with it and refuses (`gone`) an edit of another profile's record; `cdel`, `ctmr`, `cmilk`, `chack` and the older `log`/`edlog`/`unlog` refuse another profile's record. One running timer per kind and milk amounts are per profile. Changes go only to phones on that profile; deletion markers carry the profile too.
+- **Who sees which baby.** Owners see every baby. Each other device has an allowed list (`localStorage` `lullo-bpa`, per device id, tied to the time it was paired so a device removed and paired again starts afresh): missing means every baby, including ones added later. Viewers get no care data, as before. Owners change the list in Settings › Family › Babies.
+- **Deleting a baby** (owners, after a confirmation): the list loses it, its id is kept in `gone`, phones allowed only that baby must be changed first, phones on it move to another baby with a fresh copy, and every one of its records becomes a deletion marker in one commit. Records left under a profile that no longer exists are dropped by the hourly purge.
+- **Retention, Clear care history and Delete all data** stay nursery-wide.
+- **Reminders and routines** are per baby. Their locked-phone alert keeps its fixed text ("Care reminder from Lullo…") and goes only to phones allowed that baby. Names never go to ntfy.
+- **Backup and restore.** The nursery's backup lists the babies (`profiles`) and keeps each record's baby in a separate map (`bps`), never inside the records. A phone's backup names its one baby (`bp`). Restore adds a baby from the file if it isn't here, wasn't deleted here and there is room; records of a baby that still isn't here go to the first baby, so nothing restored is hidden. An existing record keeps its baby.
+
+### On the phone
+
+- The phone's copy belongs to one profile: it is saved in `lullo-cmeta` as `bp`. When the nursery gives the phone a different profile (a switch, a reload, a change of access, a deletion), the copy is wiped and the other baby's records are fetched, so a phone never shows one baby's entries under another's name. Changes still waiting to be sent then are set aside under Care › History (Discard only), never applied to the other baby.
+- The chosen baby and the list of names are remembered per nursery (`lullo-bpSel`), so names show offline.
+- Switching (the chips at the top of Care, shown when the phone may see more than one baby) is refused while changes are waiting to be sent or unsaved changes are unresolved.
+- Insights, the nap estimate, routine reminders and snoozes, CSV and printed reports all come from the copy, so they follow the baby shown. Files and printed reports carry the baby's name when there is more than one.
+
+### Messages
+
+| Message | Direction | Needs | Notes |
+|---|---|---|---|
+| `profs {list:[{id,n}], cur, why?}` | nursery → phone | `hist` | The babies this device may see and its active one. Sent after `hello`, after any change and in answer to `prof`, `pedit`, `pacc`; `why` says why a request was refused (`name`, `full`, `only`, `gone`, `owner`, `dflt`, `denied`, `storage`) |
+| `pacl {list:[{id,pr}]}` | nursery → owners | `manage` | Each non-owner device's allowed list (`pr: null` = all), separate so `devs` gains no keys |
+| `prof {id}` | phone → nursery | `hist` | Pick a baby; refused unless allowed |
+| `pedit {a, id?, n?}` | phone → nursery | `manage` | `a`: `add`, `ren`, `del` |
+| `pacc {id, pr}` | phone → nursery | `manage` | `pr`: 1–6 profile ids, or `null` for all. Owners' own access can't be restricted |
+
+A phone sends `prof`, `pedit` and `pacc` only after this nursery has sent `profs` in the session: an older nursery would count unknown messages against it. Before asking for care data a phone waits up to 1.5 s for `profs`; without it, it treats the nursery as older and asks for its one history. Older phones ignore `profs` and get the device's remembered baby, else the first.
+
 ## Permissions
 
 | Message | Needs | Owner | Parent / babysitter | Viewer |
@@ -74,6 +107,8 @@ phone                          nursery
 | `csync` (receive care data) | `hist` | ✓ | ✓ | ✗ |
 | `cput`, `cdel`, `ctmr`, `cmilk`, `chack` | `log` | ✓ | ✓ | ✗ |
 | `cret` | `manage` | ✓ | ✗ | ✗ |
+| `prof` (pick a baby) | `hist` | ✓ any baby | ✓ allowed babies | ✗ |
+| `pedit`, `pacc` (manage babies and access) | `manage` | ✓ | ✗ | ✗ |
 
 Care writes have their own rate limit (20 at once, then 4 per second). A babysitter's access is checked on every message: once it has expired the nursery removes the device and refuses the change. A removed or expired phone deletes its copy (`pcWipe`) when the nursery refuses it after authentication, or when its own saved expiry passes.
 
