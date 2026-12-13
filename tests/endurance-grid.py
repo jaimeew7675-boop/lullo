@@ -8,7 +8,8 @@ All cameras (?grid=1), which frames one live tile per camera. Every minute:
   must show Crying, the others must not, and the All cameras page must sound its alarm;
 - one camera in turn changes streaming quality (Automatic, Low, Standard, High, Audio only, back to Automatic);
 - every 6 minutes one tile is reloaded and must reconnect by itself within 60 s;
-- every tile's video must still be advancing (except a tile in Audio only), and every tile must report a state.
+- every tile's video must still be advancing, except tiles whose nursery is in Audio only, which must receive no video;
+  every tile must report a state.
 It records the All cameras page's JS heap, DOM nodes and CPU time (same-origin tiles share its renderer), each
 nursery's heap and open connections, and console errors.
 
@@ -90,19 +91,29 @@ async def run(minutes, cams):
             return {"heap_mb": round(m.get("JSHeapUsedSize", 0) / 1e6, 2), "nodes": int(m.get("Nodes", 0)), "task_s": round(m.get("TaskDuration", 0), 2)}
 
         samples, t0 = [], time.time()
-        cry_fail, cross_fail, alarm_fail, live_fail, state_fail, reload_fail, q_fail = [], [], [], [], [], [], []
-        audio_slot = None
+        cry_fail, cross_fail, alarm_fail, live_fail, state_fail, reload_fail, q_fail, audio_fail = [], [], [], [], [], [], [], []
         for minute in range(1, minutes + 1):
             k = (minute - 1) % cams  # the camera that cries this minute
             for n in ns:
                 await n.evaluate("window.__lullo.setSt('quiet')")
             await g.wait_for_timeout(1500)
             a0 = await g.evaluate("window.__lullo.GR.alarmAt||0")
-            await ns[k].evaluate("window.__lullo.setSt('fuss')")
+            # Clear the detector's counters first, as tests/e2e.py does: after 20 quiet seconds its next decision (once a
+            # second) is Quiet, which would undo a forced state within a second (the first 30-minute run missed one cry so).
+            await ns[k].evaluate("window.__lullo.N.hi=window.__lullo.N.mid=window.__lullo.N.low=0;window.__lullo.setSt('fuss')")
             await ns[k].wait_for_timeout(2000)
-            await ns[k].evaluate("window.__lullo.setSt('cry')")
+            await ns[k].evaluate("window.__lullo.N.hi=window.__lullo.N.mid=window.__lullo.N.low=0;window.__lullo.setSt('cry')")
+            tc = time.time()
             if not await e2e.wait_for(g, f"document.querySelector('.gt[data-slot=\"{k + 1}\"] .gst').dataset.k==='cry'", 6000):
-                cry_fail.append(minute)
+                # record what the tile showed instead, and whether (and when) Crying arrived later
+                gst = await g.evaluate(f"(()=>{{const t=document.querySelector('.gt[data-slot=\"{k + 1}\"]');return {{k:t.querySelector('.gst').dataset.k,w:t.querySelector('.gst').textContent,warn:t.querySelector('.gwarn').textContent}}}})()")
+                nst = await ns[k].evaluate("({st:window.__lullo.N.st,phones:window.__lullo.authed().length})")
+                tf = frame_of(g, k + 1)
+                tst = await tf.evaluate("({st:window.__lullo.C.st,hb:window.__lullo.C.hb,lost:window.__lullo.C.lost,auth:!!window.__lullo.C.auth})") if tf else None
+                late = await e2e.wait_for(g, f"document.querySelector('.gt[data-slot=\"{k + 1}\"] .gst').dataset.k==='cry'", 20000)
+                cry_fail.append({"minute": minute, "camera": k + 1, "tile": gst, "nursery": nst, "tile_phone": tst,
+                                 "cry_shown_after_s": round(time.time() - tc, 1) if late else None})
+                print("  cry not shown within 6 s:", cry_fail[-1], flush=True)
             st = await g.evaluate(TILE_STATES)
             if any(v == "cry" for s, v in st.items() if s != str(k + 1)):
                 cross_fail.append((minute, st))
@@ -118,9 +129,7 @@ async def run(minutes, cams):
                 try:
                     if await f.evaluate("!!window.__lullo.C.qi"):
                         await f.evaluate(f"window.__lullo.C.conn.send({{t:'qm',m:'{want}'}})")
-                        if await e2e.wait_for(ns[qk - 1], f"(window.__lullo.authed()[0]||{{}}).qm==='{want}'", 5000):
-                            audio_slot = qk if want == "audio" else (None if audio_slot == qk else audio_slot)
-                        else:
+                        if not await e2e.wait_for(ns[qk - 1], f"(window.__lullo.authed()[0]||{{}}).qm==='{want}'", 5000):
                             q_fail.append((minute, qk, want))
                 except Exception as e:  # a tile that is reloading
                     q_fail.append((minute, qk, want, str(e)[:60]))
@@ -131,8 +140,6 @@ async def run(minutes, cams):
                 await g.wait_for_timeout(3000)
                 if not await e2e.wait_for(g, f"['quiet','fuss'].includes(document.querySelector('.gt[data-slot=\"{rk}\"] .gst').dataset.k)", 60000):
                     reload_fail.append((minute, rk))
-                if audio_slot == rk:
-                    audio_slot = None if await ns[rk - 1].evaluate("(window.__lullo.authed()[0]||{}).qm!=='audio'") else rk
             # the rest of the minute in real time
             target = t0 + minute * 60
             while time.time() < target:
@@ -144,18 +151,23 @@ async def run(minutes, cams):
             live = {s: b.get(s, -1) > a.get(s, -1) >= 0 for s in b}
             states = await g.evaluate(TILE_STATES)
             s = {"minute": minute, "elapsed_s": round(time.time() - t0, 1), "grid": await metrics(gcdp), "states": states, "live": live,
-                 "audio_only_slot": audio_slot, "nurseries": []}
+                 "nurseries": []}
             for n, cdp in zip(ns, ncdps):
                 m = await metrics(cdp)
                 m.update(await n.evaluate("({phones:window.__lullo.authed().length,qm:(window.__lullo.authed()[0]||{}).qm||''})"))
                 s["nurseries"].append(m)
+            # Several cameras can be in Audio only at once; which ones comes from each nursery's own setting for this phone
+            audio = sorted(str(i + 1) for i, m in enumerate(s["nurseries"]) if m["qm"] == "audio")
+            s["audio_only"] = audio
             samples.append(s)
-            if not all(v or str(audio_slot) == sl for sl, v in live.items()) or len(live) != cams:
-                live_fail.append((minute, live, audio_slot))
+            if len(live) != cams or not all(v for sl, v in live.items() if sl not in audio):
+                live_fail.append((minute, live, audio))
+            if any(live.get(sl) for sl in audio):
+                audio_fail.append((minute, live, audio))
             if not all(v in ("quiet", "fuss") for v in states.values()):
                 state_fail.append((minute, states))
             print(f"[{s['elapsed_s'] / 60:6.1f} min] grid heap {s['grid']['heap_mb']} MB, nodes {s['grid']['nodes']} | states {states} | "
-                  f"live {live} (audio only: {audio_slot}) | nursery heaps {[x['heap_mb'] for x in s['nurseries']]} MB", flush=True)
+                  f"live {live} (audio only: {audio}) | nursery heaps {[x['heap_mb'] for x in s['nurseries']]} MB", flush=True)
         elapsed = time.time() - t0
         await browser.close()
 
@@ -167,10 +179,11 @@ async def run(minutes, cams):
 
     first = samples[min(len(samples) - 1, max(0, minutes // 6))]
     last = samples[-1]
-    check("every simulated cry showed on its own tile as Crying", not cry_fail, f"missed at minutes {cry_fail}")
+    check("every simulated cry showed on its own tile as Crying within 6 s", not cry_fail, str(cry_fail))
     check("crying never showed on another camera's tile", not cross_fail, str(cross_fail[:3]))
     check("All cameras sounded its alarm for every cry", not alarm_fail, f"missed at minutes {alarm_fail}")
-    check("every tile's video kept advancing at every sample (except the one in Audio only)", not live_fail, str(live_fail[:3]))
+    check("every tile's video kept advancing at every sample (except tiles in Audio only)", not live_fail, str(live_fail[:3]))
+    check("no video reached a tile whose nursery was in Audio only", not audio_fail, str(audio_fail[:3]))
     check("every tile reported Quiet or Fussing (connected) at every sample", not state_fail, str(state_fail[:3]))
     check("every reloaded tile reconnected by itself within 60 s", not reload_fail, str(reload_fail))
     check("every streaming-quality change from a tile reached its nursery", not q_fail, str(q_fail[:3]))

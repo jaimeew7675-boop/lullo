@@ -3382,12 +3382,17 @@ async def test_intel(browser):
     await a.evaluate("window.__lullo.IN.rtnCheck()")
     check("a due routine shows on Home with Snooze and Dismiss", await wait_for(a, "!document.querySelector('#rtnC').hidden&&/Vitamin drops/.test(document.querySelector('#rtnC').textContent)", 6000))
     await a.click(f"#rtnC [data-ia=rsn][data-id='{rid}']")
-    check("Snooze hides it on this phone only", await a.is_hidden("#rtnC") and await a.evaluate(f"JSON.parse(localStorage.getItem('lullo-rtnS'))['{rid}'].sn>Date.now()"))
+    # The 18:00 Bath routine saved above is also due between 18:00 and 19:00 in the test's time zone, so check
+    # this routine's own row, and that the card hides when no other routine is due (it failed in CI at 23:06 UTC).
+    gone = f"(()=>{{const c=document.querySelector('#rtnC');return !c.querySelector('[data-id=\"{rid}\"]')&&(c.hidden||[...c.querySelectorAll('[data-ia=rsn]')].length>0)}})()"
+    others = "window.__lullo.IN.dueN()"  # due routines still showing; a snoozed or dismissed one isn't counted
+    check("Snooze hides it on this phone only", await a.evaluate(gone) and await a.evaluate(f"JSON.parse(localStorage.getItem('lullo-rtnS'))['{rid}'].sn>Date.now()")
+          and (await a.evaluate(others) != 0 or await a.is_hidden("#rtnC")), await a.evaluate(others))
     await b.click("#nav [data-tab=home]")
     await b.evaluate("window.__lullo.IN.rtnCheck()")
-    check("other phones still show it", await wait_for(b, "!document.querySelector('#rtnC').hidden", 5000))
+    check("other phones still show it", await wait_for(b, f"!document.querySelector('#rtnC').hidden&&!!document.querySelector('#rtnC [data-id=\"{rid}\"]')", 5000))
     await b.click(f"#rtnC [data-ia=rdm][data-id='{rid}']")
-    check("Dismiss hides it until the next day", await b.is_hidden("#rtnC"))
+    check("Dismiss hides it until the next day", await b.evaluate(gone) and (await b.evaluate(others) != 0 or await b.is_hidden("#rtnC")), await b.evaluate(others))
     for bad_r in ({"tm": 1440}, {"ca": "bogus"}, {"nm": "x" * 61}, {"dw": 0}, {"dw": 128}, {"on": "yes"}):
         ans = await put(a, dict({"id": rop(16), "k": "rtn", "t": await n.evaluate("Date.now()"), "nm": "R", "ca": "custom", "tm": 600}, **bad_r))
         check(f"a routine with a bad value is refused: {list(bad_r)[0]}", ans is None or ans.get("t") == "cno", str(ans))
