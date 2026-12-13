@@ -390,7 +390,7 @@ async def test_security(browser):
     styled = await pg.evaluate("""(()=>{const d=document.createElement('div');d.innerHTML='<p id=__s style="display:none">x</p><style>#goN{display:none}</style>';
       document.body.appendChild(d);return [getComputedStyle(document.getElementById('__s')).display!=='none',getComputedStyle(document.querySelector('#goN')).display!=='none']})()""")
     check("injected inline styles and style elements are blocked by the CSP (no style-src 'unsafe-inline')", all(styled), str(styled))
-    check("the page's own styles still apply", await pg.evaluate("getComputedStyle(document.querySelector('.mt8')).marginTop==='8px'&&['rgb(21, 17, 27)','rgb(246, 239, 230)'].includes(getComputedStyle(document.body).backgroundColor)"))
+    check("the page's own styles still apply", await pg.evaluate("getComputedStyle(document.querySelector('.mt8')).marginTop==='8px'&&['rgb(15, 23, 36)','rgb(238, 242, 248)'].includes(getComputedStyle(document.body).backgroundColor)"))
     await pg.click("#goN")
     await pg.click("#allowCam")  # pairing starts here, so the check covers the nursery's real traffic
     await pg.wait_for_timeout(2500)
