@@ -390,7 +390,7 @@ async def test_security(browser):
     styled = await pg.evaluate("""(()=>{const d=document.createElement('div');d.innerHTML='<p id=__s style="display:none">x</p><style>#goN{display:none}</style>';
       document.body.appendChild(d);return [getComputedStyle(document.getElementById('__s')).display!=='none',getComputedStyle(document.querySelector('#goN')).display!=='none']})()""")
     check("injected inline styles and style elements are blocked by the CSP (no style-src 'unsafe-inline')", all(styled), str(styled))
-    check("the page's own styles still apply", await pg.evaluate("getComputedStyle(document.querySelector('.mt8')).marginTop==='8px'&&['rgb(21, 17, 27)','rgb(246, 239, 230)'].includes(getComputedStyle(document.body).backgroundColor)"))
+    check("the page's own styles still apply", await pg.evaluate("getComputedStyle(document.querySelector('.mt8')).marginTop==='8px'&&['rgb(15, 23, 36)','rgb(238, 242, 248)'].includes(getComputedStyle(document.body).backgroundColor)"))
     await pg.click("#goN")
     await pg.click("#allowCam")  # pairing starts here, so the check covers the nursery's real traffic
     await pg.wait_for_timeout(2500)
@@ -1467,8 +1467,16 @@ VSENDER = """(()=>{const p=window.__lullo.authed()[0];if(!p||!p.call)return null
 async def pair_second(page, n2, ask_choice="#askOk"):
     """Open a second nursery's invite on a phone that already watches one: Lullo asks whether to add it as another camera."""
     link = await invite_link(n2)
-    await page.goto(link)
-    asked = await wait_for(page, "!!document.querySelector('#ask[open]')", 8000)
+    await page.goto(link)  # same document: only the fragment changes, so Lullo reloads itself to handle the invite
+    asked = False
+    for _ in range(40):
+        try:
+            if await page.evaluate("!!document.querySelector('#ask[open]')"):
+                asked = True
+                break
+        except Exception:
+            pass  # the page is reloading
+        await page.wait_for_timeout(200)
     if asked:
         await page.click(ask_choice)
     req = await wait_for(n2, "!!document.querySelector('#pendL [data-acc]')", 30000)
