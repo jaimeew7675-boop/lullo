@@ -17,6 +17,10 @@ Expect an acknowledgement within 7 days. Critical issues (someone outside the ho
 
 Only the live version at https://jaimeew7675-boop.github.io/lullo/ is supported. Devices update themselves when idle. A test copy served from a `/preview/` folder shows TEST VERSION and isn't supported for real monitoring.
 
+## How the code is protected
+
+`main` is the live app. The repository is meant to be set up so that every change reaches it through a pull request with green tests: no direct pushes, force pushes or deletion, and no bypass, even for the owner. Dependabot alerts, private vulnerability reporting, secret scanning and push protection should be on, and the workflows run with a read-only token and actions pinned to commits. The owner applies these settings by hand; the steps and what is still to do are in [docs/BRANCH_PROTECTION.md](docs/BRANCH_PROTECTION.md). Check with `python3 tools/check-protection.py`.
+
 ## What Lullo protects, and what it doesn't
 
 See [docs/SECURITY_ARCHITECTURE.md](docs/SECURITY_ARCHITECTURE.md) and [docs/THREAT_MODEL.md](docs/THREAT_MODEL.md). In short:
