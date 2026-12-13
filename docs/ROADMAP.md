@@ -2,10 +2,10 @@
 
 This is the maintained plan for Lullo. Update it whenever a phase changes status.
 
-**Status words:** Implemented (built and covered by automated tests), Verified (also confirmed by the owner on real devices), In progress, Planned, Blocked.
-Automated browser tests are not real-device verification. As of 8 December 2026 **no feature is marked Verified**, because the physical-device checklist in `docs/MANUAL_DEVICE_TESTING.md` has not been run yet. Phases 4 and 5 were released on 7 December 2026 and Phase 6 on 8 December 2026 by the owner's decision with that checklist still outstanding.
+**Status words:** Implemented (built and covered by automated tests), Released (on the live site, with the date and version), Verified (also confirmed by the owner on real devices), In progress, Planned, Blocked. Each is separate: released doesn't mean verified.
+Automated browser tests are not real-device verification. As of 13 December 2026 **no feature is marked Verified**, because the physical-device checklist in `docs/MANUAL_DEVICE_TESTING.md` has not been run yet. Phases 4 and 5 were released on 7 December 2026, Phase 6 on 8 December 2026 and Phase 7 on 11 December 2026, each by the owner's decision with that checklist still outstanding.
 
-**Production:** `2026.12.08-6` (Phase 6, released 8 December 2026) at https://jaimeew7675-boop.github.io/lullo/.
+**Production:** `2026.12.11-2` (Phase 7 with the Phase 7A fix, released 11 December 2026; pull request jaimeew7675-boop/lullo#9, merged as `ffdc327`) at https://jaimeew7675-boop.github.io/lullo/.
 
 Lullo is not a medical device and does not monitor breathing. No phase changes that. Intelligent features (Phase 7) are estimates and observations, never diagnoses or guarantees.
 
@@ -18,7 +18,7 @@ Lullo is not a medical device and does not monitor breathing. No phase changes t
 | 5 | Complete UI/UX overhaul | Implemented; released 7 Dec 2026 (`2026.12.06-8`); not Verified (owner device tests outstanding) |
 | 6 | Advanced baby care | Implemented; released 8 Dec 2026 (`2026.12.08-6`); not Verified (owner device tests outstanding) |
 | 7 | Lullo Intelligence | Implemented; released 11 Dec 2026 (`2026.12.11-2`, with the Phase 7A connection fix F32); not Verified (owner device tests outstanding). Sound analysis experimental and off by default |
-| 8 | Advanced monitoring | Planned (some parts already exist) |
+| 8 | Advanced monitoring | In progress (started after the Phase 7 release); nothing released. Some parts already exist from earlier phases |
 | 9 | Independent infrastructure | Planned; needs owner decision on spending |
 | 10 | Native applications | Planned; needs developer accounts |
 | 11 | Commercial release | Planned; blocked on Phases 4, 9 and 10 |
@@ -94,8 +94,8 @@ Lullo is not a medical device and does not monitor breathing. No phase changes t
 - **Acceptance criteria:** every result is labelled as recorded, detected or estimated; the user can correct it; nothing is sent off the device. Met in automated tests (`intel` group); see `docs/PHASE_7_TEST_RESULTS.md`.
 - **Security requirements:** on-device processing only; no audio leaves the nursery for analysis. Met: three new messages (`sai`, `cfb`, `sactl`) with schemas, permissions and tests; `docs/THREAT_MODEL.md` (Phase 7).
 - **Testing:** labelled test recordings, false-positive rates published: synthetic only so far (`docs/INTELLIGENCE_ACCURACY.md`). **Not met for real crying:** no consented real recordings were available, so sound analysis stays experimental and off by default.
-- **Phase 7A stabilization (11 Dec 2026):** the intermittent connection failure before the nursery's challenge was traced to two Chromium WebRTC behaviours and fixed in the nursery (F32; production Phase 6 has the same problem and gets the fix with this release); qrcode-generator 1.5.2 merged; full regression 520/520.
-- **Complexity:** High. **Status:** Implemented; released 11 Dec 2026 (`2026.12.11-2`), not Verified. Report: `docs/PHASE_7_REPORT.md`. **Blockers:** owner device tests (`docs/MANUAL_DEVICE_TESTING.md`, tests 12 and 13, including 13.13 for the connection fix; tests 1–11 also outstanding); a consented, licensed set of real infant recordings before sound analysis could leave experimental status.
+- **Phase 7A stabilization (11 Dec 2026):** the intermittent connection failure before the nursery's challenge was traced to two Chromium WebRTC behaviours and fixed in the nursery (F32; Phase 6 `2026.12.08-6` had the same problem and got the fix with this release); qrcode-generator 1.5.2 merged; full regression 520/520.
+- **Complexity:** High. **Status:** Implemented; released 11 Dec 2026 (`2026.12.11-2`, jaimeew7675-boop/lullo#9, `ffdc327`; release check and live test 7/7 on the live site), not Verified. Report: `docs/PHASE_7_REPORT.md`. **Blockers:** owner device tests (`docs/MANUAL_DEVICE_TESTING.md`, tests 12 and 13, including 13.13 for the connection fix; tests 1–11 also outstanding); a consented, licensed set of real infant recordings before sound analysis could leave experimental status.
 
 ## Phase 8: Advanced monitoring
 
@@ -105,7 +105,7 @@ Lullo is not a medical device and does not monitor breathing. No phase changes t
 - **Acceptance criteria:** each feature has health reporting so a failure is never shown as normal.
 - **Security requirements:** each new stream is bound to the session and held back until verified, like today's calls.
 - **Testing:** media binding tests per stream; endurance tests.
-- **Complexity:** Medium–High. **Status:** Planned (partly implemented). **Blockers:** none technical.
+- **Complexity:** Medium–High. **Status:** In progress since the Phase 7 release; the items ticked above come from earlier phases, nothing from Phase 8 is released. **Blockers:** none technical. Carried over from Phase 7: the open CI cross-browser stalls (`docs/PHASE_7_TEST_RESULTS.md`).
 
 ## Phase 9: Independent infrastructure
 

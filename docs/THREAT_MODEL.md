@@ -140,7 +140,7 @@ Severity scale: **Critical** (an outsider can watch, listen to or control the nu
 ### F15. Deployment: `main` is unprotected; anyone with push access deploys instantly — Medium, Confirmed
 
 - GitHub API: `main` has no branch protection or rulesets. Secret scanning and push protection are enabled; Dependabot security updates are disabled. Pages and Actions settings could not be read from this environment.
-- **Remediation (owner decision):** protect `main` (pull request + passing checks), enable Dependabot alerts, use 2FA. A CI workflow is added in this branch.
+- **Remediation (owner decision):** protect `main` (pull request + passing checks), enable Dependabot alerts, use 2FA. A CI workflow is added in this branch. Still open on 13 December 2026; the steps are in `docs/BRANCH_PROTECTION.md`.
 
 ### F16. Metadata exposure to infrastructure — Informational
 
@@ -241,7 +241,7 @@ Phase 5 changed how Lullo looks and is organised. Pairing, keys, invites, the ha
 ### F29. The live picture collapsed when the video went stale — Low (reliability), Confirmed, Fixed
 
 - **Issue (pre-existing, Phase 4):** the picture's container and the "Not live" label both used the class name `stale`, so when the video went stale (a lost connection or frozen video) the picture shrank to a small box. The Not live label and the lost-connection warning still showed. Found during the Phase 5 review (commit 5409662).
-- **Fix:** the container's state class is `is-stale`. **Verification:** `ui`: with the connection lost, the picture keeps its size and shows Not live. The live site (`2026.12.04-3`) and the Phase 4 candidate still have it; fixing it on `phase-4-rc` is the owner's choice.
+- **Fix:** the container's state class is `is-stale`. **Verification:** `ui`: with the connection lost, the picture keeps its size and shows Not live. When found, the live site (`2026.12.04-3`) and the Phase 4 candidate still had it. The fix was released with Phase 5 (`2026.12.06-8`, 7 December 2026).
 
 ## Phase 6 (care tracker, 2026.12.08-6)
 
@@ -282,7 +282,7 @@ Phase 7 adds insights worked out on each phone from the care diary, detected cry
 - **Issue (found during Phase 7 development, never released):** the nursery's sound analysis card used a date helper before it was defined, so with analysis on and a room profile saved, the script stopped on reload.
 - **Fix:** the card formats the date itself. **Verification:** `intel` (reload with analysis on).
 
-### F32. A new connection could stall before the nursery's challenge — Medium (reliability), Confirmed, Fixed in `2026.12.11-2`; also present in production `2026.12.08-6`
+### F32. A new connection could stall before the nursery's challenge — Medium (reliability), Confirmed, Fixed in `2026.12.11-2` (released 11 December 2026); also present in `2026.12.08-6`, production until then
 
 - **Issue:** now and then a phone's new data connection got no challenge (`chal`) from the nursery, so it waited in silence until its own rebuild (12–15 s). Seen first as an intermittent failure in the `attacks` test group. Measured on a loaded 4-core machine: about 3–5 % of connections (P7 9/250, 9/200, 6/200; released Phase 6 7/200); none in 300 cycles on an idle machine. Two causes in Chromium (158), both shown with `getStats` and a wrapped `RTCPeerConnection`:
   - **A, the first message is lost.** The challenge was sent in the same moment the channel reported "open". Chromium accepted it without an error and never sent it (`messagesSent` stayed 0); a probe sent seconds later on the same channel arrived.
@@ -314,7 +314,7 @@ Phase 7 adds insights worked out on each phone from the care diary, detected cry
 | F12 Alert topics leaked / bearer topics | Medium | **Fixed** (topics remain bearer secrets by ntfy's design) | `data`: 129-bit topics, rotation, removal; `extras`: not shared |
 | F13 No clear-down; unbounded retention | Low | **Fixed** | `data`: clear history, delete all, migration |
 | F14 No volume/light limits | Low | **Mitigated** | Gain cap 0.7, default 40%, light rate limit; real loudness not verified |
-| F15 `main` unprotected | Medium | **Open** (owner decision) | Branch protection not enabled; changing repository settings from this session was refused, so the owner must do it in GitHub settings; CI workflow and Dependabot config added on the branch |
+| F15 `main` unprotected | Medium | **Open** (owner decision) | Branch protection not enabled (checked through the GitHub API on 13 December 2026); changing repository settings from a Claude session was refused, so the owner must do it in GitHub settings: steps in `docs/BRANCH_PROTECTION.md`. CI workflow and Dependabot config are in place |
 | F16 Metadata to infrastructure | Info | **Accepted**, documented in PRIVACY.md | |
 | F17 Storage not encrypted by Lullo | Info | **Accepted**, documented; private keys non-extractable | `data`: key non-extractable |
 | F18 Unverified deny silenced alarm | High | **Fixed** | `fake` |
@@ -331,4 +331,4 @@ Phase 7 adds insights worked out on each phone from the care diary, detected cry
 | F27 First connection attempt could stall forever | Medium (reliability) | **Fixed** (RC) | `stall` |
 | F28 Data saver could freeze video in WebKit | Medium (reliability) | **Fixed** (RC); Safari on iPad not verified | `saver`, `compat` |
 
-Findings F24–F28 are fixed on the release candidate (`phase-4-rc`), not yet on the live site, which runs 2026.12.04-3.
+Findings F24–F28 were fixed on the release candidate (`phase-4-rc`) and released in `2026.12.06-4` on 7 December 2026. Later findings F29 (Phase 5), F30 (Phase 6), F31 and F32 (Phase 7) are fixed, and the fixes are on the live site; see their sections above. The live site runs `2026.12.11-2` (released 11 December 2026). F15 and F22 are still open. None of this is verified on real devices (`docs/MANUAL_DEVICE_TESTING.md`).

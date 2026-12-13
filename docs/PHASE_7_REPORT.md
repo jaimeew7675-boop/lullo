@@ -1,6 +1,10 @@
 # Phase 7 report: Lullo Intelligence
 
-Version `2026.12.11-2` (Phase 7 `2026.12.10-4` plus the Phase 7A stabilization), built on `2026.12.08-6` (`main` at `d223f5a`). **Released on 11 December 2026** with the owner's approval (jaimeew7675-boop/lullo#9, `ffdc327`); the live test passed 7/7 on the live site. The preview was not published. Real-device tests are still outstanding (below).
+Version `2026.12.11-2` (Phase 7 `2026.12.10-4` plus the Phase 7A stabilization), built on `2026.12.08-6` (`main` at `d223f5a`).
+
+- **Implemented:** everything below, on branch `phase-7-intelligence`.
+- **Released:** on 11 December 2026 with the owner's approval (jaimeew7675-boop/lullo#9, merged as `ffdc327`); see "Release record". The preview was not published.
+- **Verified on physical devices:** no. Real-device tests are still outstanding (below).
 
 Lullo is not a medical device and does not monitor breathing. Phase 7 makes no diagnosis and doesn't detect emergencies. It makes no claim about SIDS, doesn't explain why a baby cries, and doesn't replace an adult watching the baby. It shows observations and estimates from what caregivers record and what the existing detector hears, each one labelled as such.
 
@@ -25,7 +29,7 @@ Lullo is not a medical device and does not monitor breathing. Phase 7 makes no d
 - **Routines:** morning, bedtime, feeding, pumping, tummy time, bath, handoff or custom. Suggestions from records are applied only after review. Snooze and Dismiss work per phone. An optional locked-phone alert carries no details. The app explains what a browser can't do while closed.
 - **Settings › Intelligence:** per-phone switches, a review of what is used, and the estimate shift. Owners can also turn sound analysis on or off, learn the room, reset what it learned, and clear intelligence history. Deleting records deletes what was learned from them; nothing derived is kept on phones.
 - **Security:** three new messages and three new record kinds, each with a schema, a permission, limits and tests. Viewers get no insights or episodes, and phones can't forge detected records. Older phones and nurseries keep working.
-- **Phase 7A stabilization:** the intermittent connection failure before the nursery's challenge is found and fixed at its cause (F32, below). It also affects the released Phase 6. qrcode-generator 1.5.2 is merged in (the served file is unchanged).
+- **Phase 7A stabilization:** the intermittent connection failure before the nursery's challenge is found and fixed at its cause (F32, below). It also affected Phase 6 (`2026.12.08-6`), production until this release. qrcode-generator 1.5.2 is merged in (the served file is unchanged).
 - **Tests:** a new `intel` group, the synthetic accuracy evaluation, and the full regression: **520/520** on `2026.12.11-2` (`attacks` 75, `intel` 84, `care` 88); cross-browser 182/182. Details: [PHASE_7_TEST_RESULTS.md](PHASE_7_TEST_RESULTS.md).
 - **Screenshots:** [PHASE_7_SCREENSHOTS.md](PHASE_7_SCREENSHOTS.md) (synthetic data, fake camera and microphone, simulated crying).
 - **Not verified:** no real device ([MANUAL_DEVICE_TESTING.md](MANUAL_DEVICE_TESTING.md), test 13, plus tests 1–12 still outstanding from earlier phases) and no real infant recordings.
@@ -122,7 +126,7 @@ The full list is in [THREAT_MODEL.md](THREAT_MODEL.md) (Phase 7). In short:
 | Markup | Recorded values escaped; no `style` attributes; CSP unchanged apart from the hashes | `intel`, `security`, `a11y` |
 
 **Findings:**
-- **F32 (Medium, reliability; also in production `2026.12.08-6`; fixed in Phase 7A).** Now and then a newly connected phone got no challenge and waited 12–15 s for its own retry: about 3–5 % of connections on a busy computer. Two causes in Chromium's WebRTC: a message sent at the very moment the channel opens can be silently lost, and the channel can report "open" twice, which the nursery took for a second connection and closed. The nursery now sends the challenge 100 ms after open and repeats the same challenge until the phone answers, and treats a repeated "open" as the same connection. Nothing new is sent before authentication. Under the same load: 0 of 300 connections missed, against 6–10 per 200–250 before. Two tests reproduce each cause on purpose. [Details](PHASE_7_TEST_RESULTS.md#f32-a-connection-that-stalled-before-the-challenge-root-cause-found-and-fixed-phase-7a).
+- **F32 (Medium, reliability; also in `2026.12.08-6`, production until 11 December 2026; fixed in Phase 7A).** Now and then a newly connected phone got no challenge and waited 12–15 s for its own retry: about 3–5 % of connections on a busy computer. Two causes in Chromium's WebRTC: a message sent at the very moment the channel opens can be silently lost, and the channel can report "open" twice, which the nursery took for a second connection and closed. The nursery now sends the challenge 100 ms after open and repeats the same challenge until the phone answers, and treats a repeated "open" as the same connection. Nothing new is sent before authentication. Under the same load: 0 of 300 connections missed, against 6–10 per 200–250 before. Two tests reproduce each cause on purpose. [Details](PHASE_7_TEST_RESULTS.md#f32-a-connection-that-stalled-before-the-challenge-root-cause-found-and-fixed-phase-7a).
 - **F31 (Medium, reliability; never released).** With analysis on and a room learned, the nursery page would stop on reload: a date helper was used before it was defined. Fixed, and a test was added.
 - **Accessibility (Low, since Phase 5).** Below 380 px the live toolbar buttons lost their names for screen readers. Fixed.
 
@@ -137,7 +141,8 @@ No new outside service was added, and nothing new leaves the house apart from th
 | Cross-browser: every pair of Chromium, Firefox and WebKit (`bash tests/run.sh compat`), with a care check and a Phase 7 check in each | **182/182** on `2026.12.11-2` (also on `2026.12.10-2`). One CI run timed out reloading a WebKit phone page; see [test results](PHASE_7_TEST_RESULTS.md) |
 | Endurance in real time, sound analysis on | **PASS**, 13/13 over 60.1 minutes on `2026.12.11-2` (run 7c), as on `2026.12.10-4` (run 7b). The first Phase 7 run's cry check was faulty and has been fixed; [details](PERFORMANCE_REPORT.md) |
 | Vendored libraries, secret scan with history, `npm audit`, CSP hashes | All pass on `2026.12.11-2` (after `npm ci`, with qrcode-generator 1.5.2): libraries byte-identical to npm with matching SRI, no secrets, 0 vulnerabilities, hashes up to date |
-| CI on the pull request | **Green** on jaimeew7675-boop/lullo#9: end-to-end, security, accessibility and mobile; cross-browser (Firefox, WebKit, Edge); supply chain, secrets and CSP |
+| CI on the pull request | **Green** on the final commit of jaimeew7675-boop/lullo#9: end-to-end, security, accessibility and mobile; cross-browser (Firefox, WebKit, Edge); supply chain, secrets and CSP. Earlier pull-request runs had two cross-browser stalls and one WebKit reload timeout, still open ([details](PHASE_7_TEST_RESULTS.md#ci-cross-browser-stalls-open)) |
+| After release, on `main` (`ffdc327`) | `tests` workflow green; release check workflow (live test against the site) green; live test by hand against the live site **7/7** |
 
 Bugs the tests and the screenshot review found are listed in [PHASE_7_TEST_RESULTS.md](PHASE_7_TEST_RESULTS.md#bugs-found-by-the-tests-and-fixed). The ones caregivers would have seen:
 - the nursery stopping on reload with analysis on (F31)
@@ -151,7 +156,7 @@ All were fixed before this pull request.
 
 ## Performance
 
-Monitoring costs the same as before. The setup was `tests/perf.py --seconds 60`, two runs of each, alternating: production `2026.12.08-6`, Phase 7 with analysis off, and Phase 7 with analysis on. Details: [PERFORMANCE_REPORT.md](PERFORMANCE_REPORT.md).
+Monitoring costs the same as before. The setup was `tests/perf.py --seconds 60`, two runs of each, alternating: `2026.12.08-6` (production at the time), Phase 7 with analysis off, and Phase 7 with analysis on. Details: [PERFORMANCE_REPORT.md](PERFORMANCE_REPORT.md).
 
 | Scenario | Nursery CPU % | Phone CPU % | Nursery heap MB | Phone heap MB | Phone kbit/s |
 |---|---|---|---|---|---|
@@ -195,8 +200,9 @@ Monitoring costs the same as before. The setup was `tests/perf.py --seconds 60`,
 | 13.10 | Clear intelligence history |
 | 13.11 | Night theme in a dark room |
 | 13.12 | VoiceOver on Insights and "What happened?" |
+| 13.13 | The connection fix (F32): reopening Lullo on the iPhone 10 times, and switching between Wi-Fi and mobile data |
 
-**Still outstanding from earlier phases:** tests 1–12, including the Phase 6 care diary (test 12) and the Phase 5 interface (test 11). None of them has been run on the owner's devices yet. Phase 7 doesn't replace them.
+**Still outstanding from earlier phases:** tests 1–12, including the Phase 6 care diary (test 12) and the Phase 5 interface (test 11). None of them has been run on the owner's devices yet. All of them apply to the live version. Phase 7 doesn't replace them.
 
 ## Migration
 
@@ -206,7 +212,7 @@ Monitoring costs the same as before. The setup was `tests/perf.py --seconds 60`,
 
 ## Rollback
 
-Revert the Phase 7 merge on `main` with a **higher `VER`**.
+Revert the Phase 7 merge (`ffdc327`) through a pull request into `main` (never a direct push; `docs/RELEASE_CHECKLIST.md`), with a **higher `VER`**.
 - Phase 6 code ignores the new record kinds: they stay in the nursery's IndexedDB, unread, until retention removes them or history is cleared. It also ignores `lullo-sa` and the phones' `lullo-rtnS` / `lullo-fbX`.
 - Care entries, pairings and keys are untouched.
 - No re-pairing is needed.
@@ -220,11 +226,28 @@ Revert the Phase 7 merge on `main` with a **higher `VER`**.
 | Alerts not suppressed | PASS | No code path from analysis or feedback into the detector; tested with analysis on |
 | Security | PASS | New messages with schemas, permissions, limits and tests; viewers get nothing; older versions handled; no new services |
 | Performance | PASS | Monitoring CPU and bitrate unchanged; memory +0.3–0.4 MB |
-| Automated tests and CI | PASS | 520/520 on `2026.12.11-2`; the Phase 7 intermittent failure is fixed at its cause (F32), 0 of 300 under load; `intel` 84/84; cross-browser 182/182; endurance 13/13 over 60 minutes with analysis on (`2026.12.11-2`); CI green on the pull request (one cross-browser job timed out reloading a WebKit page and passed on re-run) |
+| Automated tests and CI | PASS | 520/520 on `2026.12.11-2`; the Phase 7 intermittent failure is fixed at its cause (F32), 0 of 300 under load; `intel` 84/84; cross-browser 182/182; endurance 13/13 over 60 minutes with analysis on (`2026.12.11-2`); CI green on the final pull-request commit and on `main` after the merge. Open: CI cross-browser stalls in earlier pull-request runs (two in Firefox nursery + WebKit phone, one WebKit reload timeout), not reproduced locally, carried into Phase 8 |
 | Accessibility | PARTIAL | axe clean in three themes and in Firefox and WebKit, 320 px reflow; no real screen reader |
 | Mobile | PARTIAL | Emulated sizes only |
-| Production readiness | NOT VERIFIED | Needs the owner's approval and device tests 13 (including 13.13 for F32) and 1–12 |
+| Production readiness | RELEASED, NOT VERIFIED | Released 11 December 2026 (`2026.12.11-2`) with the owner's approval. Device tests outstanding: 13 (including 13.13 for F32) and 1–12 |
 
-## Not started
+## Release record
 
-Phase 8 (advanced monitoring: multiple cameras, zoom, multiple baby profiles and so on) has not been started.
+| Item | Value |
+|---|---|
+| Version on the live site | `2026.12.11-2` (https://jaimeew7675-boop.github.io/lullo/) |
+| Released | 11 December 2026, with the owner's approval |
+| Pull request | jaimeew7675-boop/lullo#9, from `phase-7-intelligence`, squash-merged into `main` |
+| Merge commit | `ffdc327` |
+| GitHub Pages | served the new version about a minute after the merge |
+| `tests` workflow on `main` (`ffdc327`) | green |
+| Release check workflow (live test against the site) | green on `ffdc327` |
+| Live test by hand (`python3 tests/e2e.py live`) | 7/7 on the local copy before the merge, and 7/7 against the live site after it |
+| Real-device tests | none run yet (`docs/MANUAL_DEVICE_TESTING.md`, tests 1–13) |
+| Open after release | CI cross-browser stalls ([details](PHASE_7_TEST_RESULTS.md#ci-cross-browser-stalls-open)), carried into Phase 8 |
+
+This record was written after the merge. A direct push of it to `main` was refused, so it reaches `main` with the Phase 8 pull request, as `docs/RELEASE_CHECKLIST.md` now asks.
+
+## After this phase
+
+Phase 8 (advanced monitoring: multiple cameras, zoom, multiple baby profiles and so on) started after this release. None of it is in `2026.12.11-2`.

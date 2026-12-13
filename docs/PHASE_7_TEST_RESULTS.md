@@ -1,6 +1,6 @@
 # Phase 7 test results
 
-Final regression on `0bbf36d` (version `2026.12.11-2`: Phase 7 plus the Phase 7A connection fix, F32), branch `phase-7-intelligence`, 11 December 2026. The Phase 7 results from 10 December (`2026.12.10-4`) are kept below where they still apply. These are automated browser tests on Linux:
+Final regression on `0bbf36d` (version `2026.12.11-2`: Phase 7 plus the Phase 7A connection fix, F32), branch `phase-7-intelligence`, 11 December 2026. **Released** the same day (jaimeew7675-boop/lullo#9, merged as `ffdc327`; see "Release record"). **Not verified on physical devices.** The Phase 7 results from 10 December (`2026.12.10-4`) are kept below where they still apply. These are automated browser tests on Linux:
 - fake cameras and microphones
 - local PeerJS and static servers
 - made-up care entries
@@ -14,7 +14,8 @@ Final regression on `0bbf36d` (version `2026.12.11-2`: Phase 7 plus the Phase 7A
 |---|---|---|
 | Playwright Chromium, every group, on `2026.12.11-2` | `CHROME=/opt/pw-browsers/chromium bash tests/run.sh` | **520/520**: `attacks` 75 (57 before, plus 8 for a lost challenge and 10 for a channel that opens twice), `intel` 84, `care` 88, every other group as before. No `NOTE` lines. On `2026.12.10-4` it was 501/502, the failure being F32 |
 | Live test through the real PeerJS cloud | `python3 tests/e2e.py live`, local copy and then the live site after release | **7/7** both times on `2026.12.11-2`; the release check workflow on `main` (`ffdc327`) was green |
-| Connection stress under CPU load (not in the repository; F32) | connect → challenge → refusal, 6 busy loops on 4 cores | **0 of 300** connections without a challenge on `2026.12.11-2`; 6–10 per 200–250 before the fix, 7 of 200 on released Phase 6. See [F32](#f32-a-connection-that-stalled-before-the-challenge-root-cause-found-and-fixed-phase-7a) |
+| CI | GitHub Actions `tests` workflow | Green on the final pull-request commit and on `main` at `ffdc327` (all three jobs). Earlier pull-request runs: see [CI cross-browser stalls](#ci-cross-browser-stalls-open) |
+| Connection stress under CPU load (not in the repository; F32) | connect → challenge → refusal, 6 busy loops on 4 cores | **0 of 300** connections without a challenge on `2026.12.11-2`; 6–10 per 200–250 before the fix, 7 of 200 on Phase 6 (`2026.12.08-6`). See [F32](#f32-a-connection-that-stalled-before-the-challenge-root-cause-found-and-fixed-phase-7a) |
 | `attacks` group repeated | `bash tests/run.sh attacks`, 10 times on `2026.12.11-2` | **10 of 10 runs passed 75/75**, no `NOTE` lines; runs 5–10 with a 60-minute endurance test running at the same time. Before the fix (`2026.12.10-4`): 35 of 39 runs passed, 4 hit F32 |
 | Cross-browser pairs (Chromium, Firefox, WebKit), with a care check and a Phase 7 check in every pair | `bash tests/run.sh compat` on `2026.12.11-2` | **182/182**, all 8 engine pairs. In each pair, sound analysis runs on the nursery's engine, a detected episode reaches the phone and Insights draws it. axe-core is clean on Care › Insights in Firefox and WebKit. CI's cross-browser job failed once on this code: a WebKit phone page's `reload()` in Playwright timed out after 30 s ("Chromium nursery + WebKit phone: ran to the end"); every check before it passed, and the same job passed in the other CI run of the same commit. Locally that pair then passed 5 more times out of 5 (21/21 each). The CI re-run of that job passed. The same reload timeout happened once before Phase 7A (`d3bcf88`). See [CI cross-browser stalls](#ci-cross-browser-stalls-open). |
 | Sound analysis accuracy, held-out synthetic test set (170 clips, run once with frozen weights) | `tools/sound-eval.py` | See below and `docs/INTELLIGENCE_ACCURACY.md` |
@@ -111,7 +112,7 @@ Each was fixed in the app or the test, and the affected groups were rerun. No ch
 - **A: the first message is lost.** The nursery sent the challenge in the moment the channel reported "open". `send` returned without an error, but the nursery's `messagesSent` stayed 0 and the phone's `messagesReceived` stayed 0. A probe sent seconds later on the same channel arrived.
 - **B: "open" fires twice.** On some connections the nursery's data channel fired `open` twice. PeerJS passes both on. The nursery's handler took the second for a new connection from a peer id it already held and closed the connection, its own.
 
-**Production Phase 6 has the same problem.** The handler and the immediate send are unchanged since protocol 2. Released `2026.12.08-6` under the same load: 7 misses in 200 cycles. The new double-open test (below) also fails on `2026.12.08-6`: the challenge arrives, then the nursery closes the connection.
+**Phase 6 had the same problem.** The handler and the immediate send were unchanged since protocol 2. `2026.12.08-6` (production until 11 December 2026) under the same load: 7 misses in 200 cycles. The new double-open test (below) also fails on `2026.12.08-6`: the challenge arrives, then the nursery closes the connection.
 
 **Fix (nursery only, `2026.12.11-2`).** The challenge goes out 100 ms after "open" and again at about 0.8, 2.3 and 5.3 s until the phone answers, always the same challenge (same nonce and key). Phones have answered only the first challenge they see since protocol 2, so repeats change nothing in the handshake. A repeated "open" on the same connection is ignored. A new connection may replace an entry whose own connection is already closed; one whose connection is still open is refused, as before. Nothing new is sent before authentication. The 10 s watchdog and the four unauthenticated slots are unchanged.
 
@@ -119,7 +120,7 @@ Each was fixed in the app or the test, and the affected groups were rerun. No ch
 
 | Code | Cycles | No challenge |
 |---|---|---|
-| Released Phase 6 `2026.12.08-6` | 200 | 7 |
+| Phase 6 `2026.12.08-6` (production at the time) | 200 | 7 |
 | Phase 7 `2026.12.10-4` | 250 / 200 / 200 / 250 | 10 / 9 / 6 / 9 |
 | Variant: send at "open", repeat if unanswered | 250 | 2 (cause B), 5 more recovered by a repeat |
 | `2026.12.11-1`: first send after 100 ms, repeats (cause A fixed) | 300 | 7 (all cause B) |
@@ -134,12 +135,24 @@ Each was fixed in the app or the test, and the affected groups were rerun. No ch
 
 ## CI cross-browser stalls (open)
 
-Not caused by the Phase 7A change as far as the evidence goes, and not reproduced here; recorded so it isn't lost.
+**Status: open, carried into Phase 8.** Tests only: this concerns CI's cross-browser job, not the app. Not caused by the Phase 7A change as far as the evidence goes, and not reproduced here; recorded so it isn't lost.
 - **What happened.** In 2 of the 7 CI cross-browser job runs that completed on Phase 7A commits (one of them a re-run) (`4a9852f` and `7bdccd6`, both pull-request runs), the job stopped making progress in "Firefox nursery + WebKit phone", right after "phone shows Crying" passed, until CI cancelled it at its 40-minute limit. No check failed; one of the test driver's calls into a page never returned. The push runs of the same two commits passed, and the merge tested by a pull-request run is identical to the branch.
 - **Not reproduced.** Locally, that pair passed in every run: 6 runs on their own and 3 full cross-browser runs (21/21 each time). Before 7A, 20 Phase 7 cross-browser runs completed in CI with no stall: 19 passed, and 1 failed with the WebKit reload timeout (`d3bcf88`). The other runs were cancelled when a newer push superseded them.
 - **Why the change is unlikely to be the cause.** Phase 7A changes only what the nursery does in the first seconds of a connection, and here the phone had been connected for minutes. The stalled step runs the Firefox nursery's state change and the WebKit phone's view, which Phase 7A doesn't touch.
 - **What changed in the test.** Every call `tests/compat.py` makes into a page now has a limit (20 s; 60 s for axe-core). Closing the browsers after a pair also has a limit. A page that stops answering now fails that pair with "… did not answer within 20 s" and names the engine, and the other pairs still run. A hang still fails, so nothing is loosened. Locally, all 8 pairs passed 182/182 with the limits in place.
-- **Still to do.** Read the next CI failure, if there is one, to find which engine's page stops answering.
+- **Since then.** 4 CI runs of the `tests` workflow completed with the limits in place without a stall: the final pull-request commit (`7e438f4`, push and pull-request runs), `main` at `ffdc327` after the merge, and `6444ee0`.
+- **Still to do (Phase 8).** Read the next CI failure, if there is one, to find which engine's page stops answering.
+
+## Release record
+
+| Item | Value |
+|---|---|
+| Version on the live site | `2026.12.11-2`, released 11 December 2026 |
+| Pull request and merge | jaimeew7675-boop/lullo#9, squash-merged into `main` as `ffdc327`; GitHub Pages served it about a minute later |
+| `tests` workflow on `main` (`ffdc327`) | green (end-to-end, security, accessibility and mobile; cross-browser; supply chain, secrets and CSP) |
+| Release check workflow (live test against the site) | green on `ffdc327` |
+| Live test by hand against the live site | 7/7 |
+| Physical devices | not tested (`docs/MANUAL_DEVICE_TESTING.md`, tests 1–13 all NOT VERIFIED) |
 
 ## Earlier runs
 

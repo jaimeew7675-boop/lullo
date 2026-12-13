@@ -4,7 +4,9 @@ How Lullo gets to families, how to test a release candidate without touching the
 
 ## How production works
 
-- **Production is the `main` branch**, served by GitHub Pages at https://jaimeew7675-boop.github.io/lullo/. A push to `main` is live within a minute or two. GitHub Pages' own "deploy from branch" does the deployment; no workflow or secret is involved.
+- **Production is the `main` branch**, served by GitHub Pages at https://jaimeew7675-boop.github.io/lullo/. A change on `main` is live within a minute or two. GitHub Pages' own "deploy from branch" does the deployment; no workflow or secret is involved.
+- **Changes reach `main` only through a pull request** with the required checks green and the owner's approval, never by a direct push (`docs/RELEASE_CHECKLIST.md`). Branch protection makes GitHub enforce this once the owner turns it on (`docs/BRANCH_PROTECTION.md`).
+- **Live now:** `2026.12.11-2` (Phase 7 with the Phase 7A fix), released 11 December 2026. Not verified on real devices yet (`docs/MANUAL_DEVICE_TESTING.md`).
 - Devices check the server's `VER` on open, on return to the app and every 10 minutes. An **idle** device reloads into the new version; a device that is **monitoring or watching never reloads mid-session**; it shows a banner and updates when the session ends.
 - There is **no service worker**, so no device can be held on an old (possibly insecure) version.
 
@@ -16,13 +18,13 @@ A preview copy is built with `tools/make-preview.sh`, which switches the copy in
 
 ### Option A: GitHub Pages preview folder (simplest; needs your approval)
 
-Adds a copy of the release candidate at **https://jaimeew7675-boop.github.io/lullo/preview/**. The live app at `/lullo/` is not changed and no device updates (its `VER` is unchanged), but it is a push to `main` and the preview becomes publicly reachable at that address. Say "deploy preview" and Claude will:
+Adds a copy of the release candidate at **https://jaimeew7675-boop.github.io/lullo/preview/**. The live app at `/lullo/` is not changed and no device updates (its `VER` is unchanged), but it is a change to `main` and the preview becomes publicly reachable at that address. Say "deploy preview" and Claude will:
 
-1. copy `index.html`, `vendor/`, `fonts/`, `manifest.webmanifest` and the icons from the release-candidate branch into `preview/` on `main`;
-2. push, wait for Pages, run the live test against `…/lullo/preview/`;
+1. copy `index.html`, `vendor/`, `fonts/`, `manifest.webmanifest` and the icons from the release-candidate branch into `preview/` on a new branch;
+2. open a pull request into `main`; once the required checks pass and you merge it, wait for Pages and run the live test against `…/lullo/preview/`;
 3. tell you the link. Open it on the iPad (Nursery) and the iPhone (scan the QR code). Both show TEST VERSION.
 
-Remove it afterwards by deleting the `preview/` folder from `main` (Claude can do this when you say so).
+Remove it afterwards by deleting the `preview/` folder from `main`, also through a pull request (Claude can prepare it when you say so).
 
 ### Option B: on one computer only (no publishing)
 
@@ -33,7 +35,7 @@ git clone https://github.com/jaimeew7675-boop/lullo.git
 ```
 
 ```bash
-cd lullo && git checkout phase-4-rc && npm ci
+cd lullo && git checkout <branch to test> && npm ci
 ```
 
 ```bash
@@ -48,10 +50,11 @@ Cloudflare Pages or Netlify give each branch its own preview address on its own 
 
 ## Release (owner approval required)
 
-1. Work through `docs/RELEASE_CHECKLIST.md`: automated checks, **green CI on the release branch**, release gates, and the device tests in `docs/MANUAL_DEVICE_TESTING.md` for the devices the change affects.
-2. Merge the pull request into `main` (or ask Claude to fast-forward `main`).
-3. Within about 2 minutes Pages serves the new `VER`. The **release check** workflow then pairs two browsers through the real PeerJS cloud against the live site. Check that it is green (Actions tab).
-4. Watch one real nursery and phone update: idle devices update by themselves; monitoring devices update when the session ends or when the banner is tapped.
+1. Work through `docs/RELEASE_CHECKLIST.md`: automated checks, **the three required checks green on the pull request**, release gates, and the device tests in `docs/MANUAL_DEVICE_TESTING.md` for the devices the change affects.
+2. Merge the pull request into `main`. There is no other way in: no fast-forward or direct push.
+3. Within about 2 minutes Pages serves the new `VER`. The **release check** workflow then pairs two browsers through the real PeerJS cloud against the live site. Check that it is green (Actions tab), and run the live test by hand.
+4. Record the release (version served, pull request and merge commit, release check, live test) as `docs/RELEASE_CHECKLIST.md` describes, in the next pull request or a small one of its own.
+5. Watch one real nursery and phone update: idle devices update by themselves; monitoring devices update when the session ends or when the banner is tapped.
 
 ### Upgrading families from `2026.12.04-3` to the Phase 4 release
 
@@ -67,10 +70,10 @@ Those versions used a shared pairing code. After updating, every phone shows tha
 
 ## Rollback
 
-Prefer fixing forward. If a release must be undone:
+Prefer fixing forward. If a release must be undone, revert it on a branch and merge that through a pull request, like any other change:
 
 ```bash
-git checkout main && git pull
+git fetch origin && git checkout -b revert-<version> origin/main
 ```
 
 ```bash
@@ -78,9 +81,9 @@ git revert --no-edit <bad-commit>
 ```
 
 ```bash
-git push origin main
+git push origin revert-<version>
 ```
 
-Idle devices pick up the reverted version within 10 minutes; monitoring devices when their session ends.
+Open a pull request into `main`, wait for the required checks and merge it. Idle devices pick up the reverted version within 10 minutes; monitoring devices when their session ends.
 
 **Never roll back to before `2026.12.04-2`.** That would restore the old pairing, which the threat model rates Critical (anyone with the room code could watch). If rolling back to `2026.12.04-3` (protocol 1) from protocol 2, devices on protocol 2 will be told the other side is older and need a reload, the same as an upgrade.
