@@ -22,6 +22,7 @@ Lullo is not a medical device and does not monitor breathing. It does not preven
 | Room code | Nursery and paired phones | Until "Remove all phones" changes it |
 | Phone settings: your name, alert sound, data saver, movement alerts, ntfy topic, relay server address/user/password | That phone only | Until you change or delete them |
 | Appearance and layout (theme, text size, Home cards, favourite sounds, Nightstand), connection losses this phone saw | That phone only | Preferences until you change or delete them; connection losses 24 hours |
+| Cameras (Phase 8, if a phone watches more than one nursery): each nursery's room code and the name you gave it; for each camera its own device key, pairing, settings and care copy, kept apart from the others. Streaming quality and picture settings (brightness, contrast, shadows) per camera | That phone only. Nothing about one nursery is sent to another | Until you remove the camera, the nursery removes the phone, or Delete all data |
 
 Lullo's insights and sound analysis run only on your own devices. No audio, care data or insight is sent to any AI service or server for analysis. Insights are estimates from what was recorded, not medical advice.
 

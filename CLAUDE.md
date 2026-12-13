@@ -108,6 +108,7 @@ npm test                            # = bash tests/run.sh
 - `preview`: the `/preview/` copy keeps its own storage and key database
 - `stall`: the phone's first connection attempt hangs on purpose; it must retry by itself
 - `saver`: Data saver falls back when scaling stops the video, and keeps scaling where it works
+- `tests/stall-probe.py` (not in `npm test`): pairs two engines and watches the video untouched or after one sender change; it showed that Playwright's Linux WebKit sending video to Firefox stops by itself (F34). A failure of the "WebKit nursery + Firefox phone" compat pair whose video stopped first is that engine issue, not a Lullo regression; don't retry or relax it.
 - `monitor`: Phase 8: quality modes on the nursery's sender, audio only (no video sent, no false frozen warning, crying still alerts), Automatic stepping down on measured loss and back up, malformed `qm`, measured diagnostics, obstruction warning (not an alarm), zoom/pan, picture dialog, picture-in-picture, a second nursery as camera 2 (own key and pairing), All cameras (per-tile state, alarms, layouts, night view, one camera lost or removed without touching the other), a tile framed by another page refuses to run, axe
 - `ntfy` (not in `npm test`; needs internet): a real alert from the nursery reaches ntfy.sh and is read back from the topic (two messages to a fresh random topic; never use it as a load test)
 - `network` (not in `npm test`; needs `tc netem`, root or sudo): latency, loss and bandwidth limits

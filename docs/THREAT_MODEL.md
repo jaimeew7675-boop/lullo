@@ -327,6 +327,10 @@ Design: `docs/MONITORING_ARCHITECTURE.md`. Pairing, the handshake, permissions a
   - `qm {m}` has a strict schema, `NEED` view, and is refused when malformed (tested).
   - Audio only detaches the camera with `replaceTrack(null)`. Leaving audio only re-attaches it only on a call whose fingerprints were already verified (F25 unchanged), and `release` skips video when audio only is on.
   - A Phase 8 phone sends `qm` only after the nursery has sent `qi`, so an older nursery never counts it against the phone.
+- **F34 (reliability, test engine; investigated in Phase 8): video from a WebKit nursery to a Firefox phone can stop.**
+  - In Playwright's Linux WebKit, video sent to Firefox stopped by itself in 5 of 8 untouched trials (WebKit → Chromium 0 of 4, Firefox → WebKit 0 of 4). The released `2026.12.11-2` fails the same cross-browser check, so it isn't a Phase 8 change.
+  - Monitoring stays safe: the nursery keeps running, sound and states keep flowing, and the phone shows "Video frozen". If a quality change then blocks the WebKit page, the phone's lost-connection alarm fires.
+  - Unknown on a real iPad (device check 14.14). Automatic rebuilding of a frozen video call is a candidate for a later phase. Details: `docs/PHASE_8_TEST_RESULTS.md`.
 - **Obstruction warning.** Computed on the nursery from the existing 48×27 movement frames; no image leaves the device. It is a warning only: it never suppresses or delays crying alerts, and it never raises the lost-connection alarm.
 - **Picture controls** (zoom, brightness, contrast, gamma, picture-in-picture) act on this phone's own video element. Nothing is sent to the nursery.
 

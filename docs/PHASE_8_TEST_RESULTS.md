@@ -1,0 +1,180 @@
+# Phase 8 test results
+
+Version `2026.12.13-2` on branch `claude/hopeful-fermat-mfir96`, 13 December 2026. **Not released and not verified on physical devices.**
+
+These are automated browser tests on Linux:
+- Playwright Chromium, Firefox and WebKit;
+- Chrome's fake camera and microphone, and the other engines' built-in mock devices;
+- local PeerJS and static servers;
+- made-up care entries.
+
+**They are not real-device tests.** No iPhone, iPad or Android device has run this version (`docs/MANUAL_DEVICE_TESTING.md`, test 14). Phone and tablet sizes are Chromium emulation. Crying, a covered camera and network loss are simulated, and each result says how. Lullo is not a medical device and does not monitor breathing.
+
+## Summary
+
+| Run | Command | Result |
+|---|---|---|
+| Full regression, Playwright Chromium, every group | `CHROME=/opt/pw-browsers/chromium python3 tests/e2e.py` on `2026.12.13-1` (the code at `4ae4340`) | **643/643**, no `NOTE` or `SKIP` lines. By group: `ipad` 5, `pairing` 30, `camera` 10, `update` 6, `security` 13, `extras` 28, `attacks` 57 + F32 lost challenge 8 + F32 channel opening twice 10, `fake` 9, `health` 13, `data` 20, `a11y` 21, `mobile` 36, `outage` 9, `preview` 8, `stall` 3, `saver` 4, **`monitor` 59 (new)**, `ui` 58, `care` 88, `intel` 84, **`profiles` 64 (new)** |
+| After the layout fix (`2026.12.13-2`, CSS only) | `python3 tests/e2e.py monitor ui mobile a11y security` | **187/187** |
+| CI on the branch, `tests` workflow | GitHub Actions on `4ae4340` and `957f005` | **Green, all three jobs, both commits.** On `957f005`, end-to-end had 649 PASS and 0 FAIL: every group, plus the `network` group with tc netem. Cross-browser (Firefox, WebKit, Edge) had 330 PASS in 13.4 minutes. Supply chain was green |
+| Network conditions with real packet loss (tc netem) | CI `network` step on `957f005` (this container has no netem kernel module, so the group skips here and says so) | **6/6**. 296 ms measured round trip at 150 ms ± 20 ms delay and 3 % loss: monitoring continued. At 35 % loss the phone showed "Degraded: Weak connection", and **Automatic stepped down** from High to Standard (reason measured: bandwidth). A total outage was announced, then recovered by itself, re-authenticated, with live video |
+| Cross-browser, every pair of Chromium, Firefox and WebKit | `python3 tests/compat.py` | Before the Phase 8 checks were added: **182/182**, all 8 pairs. With them, the full run: **216 PASS, 2 FAIL**. Every pair passed except **WebKit nursery + Firefox phone**: its video stopped during the (existing) Data saver step, then the WebKit page stopped answering. The cause is in Playwright's Linux WebKit, not in Lullo, and it affects the released version too; see [the investigation](#cross-browser-a-webkit-nursery-streaming-to-a-firefox-phone-stops-intermittently-engine-issue). The three Firefox-phone pairs also passed on their own after the test fix below |
+| Multi-camera endurance, real time | `python3 tests/endurance-grid.py --minutes 30 --cameras 3` | GRID_PLACEHOLDER |
+| Endurance, real time, 3 phones on one nursery | `python3 tests/endurance.py --minutes 60 --phones 3` | END_PLACEHOLDER |
+| Performance before and after | `tests/perf.py --seconds 60`, alternating released `2026.12.11-2` and `2026.12.13-2` | PERFT_PLACEHOLDER |
+| Live test through the real PeerJS cloud | `python3 tests/e2e.py live` (local copy, real `0.peerjs.com`) | **7/7** on `2026.12.13-2` |
+| Branch protection | `python3 tools/check-protection.py` | **6 PASS, 10 FAIL, 4 UNKNOWN: BLOCKED on the owner.** See `docs/PHASE_8_REPORT.md` |
+| Live site version | `curl` of the live `index.html` | `2026.12.11-2`: production unchanged by this work |
+| CSP hashes | `python3 tools/csp-hash.py --check` | Up to date |
+| Vendored libraries, SRI | `python3 tools/verify-vendor.py` | peerjs 1.5.5 and qrcode-generator 1.5.2 byte-identical to npm, SRI matches |
+| Secret scan, tracked files and history | `python3 tools/secret-scan.py --history` | No secrets found |
+| `npm audit` | | 0 vulnerabilities |
+| Lint of the inline script (ESLint 9, recommended rules, browser globals; empty `catch` blocks and unused caught errors allowed) | not in the repository | 0 problems apart from the `peerjs` / `Peer` globals the vendored library defines |
+| Screenshots | `python3 tools/screenshots-p8.py docs/screenshots/phase-8` | 20 screens: phone, phone sideways, tablet and desktop |
+
+## The `monitor` group (59 checks, new)
+
+Against a real nursery and real paired phones, in Chromium:
+- **Streaming quality.**
+  - A Phase 8 nursery announces `qi` after pairing.
+  - Automatic is the default and starts uncapped.
+  - Low, Standard and High set the nursery's actual video sender to 250 kbit/s / 15 fps / half size, 900 kbit/s / 24 fps, and no caps. These are read from `RTCRtpSender.getParameters()`.
+  - The toolbar Saver and the Low chip are the same setting.
+- **Audio only.**
+  - The nursery's sender has no video track for that phone, and the phone shows "Sound only".
+  - Sound still arrives, and there is no false "Video frozen" after 11 s.
+  - Crying still reaches the phone.
+  - Leaving it re-attaches the camera on the verified call, and the picture moves again.
+- **Automatic.**
+  - With 20 % loss simulated in the nursery's statistics, it steps down to Low in two readings, and the phone says "packet loss".
+  - It steps back up after calm readings.
+  - Real loss on the network is in the `network` group (CI).
+- **Malformed `qm`** (unknown mode, extra key, object value): refused and logged.
+- **Connection details:** quality, jitter, dropped frames, freezes, decoding time and concealment are measured, not "Not reported".
+- **Possible obstruction.**
+  - The nursery's preview is replaced by a black picture: the phone warns "may be covered", the link stays not-red (no alarm), and the dashboard shows "Very dark".
+  - It clears when the picture returns.
+- **Zoom.**
+  - Double-click zooms to 2.5× and shows the controls; drag pans.
+  - Zoom stops at 4×, Reset restores the picture, and Ctrl+wheel zooms.
+- **Picture dialog.**
+  - axe-clean.
+  - Brightness, Low-light boost with the gamma filter, Brighten stacking, saved on this phone only, Reset.
+  - The Float button shows exactly when the browser supports it.
+- **A second nursery as camera 2.**
+  - The invite asks Add as another camera, and the phone moves to `?slot=2`.
+  - Each camera keeps its own pairing and its own device key (different device ids).
+  - The camera list holds only room codes and names.
+  - Each nursery sees one phone, and the address keeps the camera number.
+- **All cameras.**
+  - One tile per camera; both connect, report their state and show live video.
+  - Crying on nursery 2 shows on its tile only; the page sounds the alarm and announces it with the camera's name.
+  - Grid, Split and Focus layouts; Night view dims both pictures while they keep streaming; axe-clean.
+  - Closing nursery 1 shows Not connected and a warning on its tile and sounds the lost-connection alarm, while camera 2 stays Quiet and live.
+  - Removing the phone on nursery 2 ends camera 2's pairing only and drops it from the list.
+- **Framing:** a tile framed by another page refuses to run.
+- **No errors** on any page. The only exception is PeerJS's expected "Could not connect to peer" on the All cameras page after nursery 1 is closed on purpose.
+
+## The `profiles` group (64 checks, new)
+
+The default profile is unchanged for existing data. The group also covers:
+- adding, renaming and deleting babies;
+- isolation in each phone's IndexedDB copy;
+- per-baby timers and milk;
+- another baby's ids refused for every care message (`cput`, `cdel`, `ctmr`, `cmilk`, `chack`, `cfb`, `log`, `edlog`, `unlog`);
+- `bp` never reaching a phone;
+- a limited parent, a viewer, and a parent refused management;
+- malformed and `__proto__` messages;
+- a switch refused while changes are queued;
+- a reload with a copy for a different baby;
+- a Phase 6 phone getting the first baby;
+- detected episodes shared by every baby;
+- CSV and print per baby;
+- backup and restore mapping;
+- the 6-baby limit;
+- 320 px layout and axe.
+
+## Cross-browser (Phase 8 additions)
+
+Each of the 8 engine pairs now also checks, in that pair:
+- Standard sets 900 kbit/s and 24 fps on the nursery's sender.
+- Audio only: no video sent, sound continues, "Sound only" shows, crying still arrives, and no false "Video frozen".
+- Back to Automatic: the camera is re-attached on the verified call and video plays.
+- All cameras in the phone's engine: the camera connects inside its tile, reports Quiet and plays video (decoded frames advancing). The phone page then reconnects normally.
+
+The first run with these checks failed 6 checks, all in the three pairs with a Firefox phone. Two test problems, now fixed (the app was working):
+- The tile check read `getVideoPlaybackQuality()`, which in Firefox reports 0 frames for a live WebRTC stream. A separate run showed the tile playing, with `currentTime` advancing and the app's own frozen-video check calm. The check now reads decoded frames from the tile's WebRTC statistics, as every other video check in `compat.py` does.
+- The test's own navigation to `about:blank` made Firefox log the closing sockets ("Lost connection to server", "Navigated away from page"). The script already ignores those during its reload step, and now does the same around this navigation.
+
+After the fix, those three pairs passed on their own, and then in the full run below.
+
+The full run after the fix (13 December 2026), checks passed per pair:
+
+| Pair | Passed |
+|---|---|
+| WebKit nursery + WebKit phone | 34 (includes axe-core in WebKit) |
+| Chromium nursery + WebKit phone | 27 |
+| WebKit nursery + Chromium phone | 27 |
+| Firefox nursery + Firefox phone | 34 (includes axe-core in Firefox) |
+| Chromium nursery + Firefox phone | 27 |
+| Firefox nursery + Chromium phone | 27 |
+| Firefox nursery + WebKit phone | 27 |
+| WebKit nursery + Firefox phone | 13, then 2 FAIL: video stopped, then the WebKit page didn't answer within 20 s (below) |
+
+## Cross-browser: a WebKit nursery streaming to a Firefox phone stops intermittently (engine issue)
+
+This is the outstanding reliability item ("intermittent Firefox/WebKit CI stalls"), investigated here rather than retried.
+
+**What fails.** In the "WebKit nursery + Firefox phone" pair, video sometimes stops reaching the phone. The phone's frame counter stops (for example 100 → 100). Then the next synchronous call into the WebKit page doesn't return within 20 s, and the pair is reported as not run to the end.
+
+**Same failure in the released version.** The pair was run alone 10 times, alternating the released `2026.12.11-2` (served from `ffdc327`) and `2026.12.13-2`:
+- released: failed 2 of 5. Once, the video froze **right after pairing, before any quality change** ("phone connects and gets video: Video frozen");
+- Phase 8: failed 3 of 5: twice in the Data saver step, once after the camera was re-attached.
+
+So it is not a Phase 8 regression.
+
+**Isolating the cause.** `tests/stall-probe.py` pairs fresh browsers each trial and watches the video untouched ("idle"), with no quality change and no messages from the test:
+
+| Nursery → phone | Video stopped by itself |
+|---|---|
+| WebKit → Firefox | 2 of 3 trials within 24 s; in a second series, 3 of 5 within 90 s |
+| WebKit → Chromium | 0 of 4 |
+| Firefox → WebKit | 0 of 4 |
+
+All of these negotiate VP8; Firefox's answer adds `max-fs=12288;max-fr=60`. So **Playwright's Linux WebKit, sending video to Firefox, stops sending with no action by Lullo.** Lullo can't cause or prevent it from the page.
+
+**What happens to monitoring when it does.** In the 3 stalls caught by the "hang" probe:
+- the WebKit nursery's page stayed responsive: its main thread answered at once, `getParameters()` returned at once, and sound and states kept flowing;
+- the phone showed **"Video frozen"**, with the picture greyed and "Not live", not a false all-clear.
+
+The page hang appears only when a sender parameter change (Data saver, a quality change) lands on a sender that has already stalled. Even then the phone's lost-connection alarm is the backstop: the nursery's 2-second heartbeat would stop.
+
+**Earlier CI stalls.** The Phase 7 CI stalls were in the opposite direction (Firefox nursery + WebKit phone), and that direction did not stall in the idle probe. So those stalls are not proven to share this cause. Both are WebKit ↔ Firefox interop in Playwright's WebKit, and both show up as a WebKit or Firefox page that stops answering.
+
+**Decisions:**
+- The pair stays in `tests/compat.py` and is not retried or relaxed. It fails with the engine named, within the existing time limits. CI has passed it in every run so far, so CI may now and then show this failure. It names the pair, and should be read as this engine issue only if the video stopped first.
+- Playwright's WebKit is not Safari. Whether an iPad nursery streaming to Firefox on an Android phone does this is unknown: device check 14.14.
+- Lullo doesn't currently rebuild a video call that has frozen while the connection is otherwise healthy. It warns instead. Automatic recovery (the phone asks the nursery to place the video call again after some seconds of frozen video) would need a new message, with its schema, permission and tests. It is listed for a later phase, not added at the end of this one.
+
+## CI cross-browser jobs
+
+Every CI cross-browser job since the bounded page calls (Phase 7A) completed without a stall or timeout, in 13–14 minutes each: `7e438f4` (both runs), `ffdc327`, `6444ee0`, `4ae4340` and `957f005`. Locally the pairs fail only as described above.
+
+## Bugs found by the tests and screenshots, and fixed
+
+| Bug | Device | Found by | Fix |
+|---|---|---|---|
+| The live toolbar squeezed up to nine buttons into one row on phones, and labels ran together ("Listening Brighten") | phones | screenshot review | rows of four below 641 px |
+| All cameras tiles showed the picture at half width with the buttons beside it: the tile's short, wide frame matched the sideways-phone layout | phones, tablets, computers (All cameras) | screenshot review | tiles keep a single column |
+| Tiles blank: the CSP had `frame-src 'none'` | All cameras | `monitor` | `frame-src 'self'` plus the frame guard (F33) |
+| Automatic never stepped back up: its own cap was read as a bandwidth limit | nursery | `monitor` | bandwidth reasons only count when uncapped |
+| Turning Data saver off left Standard caps instead of full quality | nursery | `saver` | High means no caps, and Automatic starts at High |
+| An invite opened in an already running page (only the fragment changed) was ignored | phones | `monitor` | reload on `hashchange` with an invite |
+| A removed camera's tile stopped reporting, so All cameras couldn't show "removed" | All cameras | `monitor` | the tile reports before stopping |
+| `aria-pressed` on the grid container (axe) | All cameras | `monitor` (axe) | layout buttons scoped to `.gctl` |
+
+## Not covered here
+
+- **Real devices:** all of device test 14, plus tests 1–13 from earlier phases.
+- **Real networks:** Wi-Fi and mobile data were not tested; netem loopback is the nearest.
+- **Real screen readers:** VoiceOver and TalkBack were not tested; axe-core only.

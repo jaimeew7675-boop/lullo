@@ -163,3 +163,5 @@ Lullo is not a medical device and does not monitor breathing. No phase changes t
 
 - Cry translator (likely reason from the care log) → Phase 7 deliberately does **not** do this: it shows care context while crying is detected, labelled as not the reason. Lullo doesn't claim to translate crying.
 - Sleep forecast → Phase 7 (estimated nap windows, as ranges from recorded sleep; never a schedule).
+- Rebuild a frozen video call automatically: when the phone sees frozen video for some seconds while the connection is otherwise healthy, it asks the nursery to place the video call again. Found while investigating F34 (Phase 8); it needs a new message with a schema, a permission and tests. Today the phone warns "Video frozen".
+- Home Screen icons and link preview in the Midnight blue colours (Phase 8 changed the app's colours only).

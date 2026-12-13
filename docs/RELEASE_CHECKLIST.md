@@ -17,6 +17,7 @@ The required checks (jobs of the `tests` workflow):
 - [ ] **CI is green on the pull request's final commit:** all three required checks above. Don't release on a red or missing CI run. If a job failed and then passed on a re-run, record the failure as an open issue.
 - [ ] `python3 tools/verify-vendor.py` and `python3 tools/secret-scan.py --history` pass.
 - [ ] For changes to connections, media or timers: an endurance run (`tests/endurance.py --minutes 60` at least) and `tests/perf.py` compared with the previous release (`docs/PERFORMANCE_REPORT.md`).
+- [ ] For changes to cameras, All cameras or streaming quality (Phase 8): `tests/endurance-grid.py --minutes 30 --cameras 3` at least, and the `monitor` group plus `bash tests/run.sh compat` (quality, audio only and All cameras in every engine pair).
 - [ ] `CHANGELOG.md` updated.
 - [ ] `npm audit` shows no high or critical issues.
 - [ ] If a library changed: `vendor/` updated from the exact npm version, `cmp` against `node_modules` passes, `integrity` hashes recomputed (`openssl dgst -sha384 -binary vendor/<file> | openssl base64 -A`), `docs/sbom.cdx.json` regenerated (`npm sbom --sbom-format cyclonedx`).
