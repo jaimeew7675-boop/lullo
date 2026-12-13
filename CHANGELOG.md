@@ -54,6 +54,10 @@ Lullo is not a medical device and does not monitor breathing.
 - On phones, the live view's toolbar put up to nine buttons in one row, and labels ran together ("Listening Brighten"). It now uses rows of four.
 - In All cameras, a tile's frame is short and wide, so the phone-landscape layout applied inside it: the picture took half the tile with the buttons beside it. Tiles now keep one column, so the picture fills the tile.
 
+**Test fixes (no app change)**
+- The Routines Snooze/Dismiss check no longer fails between 23:00 and 24:00 UTC, when another routine in the same test is also due.
+- `tests/endurance-grid.py` tracks every camera in Audio only (and checks that no video reaches them), and clears the detector's counters before forcing a cry.
+
 ## 2026.12.11-2: Phase 7 Lullo Intelligence and Phase 7A stabilization (production, released 11 December 2026)
 
 Released on 11 December 2026 with the owner's approval: pull request [jaimeew7675-boop/lullo#9](https://github.com/jaimeew7675-boop/lullo/pull/9), squash-merged into `main` as `ffdc327`. GitHub Pages served it about a minute later. On `ffdc327` the `tests` workflow and the release check workflow (live test against the site) were green, and a live test run by hand against the live site passed 7/7 through the real PeerJS cloud.

@@ -141,6 +141,13 @@ Reconciled against the repository and the live site:
   - blank tiles, because the CSP still blocked same-origin frames;
   - a second invite opened in a running page not being handled;
   - a removed camera's tile no longer reporting.
+- **Test faults found and fixed (no app change):** see the test results.
+  - A Phase 7 Routines check failed in CI only between 23:00 and 24:00 UTC. In the test's New York time, an earlier 18:00 routine was also due.
+  - The first 30-minute multi-camera run reported two script errors:
+    - it tracked only one Audio-only camera while several were in Audio only;
+    - it forced a cry without clearing the detector's counters, so the nursery put the state back to Quiet.
+
+    In every sample, video was missing exactly from the tiles whose nursery was in Audio only. The rerun is below.
 
 ## Security review
 
