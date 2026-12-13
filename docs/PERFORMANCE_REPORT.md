@@ -60,7 +60,7 @@ The phone page has fewer DOM nodes, because the old care list was replaced by vi
 
 `index.html` is 113.6 KB gzip, up 39.1 KB from 74.5 KB (353.5 KB uncompressed, up from 237.3 KB). Outside the Care section, the care code does little: a once-a-second update of running timers and a reminder check every 5 seconds on phones, and a reminder check every 30 seconds on the nursery. With 5,000 entries, every Care view rendered in 27–53 ms on this machine in the final run (`care` group checks under 500 ms).
 
-## Phase 7: production `2026.12.08-6` vs Lullo Intelligence `2026.12.10-2`
+## Phase 7: `2026.12.08-6` (production at the time) vs Lullo Intelligence `2026.12.10-2`
 
 `tests/perf.py --seconds 60`, two runs of each, alternating (before, after with sound analysis off, after with it on), mean shown; all runs valid.
 - The old version was served from a local copy of `d223f5a` (`LULLO_URL=http://127.0.0.1:8081/`).

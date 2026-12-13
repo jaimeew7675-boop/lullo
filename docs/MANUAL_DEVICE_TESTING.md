@@ -2,7 +2,12 @@
 
 A step-by-step checklist for testing Lullo on your own devices. Automated tests run in a desktop browser with a fake camera and microphone; they can't show how a real iPad, iPhone, webcam, Wi-Fi network or locked screen behaves. Only these tests can.
 
-**Status, 11 December 2026:** production is `2026.12.11-2` (Phases 4, 5, 6 and 7), released by the owner's decision before any of these tests were run. Every step is NOT VERIFIED until you test it. Tests 1 to 13 all apply to the live version: test 11 covers the Phase 5 interface, test 12 the Phase 6 care diary and test 13 Phase 7 (13.13 is the connection fix). Use a played crying sound, never a real baby, and keep normal supervision in place.
+**Status, 13 December 2026:**
+- **Implemented and released:** production is `2026.12.11-2` (Phases 4, 5, 6 and 7, with the Phase 7A connection fix), released 11 December 2026 by the owner's decision before any of these tests were run.
+- **Verified on real devices:** nothing yet. Every step below is NOT VERIFIED until you test it on a real iPhone, iPad, Android phone or computer.
+- Tests 1 to 13 all apply to the live version: test 11 covers the Phase 5 interface, test 12 the Phase 6 care diary and test 13 Phase 7 (13.13 is the connection fix).
+
+Use a played crying sound, never a real baby, and keep normal supervision in place.
 
 **Before you start**
 
@@ -136,7 +141,7 @@ Use a spare device or the preview, never the monitor you rely on.
 
 ## Test 11: Phase 5 interface (`2026.12.06-8`)
 
-Use the preview copy (see `docs/DEPLOYMENT_GUIDE.md`) or a local copy; don't test on the live site until it is released.
+Phase 5 has been on the live site since 7 December 2026 (`2026.12.06-8`, now part of `2026.12.11-2`), so test there or on a preview copy (see "Before you start").
 
 | # | Do this | Expected result | Actual result | Status | Device / browser | Date |
 |---|---|---|---|---|---|---|
@@ -156,7 +161,7 @@ Use the preview copy (see `docs/DEPLOYMENT_GUIDE.md`) or a local copy; don't tes
 
 ## Test 12: Phase 6 care diary (`2026.12.08-6`)
 
-Use the preview copy or a local copy; don't test on the live site until it is released. Use made-up entries, then Clear care history afterwards if you want a clean diary.
+Phase 6 has been on the live site since 8 December 2026 (`2026.12.08-6`, now part of `2026.12.11-2`), so test there or on a preview copy (see "Before you start"). Use made-up entries, then Clear care history afterwards if you want a clean diary.
 
 | # | Do this | Expected result | Actual result | Status | Device / browser | Date |
 |---|---|---|---|---|---|---|
@@ -174,7 +179,7 @@ Use the preview copy or a local copy; don't test on the live site until it is re
 
 ## Test 13: Phase 7 Lullo Intelligence (`2026.12.11-2`, live)
 
-Phase 7 is on the live site now, so test there. Sound analysis stays off unless an owner turns it on (13.2). Use a played crying sound from another device, never a real baby. Lullo is not a medical device and does not monitor breathing; keep normal supervision in place.
+Phase 7 has been on the live site since 11 December 2026, so test there or on a preview copy (see "Before you start"). Sound analysis stays off unless an owner turns it on (13.2). Use a played crying sound from another device, never a real baby. Lullo is not a medical device and does not monitor breathing; keep normal supervision in place.
 
 | # | Do this | Expected result | Actual result | Status | Device / browser | Date |
 |---|---|---|---|---|---|---|

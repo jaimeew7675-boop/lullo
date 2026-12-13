@@ -4,15 +4,22 @@ Versions are the app's `VER` (date and a counter). Lullo is not a medical device
 
 ## 2026.12.11-2: Phase 7 Lullo Intelligence and Phase 7A stabilization (production, released 11 December 2026)
 
-Released on 11 December 2026 with the owner's approval (pull request [jaimeew7675-boop/lullo#9](https://github.com/jaimeew7675-boop/lullo/pull/9), merged as `ffdc327`). GitHub Pages served it within a minute; on the live site the live test passed 7/7 through the real PeerJS cloud and the release check workflow was green. Not verified on real devices: tests 12 and 13 in `docs/MANUAL_DEVICE_TESTING.md` (and 1–11) are still to be run. This release contains everything in `2026.12.10-4` below plus the changes here. Lullo is not a medical device and does not monitor breathing.
+Released on 11 December 2026 with the owner's approval: pull request [jaimeew7675-boop/lullo#9](https://github.com/jaimeew7675-boop/lullo/pull/9), squash-merged into `main` as `ffdc327`. GitHub Pages served it about a minute later. On `ffdc327` the `tests` workflow and the release check workflow (live test against the site) were green, and a live test run by hand against the live site passed 7/7 through the real PeerJS cloud.
+
+- **Implemented and released:** everything in `2026.12.10-4` below, plus the changes here.
+- **Verified on real devices:** no. Tests 1–13 in `docs/MANUAL_DEVICE_TESTING.md` are all NOT VERIFIED (13 is Phase 7, 13.13 the connection fix).
+- Sound analysis stays experimental and off by default; its accuracy is measured on synthetic recordings only.
+
+Lullo is not a medical device and does not monitor breathing.
 
 **Nursery (iPad, tablet or computer)**
-- **Fixed: a phone could sometimes wait 12–15 seconds to connect (F32).** Now and then the nursery's first message to a newly connected phone, the pairing challenge, never arrived, and the phone waited in silence until it rebuilt the connection. On a busy computer this happened to about 3–5 % of connections; the released version (`2026.12.08-6`) does the same. There were two causes in Chrome's WebRTC: a message sent at the very moment the connection opens can be silently lost, and the "connection open" event can fire twice, which the nursery took for a second connection and closed. The nursery now waits 100 ms before sending the challenge, sends the same challenge again until the phone answers, and treats a repeated "open" as the same connection. Pairing, keys, invites and every check after the challenge are unchanged; nothing new is sent before a phone proves its key. Phones need no change (they have ignored repeated challenges since protocol 2), but get the update like every other device.
+- **Fixed: a phone could sometimes wait 12–15 seconds to connect (F32).** Now and then the nursery's first message to a newly connected phone, the pairing challenge, never arrived, and the phone waited in silence until it rebuilt the connection. On a busy computer this happened to about 3–5 % of connections; the previous version (`2026.12.08-6`) did the same (7 of 200 connections under CPU load). There were two causes in Chrome's WebRTC: a message sent at the very moment the connection opens can be silently lost, and the "connection open" event can fire twice, which the nursery took for a second connection and closed. The nursery now waits 100 ms before sending the challenge, sends the same challenge again (at about 0.8, 2.3 and 5.3 s) until the phone answers, and treats a repeated "open" as the same connection. An old entry is replaced only if its connection is already closed. Under the same load: 0 of 300 connections missed. Pairing, keys, invites and every check after the challenge are unchanged; nothing new is sent before a phone proves its key. Phones need no change (they have ignored repeated challenges since protocol 2), but get the update like every other device.
 - `2026.12.11-1` was an intermediate build with only the challenge timing.
 
 **Repository**
-- `qrcode-generator` 1.5.2 (the 9 December maintenance below) is merged into this branch, so it ships with Phase 7; the vendored file is unchanged (byte-identical to 1.4.4).
+- `qrcode-generator` 1.4.4 → 1.5.2 (the 9 December maintenance below) was merged into Phase 7 from branch `deps-qrcode-1.5.2` and released with it. The vendored file and its integrity hash are unchanged (its `qrcode.js` is byte-identical to 1.4.4). Dependabot then closed its own pull request [jaimeew7675-boop/lullo#7](https://github.com/jaimeew7675-boop/lullo/pull/7) as no longer needed.
 - Tests: two new `attacks` checks reproduce each cause on purpose (a lost first challenge; a channel that opens twice). The test helper no longer reconnects when a challenge is missing: a missing challenge now fails the test.
+- Open (tests only, not the app): CI's cross-browser job stalled twice in pull-request runs (Firefox nursery + WebKit phone) and once timed out reloading a WebKit page; none of this was reproduced locally. `tests/compat.py` now limits every page call to 20 s, so a stall fails fast and names the engine. Carried into Phase 8 (`docs/PHASE_7_TEST_RESULTS.md`, "CI cross-browser stalls").
 
 ## 2026.12.10-4: Phase 7 Lullo Intelligence (released as part of 2026.12.11-2)
 
@@ -39,9 +46,11 @@ Never on production by itself: released as part of `2026.12.11-2`. Not verified 
 
 ## Repository maintenance, 9 December 2026 (no change to the app)
 
+Made on branch `deps-qrcode-1.5.2`; reached `main` with Phase 7 in `2026.12.11-2` (above).
+
 - `qrcode-generator` 1.4.4 → 1.5.2 (Dependabot pull request [jaimeew7675-boop/lullo#7](https://github.com/jaimeew7675-boop/lullo/pull/7), done by hand so the vendored copy stays checked). The library's `qrcode.js` in 1.5.2 is byte-identical to 1.4.4, so `vendor/qrcode.js` and its integrity hash are unchanged and devices download nothing new; `VER` stays `2026.12.08-6`. Updated: `package.json`, `package-lock.json`, the pin in `tools/verify-vendor.py`, and `docs/sbom.cdx.json` (regenerated; it now also lists `axe-core`, the test-only accessibility checker added in Phase 4).
 
-## 2026.12.08-6: Phase 6 care diary (production, released 8 December 2026)
+## 2026.12.08-6: Phase 6 care diary (released 8 December 2026; replaced by 2026.12.11-2)
 
 Released on 8 December 2026 with the owner's approval (pull request [jaimeew7675-boop/lullo#8](https://github.com/jaimeew7675-boop/lullo/pull/8)). Served by GitHub Pages within a minute of the merge (`52f9e15`); on the live site the live test passed 7/7 through the real PeerJS cloud and the release check workflow was green. Not verified on real devices: test 12 in `docs/MANUAL_DEVICE_TESTING.md` is still to be run. On first load the nursery moves the old care log into the new diary; after the update, take a care backup on the nursery (dashboard, Care history, Back up).
 

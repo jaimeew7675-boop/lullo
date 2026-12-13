@@ -33,8 +33,8 @@ Have another way of hearing the baby while you sort it out.
 ## For the maintainer: a vulnerability in Lullo itself
 
 1. Confirm it in a local test (`tests/run.sh`, attacker page `tests/attacker.html`). Don't test against real families.
-2. Fix it on a branch, add a regression test, run the full suite, bump `VER`, run `tools/csp-hash.py`, and wait for green CI (`docs/RELEASE_CHECKLIST.md`).
-3. Release to `main`. Idle devices update within 10 minutes. Devices that are monitoring update when the session ends (they show an update banner).
+2. Fix it on a branch, add a regression test, run the full suite, bump `VER`, run `tools/csp-hash.py`, and open a pull request. Wait for the required checks to pass (`docs/RELEASE_CHECKLIST.md`).
+3. Release by merging the pull request into `main` (no direct pushes; `docs/BRANCH_PROTECTION.md`). Idle devices update within 10 minutes. Devices that are monitoring update when the session ends (they show an update banner).
 4. If pairing must be invalidated for everyone, raise the storage version in `index.html` (`sv`). Devices then discard old pairings when they update.
 5. If the GitHub account or repository may be compromised: change the password, check 2FA and active sessions, review recent commits to `main` and the Pages settings, and redeploy a known-good commit.
 6. Record the issue, fix and affected versions in `docs/THREAT_MODEL.md` and `CHANGELOG.md`.
