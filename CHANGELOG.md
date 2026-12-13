@@ -2,7 +2,7 @@
 
 Versions are the app's `VER` (date and a counter). Lullo is not a medical device and does not monitor breathing.
 
-## 2026.12.13-1: Phase 8 Advanced monitoring (pull request, not released)
+## 2026.12.13-2: Phase 8 Advanced monitoring (pull request, not released)
 
 **Status:**
 - Implemented and tested in browsers on branch `claude/hopeful-fermat-mfir96`. Not merged and not on the live site.
@@ -48,6 +48,11 @@ Lullo is not a medical device and does not monitor breathing.
   - an importable ruleset (`docs/github/main-ruleset.json`), owner steps (`docs/BRANCH_PROTECTION.md`) and a read-only checker (`tools/check-protection.py`).
   - **Not active yet:** the owner has to apply it.
 - Phase 7 and 7A release records reconciled across all documents.
+- Tests: new `monitor` and `profiles` groups; a check in the `network` group that Automatic quality steps down on real packet loss (tc netem); `tests/endurance-grid.py`, a wall-clock endurance test with 2–4 nurseries streaming into one phone's All cameras page; `tools/screenshots-p8.py`.
+
+**Fixed before review (found in the Phase 8 screenshots)**
+- On phones, the live view's toolbar put up to nine buttons in one row, and labels ran together ("Listening Brighten"). It now uses rows of four.
+- In All cameras, a tile's frame is short and wide, so the phone-landscape layout applied inside it: the picture took half the tile with the buttons beside it. Tiles now keep one column, so the picture fills the tile.
 
 ## 2026.12.11-2: Phase 7 Lullo Intelligence and Phase 7A stabilization (production, released 11 December 2026)
 

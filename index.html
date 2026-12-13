@@ -12,7 +12,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%2315111b'/%3E%3Cpath d='M40 12a22 22 0 1 0 14 34A18 18 0 0 1 40 12z' fill='%23ffb385'/%3E%3C/svg%3E">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-Mbbor6aJZAB5MCRWGdR8zlW4trmnr3RPE7F9dLZ9zHk='; style-src 'self' 'sha256-grtowTKridDW7pZZJ1elW0zg2678OHryHQJD5S8KBoc='; font-src 'self'; frame-src 'self'; worker-src 'none'; manifest-src 'self'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self' https://0.peerjs.com wss://0.peerjs.com https://ntfy.sh http://127.0.0.1:* ws://127.0.0.1:* http://localhost:* ws://localhost:*; object-src 'none'; base-uri 'none'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-FIIGX41yiHGzDkuyYDSJFlQt02TV/16HjYQ209UxY5s='; style-src 'self' 'sha256-lFmEmDLiOJwnsua2XRKGIf8I5XyDohTPMl8g2Vjrywo='; font-src 'self'; frame-src 'self'; worker-src 'none'; manifest-src 'self'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self' https://0.peerjs.com wss://0.peerjs.com https://ntfy.sh http://127.0.0.1:* ws://127.0.0.1:* http://localhost:* ws://localhost:*; object-src 'none'; base-uri 'none'; form-action 'self'">
 <title>Lullo Baby Monitor</title>
 <meta name="description" content="A private baby monitor for the devices you already own: live video and sound, cry alerts, soothing sounds and a shared care log. No account, nothing recorded. Not a medical device.">
 <meta property="og:type" content="website">
@@ -706,6 +706,12 @@ html[data-tile] .tools .tb:not(#talkB):not(#listenB){display:none}
 html[data-tile] .tools{flex-wrap:nowrap;padding:0 4px}
 html[data-tile] .tools .tb{min-height:44px;flex-direction:row;gap:6px}
 html[data-tile] .banner{border-radius:0;font-size:.82rem;padding:6px 10px}
+/* a tile's frame is short and wide, so the phone-landscape layout would put the picture beside the buttons: keep one column */
+html[data-tile] .app .stage{display:flex!important;flex-direction:column;height:100vh}
+html[data-tile] .app #pwrap{flex:1 1 auto;min-height:80px;width:100%!important;max-width:none!important;height:auto!important;margin:0!important;aspect-ratio:auto!important}
+html[data-tile] .app .tools{display:flex!important;flex:0 0 auto}
+/* phones: the live view's toolbar in rows of four, so nine buttons never squeeze into one row */
+@media(max-width:640px){html:not([data-tile]) .app[data-sec=home] .tools,html:not([data-tile]) .app[data-sec=monitor] .tools{display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}}
 .tilebar{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:0 6px 4px;color:var(--ink)}
 .tilebar b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 html.dimv .cam video{opacity:.12!important}
@@ -3504,7 +3510,7 @@ document.addEventListener('focusin',e=>{const el=e.target,m=$('#pmain');if(m.hid
    On open, on return to the app and every 10 min, compare with the server.
    Idle: reload into the new version straight away.
    Monitoring or watching: never cut the stream; update the moment the session ends, or on tap. */
-const VER='2026.12.13-1';
+const VER='2026.12.13-2';
 if(PREVIEW){$('#testV').hidden=false;document.title='TEST · '+document.title}
 $('#verH').textContent='Version '+VER+(PREVIEW?' (test version)':'');$('#verS').textContent='Version '+VER+'.';
 let pendingVer=null;

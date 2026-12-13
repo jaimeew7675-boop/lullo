@@ -1745,6 +1745,10 @@ async def test_network(browser):
         warned = await wait_for(p, f"!document.querySelector('#healthB').hidden||{C}.lost", 40000)
         check("heavy packet loss is reported (weak connection, frozen video or reconnecting), never shown as all clear", warned,
               f"{await p.text_content('#linkT')}: {await p.text_content('#healthB')}")
+        if await n.evaluate("!!window.__lullo.qMode"):  # Phase 8 and later: Automatic quality reacts to the measured loss
+            down = await wait_for(n, "(()=>{const x=window.__lullo.authed()[0];return !!x&&x.qa<2})()", 30000)
+            check("Automatic quality steps down on real packet loss (measured by WebRTC, not simulated)", down,
+                  str(await n.evaluate("(()=>{const x=window.__lullo.authed()[0];return x?{qa:x.qa,why:x.qwhy}:null})()")))
         tc("change", "dev", "lo", "root", "netem", "loss", "100%")
         lost = await wait_for(p, f"{C}.lost", 25000)
         check("a total network outage is announced: Reconnecting, Not connected, alarm", lost and

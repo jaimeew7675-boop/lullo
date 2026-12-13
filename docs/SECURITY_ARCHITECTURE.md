@@ -121,6 +121,22 @@ A nursery can keep up to 6 babies' care histories apart. The nursery enforces it
 - Unknown keys, `__proto__` and wrong types are refused as for every message. Existing messages (`devs`, `hello`, `care`, …) gain no keys.
 - A phone sends `prof`, `pedit` and `pacc` only after the nursery has sent `profs` in that session, so an older nursery never counts them against it.
 
+## Advanced monitoring (Phase 8)
+
+Details: `docs/MONITORING_ARCHITECTURE.md`.
+
+| Message | Direction | Schema | Needs | Rate limit |
+|---|---|---|---|---|
+| `qm {m}` | phone → nursery | `m`: auto, low, std, high, audio | `view` | controls |
+| `qi {m, lv, why}` | nursery → that phone | its own mode, Automatic's level and reason word | any paired phone | |
+| `ob {v, k}` | nursery → phones | `v` boolean, `k`: dark or flat | any paired phone | |
+
+- **Quality is per connection.** A phone can change only its own stream; nothing in `qm` names another device. The old `q {v}` is still accepted from older phones.
+- **Audio only** detaches the camera track from that phone's call (`replaceTrack(null)`). It is re-attached only through the same `release` step, which runs only after the `mfp` fingerprint echo. So switching back to video never sends a frame on an unverified call (F25 still holds).
+- **Possible obstruction** is computed on the nursery from its own movement frames. It is a warning only. It never changes states, chimes or alerts.
+- **Several nurseries on one phone:** each camera slot (`?slot=2..4`) has its own device key database (`lullo-s<k>`), storage prefix and pinned nursery key. So a nursery never sees another nursery's key, pairing or care data, and removing one camera leaves the others untouched. Only preferences, the phone name and a list of room codes and names are shared.
+- **All cameras (grid):** each tile is the normal app in a same-origin frame, with its own handshake, alarms and lost-connection detection. The CSP's `frame-src` is `'self'` (it was `'none'`). The frame guard lets a `?tile=1` page run only when its parent is the top-level Lullo page on the same origin and path (F33). Any other framing is still refused. Tiles and the grid talk by `postMessage`, checking the origin and the source window. A tile reports only state words and a flag that a camera is paired, never codes, keys or care data.
+
 ## Revocation
 
 - **Remove** (nursery or owner phone): the device is forgotten, its ntfy topic and duty are removed, and its open session is closed at once.
@@ -132,7 +148,7 @@ A nursery can keep up to 6 babies' care histories apart. The nursery enforces it
 
 - **Content-Security-Policy** (meta tag): `script-src 'self' 'sha256-…'`, so only the page's own inline script (by hash) and same-origin files run. Injected inline scripts and event-handler attributes are blocked. Styles work the same way: `style-src 'self' 'sha256-…'` allows only the page's own `<style>` block, so injected `style` attributes and `<style>` elements are ignored (the app sets dynamic styles through the CSSOM, which CSP allows). `tools/csp-hash.py` updates both hashes and `tests/run.sh` refuses to run with a stale one.
 - **Libraries are vendored** in `vendor/` (byte-identical to the npm packages) and loaded with SRI `integrity` hashes. **Fonts are self-hosted** in `fonts/` (SIL Open Font License). The app contacts no CDN or font service.
-- **Clickjacking:** the page refuses to run inside another site's frame (body stays hidden and the page is cleared). GitHub Pages can't send `X-Frame-Options` or `frame-ancestors` headers, so this script check is the protection.
+- **Clickjacking:** the page refuses to run inside another site's frame (body stays hidden and the page is cleared). GitHub Pages can't send `X-Frame-Options` or `frame-ancestors` headers, so this script check is the protection. The only exception is a camera tile of All cameras (see Advanced monitoring).
 - **Referrer:** `no-referrer`.
 - **Secrets out of URLs:** invite secrets travel in the fragment and are removed at once; the old `?room=` links are stripped and no longer pair.
 - **Test hooks** (`window.__lullo`, `?peer=`) exist only on `localhost` / `127.0.0.1` pages.

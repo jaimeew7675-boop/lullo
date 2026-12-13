@@ -1,6 +1,6 @@
 # Phase 8: Midnight blue and mobile-first styling
 
-Version `2026.12.13-1`. The owner asked for an interface that suits phones first ("it's most likely going to be used on mobile rather than desktops") and a different colour. They chose **Midnight blue**: deep navy ground, white text, sky-blue buttons, mint for calm and quiet, red for alarms. This phase changes only CSS, a few colour values in markup and script strings, and the app manifest. No behaviour, controls, ids or classes changed.
+Version `2026.12.13-2`. The owner asked for an interface that suits phones first ("it's most likely going to be used on mobile rather than desktops") and a different colour. They chose **Midnight blue**: deep navy ground, white text, sky-blue buttons, mint for calm and quiet, red for alarms. This phase changes only CSS, a few colour values in markup and script strings, and the app manifest. No behaviour, controls, ids or classes changed.
 
 Lullo is not a medical device and does not monitor breathing.
 

@@ -18,7 +18,7 @@ Lullo is not a medical device and does not monitor breathing. No phase changes t
 | 5 | Complete UI/UX overhaul | Implemented; released 7 Dec 2026 (`2026.12.06-8`); not Verified (owner device tests outstanding) |
 | 6 | Advanced baby care | Implemented; released 8 Dec 2026 (`2026.12.08-6`); not Verified (owner device tests outstanding) |
 | 7 | Lullo Intelligence | Implemented; released 11 Dec 2026 (`2026.12.11-2`, with the Phase 7A connection fix F32); not Verified (owner device tests outstanding). Sound analysis experimental and off by default |
-| 8 | Advanced monitoring | Implemented in pull request (`2026.12.13-1`), not released; not Verified. Branch protection for `main` blocked on the owner applying it (`docs/BRANCH_PROTECTION.md`) |
+| 8 | Advanced monitoring | Implemented in pull request (`2026.12.13-2`), not released; not Verified. Branch protection for `main` blocked on the owner applying it (`docs/BRANCH_PROTECTION.md`) |
 | 9 | Independent infrastructure | Planned; needs owner decision on spending |
 | 10 | Native applications | Planned; needs developer accounts |
 | 11 | Commercial release | Planned; blocked on Phases 4, 9 and 10 |

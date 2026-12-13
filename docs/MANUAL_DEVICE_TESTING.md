@@ -197,7 +197,7 @@ Phase 7 has been on the live site since 11 December 2026, so test there or on a 
 | 13.12 | VoiceOver: Care › Insights and the "What happened?" dialog | Labels such as Recorded, Detected and Estimated are read; buttons have sensible names | | NOT VERIFIED | | |
 | 13.13 | Connection (F32, `2026.12.11-2`): with the iPad monitoring, close and reopen Lullo on the iPhone 10 times, and once switch the iPhone between Wi-Fi and mobile data | Each time the iPhone shows live video within a few seconds; it never sits on "Authenticating" for 10 s or more. Note any slow attempt and how long it took | | NOT VERIFIED | | |
 
-## Test 14: Phase 8 Advanced monitoring (`2026.12.13-1`, pull request, not released)
+## Test 14: Phase 8 Advanced monitoring (`2026.12.13-2`, pull request, not released)
 
 Not on the live site. Test on a preview copy (see "Before you start") until it is released. Needs two nursery devices (for example the iPad and a computer with a webcam) for 14.1–14.6.
 
