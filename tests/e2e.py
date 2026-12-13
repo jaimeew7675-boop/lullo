@@ -1458,6 +1458,251 @@ async def video_moving(p, ms=4000):
     return a >= 0 and b > a
 
 
+# ---------------- Phase 8: advanced monitoring ----------------
+VSENDER = """(()=>{const p=window.__lullo.authed()[0];if(!p||!p.call)return null;const pc=p.call.peerConnection;
+ const t=pc.getTransceivers().find(x=>x.receiver&&x.receiver.track&&x.receiver.track.kind==='video');if(!t)return null;
+ const e=(t.sender.getParameters().encodings||[{}])[0]||{};return{track:!!t.sender.track,b:e.maxBitrate||0,f:e.maxFramerate||0,s:e.scaleResolutionDownBy||1,qm:p.qm||'',qa:p.qa,why:p.qwhy||''}})()"""
+
+
+async def pair_second(page, n2, ask_choice="#askOk"):
+    """Open a second nursery's invite on a phone that already watches one: Lullo asks whether to add it as another camera."""
+    link = await invite_link(n2)
+    await page.goto(link)
+    asked = await wait_for(page, "!!document.querySelector('#ask[open]')", 8000)
+    if asked:
+        await page.click(ask_choice)
+    req = await wait_for(n2, "!!document.querySelector('#pendL [data-acc]')", 30000)
+    if req:
+        await n2.click("#pendL [data-acc]")
+        await wait_for(page, "document.querySelector('#pv').videoWidth>0", 15000)
+    return asked, req
+
+
+async def test_monitor(browser):
+    print("\n== Phase 8: quality modes, audio only, obstruction, zoom, picture, multiple cameras ==")
+    errors = []
+    nctx = await context(browser)
+    n = await nctx.new_page()
+    watch_errors(n, "nursery", errors)
+    await start_nursery(n)
+    pctx = await context(browser, 390, 844)
+    p = await pctx.new_page()
+    watch_errors(p, "phone", errors)
+    await connect_phone(p, n)
+    await p.click("#nav [data-tab=set]")
+
+    # ---- streaming quality (Settings › Monitoring) ----
+    got = await wait_for(p, "!!window.__lullo.C.qi", 8000)
+    check("a Phase 8 nursery tells the phone its streaming quality (qi) after pairing", got)
+    s0 = await n.evaluate(VSENDER)
+    check("Automatic is the default and starts at full quality (no caps, like before)", s0 and s0["qm"] == "auto" and s0["b"] == 0 and s0["s"] == 1, str(s0))
+    await p.evaluate("window.scrollTo(0,0)")
+    for m, want in (("low", (250000, 15)), ("std", (900000, 24)), ("high", (0, 0))):
+        await p.click(f"#qmL [data-qm={m}]")
+        await n.wait_for_timeout(1500)
+        s = await n.evaluate(VSENDER)
+        check(f"quality {m}: the nursery's video sender is limited to {want[0] or 'no'} bit/s and {want[1] or 'no'} fps cap",
+              s and s["qm"] == m and s["b"] == want[0] and s["f"] == want[1] and s["track"], str(s))
+    await p.click("#qmL [data-qm=low]")
+    await n.wait_for_timeout(1500)
+    s = await n.evaluate(VSENDER)
+    check("the toolbar Saver and the Low chip are the same setting", s["s"] == 2 and await p.get_attribute("#qB", "aria-pressed") == "true", str(s))
+
+    # ---- audio only ----
+    await p.click("#qmL [data-qm=audio]")
+    await n.wait_for_timeout(2000)
+    s = await n.evaluate(VSENDER)
+    check("audio only: the nursery sends no video track to this phone", s and s["track"] is False and s["qm"] == "audio", str(s))
+    vis = await p.evaluate("!document.querySelector('#aOnly').hidden&&getComputedStyle(document.querySelector('#pv')).opacity==='0'")
+    check("audio only: the phone shows the Sound only panel instead of the picture", vis)
+    audio_ok = await wait_for(p, "(()=>{const v=document.querySelector('#pv');return !!v.srcObject&&v.srcObject.getAudioTracks().some(t=>t.readyState==='live')})()", 5000)
+    check("audio only: sound still reaches the phone", audio_ok)
+    await p.wait_for_timeout(11000)
+    fr = await p.evaluate("({f:window.__lullo.C.frozen,b:document.querySelector('#healthB').hidden?'':document.querySelector('#healthB').textContent,l:document.querySelector('#linkT').textContent})")
+    check("audio only: no false 'Video frozen' warning after 11 s without video", not fr["f"] and "frozen" not in fr["b"].lower(), str(fr))
+    await n.evaluate("window.__lullo.setSt('cry')")
+    cry = await wait_for(p, "document.querySelector('#pH').textContent==='Crying'", 5000)
+    check("audio only: crying still reaches the phone", cry)
+    await n.evaluate("window.__lullo.setSt('quiet')")
+    await p.click("#qmL [data-qm=auto]")
+    await n.wait_for_timeout(2500)
+    s = await n.evaluate(VSENDER)
+    check("leaving audio only puts the camera back on the (verified) call", s and s["track"] and s["qm"] == "auto", str(s))
+    check("…and the picture moves again", await video_moving(p))
+
+    # ---- automatic steps down on measured packet loss and says why ----
+    await n.evaluate("""(()=>{const g=RTCPeerConnection.prototype.getStats;window.__lossOn=true;
+     RTCPeerConnection.prototype.getStats=async function(...a){const r=await g.apply(this,a);if(!window.__lossOn||a.length)return r;
+      const extra={type:'remote-inbound-rtp',kind:'video',fractionLost:.2,roundTripTime:.05,id:'fake'};
+      return{forEach(f){r.forEach(f);f(extra)},get(k){return r.get(k)}}}})()""")
+    down = await wait_for(n, "(()=>{const p=window.__lullo.authed()[0];return p.qa===0})()", 20000)
+    s = await n.evaluate(VSENDER)
+    check("Automatic steps down to low after measured packet loss (2 readings a level)", down and s["b"] == 250000, str(s))
+    why = await wait_for(p, "/packet loss/.test(document.querySelector('#qmS').textContent)", 6000)
+    check("the phone says the quality was lowered because of packet loss", why, await p.text_content("#qmS"))
+    await n.evaluate("window.__lossOn=false")
+    up = await wait_for(n, "window.__lullo.authed()[0].qa===1", 50000)
+    check("Automatic steps back up after 20 s of calm readings", up, str(await n.evaluate(VSENDER)))
+
+    # ---- malformed quality messages are refused ----
+    before = await n.evaluate("(window.__lullo.N.secLog||[]).length")
+    await p.evaluate("window.__lullo.C.conn.send({t:'qm',m:'ultra'});window.__lullo.C.conn.send({t:'qm',m:'auto',x:1});window.__lullo.C.conn.send({t:'qm',m:{toString:1}})")
+    await n.wait_for_timeout(800)
+    log = await n.evaluate("(window.__lullo.N.secLog||[]).slice(-3).map(x=>x.what)")
+    check("malformed qm messages are refused by the nursery", await n.evaluate("(window.__lullo.N.secLog||[]).length") - before == 3 and all(x == "bad message" for x in log), str(log))
+
+    # ---- diagnostics from real measurements (Monitor › Connection details) ----
+    await p.click("#nav [data-tab=monitor]")
+    await p.evaluate("document.querySelector('#diagD').open=true")
+    await p.wait_for_timeout(4500)
+    dg = await p.evaluate("[...document.querySelectorAll('#diag dt')].map(x=>x.textContent+': '+x.nextElementSibling.textContent)")
+    want = ["Streaming quality", "Jitter", "Frames dropped", "Video freezes", "Decoding time", "Sound filled in"]
+    got = {w: any(d.startswith(w) and "Not reported" not in d for d in dg) for w in want}
+    check("Connection details show measured quality, jitter, drops, freezes, decoding and concealment", all(got.values()), str([d for d in dg if any(d.startswith(w) for w in want)])[:300])
+
+    # ---- possible obstruction ----
+    await n.evaluate("""(()=>{const O=window.__lullo.OB;O.tFlat=1500;O.tDark=1500;O.tClear=1500;
+     const c=document.createElement('canvas');c.width=320;c.height=180;const x=c.getContext('2d');window.__blk=setInterval(()=>{x.fillStyle='#030303';x.fillRect(0,0,320,180)},100);
+     const st=c.captureStream(10);document.querySelectorAll('.nprev').forEach(v=>{v.__src=v.srcObject;v.srcObject=st;v.play().catch(()=>{})})})()""")
+    ob = await wait_for(p, "/covered/.test(document.querySelector('#healthB').textContent)", 12000)
+    st = await p.evaluate("({ob:window.__lullo.C.ob,link:document.querySelector('#link').className,alarm:window.__lullo.C.alarmAt})")
+    check("a black picture on the nursery warns the phone the camera may be covered or the room too dark", ob and st["ob"] == "dark", str(st))
+    check("…as a warning, not a lost-connection alarm (the link isn't red)", "bad" not in st["link"], str(st))
+    check("the nursery dashboard shows the picture as very dark", "Very dark" in (await n.text_content("#nHealth") or ""))
+    await n.evaluate("clearInterval(window.__blk);document.querySelectorAll('.nprev').forEach(v=>{v.srcObject=v.__src;v.play().catch(()=>{})})")
+    cleared = await wait_for(p, "!window.__lullo.C.ob", 12000)
+    check("the warning clears when the picture comes back", cleared)
+
+    # ---- zoom and pan ----
+    await p.evaluate("window.scrollTo(0,0)")
+    box = await p.locator("#pwrap").bounding_box()
+    await p.mouse.dblclick(box["x"] + box["width"] / 2, box["y"] + box["height"] / 2)
+    z = await p.evaluate("window.__lullo.ZM.z")
+    tr = await p.evaluate("document.querySelector('#pv').style.transform")
+    check("double-click zooms to 2.5× and shows the zoom controls", abs(z - 2.5) < .01 and "scale(2.5" in tr and await p.is_visible("#zoomO"), tr)
+    await p.mouse.move(box["x"] + 100, box["y"] + 60)
+    await p.mouse.down()
+    await p.mouse.move(box["x"] + 160, box["y"] + 90, steps=6)
+    await p.mouse.up()
+    panned = await p.evaluate("window.__lullo.ZM.x")
+    check("dragging pans the zoomed picture", panned > 20, str(panned))
+    for _ in range(5):
+        await p.click("#zIn")
+    check("zoom stops at 4×", abs(await p.evaluate("window.__lullo.ZM.z") - 4) < .01)
+    await p.click("#zR")
+    check("Reset returns to the whole picture", await p.evaluate("window.__lullo.ZM.z===1&&document.querySelector('#pv').style.transform===''") and not await p.is_visible("#zoomO"))
+    await p.keyboard.down("Control")
+    await p.mouse.move(box["x"] + box["width"] / 2, box["y"] + box["height"] / 2)
+    await p.mouse.wheel(0, -120)
+    await p.keyboard.up("Control")
+    check("a trackpad pinch (Ctrl + wheel) zooms", await p.evaluate("window.__lullo.ZM.z>1.5"))
+    await p.click("#zR")
+
+    # ---- picture adjustments ----
+    await p.click("#picB")
+    await p.wait_for_selector("#padj[open]")
+    await axe(p, "Picture dialog")
+    await p.evaluate("(()=>{const r=document.querySelector('#vaB');r.value=150;r.dispatchEvent(new Event('input',{bubbles:true}))})()")
+    f = await p.evaluate("document.querySelector('#pv').style.filter")
+    check("brightness 150% applies to this phone's picture", "brightness(1.5)" in f, f)
+    await p.click("#vaLow")
+    f = await p.evaluate("document.querySelector('#pv').style.filter")
+    check("Low-light boost brightens, adds contrast and lifts shadows (gamma filter)", "brightness(1.7)" in f and "contrast(1.2)" in f and "url(" in f, f)
+    await p.click("#vaOk")
+    await p.click("#boostB")
+    f2 = await p.evaluate("document.querySelector('#pv').style.filter")
+    check("Brighten still works on top of the adjustments", "saturate(0.7)" in f2 or "saturate(.7)" in f2, f2)
+    await p.click("#boostB")
+    saved = await p.evaluate("JSON.parse(localStorage.getItem('lullo-vadj'))")
+    check("picture settings are saved on this phone only", saved == {"b": 170, "c": 120, "g": 160}, str(saved))
+    await p.click("#picB")
+    await p.click("#vaRst")
+    await p.click("#vaOk")
+    check("Reset clears the adjustments", await p.evaluate("document.querySelector('#pv').style.filter") == "")
+    pip = await p.evaluate("document.pictureInPictureEnabled===true")
+    check("the Float (picture-in-picture) button shows exactly when the browser supports it", (not await p.is_hidden("#pipB")) == pip, str(pip))
+
+    # ---- a second nursery: another camera, its own pairing, key and alerts ----
+    n2ctx = await context(browser)
+    n2 = await n2ctx.new_page()
+    watch_errors(n2, "nursery 2", errors)
+    await start_nursery(n2)
+    room1 = await n.evaluate("window.__lullo.N.code")
+    room2 = await n2.evaluate("window.__lullo.N.code")
+    me1 = await p.evaluate("window.__lullo.C.me")
+    asked, req = await pair_second(p, n2)
+    check("opening a second nursery's invite asks whether to add it as another camera", asked)
+    check("…the phone moves to camera 2 and the second nursery gets the request", req and "slot=2" in p.url, p.url)
+    me2 = await p.evaluate("window.__lullo.C.me")
+    st = await p.evaluate("({p1:JSON.parse(localStorage.getItem('lullo-pair')),p2:JSON.parse(localStorage.getItem('lullo-s2-pair')),cams:JSON.parse(localStorage.getItem('lullo-cams'))})")
+    check("camera 1 keeps its pairing and camera 2 has its own", st["p1"]["room"] == room1 and st["p2"]["room"] == room2, str(st)[:200])
+    check("each camera uses its own device key (different device ids)", me1 and me2 and me1 != me2, f"{me1} {me2}")
+    check("the list of cameras holds only room codes and names", set(st["cams"].keys()) == {"1", "2"} and all(set(v) <= {"room", "n"} for v in st["cams"].values()), str(st["cams"]))
+    check("the second nursery sees one paired phone and the first still has its own", await n2.evaluate("Object.keys(window.__lullo.N.devs).length") == 1 and await n.evaluate("Object.keys(window.__lullo.N.devs).length") == 1)
+    check("the address keeps the camera number (so updates and reloads stay on camera 2)", "slot=2" in p.url and "#" not in p.url, p.url)
+
+    # ---- All cameras ----
+    g = await pctx.new_page()  # the same phone (same storage and keys)
+    watch_errors(g, "all cameras", errors)
+    await p.goto("about:blank")
+    await g.goto(url("&grid=1"))
+    await g.wait_for_timeout(1500)
+    n_tiles = await g.evaluate("document.querySelectorAll('#gridW .gt').length")
+    check("All cameras shows one tile per camera", n_tiles == 2, str(n_tiles))
+    both = await wait_for(g, "[...document.querySelectorAll('.gst')].every(x=>x.dataset.k==='quiet')", 30000)
+    check("both cameras connect inside All cameras and report Quiet", both, await g.evaluate("[...document.querySelectorAll('.gst')].map(x=>x.textContent).join(' | ')"))
+    f1, f2 = g.frames[1], g.frames[2]
+    live = await wait_for(g, "true", 100) and await f1.evaluate("document.querySelector('#pv').videoWidth>0") and await f2.evaluate("document.querySelector('#pv').videoWidth>0")
+    check("both tiles show live video", live)
+    await g.click("#gTap")
+    await n2.evaluate("window.__lullo.setSt('cry')")
+    cry2 = await wait_for(g, "document.querySelector('.gt[data-slot=\"2\"] .gst').dataset.k==='cry'", 6000)
+    calm1 = await g.evaluate("document.querySelector('.gt[data-slot=\"1\"] .gst').dataset.k")
+    check("crying on nursery 2 shows on its tile only", cry2 and calm1 == "quiet", calm1)
+    alarmed = await wait_for(g, "window.__lullo.GR.alarmAt>0", 4000)
+    check("All cameras sounds the crying alarm for that camera", alarmed)
+    sr = await g.text_content("#gSr")
+    check("…and announces it to screen readers with the camera's name", "Crying" in sr and "Camera 2" in sr, sr)
+    await n2.evaluate("window.__lullo.setSt('quiet')")
+    for lay in ("split", "focus", "grid"):
+        await g.click(f"#gridS [data-lay={lay}]")
+        check(f"layout {lay}", await g.evaluate(f"document.querySelector('#gridW').dataset.lay==='{lay}'"))
+    await g.click("#gNight")
+    dim = await wait_for(g, "document.querySelectorAll('iframe').length===2&&[...document.querySelectorAll('iframe')].every(f=>f.contentDocument.documentElement.classList.contains('dimv'))", 3000)
+    check("Night view darkens the page and dims both pictures (still streaming)", dim and await g.evaluate("document.body.classList.contains('gnight')"))
+    await g.click("#gNight")
+    await axe(g, "All cameras")
+    await g.screenshot(path=str(OUT / "p8-grid-390.png"))
+    # one camera's connection failing doesn't touch the other
+    await n.close()
+    lost1 = await wait_for(g, "document.querySelector('.gt[data-slot=\"1\"] .gst').dataset.k==='off'", 20000)
+    ok2 = await g.evaluate("document.querySelector('.gt[data-slot=\"2\"] .gst').dataset.k")
+    check("nursery 1 going away shows Not connected on its tile, with its warning", lost1 and await g.evaluate("!document.querySelector('.gt[data-slot=\"1\"] .gwarn').hidden"))
+    check("…while camera 2 stays Quiet and live", ok2 == "quiet" and await f2.evaluate("document.querySelector('#pv').videoWidth>0"), ok2)
+    check("…and All cameras sounds the lost-connection alarm", await g.evaluate("Date.now()-window.__lullo.GR.alarmAt<20000"))
+    # removing camera 2's phone on nursery 2 ends only camera 2
+    await n2.evaluate("document.querySelector('#devL [data-rm]').click()")
+    await confirm_ok(n2)
+    gone = await wait_for(g, "/removed/i.test(document.querySelector('.gt[data-slot=\"2\"] .gwarn').textContent)&&!JSON.parse(localStorage.getItem('lullo-s2-pair'))", 10000)
+    check("removing the phone on nursery 2 ends camera 2's pairing only", gone and await g.evaluate("!!JSON.parse(localStorage.getItem('lullo-pair'))"))
+    check("…and drops it from the list of cameras", await g.evaluate("!JSON.parse(localStorage.getItem('lullo-cams'))['2']"))
+
+    # ---- framing: a tile only runs inside Lullo's own page ----
+    xctx = await context(browser)
+    x = await xctx.new_page()
+    await x.goto("http://localhost:8080/tests/blank.html" if (ROOT / "tests" / "blank.html").exists() else "about:blank")
+    await x.set_content(f'<iframe id=f src="{url("&tile=1&slot=1")}" width=400 height=300></iframe>')
+    await x.wait_for_timeout(2500)
+    fr = x.frames[1] if len(x.frames) > 1 else None
+    blank = fr and await fr.evaluate("document.body?document.body.innerText.length:0") == 0
+    check("a tile framed by another page refuses to run (clickjacking)", bool(blank))
+    await xctx.close()
+
+    check("no errors on the nurseries, phone or All cameras page", not errors, "; ".join(errors)[:300])
+    for c in (nctx, n2ctx, pctx):
+        await c.close()
+
+
 async def test_network(browser):
     print("\n== Network conditions: delay, packet loss, total outage (tc netem on loopback) ==")
     import shutil
@@ -3232,7 +3477,7 @@ async def test_intel(browser):
 TESTS = {"ipad": test_ipad, "pairing": test_pairing, "camera": test_camera, "update": test_update, "security": test_security,
          "extras": test_extras, "attacks": test_attacks, "fake": test_fake_nursery, "health": test_health, "data": test_data,
          "a11y": test_a11y, "mobile": test_mobile, "outage": test_outage, "preview": test_preview, "stall": test_stall,
-         "saver": test_saver, "ui": test_ui, "care": test_care, "intel": test_intel}
+         "saver": test_saver, "monitor": test_monitor, "ui": test_ui, "care": test_care, "intel": test_intel}
 EXTRA = {"live": test_live, "network": test_network, "ntfy": test_ntfy_live}
 
 
