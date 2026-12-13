@@ -88,6 +88,29 @@ Each cell is before → after (analysis off) → after (analysis on).
 
 `index.html` is 135.7 KB gzip, up 22.0 KB from 113.7 KB (413.4 KB uncompressed, up from 353.8 KB). Insights are computed only when Care › Insights, Home or the Nightstand is drawn, and reused until the records change or the minute turns over. Routines are checked every 5 seconds on phones. The nursery records episodes and soothing sessions only when the detector's state or the playing sound changes.
 
+## Phase 8: production `2026.12.11-2` vs advanced monitoring `2026.12.13-2`
+
+`tests/perf.py --seconds 60`, two runs of each, alternating before and after, mean shown; all runs valid. 13 December 2026.
+- The released version was served from a local copy of `ffdc327` (`LULLO_URL=http://127.0.0.1:8081/`).
+- Nothing else was running on the machine.
+- The new version's phones use the new default, Automatic quality, which starts at full quality. "Data saver" is the Low mode.
+- Raw: `docs/evidence/perf-phase8-*.json`.
+
+| Scenario | Nursery CPU % | Phone CPU % | Nursery heap MB | Phone heap MB | Nursery DOM nodes | Phone DOM nodes | Phone kbit/s |
+|---|---|---|---|---|---|---|---|
+| 1 phone | 2.63 → 2.35 | 1.42 → 1.29 | 3.39 → 3.58 | 3.58 → 3.67 | 4131 → 4417 | 4402 → 4640 | 738 → 738 |
+| 1 phone, night screen | 2.92 → 2.49 | 1.35 → 1.28 | 3.34 → 3.54 | 3.51 → 3.66 | 4117 → 4381 | 4366 → 4640 | 734 → 738 |
+| 3 phones, night screen | 4.45 → 4.38 | 1.57 → 1.52 | 3.85 → 4.10 | 3.86 → 3.99 | 4248 → 4564 | 4467 → 4752 | 753 → 754 |
+| 1 phone, Data saver (Low), night screen | 2.49 → 2.79 | 1.31 → 1.42 | 3.48 → 3.55 | 3.55 → 3.77 | 4150 → 4418 | 4408 → 4688 | 272 → 268 |
+
+**CPU and bitrate are unchanged** within the spread between runs of the same version (for example, nursery CPU with 1 phone and Data saver was 2.62 % and 2.36 % in the two "before" runs). The nursery's extra work (Automatic quality reads its sender statistics every 4 s; the obstruction check reuses the movement frames twice a second) is below what these runs can resolve.
+
+**Memory:** both heaps are about 0.1–0.25 MB higher, and each page has about 240–320 more DOM nodes (Cameras, picture dialog, quality settings, baby profiles, the new dashboard rows).
+
+`index.html` is 155.9 KB gzip, up 19.6 KB from 136.3 KB (473.5 KB uncompressed, up from 415.0 KB).
+
+**Not measured here:** All cameras with several live tiles on a real phone (battery, heat, memory). The wall-clock multi-camera run below checks memory and live video on this machine only.
+
 ## Endurance
 
 `tests/endurance.py` runs a scripted night in real time: every minute volume and night-light changes; every 3 minutes fuss → cry → quiet; every 5 minutes a care-log entry and a sound change (white noise, rain, ocean, shush, deep hum, heartbeat); every 7 minutes the phone goes to the background for 20 s; every 10 minutes the second phone reloads and taps Watch the nursery. Night screen on. It samples once a minute.

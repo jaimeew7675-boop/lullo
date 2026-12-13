@@ -165,7 +165,12 @@ No new outside service, account, analytics or cloud storage. Nothing new leaves 
 
 ## Performance
 
-PERF_PLACEHOLDER
+Released `2026.12.11-2` vs `2026.12.13-2`, `tests/perf.py --seconds 60`, two alternating runs each, all valid (details: [PERFORMANCE_REPORT.md](PERFORMANCE_REPORT.md#phase-8-production-20261211-2-vs-advanced-monitoring-20261213-2)):
+- **CPU unchanged** within run-to-run spread: nursery 2.63 → 2.35 % (1 phone) and 4.45 → 4.38 % (3 phones); phone 1.42 → 1.29 %.
+- **Bitrate unchanged:** 738 → 738 kbit/s in Automatic (starts at full quality); Low (Data saver) 272 → 268 kbit/s.
+- **Memory:** heaps +0.1–0.25 MB; about 240–320 more DOM nodes per page.
+- **Page size:** 155.9 KB gzip, up 19.6 KB.
+- **Not measured:** several live tiles on a real phone (battery, heat, memory).
 
 ## Known limitations
 
