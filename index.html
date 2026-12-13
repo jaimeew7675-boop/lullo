@@ -12,7 +12,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%2315111b'/%3E%3Cpath d='M40 12a22 22 0 1 0 14 34A18 18 0 0 1 40 12z' fill='%23ffb385'/%3E%3C/svg%3E">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-jT8PRYWmfTaHz33YJRsv5VLH5s+/N/12nZgJZaUag2k='; style-src 'self' 'sha256-SbqgLC2AiRI1bpzkUa6XO7XuMzOSWDasfbvgpmIEchU='; font-src 'self'; frame-src 'none'; worker-src 'none'; manifest-src 'self'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self' https://0.peerjs.com wss://0.peerjs.com https://ntfy.sh http://127.0.0.1:* ws://127.0.0.1:* http://localhost:* ws://localhost:*; object-src 'none'; base-uri 'none'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-Hz0kGyRbrhl2YQPhlmkvIm6cxQ7MWUsIxCXwK/h4scM='; style-src 'self' 'sha256-SbqgLC2AiRI1bpzkUa6XO7XuMzOSWDasfbvgpmIEchU='; font-src 'self'; frame-src 'none'; worker-src 'none'; manifest-src 'self'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self' https://0.peerjs.com wss://0.peerjs.com https://ntfy.sh http://127.0.0.1:* ws://127.0.0.1:* http://localhost:* ws://localhost:*; object-src 'none'; base-uri 'none'; form-action 'self'">
 <title>Lullo Baby Monitor</title>
 <meta name="description" content="A private baby monitor for the devices you already own: live video and sound, cry alerts, soothing sounds and a shared care log. No account, nothing recorded. Not a medical device.">
 <meta property="og:type" content="website">
@@ -817,6 +817,7 @@ html.printing,html.printing body{background:#fff!important}
    <div class="card nc d-only"><div class="chd"><svg class="ic" aria-hidden="true"><use href="#i-users"/></svg><h3>Paired phones</h3><span class="badge" id="devN">0</span></div><ul class="fam" id="devL"></ul></div>
    <div class="card nc d-only" id="nCare"><div class="chd"><svg class="ic" aria-hidden="true"><use href="#i-heart"/></svg><h3>Care history</h3></div>
     <p class="sub" id="nCareS">Starting…</p>
+    <p class="mt6 small" id="nBP" hidden></p>
     <label class="mt10 dsel"><span class="small">Keep care entries for</span><select id="nRet"><option value="7">7 days</option><option value="30">30 days</option><option value="90">90 days</option><option value="365">1 year</option><option value="730">2 years</option><option value="0">Until deleted</option></select></label>
     <p class="mt6 small">Older entries are deleted here and on every phone. Running timers, reminders not done and stored milk still left are kept.</p>
     <div class="mt10 row"><button class="btn" id="nBak"><svg class="ic" aria-hidden="true"><use href="#i-dl"/></svg>Back up</button><label class="btn" id="nResL"><svg class="ic" aria-hidden="true"><use href="#i-ul"/></svg>Restore<input type="file" id="nRes" accept=".json,application/json" class="vh"></label></div>
@@ -906,7 +907,7 @@ html.printing,html.printing body{background:#fff!important}
       <button data-qa="sleep" class="q-log" id="qaSleep"><svg class="ic" aria-hidden="true"><use href="#i-bed"/></svg><span>Log sleep</span></button>
       <button data-qa="stand"><svg class="ic" aria-hidden="true"><use href="#i-clock"/></svg>Nightstand</button>
      </div></div>
-     <div class="card" data-card="care" id="careC"><h4>Last care</h4><div class="facts" id="facts"></div><div class="cats mt8" id="hTim" hidden></div></div>
+     <div class="card" data-card="care" id="careC"><h4 id="careH">Last care</h4><div class="facts" id="facts"></div><div class="cats mt8" id="hTim" hidden></div></div>
      <div class="card" data-card="alerts"><h4>Recent alerts</h4><ul class="mini" id="recent"></ul></div>
      <div class="card" data-card="sound" id="soundC"><h4>Soothing</h4><div id="hSound"></div></div>
      <div class="card" data-card="health"><h4>Nursery and connection</h4><div class="hl" id="hHealth"></div></div>
@@ -943,10 +944,11 @@ html.printing,html.printing body{background:#fff!important}
    </div>
    <!-- CARE -->
    <div class="panel" id="tab-care">
-    <div class="ptitle"><h2>Care</h2><button class="btn ghost" id="cRepB"><svg class="ic" aria-hidden="true"><use href="#i-chart"/></svg>Reports</button></div>
+    <div class="ptitle"><h2 id="cH">Care</h2><button class="btn ghost" id="cRepB"><svg class="ic" aria-hidden="true"><use href="#i-chart"/></svg>Reports</button></div>
     <p class="note" id="cOld" hidden><svg class="ic" aria-hidden="true"><use href="#i-help"/></svg><span><b>The nursery is running an older Lullo.</b> Feeds, diapers and sleep can still be logged. For timers, bottles, pumping, milk, growth and reports, update Lullo on the nursery: reload it when no one is watching.</span></p>
     <p class="banner" id="cErr" role="alert" hidden></p>
     <p class="small" id="cQ" role="status" hidden></p>
+    <div class="cats" id="cBP" role="group" aria-label="Baby" hidden></div>
     <div class="cats ctabs" id="ctabs" role="group" aria-label="Care views"></div>
     <div class="tcards" id="cTim"></div>
     <div class="cview" id="cView"></div>
@@ -1042,6 +1044,13 @@ html.printing,html.printing body{background:#fff!important}
       <p class="mt6 small" id="pinvRoleD"></p>
       <div class="mt8 row"><button class="btn" id="pmkInv"><svg class="ic" aria-hidden="true"><use href="#i-plus"/></svg>Create invite</button></div>
       <div class="mt8" id="pinvOut"></div>
+     </div>
+     <div class="card" id="bpCard" hidden>
+      <div class="chd"><svg class="ic" aria-hidden="true"><use href="#i-heart"/></svg><h3>Babies</h3></div>
+      <p class="sub">Each baby has their own care history, timers, reminders, insights and reports. Detected crying and soothing sounds describe the room, so they show for every baby.</p>
+      <ul class="mt8 fam" id="bpL"></ul>
+      <div class="mt10 row" id="bpNewW"><input class="f1 txt" id="bpNew" maxlength="24" autocomplete="off" aria-label="New baby’s name" placeholder="Name"><button class="btn" id="bpAdd"><svg class="ic" aria-hidden="true"><use href="#i-plus"/></svg>Add a baby</button></div>
+      <div id="bpAccW" hidden><h4 class="mt12">Babies each phone sees</h4><p class="sub">Owners see every baby and viewers no care history. A phone with every baby selected also sees babies added later.</p><ul class="mt8 fam" id="bpAcc"></ul></div>
      </div>
      <details class="card adv"><summary>What each role can do</summary><ul class="mt8 roles" id="rolesL"></ul></details>
     </div>
@@ -1697,8 +1706,8 @@ function idbAll(st){return tx([st],'readonly',t=>{const o={v:[]};const r=t.objec
 function cInit(){if(CS.ready)return CS.ready;return CS.ready=(async()=>{
  try{const[recs,meta]=await Promise.all([idbAll('care'),idbGet('meta','care')]);let top=0;
   /* aki (device ids that acknowledged a handoff) is the nursery's own field, never sent or accepted, so it is checked here */
-  for(const r of recs){const aki=isObj(r)?r.aki:undefined;if(aki!==undefined)delete r.aki;if(!vRec(r,true)){CS.bad=(CS.bad||0)+1;continue}
-   if(Array.isArray(aki)&&aki.length<=12&&aki.every(x=>typeof x==='string'&&RE.id.test(x)))r.aki=aki;CS.recs.set(r.id,r);top=Math.max(top,r.rev)}
+  for(const r of recs){const aki=isObj(r)?r.aki:undefined,bp=isObj(r)?r.bp:undefined;if(aki!==undefined)delete r.aki;if(bp!==undefined)delete r.bp;if(!vRec(r,true)){CS.bad=(CS.bad||0)+1;continue}
+   if(Array.isArray(aki)&&aki.length<=12&&aki.every(x=>typeof x==='string'&&RE.id.test(x)))r.aki=aki;bpStamp(r,typeof bp==='string'&&BPRE.test(bp)&&!CNUR.includes(r.k)?bp:'');CS.recs.set(r.id,r);top=Math.max(top,r.rev)}
   CS.meta=isObj(meta)&&REP.test(meta.ep)&&Number.isInteger(meta.seq)?meta:{ep:rcode(12),seq:0,purged:0,ret:365,mig:0,ops:[]};
   if(!RETS.includes(CS.meta.ret))CS.meta.ret=365;CS.meta.seq=Math.max(CS.meta.seq,top);
   for(const o of Array.isArray(CS.meta.ops)?CS.meta.ops:[])if(Array.isArray(o))CS.ops.set(o[0],o[1]);CS.ok=true}
@@ -1714,20 +1723,20 @@ function cCommit(list,op,patch){const p=CS.q.then(async()=>{if(!CS.ok)throw new 
 function cDrop(ids,purged){const p=CS.q.then(async()=>{const meta=Object.assign({},CS.meta,{purged:Math.max(CS.meta.purged||0,purged||0)});
  await tx(['care','meta'],'readwrite',t=>{const s=t.objectStore('care');for(const id of ids)s.delete(id);t.objectStore('meta').put(meta,'care')});
  CS.meta=meta;for(const id of ids)CS.recs.delete(id);saPrune();renderNCare()});CS.q=p.catch(()=>{});return p}
-/* what a phone receives: the record without the nursery's own bookkeeping (device ids of acknowledgements) */
-const cPub=r=>{if(!r.aki)return r;const x=Object.assign({},r);delete x.aki;return x};
+/* what a phone receives: the record without the nursery's own bookkeeping (device ids of acknowledgements, the baby profile) */
+const cPub=r=>{if(r.aki===undefined&&r.bp===undefined)return r;const x=Object.assign({},r);delete x.aki;delete x.bp;return x};
 /* send records to one phone in messages under 16 KB (PeerJS's limit) */
 function cSend(p,items,full){const m=CS.meta,base={t:'care',ep:m.ep,seq:m.seq,ret:m.ret};let batch=[],n=0,first=true;
  const flush=more=>{try{p.conn.send(Object.assign({},base,{now:Date.now(),full:!!full&&first,more,items:batch}))}catch(e){}first=false;batch=[];n=0};
  for(const r of items){const x=cPub(r),s=size(x);if(n+s>12000&&batch.length)flush(true);batch.push(x);n+=s}flush(false)}
-function cBroadcast(out){for(const p of authed()){if(!can(p,'hist')||!p.conn.open)continue;if(p.cv)cSend(p,out,false);else cLegacy(p)}}
+function cBroadcast(out){for(const p of authed()){if(!can(p,'hist')||!p.conn.open)continue;const mine=out.filter(r=>bpSee(r,p.bp));if(out.length&&!mine.length)continue;if(p.cv)cSend(p,mine,false);else cLegacy(p)}}
 /* phones older than Phase 6 still get the feed / diaper / sleep log they understand */
-function legacyLogs(){const out=[],t0=Date.now()-7*DAY,w=id=>(id.slice(0,14)+'WK');
- for(const r of CS.recs.values()){if(r.del||cEnd(r)<t0)continue;const by=r.by||'';
+function legacyLogs(bp){const out=[],t0=Date.now()-7*DAY,w=id=>(id.slice(0,14)+'WK');
+ for(const r of CS.recs.values()){if(r.del||cEnd(r)<t0||!bpSee(r,bp))continue;const by=r.by||'';
   if(r.k==='feed'||r.k==='breast'||r.k==='bottle')out.push({id:r.id,t:r.t,k:'feed',by});else if(r.k==='diaper')out.push({id:r.id,t:r.t,k:'diaper',by});
   else if(r.k==='wake')out.push({id:r.id,t:r.t,k:'wake',by});else if(r.k==='sleep'){out.push({id:r.id,t:r.t,k:'sleep',by});if(r.e>0)out.push({id:w(r.id),t:r.e,k:'wake',by})}}
  return out.sort((a,b)=>a.t-b.t).slice(-120)}
-function cLegacy(p){clearTimeout(p.lgT);p.lgT=setTimeout(()=>{try{p.conn.send({t:'logs',items:legacyLogs()})}catch(e){}},300)}
+function cLegacy(p){clearTimeout(p.lgT);p.lgT=setTimeout(()=>{try{p.conn.send({t:'logs',items:legacyLogs(p.bp)})}catch(e){}},300)}
 const cOk=(p,op)=>{try{p.conn.send({t:'cok',op})}catch(e){}};
 const cNo=(p,op,why,r)=>{const m={t:'cno',op,why};if(r)m.r=cPub(r);try{p.conn.send(m)}catch(e){}};
 const cLive=id=>{const r=CS.recs.get(id);return r&&!r.del?r:null};
@@ -1737,13 +1746,15 @@ function cTimeOk(r,now){const lo=now-(CLONG.includes(r.k)?3*365:400)*DAY,hi=now+
  if(r.t<lo||r.t>hi)return false;if(r.e>0&&r.e>now+5*MIN)return false;if(r.sg&&r.sg.some(s=>s[2]>now+5*MIN||s[1]>now+5*MIN))return false;if(r.pa&&r.pa>now+5*MIN)return false;return true}
 const nextDay=t=>{const d=new Date(t);d.setDate(d.getDate()+1);return d.getTime()};
 async function cPut(p,d){const{op,r,b}=d;if(CS.ops.has(op))return cOk(p,op);if(!CS.ok)return cNo(p,op,'storage');
- const now=Date.now(),cur=CS.recs.get(r.id);if(CNUR.includes(r.k)||(cur&&CNUR.includes(cur.k)))return cNo(p,op,'kind');if(!cTimeOk(r,now))return cNo(p,op,'time');
+ const now=Date.now(),cur=CS.recs.get(r.id);if(CNUR.includes(r.k)||(cur&&CNUR.includes(cur.k)))return cNo(p,op,'kind');
+ /* another baby's entry (even with its correct id) is out of reach, as if it didn't exist */
+ if(!p.bp||(cur&&!bpSee(cur,p.bp))){if(cur)secNote('care: another profile');return cNo(p,op,'gone')}if(!cTimeOk(r,now))return cNo(p,op,'time');
  if(cur&&cur.del)return cNo(p,op,'gone');
  if(cur){if(b===undefined)return cOk(p,op)/* the same new entry sent twice */;if(cur.k!==r.k)return cNo(p,op,'kind');if(cur.rev!==b)return cNo(p,op,'conflict',cur)}
  else if(b!==undefined)return cNo(p,op,'gone');
  /* one running timer of each kind (each activity), so two caregivers can't start the same feed twice */
- if(r.e===0&&(!cur||cur.e!==0)){const run=[...CS.recs.values()].find(x=>!x.del&&x.e===0&&x.k===r.k&&x.id!==r.id&&(r.k!=='act'||x.a===r.a));if(run)return cNo(p,op,'running',run)}
- const x=copy(r);x.by=cur?cur.by:p.name;if(cur)x.ub=p.name;
+ if(r.e===0&&(!cur||cur.e!==0)){const run=[...CS.recs.values()].find(x=>!x.del&&x.e===0&&x.k===r.k&&x.id!==r.id&&(r.k!=='act'||x.a===r.a)&&bpSee(x,p.bp));if(run)return cNo(p,op,'running',run)}
+ const x=bpStamp(copy(r),p.bp);x.by=cur?cur.by:p.name;if(cur)x.ub=p.name;
  if(cur)for(const k of['ak','aki','lf','hs','x','th','mt','inv','sent','ls'])if(cur[k]!==undefined)x[k]=cur[k];
  const list=[x];
  if(r.k==='milk'){if(cur){x.st=cur.st;const used=cur.ml-(cur.lf===undefined?cur.ml:cur.lf);x.lf=Math.max(0,Math.round((r.ml-used)*10)/10);if(!x.lf&&!x.x)x.x='used';if(x.lf&&x.x)delete x.x}
@@ -1751,35 +1762,35 @@ async function cPut(p,d){const{op,r,b}=d;if(CS.ops.has(op))return cOk(p,op);if(!
  if(r.k==='rem'){if(cur&&(cur.t!==r.t||(cur.dn&&!r.dn)))delete x.sent;
   if(r.dn&&r.rp==='day'&&!(cur&&cur.dn)){let t=r.t;while(t<=now)t=nextDay(t);x.t=t;x.dn=false;delete x.sent}}
  if(r.k==='hand'&&!cur){x.ak=[];x.aki=[]}
- if(r.k==='pump'&&r.iv&&!(cur&&cur.inv)){const ml=Math.round(pumpTot(r)*10)/10,at=r.e>0?r.e:r.t;if(ml>0&&ml<=2000){const mid=rcode(16);x.inv=mid;list.push({id:mid,k:'milk',t:at,ml,st:r.iv,pa:at,lf:ml,hs:[['store',at,ml]],mt:at,by:p.name})}}
+ if(r.k==='pump'&&r.iv&&!(cur&&cur.inv)){const ml=Math.round(pumpTot(r)*10)/10,at=r.e>0?r.e:r.t;if(ml>0&&ml<=2000){const mid=rcode(16);x.inv=mid;list.push(bpStamp({id:mid,k:'milk',t:at,ml,st:r.iv,pa:at,lf:ml,hs:[['store',at,ml]],mt:at,by:p.name},p.bp))}}
  try{await cCommit(list,op)}catch(e){return cNo(p,op,'storage')}cOk(p,op)}
-async function cDel(p,{op,id}){if(CS.ops.has(op))return cOk(p,op);if(!CS.ok)return cNo(p,op,'storage');const cur=cLive(id);if(!cur)return cOk(p,op);
- try{await cCommit([{id,k:cur.k,t:cur.t,del:1}],op)}catch(e){return cNo(p,op,'storage')}cOk(p,op);if(cur.k==='epi')saPrune()}
-async function cTmr(p,{op,id,a,at,s}){if(CS.ops.has(op))return cOk(p,op);if(!CS.ok)return cNo(p,op,'storage');const cur=cLive(id);if(!cur)return cNo(p,op,'gone');
+async function cDel(p,{op,id}){if(CS.ops.has(op))return cOk(p,op);if(!CS.ok)return cNo(p,op,'storage');const cur=cLive(id);if(cur&&!bpSee(cur,p.bp)){secNote('care: another profile');return cNo(p,op,'gone')}if(!cur)return cOk(p,op);
+ try{await cCommit([bpStamp({id,k:cur.k,t:cur.t,del:1},bpOf(cur))],op)}catch(e){return cNo(p,op,'storage')}cOk(p,op);if(cur.k==='epi')saPrune()}
+async function cTmr(p,{op,id,a,at,s}){if(CS.ops.has(op))return cOk(p,op);if(!CS.ok)return cNo(p,op,'storage');const cur=cMine(p,id);if(!cur)return cNo(p,op,'gone');
  const now=Date.now(),x=tmrApply(cur,a,Math.min(at===undefined?now:at,now),s);if(!x)return cNo(p,op,'state',cur);x.ub=p.name;
  try{await cCommit([x],op)}catch(e){return cNo(p,op,'storage')}cOk(p,op)}
 async function cMilk(p,{op,id,a,ml,st,at}){if(CS.ops.has(op))return cOk(p,op);if(!CS.ok)return cNo(p,op,'storage');
- const now=Date.now(),[x,why]=milkApply(cLive(id),a,ml,st,Math.min(at===undefined?now:at,now));if(!x)return cNo(p,op,why,cLive(id));x.ub=p.name;
+ const now=Date.now(),cur=cMine(p,id),[x,why]=milkApply(cur,a,ml,st,Math.min(at===undefined?now:at,now));if(!x)return cNo(p,op,why,cur);x.ub=p.name;
  try{await cCommit([x],op)}catch(e){return cNo(p,op,'storage')}cOk(p,op)}
-async function cHack(p,{op,id}){if(CS.ops.has(op))return cOk(p,op);if(!CS.ok)return cNo(p,op,'storage');const cur=cLive(id);if(!cur||cur.k!=='hand')return cNo(p,op,'gone');
+async function cHack(p,{op,id}){if(CS.ops.has(op))return cOk(p,op);if(!CS.ok)return cNo(p,op,'storage');const cur=cMine(p,id);if(!cur||cur.k!=='hand')return cNo(p,op,'gone');
  const x=copy(cur);x.aki=x.aki||[];x.ak=x.ak||[];if(x.aki.includes(p.id))return cOk(p,op);if(x.ak.length>=12)return cNo(p,op,'full');x.aki.push(p.id);x.ak.push([p.name,Date.now()]);
  try{await cCommit([x],op)}catch(e){return cNo(p,op,'storage')}cOk(p,op)}
 async function cRet(d){if(!CS.ok)return;try{await cCommit([],null,{ret:d})}catch(e){return}cPurge();for(const p of authed())if(p.cv&&can(p,'hist'))cSend(p,[],false);renderNCare()}
 /* a phone asks for everything since its last sequence number; a different epoch (history cleared or restored elsewhere) or a
    gap left by purged deletions means it gets everything again */
 function cSync(p,d){p.cv=1;if(!CS.ok){cNo(p,'sync0000','storage');return}const m=CS.meta,full=d.ep!==m.ep||d.seq<(m.purged||0)||d.seq>m.seq;
- cSend(p,[...CS.recs.values()].filter(r=>full?!r.del:r.rev>d.seq).sort((a,b)=>a.rev-b.rev),full)}
-function cPurge(){if(!CS.ok)return;const now=Date.now(),ret=CS.meta.ret,ids=[];let pr=0;
- for(const r of CS.recs.values()){if(r.del){if(now-r.u>30*DAY){ids.push(r.id);pr=Math.max(pr,r.rev)}}else if(cExpired(r,ret,now))ids.push(r.id)}
+ cSend(p,[...CS.recs.values()].filter(r=>(full?!r.del:r.rev>d.seq)&&bpSee(r,p.bp)).sort((a,b)=>a.rev-b.rev),full)}
+function cPurge(){if(!CS.ok)return;const now=Date.now(),ret=CS.meta.ret,ids=[],B=bpIds();let pr=0;
+ for(const r of CS.recs.values()){if(r.del){if(now-r.u>30*DAY){ids.push(r.id);pr=Math.max(pr,r.rev)}}else if(cExpired(r,ret,now)||(r.bp&&!B.includes(r.bp)))ids.push(r.id)}
  if(ids.length)cDrop(ids,pr)}
 /* reminders are checked here, on the device that is always running: phones that are open show them, and phones with
    locked-phone alerts get a notification that says only "Care reminder" (the reminder's text never leaves the house) */
 function cRemTick(){if(!CS.ok)return;const now=Date.now();CS.remLog=CS.remLog.filter(t=>now-t<HOUR);
  for(const r of CS.recs.values()){if(r.del||r.k!=='rem'||r.dn||r.sent||r.t>now||now-r.t>DAY)continue;
-  cCommit([Object.assign(copy(r),{sent:now})]).then(()=>{if(r.pu&&CS.remLog.length<12){CS.remLog.push(now);for(const id of Object.keys(N.push))ntfyPost(id,'Care reminder from Lullo. Open Lullo to see it.',3,false)}}).catch(()=>{})}
+  cCommit([Object.assign(copy(r),{sent:now})]).then(()=>{if(r.pu&&CS.remLog.length<12){CS.remLog.push(now);for(const id of Object.keys(N.push))if(bpFor(id).includes(bpOf(r)))ntfyPost(id,'Care reminder from Lullo. Open Lullo to see it.',3,false)}}).catch(()=>{})}
  /* routines: once a day at their time (within 30 minutes, so a nursery that was off doesn't remind hours late) */
  for(const r of CS.recs.values()){if(r.del||r.k!=='rtn'||r.on===false)continue;const due=rtnDue(r,now);if(!due||now<due||now-due>30*MIN||(r.ls&&r.ls>=due))continue;
-  cCommit([Object.assign(copy(r),{ls:now})]).then(()=>{if(r.pu&&CS.remLog.length<12){CS.remLog.push(now);for(const id of Object.keys(N.push))ntfyPost(id,'Routine reminder from Lullo. Open Lullo to see it.',3,false)}}).catch(()=>{})}}
+  cCommit([Object.assign(copy(r),{ls:now})]).then(()=>{if(r.pu&&CS.remLog.length<12){CS.remLog.push(now);for(const id of Object.keys(N.push))if(bpFor(id).includes(bpOf(r)))ntfyPost(id,'Routine reminder from Lullo. Open Lullo to see it.',3,false)}}).catch(()=>{})}}
 /* the care log as it was before Phase 6 (localStorage, feed / diaper / asleep / awake) becomes records once; the old copy is
    removed only after the new one is saved */
 async function cMigrate(){if(CS.meta.mig)return;const old=store.get('log',[]),L=(Array.isArray(old)?old:[]).filter(x=>isObj(x)&&vTs(x.t)&&['feed','diaper','sleep','wake'].includes(x.k)).sort((a,b)=>a.t-b.t);
@@ -1797,27 +1808,91 @@ async function cClear(){if(!CS.ok)return;const p=CS.q.then(async()=>{const meta=
   SA.fb=[];SA.ef={};saSave();EP.cur=null;EP.last=null});
  CS.q=p.catch(()=>{});try{await p}catch(e){return}for(const q of authed())if(can(q,'hist')){if(q.cv)cSend(q,[],true);else cLegacy(q)}renderNCare()}
 /* old phones (before Phase 6) send log / edlog / unlog */
-async function cLegacyCmd(p,d){if(!CS.ok)return;const now=Date.now();
- if(d.t==='log'){if(d.at>now+60000)return;const at=Math.min(d.at===undefined?now:d.at,now);if(at<now-7*DAY)return;const run=[...CS.recs.values()].find(x=>!x.del&&x.k==='sleep'&&x.e===0);
+async function cLegacyCmd(p,d){if(!CS.ok||!p.bp)return;const now=Date.now();
+ if(d.t==='log'){if(d.at>now+60000)return;const at=Math.min(d.at===undefined?now:d.at,now);if(at<now-7*DAY)return;const run=[...CS.recs.values()].find(x=>!x.del&&x.k==='sleep'&&x.e===0&&bpSee(x,p.bp));
   let r;if(d.k==='sleep'){if(run)return;r={id:rcode(16),k:'sleep',t:at,e:0,ca:nightAt(at)?'night':'nap',by:p.name}}else if(d.k==='wake'&&run){r=Object.assign(copy(run),{e:Math.max(at,run.t),ub:p.name})}
-  else r={id:rcode(16),k:d.k,t:at,by:p.name,ty:d.k==='diaper'?'':undefined};try{await cCommit([r])}catch(e){}return}
- const wk=/WK$/.test(d.id)&&d.id.length>=10,cur=cLive(wk?d.id.slice(0,-2):d.id)||[...CS.recs.values()].find(x=>!x.del&&x.id.slice(0,14)+'WK'===d.id);if(!cur)return;
- if(d.t==='unlog'){try{await cCommit([{id:cur.id,k:cur.k,t:cur.t,del:1}])}catch(e){}return}
+  else r={id:rcode(16),k:d.k,t:at,by:p.name,ty:d.k==='diaper'?'':undefined};try{await cCommit([bpStamp(r,p.bp)])}catch(e){}return}
+ const wk=/WK$/.test(d.id)&&d.id.length>=10,cur=[cLive(wk?d.id.slice(0,-2):d.id),[...CS.recs.values()].find(x=>!x.del&&x.id.slice(0,14)+'WK'===d.id)].find(x=>x&&bpSee(x,p.bp));if(!cur)return;
+ if(d.t==='unlog'){try{await cCommit([bpStamp({id:cur.id,k:cur.k,t:cur.t,del:1},bpOf(cur))])}catch(e){}return}
  if(d.at>now+60000||d.at<now-7*DAY)return;const x=copy(cur);x.ub=p.name;/* an older phone's Edit may also switch a plain feed and a diaper; anything else keeps its kind */const lk=wk?'wake':['breast','bottle'].includes(cur.k)?'feed':cur.k;if(d.k!==lk){if(wk||!['feed','diaper'].includes(cur.k)||!['feed','diaper'].includes(d.k))return;x.k=d.k;if(d.k==='diaper')x.ty='';else{delete x.ty;delete x.co;delete x.cs}}if(wk&&x.k==='sleep'){if(d.at<x.t)return;x.e=Math.min(d.at,now)}else{x.t=Math.min(d.at,now);if(x.e>0&&x.e<x.t)x.e=x.t;if(x.sg)return}
  if(vRec(x,true))try{await cCommit([x])}catch(e){}}
 /* backup and restore on the nursery device: a JSON file of the care records, made and read on this device only */
-function cBackupJSON(recs,src){return JSON.stringify({lullo:'care-backup',v:1,app:VER,made:new Date().toISOString(),from:src,records:recs.filter(r=>!r.del).map(cPub)})}
+function cBackupJSON(recs,src,ext){return JSON.stringify(Object.assign({lullo:'care-backup',v:1,app:VER,made:new Date().toISOString(),from:src},ext||{},{records:recs.filter(r=>!r.del).map(cPub)}))}
 async function cRestore(text){let j;try{j=JSON.parse(text)}catch(e){return'That file isn’t a Lullo backup.'}
  if(!isObj(j)||j.lullo!=='care-backup'||j.v!==1||!Array.isArray(j.records))return'That file isn’t a Lullo care backup.';if(!CS.ok)return CS.err;
+ /* babies named in the backup that aren't here are added if there is room (never one deleted here); entries of a baby that
+    isn't here go to the first profile, so nothing restored is hidden or lands under a profile no phone can open */
+ let nb=0;if(Array.isArray(j.profiles))for(const x of j.profiles.slice(0,BPMAX)){if(!isObj(x)||typeof x.id!=='string'||!BPRE.test(x.id)||!bpOkName(x.n)||bpIds().includes(x.id)||N.bp.gone.includes(x.id)||N.bp.list.length>=BPMAX)continue;N.bp.list.push({id:x.id,n:x.n.trim()});nb++}
+ if(nb){saveBP();bpAll()}const ids=bpIds(),bpIn=r=>{const b=isObj(j.bps)&&own(j.bps,r.id)?j.bps[r.id]:j.bp;return typeof b==='string'&&ids.includes(b)?b:'a'};
  let add=0,skip=0,bad=0;const out=[];for(const r of j.records.slice(0,50000)){if(!vRec(r,true)||r.del){bad++;continue}const cur=CS.recs.get(r.id);
-  if(cur&&!cur.del&&cur.u>=r.u){skip++;continue}const x=copy(r);delete x.rev;delete x.u;out.push(x);add++}
+  if(cur&&!cur.del&&cur.u>=r.u){skip++;continue}const x=copy(r);delete x.rev;delete x.u;bpStamp(x,CNUR.includes(x.k)?'':cur&&ids.includes(bpOf(cur))?bpOf(cur):bpIn(r));out.push(x);add++}
  for(let i=0;i<out.length;i+=400){try{await cCommit(out.slice(i,i+400))}catch(e){return'Saving failed after '+i+' entries: the device’s storage may be full.'}}
  return add+' entr'+(add===1?'y':'ies')+' restored'+(skip?', '+skip+' already here':'')+(bad?', '+bad+' not valid and skipped':'')+'.'}
-function renderNCare(){const el=$('#nCare');if(!el)return;if(!CS.ok){$('#nCareS').textContent=CS.err||'Starting…';return}
+function renderNCare(){const el=$('#nCare');if(!el)return;renderNBP();if(!CS.ok){$('#nCareS').textContent=CS.err||'Starting…';return}
  const live=[...CS.recs.values()].filter(r=>!r.del),old=live.reduce((a,r)=>Math.min(a,r.t),Infinity);
  $('#nCareS').textContent=live.length?live.length+' entr'+(live.length===1?'y':'ies')+' since '+new Date(old).toLocaleDateString([],{month:'short',day:'numeric',year:'numeric'})+'. Kept on this device; phones with history access get a copy.':'No care entries yet. Caregivers log feeds, sleep, diapers and more from their phones.';
  if(CS.bad)$('#nCareS').textContent+=' '+CS.bad+' stored entr'+(CS.bad===1?'y':'ies')+' couldn’t be read; '+(CS.bad===1?'it is':'they are')+' left in storage, not deleted.';
  $('#nRet').value=String(CS.meta.ret)}
+/* ---------- baby profiles (Phase 8): docs/CARE_DATA_ARCHITECTURE.md ----------
+   The nursery keeps the list (store "bp": at most 6; "a" always exists and can't be deleted) and decides which profile each
+   connection sees (p.bp). Records carry the nursery's own field bp (missing = "a"); it is never sent to a phone (cPub) and
+   never accepted from one (vRec refuses it). Detected episodes and soothing sessions (CNUR) describe the room, not a baby: they
+   have no profile and every profile's phones get them. Per device (store "bpa", tied to the pairing by its time, so a device
+   removed and paired again starts afresh): the profiles it may see (pr, missing = all, including babies added later) and the
+   one it chose last (bp). Owners always see every baby; viewers get no care data at all. */
+const BPRE=/^[a-z0-9]{1,8}$/,BPMAX=6;
+const bpOkName=n=>typeof n==='string'&&vName(n)&&!!n.trim();
+N.bp=(()=>{const x=store.get('bp',null),o={list:[{id:'a',n:'Baby'}],gone:[]};if(!isObj(x))return o;const L=[];
+ for(const q of Array.isArray(x.list)?x.list:[])if(isObj(q)&&typeof q.id==='string'&&BPRE.test(q.id)&&bpOkName(q.n)&&!L.some(y=>y.id===q.id))L.push({id:q.id,n:q.n.trim()});
+ const a=L.find(q=>q.id==='a');o.list=[{id:'a',n:a?a.n:'Baby'},...L.filter(q=>q.id!=='a').slice(0,BPMAX-1)];
+ o.gone=(Array.isArray(x.gone)?x.gone:[]).filter(g=>typeof g==='string'&&BPRE.test(g)&&g!=='a'&&!o.list.some(q=>q.id===g)).slice(-100);return o})();
+const saveBP=()=>store.set('bp',N.bp);
+N.bpa=(()=>{const x=store.get('bpa',{}),o={};if(isObj(x))for(const[id,e]of Object.entries(x))if(RE.id.test(id)&&isObj(e)&&typeof e.ad==='number'){const v={ad:e.ad};
+ if(Array.isArray(e.pr)&&e.pr.length&&e.pr.length<=BPMAX&&e.pr.every(k=>typeof k==='string'&&BPRE.test(k)))v.pr=[...new Set(e.pr)];if(typeof e.bp==='string'&&BPRE.test(e.bp))v.bp=e.bp;o[id]=v}return o})();
+const bpAcc=id=>own(N.bpa,id)&&own(N.devs,id)&&N.bpa[id].ad===N.devs[id].added?N.bpa[id]:null;
+const saveBPA=()=>{for(const id of Object.keys(N.bpa))if(!bpAcc(id))delete N.bpa[id];store.set('bpa',N.bpa)};
+const bpIds=()=>N.bp.list.map(x=>x.id);
+/* the profiles a paired device may see */
+function bpFor(id){const d=own(N.devs,id)?N.devs[id]:null;if(!d||!own(CAN,d.role)||!CAN[d.role].includes('hist'))return[];const L=bpIds();if(d.role==='owner')return L;const e=bpAcc(id);return e&&e.pr?L.filter(k=>e.pr.includes(k)):L}
+const bpOf=r=>CNUR.includes(r.k)?'':r.bp||'a';
+const bpSee=(r,bp)=>CNUR.includes(r.k)||(!!bp&&(r.bp||'a')===bp);
+const bpStamp=(x,bp)=>{if(bp&&bp!=='a')x.bp=bp;else delete x.bp;return x};
+/* a live record this connection may touch: another baby's entry is treated as if it didn't exist */
+const cMine=(p,id)=>{const r=cLive(id);if(r&&!bpSee(r,p.bp)){secNote('care: another profile');return null}return r};
+/* a connection starts on the profile its device chose last, if still allowed, else the first it may see */
+function bpStart(p){const L=bpFor(p.id),e=bpAcc(p.id);return e&&e.bp&&L.includes(e.bp)?e.bp:L[0]||''}
+function bpRemember(id,bp){if(!own(N.devs,id))return;const e=bpAcc(id)||{ad:N.devs[id].added};e.bp=bp;N.bpa[id]=e;saveBPA()}
+/* profs: only the babies this device may see; owners also get every phone's access (pacl). why: a refused request */
+function bpProfs(p,why){if(!can(p,'hist')||!p.conn.open)return;const L=bpFor(p.id);if(!L.length||!p.bp)return;const m={t:'profs',list:N.bp.list.filter(x=>L.includes(x.id)).map(x=>({id:x.id,n:x.n})),cur:p.bp};if(why)m.why=why;
+ try{p.conn.send(m);if(can(p,'manage'))p.conn.send(bpAcl())}catch(e){}}
+const bpAcl=()=>({t:'pacl',list:Object.entries(N.devs).filter(([,d])=>d.role!=='owner').slice(0,50).map(([id])=>{const e=bpAcc(id);return{id,pr:e&&e.pr?bpIds().filter(k=>e.pr.includes(k)):null}})});
+/* after hello; a moment later, so it never overtakes the phone's own check of the nursery's signature */
+function bpHello(p){setTimeout(()=>{if(N.parents.get(p.conn.peer)===p&&p.dev)bpProfs(p)},250)}
+/* move a connection to a profile: its list again, and a full copy of that baby's history if it has one */
+function bpSet(p,bp,why){const ch=p.bp!==bp;p.bp=bp;bpProfs(p,why);if(!ch||!p.conn.open)return;if(p.cv){if(CS.ok)cSend(p,[...CS.recs.values()].filter(r=>!r.del&&bpSee(r,bp)).sort((a,b)=>a.rev-b.rev),true)}else cLegacy(p)}
+/* after the list or a device's access changed: every phone gets its list again, and one whose baby went away moves */
+function bpAll(){for(const p of authed()){if(!can(p,'hist'))continue;const L=bpFor(p.id);bpSet(p,L.includes(p.bp)?p.bp:L[0]||'')}renderNCare()}
+/* prof {id}: a phone picks one of the babies it may see */
+function bpChoose(p,id){if(!bpFor(p.id).includes(id)){secNote('profile not allowed');return bpProfs(p,'denied')}bpRemember(p.id,id);bpSet(p,id)}
+/* pedit {a,id?,n?} (owners): add, rename or delete a baby. Deleting one deletes its entries (deletion markers, so phones
+   that kept a copy learn of it) and its id is never used again */
+async function bpEdit(p,{a,id,n}){const nm=typeof n==='string'?n.trim():'',no=w=>{secNote('profile change refused: '+w);bpProfs(p,w)};
+ if(a==='add'){if(!bpOkName(nm))return no('name');if(N.bp.list.length>=BPMAX)return no('full');let k;do k=rcode(6).toLowerCase();while(bpIds().includes(k)||N.bp.gone.includes(k));N.bp.list.push({id:k,n:nm});saveBP();return bpAll()}
+ const x=typeof id==='string'?N.bp.list.find(y=>y.id===id):null;if(!x)return no('gone');
+ if(a==='ren'){if(!bpOkName(nm))return no('name');x.n=nm;saveBP();return bpAll()}
+ if(id==='a')return no('dflt');if(!CS.ok)return no('storage');
+ /* a phone allowed only this baby would be left with none: its access has to change first */
+ const rest=bpIds().filter(k=>k!==id);if(Object.keys(N.devs).some(d=>{const e=bpAcc(d);return e&&e.pr&&N.devs[d].role==='parent'&&!e.pr.some(k=>rest.includes(k))}))return no('only');
+ N.bp.list=N.bp.list.filter(y=>y.id!==id);N.bp.gone=[...N.bp.gone,id].slice(-100);saveBP();
+ for(const e of Object.values(N.bpa)){if(e.pr)e.pr=e.pr.filter(k=>k!==id);if(e.bp===id)delete e.bp}saveBPA();bpAll();
+ /* changes already queued for that baby land first; then every entry of it becomes a deletion marker, in one commit */
+ try{await CS.q}catch(e){}const dead=[...CS.recs.values()].filter(r=>!r.del&&!CNUR.includes(r.k)&&(r.bp||'a')===id).map(r=>({id:r.id,k:r.k,t:r.t,del:1,bp:id}));
+ if(dead.length)try{await cCommit(dead)}catch(e){secNote('profile delete: storage')/* left out of every view; cPurge drops them */}}
+/* pacc {id,pr} (owners): the babies one phone may see (pr null = all, including later ones). Owners always see all. */
+function bpAccess(p,{id,pr}){const d=own(N.devs,id)?N.devs[id]:null,no=w=>{secNote('profile access refused: '+w);bpProfs(p,w)};if(!d)return no('gone');if(d.role==='owner')return no('owner');
+ const L=bpIds();let v=null;if(pr!==null){v=[...new Set(pr)];if(!v.every(k=>L.includes(k)))return no('gone')}
+ const e=bpAcc(id)||{ad:d.added};if(v)e.pr=v;else delete e.pr;N.bpa[id]=e;saveBPA();bpAll()}
+function renderNBP(){const el=$('#nBP');if(!el)return;el.hidden=N.bp.list.length<2;el.textContent='Babies: '+N.bp.list.map(x=>x.n).join(', ')+'. Each has their own care history; detected crying and soothing sounds are shared. Owners add and rename them from a phone.'}
 /* phone -> nursery messages: allowed keys and values, and the permission each needs */
 const SOUNDS=ITEMS.filter(i=>i.kind==='sound').map(i=>i.k),SONGS=ITEMS.filter(i=>i.kind==='song').map(i=>i.k);
 const TO_N={auth:{v:vIn([1,2]),n:vStr(22,RE.nonce),pk:vStr(87,RE.pk),sig:vStr(86,RE.sig),name:vName,inv:opt(vStr(43,RE.mac))},
@@ -1829,10 +1904,11 @@ const TO_N={auth:{v:vIn([1,2]),n:vStr(22,RE.nonce),pk:vStr(87,RE.pk),sig:vStr(86
  ctmr:{op:vStr(16,ROP),id:vStr(16,RID),a:vIn(['pause','resume','switch','stop']),at:opt(vTs),s:opt(vIn(['L','R']))},
  cmilk:{op:vStr(16,ROP),id:vStr(16,RID),a:vIn(['use','discard','thaw','move']),ml:opt(vNum(.1,2000)),st:opt(vIn(['room','fridge','freezer'])),at:opt(vTs)},
  chack:{op:vStr(16,ROP),id:vStr(16,RID)},cret:{d:vIn(RETS)},cfb:{op:vStr(16,ROP),id:vStr(16,RID),o:opt(vPairs(6,k=>own(OUTS,k))),nc:opt(vIn(['',...Object.keys(NCS)]))},sactl:{a:vIn(['on','off','learn','reset','clear'])},unlog:{id:vStr(16,/^[A-Z0-9]{1,16}$/)},edlog:{id:vStr(16,/^[A-Z0-9]{1,16}$/),k:vIn(Object.keys(LOGK)),at:vNum(0,4e12)},
- devs:{},approve:{rid:vStr(8,RE.code)},reject:{rid:vStr(8,RE.code)},revoke:{id:vStr(16,RE.id)},mkinv:{role:vIn(['owner','parent','viewer','temp'])},clearlog:{}};
+ devs:{},approve:{rid:vStr(8,RE.code)},reject:{rid:vStr(8,RE.code)},revoke:{id:vStr(16,RE.id)},mkinv:{role:vIn(['owner','parent','viewer','temp'])},clearlog:{},
+ prof:{id:vStr(8,BPRE)},pedit:{a:vIn(['add','ren','del']),id:opt(vStr(8,BPRE)),n:opt(vName)},pacc:{id:vStr(16,RE.id),pr:v=>v===null||(Array.isArray(v)&&v.length>=1&&v.length<=BPMAX&&v.every(k=>typeof k==='string'&&BPRE.test(k)))}};
 const NEED={ping:'view',name:'view',q:'view',mfp:'view',snd:'ctl',song:'ctl',stop:'ctl',vol:'ctl',timer:'ctl',light:'ctl',sens:'ctl',auto:'ctl',flip:'ctl',
  talk:'talk',duty:'duty',push:'push',ptest:'push',log:'log',unlog:'log',edlog:'log',
- csync:'hist',cput:'log',cdel:'log',ctmr:'log',cmilk:'log',chack:'log',cfb:'log',cret:'manage',sactl:'manage',devs:'manage',approve:'manage',reject:'manage',revoke:'manage',mkinv:'manage',clearlog:'manage'};
+ csync:'hist',cput:'log',cdel:'log',ctmr:'log',cmilk:'log',chack:'log',cfb:'log',cret:'manage',sactl:'manage',devs:'manage',approve:'manage',reject:'manage',revoke:'manage',mkinv:'manage',clearlog:'manage',prof:'hist',pedit:'manage',pacc:'manage'};
 function secNote(what){N.secLog=(N.secLog||[]).slice(-49);N.secLog.push({t:Date.now(),what})}
 async function onMsg(d,conn){const p=N.parents.get(conn.peer);if(!p||p.conn!==conn)return;
  if(!p.rl.take()){if(++p.drops>100){secNote('flood');dropParent(conn.peer,conn)}return}
@@ -1865,7 +1941,7 @@ async function admit(p,dev){p.dev=dev;p.pend=null;dev.last=Date.now();dev.name=p
  const sig=await sign('N|'+p.T),ok={t:'ok',sig,role:dev.role,exp:dev.exp||0,id:p.id};if(p.invSec)ok.pv=await hmac(p.invSec,'NINV|'+p.T);if(N.parents.get(p.conn.peer)!==p)return;
  try{p.conn.send(ok);sendHello(p);p.conn.send(info(p))}catch(e){}
  callParent(p.conn.peer,p);renderN();renderPending();renderDevs();broadcastInfo();sendDevs()}
-function sendHello(p){const h=can(p,'hist');p.conn.send({t:'hello',st:N.st,since:N.since,on:N.started,events:h?N.events.slice(-100):[],moves:h?N.moves.slice(-100).map(x=>x.t):[],logs:h?legacyLogs():[],role:p.dev.role});try{p.conn.send(saMsg())}catch(e){}}
+function sendHello(p){const h=can(p,'hist');if(h)p.bp=bpStart(p);p.conn.send({t:'hello',st:N.st,since:N.since,on:N.started,events:h?N.events.slice(-100):[],moves:h?N.moves.slice(-100).map(x=>x.t):[],logs:h?legacyLogs(p.bp):[],role:p.dev.role});try{p.conn.send(saMsg())}catch(e){}if(h)bpHello(p)}
 function approveReq(rid){const p=[...N.parents.values()].find(q=>q.pend&&q.pend.rid===rid);if(!p)return;const{role,hrs}=p.pend;
  N.devs[p.id]={pk:p.pk,name:p.name,role,exp:hrs?Date.now()+hrs*HOUR:0,added:Date.now(),last:Date.now()};saveDevs();admit(p,N.devs[p.id])}
 function rejectReq(rid){const p=[...N.parents.values()].find(q=>q.pend&&q.pend.rid===rid);if(!p)return;secNote('request rejected');try{p.conn.send({t:'deny',why:'rejected'})}catch(e){}setTimeout(()=>dropParent(p.conn.peer,p.conn),300)}
@@ -1898,6 +1974,8 @@ function cmd(d,p){switch(d.t){case 'ping':return;
   /* Phase 7: feedback on a detected episode (log permission); sound analysis settings (owners) */
   case 'cfb':cFb(p,d);return;case 'sactl':saCtl(d.a);return;
   case 'clearlog':clearHistory();return;
+  /* Phase 8: baby profiles */
+  case 'prof':bpChoose(p,d.id);return;case 'pedit':bpEdit(p,d);return;case 'pacc':bpAccess(p,d);return;
   case 'devs':try{p.conn.send(devList())}catch(e){}return;
   case 'approve':approveReq(d.rid);return;case 'reject':rejectReq(d.rid);return;
   case 'revoke':if(d.id!==p.id)removeDev(d.id);return;
@@ -2030,7 +2108,7 @@ renderNSA();
 $('#clrLog').onclick=async()=>{if(await ask('Clear care history?','Deletes every care entry, the cry history and the movement history on this nursery, and the copies on every phone the next time it connects. Backups and files already exported aren’t affected.','Clear history',true)){clearHistory();toast('Care history cleared')}};
 $('#nRet').onchange=async e=>{const d=+e.target.value;if(!RETS.includes(d))return;const sh=CS.meta&&d&&(!CS.meta.ret||d<CS.meta.ret);
  if(sh&&!await ask('Keep care entries for '+e.target.selectedOptions[0].textContent+'?','Entries older than that are deleted now, on this device and on every phone.','Delete older entries',true)){renderNCare();return}cRet(d);toast('Care history setting saved')};
-$('#nBak').onclick=()=>{if(!CS.ok){toast(CS.err||'Care history isn’t ready yet');return}saveFile('lullo-care-backup-'+isoDay(Date.now())+'.json',cBackupJSON([...CS.recs.values()],'nursery'),'application/json')};
+$('#nBak').onclick=()=>{if(!CS.ok){toast(CS.err||'Care history isn’t ready yet');return}const bps={};for(const r of CS.recs.values())if(r.bp&&!r.del)bps[r.id]=r.bp;saveFile('lullo-care-backup-'+isoDay(Date.now())+'.json',cBackupJSON([...CS.recs.values()],'nursery',{profiles:N.bp.list,bps}),'application/json')};
 $('#nRes').onchange=async e=>{const f=e.target.files&&e.target.files[0];e.target.value='';if(!f)return;if(f.size>20e6){$('#nResT').textContent='That file is too large to be a Lullo backup.';return}
  if(!await ask('Restore care entries from this file?','Entries in the file are added for everyone paired with this nursery. Newer entries already here are kept.','Restore'))return;$('#nResT').textContent='Restoring…';$('#nResT').textContent=await cRestore(await f.text())};
 $('#offN').onclick=$('#nstop').onclick=async()=>{if(await ask('Turn off the nursery?','The camera and microphone stop and phones lose the picture.','Turn off',true))stopNursery()};
@@ -2060,9 +2138,11 @@ const cleanLogs=a=>Array.isArray(a)?a.filter(x=>x&&typeof x.t==='number'&&own(LO
 const offDuty=()=>{const d=C.info&&C.info.duty;return!!d&&d!==C.me};
 const pcan=cap=>own(CAN,C.role)&&CAN[C.role].includes(cap);
 /* after the nursery proves who it is: send this phone's settings */
-function helloNursery(conn){if(C.nameDirty){C.nameDirty=false;conn.send({t:'name',name:pname()})}if(PH.q==='low')conn.send({t:'q',v:'low'});if(pcan('push')&&store.get('ntfyOn',false)&&PH.topic)conn.send({t:'push',topic:PH.topic});if(pcan('manage'))conn.send({t:'devs'});
+function helloNursery(conn){PC.bpSup=false;PC.bpAsk=false;PC.cvSent=false;clearTimeout(PC.bpT);if(C.nameDirty){C.nameDirty=false;conn.send({t:'name',name:pname()})}if(PH.q==='low')conn.send({t:'q',v:'low'});if(pcan('push')&&store.get('ntfyOn',false)&&PH.topic)conn.send({t:'push',topic:PH.topic});if(pcan('manage'))conn.send({t:'devs'});
  /* care: ask for what changed since this phone's copy (or everything); a phone without history permission keeps no copy */
- if(pcan('hist'))Promise.resolve(PC.lp).then(()=>{if(C.conn===conn&&C.auth)try{conn.send(tidy({t:'csync',ep:PC.ep||undefined,seq:PC.ep?PC.seq:0}))}catch(e){}});else if(PC.recs.size||PC.q.length)pcWipe(false)}
+ /* first the nursery says which baby's history this phone gets (profs); an older nursery never does, so after 1.5 s the phone
+    asks anyway, for the one history such a nursery has */
+ if(pcan('hist'))Promise.resolve(PC.lp).then(()=>{if(C.conn!==conn||!C.auth||PC.bpSup)return;PC.bpT=setTimeout(()=>{if(C.conn!==conn||!C.auth||PC.bpSup||PC.cvSent)return;if(PC.bp!=='a'){pcWipe(true,true);PC.bp='a'}cSyncReq()},1500)});else if(PC.recs.size||PC.q.length)pcWipe(false)}
 /* nursery -> phone messages */
 const vT=vNum(0,4e12),vArr=n=>v=>Array.isArray(v)&&v.length<=n,vSt=vIn(['quiet','fuss','cry']);
 const FROM_N={chal:{v:vIn([1,2]),n:vStr(22,RE.nonce),pk:vStr(87,RE.pk)},wait:{},deny:{why:vStr(20,/^[a-z]+$/)},
@@ -2074,7 +2154,8 @@ const FROM_N={chal:{v:vIn([1,2]),n:vStr(22,RE.nonce),pk:vStr(87,RE.pk)},wait:{},
  mfp:{id:vStr(64,/^[\w-]+$/),l:vStr(220,RE.fp),r:vStr(220,RE.fp)},
  hb:{cam:vIn([0,1,2]),mic:vIn([0,1,2]),vis:vBool,bat:vNum(-1,100),chg:vBool},
  sai:{on:vBool,l:vIn(['off','quiet','learn','paused',...Object.keys(SLB)]),c:vInt(0,100),lr:vBool,md:vIn(['full','lite','paused']),sm:vBool},
- devs:{list:vArr(50),pend:vArr(10)},inv:{link:vStr(400),room:vStr(12,/^[A-Z0-9]{12}$/),short:vStr(10,RE.inv),exp:vT,role:vStr(8)}};
+ devs:{list:vArr(50),pend:vArr(10)},inv:{link:vStr(400),room:vStr(12,/^[A-Z0-9]{12}$/),short:vStr(10,RE.inv),exp:vT,role:vStr(8)},
+ profs:{list:vArr(BPMAX),cur:vStr(8,BPRE),why:opt(vStr(8,/^[a-z]+$/))},pacl:{list:vArr(50)}};
 const cleanEv=a=>a.filter(e=>isObj(e)&&vT(e.t)&&vSt(e.st)).slice(-300);
 /* this phone's own record of lost connections (24 h), for the Care timeline */
 PH.outs=(a=>Array.isArray(a)?a.filter(o=>isObj(o)&&vT(o.s)&&(o.e===0||vT(o.e))&&Date.now()-o.s<DAY).slice(-50):[])(store.get('outs',[]));
@@ -2132,7 +2213,8 @@ async function onData(d,conn){if(!isObj(d)||typeof d.t!=='string'||!own(FROM_N,d
  else if(d.t==='care')careIn(d);
  else if(d.t==='cok'){cAck(d,true);cpump()}
  else if(d.t==='cno'){cAck(d,false);cpump()}
- else if(d.t==='devs')renderPdevs(d);
+ else if(d.t==='devs'){PC.devs=d.list.filter(isObj);renderPdevs(d);renderBP()}
+ else if(d.t==='profs')pbIn(d);else if(d.t==='pacl'){PC.acl=d.list.filter(isObj);renderBP()}
  else if(d.t==='inv'){if(!d.link.startsWith(location.origin+location.pathname))return;C.invLink=d.link;let q='';try{const g=qrcode(0,'M');g.addData(d.link);g.make();q=g.createSvgTag(4,2)}catch(e){}
   $('#pinvOut').innerHTML=`<div class="invbox"><div class="qr">${q||'QR code unavailable'}</div><div><p><b>Invite for ${esc(d.role==='temp'?'a babysitter (12 hours)':ROLES[d.role]||'')}</b></p><p class="small">Scan it with the other phone's camera, or type the codes in Lullo. Works once, until ${esc(fmt(d.exp))}.</p><p class="mt6 small">Room <b class="kc">${esc(pretty(d.room))}</b> · Invite <b class="kc">${esc(pretty(d.short))}</b></p><div class="row mt8"><button class="btn" id="pcpInv">${ic('copy')}Copy invite link</button>${navigator.share?'<button class="btn" id="pshInv">'+ic('share')+'Share</button>':''}</div></div></div>`}}
 const devTag=()=>C.me?C.me.slice(0,4)+'-'+C.me.slice(4,8):'';
@@ -2231,24 +2313,25 @@ const dayOf=t=>{const d=new Date(t),y=new Date();if(d.toDateString()===y.toDateS
    (localStorage) that is sent one operation at a time once connected; the nursery answers cok or cno. A refused change is
    never dropped silently: a conflict is kept until the caregiver applies or discards it. The copy is deleted when this
    phone is removed, when temporary access ends, or with Delete all data. */
-const PC={tries:new Map(),recs:new Map(),ep:'',seq:0,ret:365,off:0,room:'',ok:false,q:[],fl:null,conf:[],stage:null,v:null,dirty:new Set(),full:false,saveT:0,stErr:0,loaded:false,err:'',lg:false};
+const PC={tries:new Map(),recs:new Map(),ep:'',seq:0,ret:365,off:0,room:'',ok:false,q:[],fl:null,conf:[],stage:null,v:null,dirty:new Set(),full:false,saveT:0,stErr:0,loaded:false,err:'',lg:false,
+ bp:'a',bpSup:false,bpL:[],bpAsk:false,bpT:0,cvSent:false,acl:[],devs:[]};
 const cnow=()=>Date.now()+PC.off;
 const newId=()=>rcode(16),newOp=()=>rcode(12);
 const crole=()=>C.role||((store.get('pair',null)||{}).role)||'';
 const ccan=cap=>{const r=crole();return own(CAN,r)&&CAN[r].includes(cap)};
-async function pcLoad(room){if(PC.loaded&&PC.room===room)return;const m=store.get('cmeta',null);PC.loaded=true;PC.room=room;
- if(!isObj(m)||m.room!==room){await pcWipe(false);PC.room=room;return}
+async function pcLoad(room){if(PC.loaded&&PC.room===room)return;const m=store.get('cmeta',null);PC.loaded=true;PC.room=room;PC.bp='a';
+ if(!isObj(m)||m.room!==room){await pcWipe(false);PC.room=room;return}PC.bp=typeof m.bp==='string'&&BPRE.test(m.bp)?m.bp:'a';
  PC.q=(a=>Array.isArray(a)?a.filter(x=>isObj(x)&&CARE_T.has(x.t)&&typeof x.op==='string'):[])(store.get('cq',[]));PC.conf=(a=>Array.isArray(a)?a.filter(x=>isObj(x)&&isObj(x.m)).slice(-20):[])(store.get('cconf',[]));
  PC.ep=REP.test(m.ep)?m.ep:'';PC.seq=Number.isInteger(m.seq)?m.seq:0;PC.ret=RETS.includes(m.ret)?m.ret:365;PC.off=vNum(-1e10,1e10)(m.off)?m.off:0;
  try{for(const r of await idbAll('pcare'))if(vRec(r,true))PC.recs.set(r.id,r)}catch(e){PC.err='This phone couldn’t read its saved copy of the care history.';PC.ep='';PC.seq=0}
- PC.v=null;cPurgeLocal();renderCare();renderHome()}
+ PC.v=null;cPurgeLocal();renderCare();renderHome();renderBP()}
 function pcSave(){clearTimeout(PC.saveT);PC.saveT=setTimeout(async()=>{const full=PC.full,ids=[...PC.dirty];PC.full=false;PC.dirty.clear();
- store.set('cmeta',{room:PC.room,ep:PC.ep,seq:PC.seq,ret:PC.ret,off:PC.off});
+ store.set('cmeta',{room:PC.room,ep:PC.ep,seq:PC.seq,ret:PC.ret,off:PC.off,bp:PC.bp});
  try{await tx(['pcare'],'readwrite',t=>{const s=t.objectStore('pcare');if(full){s.clear();for(const r of PC.recs.values())s.put(r,r.id)}else for(const id of ids){const r=PC.recs.get(id);if(r)s.put(r,id);else s.delete(id)}});PC.err=''}
  catch(e){PC.err='This phone couldn’t save its copy of the care history (storage full or unavailable). The nursery still has everything.';PC.ep='';renderCare()}},400)}
 const saveQ=()=>{store.set('cq',PC.q);try{if(JSON.stringify(store.get('cq',[]))!==JSON.stringify(PC.q))throw 0}catch(e){toast('This phone couldn’t store the entry offline. Keep it connected.')}};
 const saveConf=()=>store.set('cconf',PC.conf.slice(-20));
-async function pcWipe(keepQ){clearTimeout(PC.saveT);PC.dirty.clear();PC.full=false;/* a save still waiting would write the sync note back after the wipe */PC.recs.clear();PC.ep='';PC.seq=0;PC.v=null;PC.stage=null;if(!keepQ){PC.q=[];PC.conf=[];store.set('cq',[]);store.set('cconf',[])}for(const k of Object.keys(RTS))delete RTS[k];saveRTS();fbX.clear();saveFbX();store.set('cmeta',null);
+async function pcWipe(keepQ,keepFb){clearTimeout(PC.saveT);PC.dirty.clear();PC.full=false;/* a save still waiting would write the sync note back after the wipe */PC.recs.clear();PC.ep='';PC.seq=0;PC.v=null;PC.stage=null;if(!keepQ){PC.q=[];PC.conf=[];store.set('cq',[]);store.set('cconf',[])}for(const k of Object.keys(RTS))delete RTS[k];saveRTS();if(!keepFb){fbX.clear();saveFbX()}store.set('cmeta',null);
  try{await tx(['pcare'],'readwrite',t=>{t.objectStore('pcare').clear()})}catch(e){}renderCare()}
 function cPurgeLocal(){const now=cnow();let n=0;for(const r of PC.recs.values())if(cExpired(r,PC.ret,now)){PC.recs.delete(r.id);PC.dirty.add(r.id);n++}if(n){PC.v=null;pcSave()}}
 function careIn(d){if(PC.room!==C.code)return;PC.off=d.now-Date.now();PC.ret=d.ret;
@@ -2296,6 +2379,56 @@ function cPutRec(r,cur){r=tidy(r);if(!vRec(r,false)){toast('Check the values: so
  return cq(cur&&cur.rev?{t:'cput',r,b:cur.rev}:{t:'cput',r})}
 /* the editable part of a record (what a phone may send back) */
 const cEditable=x=>{const r={id:x.id,k:x.k,t:x.t};if(x.e!==undefined)r.e=x.e;for(const k of Object.keys(CF[x.k]))if(x[k]!==undefined)r[k]=copy(x[k]);return r};
+/* ---------- baby profiles (Phase 8), phone side ----------
+   The nursery decides which baby's history this phone gets (profs {list,cur}). The copy here belongs to one profile (PC.bp,
+   saved with the sync note in cmeta), so after a reload or a switch the phone never shows one baby's entries under another's
+   name: a different cur wipes the copy and fetches that baby's. prof, pedit and pacc are only sent once this nursery has sent
+   profs in this session (an older nursery would count unknown messages against the phone). */
+const BPW={name:'Give the baby a name (up to 24 characters).',full:'A nursery can have up to 6 babies.',only:'A phone can see only that baby. Change that phone’s babies first.',gone:'That baby or phone isn’t there any more.',
+ owner:'Owners always see every baby.',storage:'The nursery couldn’t save that.',denied:'This phone’s access doesn’t include that baby.',dflt:'The first baby can be renamed but not deleted.'};
+CNO.profile='Made for another baby’s history, which this phone no longer shows. It wasn’t saved.';
+const pbClean=a=>Array.isArray(a)?a.filter(x=>isObj(x)&&typeof x.id==='string'&&BPRE.test(x.id)&&bpOkName(x.n)).slice(0,BPMAX).map(x=>({id:x.id,n:x.n})):[];
+/* the chosen baby and the list, remembered per nursery so names show offline */
+const pbSel=()=>{const s=store.get('bpSel',null);return isObj(s)&&s.r===C.code&&typeof s.id==='string'&&BPRE.test(s.id)?s:null};
+const pbList=()=>PC.bpSup?PC.bpL:pbClean((pbSel()||{}).l);
+/* the baby's name where it helps tell them apart: only when this phone can see more than one */
+function pbName(){const L=pbList();if(L.length<2)return'';const x=L.find(y=>y.id===PC.bp);return x?x.n:''}
+const pbFile=()=>{const n=pbName().normalize('NFKD').replace(/[^A-Za-z0-9]+/g,'-').replace(/^-+|-+$/g,'').slice(0,24);return n?n+'-':''};
+function cSyncReq(){PC.cvSent=true;send(tidy({t:'csync',ep:PC.ep||undefined,seq:PC.ep?PC.seq:0}),true)}
+/* another baby's history: changes not sent yet were made for the old one, so they are set aside (shown under History, never
+   applied to this baby), and the copy is replaced */
+function pbMove(cur){if(PC.q.length){for(const m of PC.q)PC.conf.push({at:Date.now(),why:'profile',m,r:null});PC.q=[];PC.fl=null;saveQ();saveConf();toast('This phone now shows another baby. Changes that hadn’t been sent are under Care › History.')}
+ pcWipe(true,true);PC.bp=cur;PC.ok=false}
+function pbIn(d){Promise.resolve(PC.lp).then(()=>{if(!C.auth)return;const L=pbClean(d.list);if(!L.some(x=>x.id===d.cur))return;const first=!PC.bpSup;PC.bpSup=true;clearTimeout(PC.bpT);PC.bpL=L;
+ if(d.why)toast(BPW[d.why]||'The nursery didn’t accept that change.');
+ /* the baby this phone chose last, if the nursery has since forgotten it */
+ const s=pbSel();if(first&&s&&s.id!==d.cur&&L.some(x=>x.id===s.id)&&!PC.bpAsk){PC.bpAsk=true;if(send({t:'prof',id:s.id},true)){renderBP();return}}
+ let wiped=false;if(d.cur!==PC.bp){pbMove(d.cur);wiped=true}store.set('bpSel',{r:C.code,id:d.cur,l:L});
+ /* the nursery sends a full copy itself when it moves a phone that has synced; otherwise ask */
+ if(!PC.cvSent||(first&&wiped))cSyncReq();
+ renderBP();if(wiped){renderCare();renderHome();renderNS();careSet()}})}
+function pbSwitch(id){if(id===PC.bp)return;if(PC.q.length||PC.fl){toast('Changes on this phone haven’t reached the nursery yet. Switch babies once they’re sent.');return}
+ if(PC.conf.length){toast('First apply or discard the changes that weren’t saved (Care › History).');return}
+ if(!PC.bpSup||!C.auth||C.lost){toast('Connect to the nursery to switch babies.');return}
+ const x=PC.bpL.find(y=>y.id===id);if(x&&send({t:'prof',id},true))toast('Switching to '+x.n+'…')}
+function renderBP(){const L=pbList(),many=L.length>1&&ccan('hist'),nm=pbName(),sw=$('#cBP');
+ if(sw){sw.hidden=!many;setH(sw,many?L.map(x=>`<button class="chip" data-bp="${esc(x.id)}" aria-pressed="${x.id===PC.bp}">${esc(x.n)}</button>`).join(''):'')}
+ $('#cH').textContent=nm?'Care: '+nm:'Care';$('#careH').textContent=nm?'Last care: '+nm:'Last care';renderBabies()}
+/* Settings › Family (owners): babies, and which babies each caregiver's phone sees */
+function renderBabies(){const c=$('#bpCard');if(!c)return;const on=pcan('manage')&&PC.bpSup&&C.auth;c.hidden=!on;if(!on)return;const L=PC.bpL;
+ setH($('#bpL'),L.map(x=>`<li><span class="av" aria-hidden="true">${esc(x.n.charAt(0).toUpperCase())}</span><div><input class="txt" data-bpn="${esc(x.id)}" maxlength="24" autocomplete="off" value="${esc(x.n)}" aria-label="${esc('Name of '+x.n)}"><div class="row mt8"><button class="btn" data-bpa="ren" data-id="${esc(x.id)}">Rename</button>${x.id==='a'?'':`<button class="btn danger" data-bpa="del" data-id="${esc(x.id)}" aria-label="${esc('Delete '+x.n)}">${ic('trash')}Delete</button>`}</div></div></li>`).join(''));
+ $('#bpNewW').hidden=L.length>=BPMAX;$('#bpAccW').hidden=L.length<2;
+ const D=PC.devs.filter(d=>d.role==='parent'&&typeof d.id==='string'&&RE.id.test(d.id)),acc=id=>{const e=PC.acl.find(a=>a.id===id);return e&&Array.isArray(e.pr)?e.pr:null};
+ setH($('#bpAcc'),D.length?D.map(d=>{const pr=acc(d.id),nm=String(d.name||'Phone').slice(0,24);return `<li><span class="av" aria-hidden="true">${esc(nm.charAt(0).toUpperCase())}</span><div><b>${esc(nm)}</b>${d.exp?' <span class="sub">· babysitter</span>':''}<div class="cats mt6" role="group" aria-label="${esc('Babies '+nm+' sees')}">${L.map(x=>`<button class="chip" data-bpacc="${esc(d.id)}" data-k="${esc(x.id)}" aria-pressed="${!pr||pr.includes(x.id)}">${esc(x.n)}</button>`).join('')}</div></div></li>`}).join('')
+  :'<li><span></span><p class="sub">No parent or babysitter phones yet.</p></li>')}
+$('#cBP').onclick=e=>{const b=e.target.closest('[data-bp]');if(b)pbSwitch(b.dataset.bp)};
+$('#bpAdd').onclick=()=>{const i=$('#bpNew'),n=i.value.trim();if(!PC.bpSup)return;if(!bpOkName(n)){toast(BPW.name);return}if(PC.bpL.length>=BPMAX){toast(BPW.full);return}if(send({t:'pedit',a:'add',n})){i.value='';toast(n+' added')}};
+$('#bpCard').addEventListener('click',async e=>{const b=e.target.closest('[data-bpa],[data-bpacc]');if(!b||!PC.bpSup)return;
+ if(b.dataset.bpacc){const id=b.dataset.bpacc,k=b.dataset.k,L=PC.bpL.map(x=>x.id),e0=PC.acl.find(a=>a.id===id),cur=e0&&Array.isArray(e0.pr)?e0.pr.filter(x=>L.includes(x)):L.slice(),nx=cur.includes(k)?cur.filter(x=>x!==k):[...cur,k];
+  if(!nx.length){toast('A phone needs at least one baby. To cut a phone off, remove it.');return}send({t:'pacc',id,pr:nx.length===L.length?null:L.filter(x=>nx.includes(x))});return}
+ const id=b.dataset.id,x=PC.bpL.find(y=>y.id===id);if(!x)return;
+ if(b.dataset.bpa==='ren'){const i=$$('#bpL [data-bpn]').find(y=>y.dataset.bpn===id),n=i?i.value.trim():'';if(!bpOkName(n)){toast(BPW.name);return}if(n!==x.n&&send({t:'pedit',a:'ren',id,n}))toast('Renamed')}
+ else if(b.dataset.bpa==='del'&&await ask('Delete '+x.n+'’s profile?','Every care entry, timer, reminder and routine for '+x.n+' is deleted on the nursery and on every phone. Detected crying and soothing sounds stay. This can’t be undone.','Delete',true))send({t:'pedit',a:'del',id})});
 /* ---------- Care (phone): dashboards, timers, entry forms, charts, reports and exports ---------- */
 const p2=n=>String(n).padStart(2,'0');
 const isoDay=t=>{const d=new Date(t);return d.getFullYear()+'-'+p2(d.getMonth()+1)+'-'+p2(d.getDate())};
@@ -2424,7 +2557,7 @@ $('#cedDel').onclick=async()=>{const id=CE&&CE.id;closeD($('#ced'));if(id&&await
 /* quick logging: one tap from Care, Home and Nightstand */
 function cPick(title,items){$('#cpickT').textContent=title;$('#cpickL').innerHTML=items.map((x,i)=>`<button class="pk" data-i="${i}">${ic(x.i)}<span>${esc(x.l)}${x.s?`<small>${esc(x.s)}</small>`:''}</span></button>`).join('');CPK=items;openD($('#cpick'))}
 let CPK=[];$('#cpickL').onclick=e=>{const b=e.target.closest('[data-i]');if(!b)return;const it=CPK[+b.dataset.i];closeD($('#cpick'));if(it)it.fn()};$('#cpickX').onclick=()=>closeD($('#cpick'));
-const legacyCare=()=>C.auth&&!PC.ok&&!!C.authAt&&Date.now()-C.authAt>5000;
+const legacyCare=()=>C.auth&&!PC.ok&&!PC.bpSup&&!!C.authAt&&Date.now()-C.authAt>5000;
 function qBreast(s){if(legacyCare())return send({t:'log',k:'feed'})&&toast('Feed logged');const run=cRunning().find(r=>r.k==='breast');
  if(run){const o=bOpen(run);if(o&&o[0]===s){toast('Already timing the '+SIDE[s].toLowerCase()+' side');return}if(cTmrOp(run.id,o?'switch':'resume',s))toast((o?'Switched to ':'Resumed on the ')+SIDE[s].toLowerCase()+' side');return}
  const t=Math.round(cnow());if(cq({t:'cput',r:{id:newId(),k:'breast',t,e:0,sg:[[s,t,0]]}}))toast(SIDE[s]+' side timer started')}
@@ -2542,7 +2675,7 @@ function wkRows(W){return WKROWS.map(([l,k,f])=>[l,f(W.cur[k]),f(W.prev[k]),k===
 function wkTable(W){return `<div class="rwrap" tabindex="0" role="region" aria-label="Weekly report table"><table class="rtab"><caption class="vh">Week compared with the week before</caption><tr><th scope="col">Recorded or detected</th><th scope="col">This week</th><th scope="col">Week before</th><th scope="col">Change</th><th scope="col">4-week average</th></tr>${wkRows(W).map(r=>`<tr><th scope="row">${esc(r[0])}</th>${r.slice(1).map(c=>`<td>${esc(c)}</td>`).join('')}</tr>`).join('')}</table></div>`}
 function weekCSV(W){const H=['measure','this_week','week_before','change','four_week_average'];return '﻿'+H.join(',')+'\r\n'+wkRows(W).map(r=>r.map(csvCell).join(',')).join('\r\n')+'\r\n'}
 function printWeek(now){const W=weekRep(cAll(),now),el=$('#report');
- el.innerHTML=`<h1>Weekly care summary</h1><p>${esc(dshort(W.a))} to ${esc(dshort(addDays(W.b,-1)))}, compared with the 7 days before · made ${esc(dtime(Date.now()))} with Lullo</p>
+ el.innerHTML=`<h1>Weekly care summary${pbName()?': '+esc(pbName()):''}</h1><p>${esc(dshort(W.a))} to ${esc(dshort(addDays(W.b,-1)))}, compared with the 7 days before · made ${esc(dtime(Date.now()))} with Lullo</p>
  <p><b>What caregivers recorded and what the nursery detected. Not a medical record or assessment.</b> Sleep is only what was recorded. Crying and soothing count only while the nursery was running. Lullo is not a medical device and does not monitor breathing.</p>${wkTable(W)}`;
  const h=document.documentElement;h.classList.add('printing');const done=()=>{h.classList.remove('printing');el.innerHTML=''};addEventListener('afterprint',done,{once:true});setTimeout(done,120000);window.print()}
 /* routines: suggested times from the last 14 days, offered only as a starting point (nothing is added without Save) */
@@ -2717,7 +2850,7 @@ function vHand(R,now){const i=C.info||{},lf=cLast('feed','breast','bottle'),ld=c
 const HF2=[['all','All'],['feed','Feeding'],['sleep','Sleep'],['diaper','Diapers'],['pump','Pumping'],['milk','Milk'],['growth','Growth'],['act','Activities'],['note','Notes'],['cry','Crying'],['sth','Soothing'],['mv','Movement'],['conn','Connection']];
 const hcat=r=>['feed','breast','bottle'].includes(r.k)?'feed':r.k==='wake'?'sleep':['appt','rem','act'].includes(r.k)?'act':r.k==='hand'?'note':r.k;
 function vHist(R,now){const F=CU.hf;let h='';
- if(PC.conf.length)h+=`<div class="card warnc"><div class="chd2"><h4>Changes that weren’t saved</h4></div><p class="sub">Another caregiver changed or deleted these first. Apply yours on top, or discard it.</p><ul class="mini">${PC.conf.map((c,i)=>{const r=c.m.r||cView().get(c.m.id)||{k:'note',t:c.at};return `<li><span class="f1">${esc(c.m.r?cDesc(c.m.r).l:c.m.t==='cdel'?'Delete':c.m.t==='ctmr'?'Timer change':c.m.t==='cmilk'?'Milk change':'Change')} · ${esc(dtime(r.t||c.at))}<small class="small db">${esc(CNO[c.why]||c.why)}</small></span>${c.m.t==='cput'&&c.why!=='running'?abtn('capply','Apply mine','check',{i}):''}${abtn('cdrop','Discard','trash',{i})}</li>`}).join('')}</ul></div>`;
+ if(PC.conf.length)h+=`<div class="card warnc"><div class="chd2"><h4>Changes that weren’t saved</h4></div><p class="sub">Another caregiver changed or deleted these first. Apply yours on top, or discard it.</p><ul class="mini">${PC.conf.map((c,i)=>{const r=c.m.r||cView().get(c.m.id)||{k:'note',t:c.at};return `<li><span class="f1">${esc(c.m.r?cDesc(c.m.r).l:c.m.t==='cdel'?'Delete':c.m.t==='ctmr'?'Timer change':c.m.t==='cmilk'?'Milk change':'Change')} · ${esc(dtime(r.t||c.at))}<small class="small db">${esc(CNO[c.why]||c.why)}</small></span>${c.m.t==='cput'&&c.why!=='running'&&c.why!=='profile'?abtn('capply','Apply mine','check',{i}):''}${abtn('cdrop','Discard','trash',{i})}</li>`}).join('')}</ul></div>`;
  h+=`<div class="cats" role="group" aria-label="Show">${HF2.map(([k,n])=>`<button class="chip" data-ca="hf" data-v="${k}" aria-pressed="${F===k}">${n}</button>`).join('')}</div>`;
  const rows=[];if(['all','feed','sleep','diaper','pump','milk','growth','act','note'].includes(F))for(const r of R)if(F==='all'||hcat(r)===F)rows.push({t:r.t,r});
  if(F==='all'||F==='cry')for(const e of episodes())rows.push({t:e.s,d:{k:e.cry?'cr':'fu',i:e.cry?'bell':'wave',l:(e.cry?'Cried':'Fussed')+(e.e?' for '+dur(e.e-e.s):' (now)'),s:'Detected by the nursery'}});
@@ -2764,7 +2897,7 @@ function careCSV(R,now){const H=['category','type','start','end','duration_min',
 async function shareOrSave(name,text,mime){if(MOBILE&&navigator.canShare){try{const f=new File([text],name,{type:mime});if(navigator.canShare({files:[f]})){await navigator.share({files:[f],title:name});return}}catch(e){if(e&&e.name==='AbortError')return}}saveFile(name,text,mime)}
 function saveFile(name,text,mime){const b=new Blob([text],{type:mime}),u=URL.createObjectURL(b),a=document.createElement('a');a.href=u;a.download=name;a.rel='noopener';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),60000)}
 function printReport(R,now){const D=repData(R,now),el=$('#report');
- el.innerHTML=`<h1>Care summary</h1><p>${esc(dshort(D.d0))} to ${esc(dshort(addDays(D.d1,-1)))} (${D.n} days) · made ${esc(dtime(Date.now()))} with Lullo</p>
+ el.innerHTML=`<h1>Care summary${pbName()?': '+esc(pbName()):''}</h1><p>${esc(dshort(D.d0))} to ${esc(dshort(addDays(D.d1,-1)))} (${D.n} days) · made ${esc(dtime(Date.now()))} with Lullo</p>
  <p><b>What caregivers recorded in Lullo. Not a medical record or assessment.</b> Sleep is only what was recorded. Lullo is not a medical device and does not monitor breathing.</p>${repTable(D)}
  ${$('#cView').querySelector('.chart')?[...$$('#cView .chart')].map(f=>f.outerHTML).join(''):''}
  ${D.growth.length?'<h2>Growth</h2><ul>'+D.growth.map(r=>`<li>${esc(dshort(r.t))}: ${esc(cDesc(r).s)}</li>`).join('')+'</ul>':''}
@@ -2802,8 +2935,8 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-ca]');if(!
  else if(a==='ack'){if(cq({t:'chack',id}))toast('Handoff acknowledged')}else if(a==='rdone'){const r=cView().get(id);if(r){const x=cEditable(r);x.dn=true;if(cPutRec(x,r))toast(r.rp==='day'?'Done. Next reminder tomorrow.':'Reminder done')}}
  else if(a==='capply'){const c=PC.conf[+b.dataset.i];if(!c)return;const cur=cView().get(c.m.r.id);PC.conf.splice(+b.dataset.i,1);saveConf();if(cPutRec(c.m.r,cur))toast('Your change was sent again')}
  else if(a==='cdrop'){PC.conf.splice(+b.dataset.i,1);saveConf();renderCare()}
- else if(a==='csv'){const D=repData(cAll(),now);shareOrSave('lullo-care-'+isoDay(D.d0)+'-to-'+isoDay(addDays(D.d1,-1))+'.csv',careCSV(D.inR.filter(r=>r.k!=='rtn'),now),'text/csv')}
- else if(a==='print')printReport(cAll(),now);else if(a==='bak')shareOrSave('lullo-care-backup-'+isoDay(Date.now())+'.json',cBackupJSON(cAll().filter(r=>!r.pend),'phone'),'application/json')});
+ else if(a==='csv'){const D=repData(cAll(),now);shareOrSave('lullo-care-'+pbFile()+isoDay(D.d0)+'-to-'+isoDay(addDays(D.d1,-1))+'.csv',careCSV(D.inR.filter(r=>r.k!=='rtn'),now),'text/csv')}
+ else if(a==='print')printReport(cAll(),now);else if(a==='bak')shareOrSave('lullo-care-backup-'+pbFile()+isoDay(Date.now())+'.json',cBackupJSON(cAll().filter(r=>!r.pend),'phone',PC.bpSup?{bp:PC.bp,profiles:PC.bpL.filter(x=>x.id===PC.bp)}:null),'application/json')});
 $('#tab-care').addEventListener('change',e=>{if(e.target.id==='rgF'){CU.rf=e.target.value;renderCare()}if(e.target.id==='rgT'){CU.rt=e.target.value;renderCare()}});
 /* tap a mark on the timeline: the nearest entry in that lane opens */
 $('#tab-care').addEventListener('click',e=>{const ln=e.target.closest('.lane');if(!ln||!CU.tl||!CU.w)return;const r=ln.getBoundingClientRect(),[w0,w1]=CU.w,t=w0+(e.clientX-r.left)/r.width*(w1-w0),tol=(w1-w0)*.03;
@@ -3033,7 +3166,7 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-ia]'
  else if(a==='adj'){PREFS.ai.adj=+b.dataset.v;savePrefs();IM.v=null;renderCare();renderIns();renderAiSet()}
  else if(a==='napoff'){PREFS.ai.nap=false;savePrefs();IM.v=null;toast('Nap-window estimates are off. Turn them on again in Settings › Intelligence.');renderCare();renderIns();renderAiSet()}
  else if(a==='wk'){CU.wk=Math.min(0,CU.wk+ +b.dataset.v);renderCare()}
- else if(a==='wcsv'){const W=weekRep(cAll(),now);shareOrSave('lullo-week-'+isoDay(W.a)+'.csv',weekCSV(W),'text/csv')}
+ else if(a==='wcsv'){const W=weekRep(cAll(),now);shareOrSave('lullo-week-'+pbFile()+isoDay(W.a)+'.csv',weekCSV(W),'text/csv')}
  else if(a==='wprint')printWeek(now);
  else if(a==='radd')cEdit(null,'rtn',{ca:'custom',tm:Math.round(tod0(now)/15)*15%1440});
  else if(a==='rsug'){const s=rtnSuggest(cAll(),now)[+b.dataset.i];if(s)cEdit(null,'rtn',{ca:s.ca,tm:s.tm,nm:RTC[s.ca]})}
@@ -3103,7 +3236,7 @@ function renderNS(){if(!NS.on)return;const s=$('#nstand'),[k,w]=pState(),i=C.inf
  const lt=$('#linkT')?$('#linkT').textContent:'',lc=$('#link').className;$('#nsLinkT').textContent=lt;$('#nsLink .dot').className='dot '+(/\bok\b/.test(lc)?'ok':/\bbad\b/.test(lc)?'bad':'wait');
  const hb=$('#healthB'),warn=C.lost?'Not connected to the nursery. Reconnecting…':k==='cry'?'Crying in the nursery':!hb.hidden?hb.textContent:'',we=$('#nsWarn');we.hidden=!warn;we.textContent=warn;s.style.setProperty('--nsw',warn?we.offsetHeight+14+'px':'0px');s.classList.toggle('alert',!!warn&&PREFS.ns.alert);
  const H=pcan('hist'),L=legacyCare(),f=H?(L?lastLog('feed'):cLast('feed','breast','bottle')):null,dp=H?(L?lastLog('diaper'):cLast('diaper')):null,pl=i.play?itemOf(i.play.kind,i.play.k):null,du=i.duty,run=H&&!L?cRunning():[];
- $('#nsInfo').innerHTML=[f?'Fed <b>'+esc(fmt(f.t))+'</b>'+(f.k==='breast'&&lastSide(f)?' '+esc(SIDE[lastSide(f)].toLowerCase()):''):'',...run.map(r=>esc(cDesc(r).l.replace(/ ·.*/,''))+' <b data-run="'+esc(r.id)+'">'+esc(clk(recMs(r,cnow())))+'</b>'),dp?'Diaper <b>'+esc(fmt(dp.t))+'</b>':'',du?'On duty <b>'+esc(du===C.me?'you':i.dutyName||'another phone')+'</b>':'',(()=>{if(!H||L||!aiOn()||!PREFS.ai.nap)return'';const ne=insMemo('nap',()=>napEst(cAll(),cnow()));return ne.next?'Nap window <b>'+esc(fmt(ne.next.a))+'–'+esc(fmt(ne.next.b))+'</b> (estimate)':''})(),pl?'Playing <b>'+esc(pl.n)+'</b>':''].filter(Boolean).map(x=>`<span>${x}</span>`).join('')||'<span>Nothing logged yet</span>';
+ $('#nsInfo').innerHTML=[H&&pbName()?'<b>'+esc(pbName())+'</b>':'',f?'Fed <b>'+esc(fmt(f.t))+'</b>'+(f.k==='breast'&&lastSide(f)?' '+esc(SIDE[lastSide(f)].toLowerCase()):''):'',...run.map(r=>esc(cDesc(r).l.replace(/ ·.*/,''))+' <b data-run="'+esc(r.id)+'">'+esc(clk(recMs(r,cnow())))+'</b>'),dp?'Diaper <b>'+esc(fmt(dp.t))+'</b>':'',du?'On duty <b>'+esc(du===C.me?'you':i.dutyName||'another phone')+'</b>':'',(()=>{if(!H||L||!aiOn()||!PREFS.ai.nap)return'';const ne=insMemo('nap',()=>napEst(cAll(),cnow()));return ne.next?'Nap window <b>'+esc(fmt(ne.next.a))+'–'+esc(fmt(ne.next.b))+'</b> (estimate)':''})(),pl?'Playing <b>'+esc(pl.n)+'</b>':''].filter(Boolean).map(x=>`<span>${x}</span>`).join('')||'<span>Nothing logged yet</span>';
  $('#nsShush span').textContent=pl?'Stop sound':'Play shush';nsLook()}
 $('#nstand').addEventListener('pointerdown',nsWake);
 $('#nstand').addEventListener('keydown',e=>{nsWake();if(e.key==='Escape')closeStand()});

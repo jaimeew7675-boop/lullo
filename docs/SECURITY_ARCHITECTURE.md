@@ -85,6 +85,8 @@ Permissions are checked on the nursery for every message. Hiding buttons on the 
 | Sounds, volume, timer, night light, sensitivity, auto-soothe, camera switch | yes | yes | yes | no |
 | Log entries (including Log earlier and Edit: `log {k,at}`, `edlog`), on duty, locked-phone alerts | yes | yes | yes | no |
 | Accept, reject and remove phones, make invites, clear care history | yes | no | no | no |
+| Pick a baby profile (`prof`) | any baby | allowed babies | allowed babies | no |
+| Add, rename, delete babies; choose which babies each phone sees (`pedit`, `pacc`) | yes | no | no | no |
 
 Temporary access ends at its expiry: the nursery removes the device and cuts the session. The nursery device itself always has full control.
 
@@ -97,6 +99,27 @@ Temporary access ends at its expiry: the nursery removes the device and cuts the
 - Connection limits: 12 connections, 4 unauthenticated, 3 waiting for approval.
 - Failed invite or signature attempts: after 8 in 10 minutes, invite pairing pauses for 1 minute. Known devices can still reconnect.
 - History messages stay under the 16 KB JSON limit of the connection library (100 events, 100 movements, 120 log entries).
+
+## Baby profiles (Phase 8)
+
+A nursery can keep up to 6 babies' care histories apart. The nursery enforces it; the phone's switcher and its hidden controls are only a convenience. Details: `docs/CARE_DATA_ARCHITECTURE.md`.
+
+- **Which babies a device may see** (`bpFor`): owners every baby; parents and babysitters their allowed list (missing = every baby, including later ones), kept on the nursery per device id and tied to the time the device was paired; viewers none (they get no care data at all).
+- **One active profile per connection** (`p.bp`), chosen only from that list. Every care message is checked against it: another baby's record is refused as `gone` even when its correct id is sent, and the refusal carries no copy of it. `csync` and broadcasts carry only that baby's records, plus the room-level detected episodes and soothing sessions. Refusals are noted in the security log.
+- **The profile field (`bp`) stays on the nursery.** It is stripped from everything sent to phones and refused in anything a phone sends.
+
+| Message | Direction | Schema | Needs | Rate limit |
+|---|---|---|---|---|
+| `prof {id}` | phone → nursery | `id`: `^[a-z0-9]{1,8}$` | `hist` | controls (6, then 2 per second) |
+| `pedit {a, id?, n?}` | phone → nursery | `a`: add, ren, del; `id` as above; `n`: a name (`vName`) | `manage` | controls |
+| `pacc {id, pr}` | phone → nursery | `id`: device id; `pr`: `null` or 1–6 profile ids | `manage` | controls |
+| `profs {list, cur, why?}` | nursery → phone | list of `{id,n}` (at most 6), `cur` a profile id, `why` lowercase word | phones with `hist` | |
+| `pacl {list}` | nursery → owners | list of `{id,pr}` (at most 50) | owners | |
+
+- A request for a baby the device may not see is refused and answered with the unchanged list (`why: denied`). An owner's own access can't be restricted (`owner`). The default baby can't be deleted (`dflt`); one can't be deleted while a phone may see only that baby (`only`).
+- A deleted baby's id is kept and never reused or selectable again; its records become deletion markers sent only to its phones, which are moved to another baby with a fresh copy.
+- Unknown keys, `__proto__` and wrong types are refused as for every message. Existing messages (`devs`, `hello`, `care`, …) gain no keys.
+- A phone sends `prof`, `pedit` and `pacc` only after the nursery has sent `profs` in that session, so an older nursery never counts them against it.
 
 ## Revocation
 
