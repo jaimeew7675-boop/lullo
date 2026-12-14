@@ -126,6 +126,7 @@ Each cell is before → after (analysis off) → after (analysis on).
 | 7a | Phase 7 `2026.12.10-4` (`33e2b70`), sound analysis on | **60.1 minutes** (1 hour) | 2 | **FAIL**: 12 of 13 checks passed. The new cry check failed because of a fault in the check itself (below) |
 | 7b | Phase 7 `2026.12.10-4` (`index.html` as in 7a), sound analysis on, cry check fixed | **60.1 minutes** (1 hour) | 2 | **PASS**, all 13 checks |
 | 7c | Phase 7A `2026.12.11-2` (`0bbf36d`, with the F32 connection fix), sound analysis on | **60.1 minutes** (1 hour) | 2 | **PASS**, all 13 checks |
+| 8 | Phase 8 `2026.12.13-2` (`dbf1845`), sound analysis off (the default) | **60.1 minutes** (1 hour) | 3 | **PASS**, all 13 checks |
 
 **Run 1 details (60.1 min):**
 
@@ -217,6 +218,17 @@ An earlier attempt at run 1 was stopped at 17 minutes and discarded: the script 
 - Nursery heap 3.52 → 3.96 MB; phone 1 3.15 → 3.34 MB; phone 2 4.10 → 3.87 MB; DOM nodes 4,097–4,162; at most 4 peer connections, 1 AudioContext, 8–9 intervals, at most 1 pending timeout; no errors.
 - Nursery main-thread CPU 10.7% of one core. For the first half the `attacks` test group ran beside it on the same 4-core machine (6 of 10 repeated runs), so compare it only with itself.
 - Raw results: `docs/evidence/endurance-60m-sa-phase7a.json`.
+
+**Run 8 (Phase 8, `2026.12.13-2`, 60.1 min, 14 December 2026, 00:00–01:00 UTC, nothing else running), all 13 checks pass:**
+- **Monitoring:** live at all 60 samples. Every simulated cry reached the main phone as Crying. All three phones stayed connected, and the reloading phone rejoined within 60 s each time.
+- **Memory:**
+  - nursery heap 4.24 → 4.29 MB, DOM nodes 4,374–4,413;
+  - phones 3.26 → 3.45, 4.22 → 4.38 and 3.24 → 3.43 MB.
+- **Leaks:** at most 6 peer connections (2 per phone: video and data), 1 AudioContext, 9–10 interval timers, at most 1 pending timeout. No errors.
+- **CPU and bitrate:**
+  - nursery main-thread CPU 15.6 % of one core with three phones streaming (earlier runs had two phones), so compare it only with itself;
+  - phone 1 at 636–753 kbit/s in Automatic.
+- **Raw:** `docs/evidence/endurance-60m-3phones-phase8.json`.
 
 ### Multi-camera endurance (Phase 8)
 

@@ -27,7 +27,7 @@ These are automated browser tests on Linux:
 - no errors.
 
 The first run (G1) failed 2 checks, both faults in the new script: see "Test faults" and PERFORMANCE_REPORT.md |
-| Endurance, real time, 3 phones on one nursery | `python3 tests/endurance.py --minutes 60 --phones 3` | END_PLACEHOLDER |
+| Endurance, real time, 3 phones on one nursery | `python3 tests/endurance.py --minutes 60 --phones 3` | **PASS, all 13 checks, 60.1 minutes wall-clock** (14 December 2026, 00:00–01:00 UTC): live at all 60 samples, every cry reached the phone, the reloading phone rejoined each time, heaps flat (nursery 4.24 → 4.29 MB), no leaks or errors. Raw: `docs/evidence/endurance-60m-3phones-phase8.json` |
 | Performance before and after | `tests/perf.py --seconds 60`, alternating released `2026.12.11-2` and `2026.12.13-2` | All 8 runs valid. CPU and bitrate unchanged within run-to-run spread (nursery 2.63 → 2.35 %, 3 phones 4.45 → 4.38 %; 738 → 738 kbit/s; Low 272 → 268). Heaps +0.1–0.25 MB. Raw: `docs/evidence/perf-phase8-*.json` |
 | Live test through the real PeerJS cloud | `python3 tests/e2e.py live` (local copy, real `0.peerjs.com`) | **7/7** on `2026.12.13-2` |
 | Branch protection | `python3 tools/check-protection.py` | **6 PASS, 10 FAIL, 4 UNKNOWN: BLOCKED on the owner.** See `docs/PHASE_8_REPORT.md` |

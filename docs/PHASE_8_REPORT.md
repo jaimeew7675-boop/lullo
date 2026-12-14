@@ -45,6 +45,7 @@ Lullo is not a medical device and does not monitor breathing. It doesn't prevent
   - The full Chromium regression passes **643/643**. It includes the new `monitor` (59) and `profiles` (64) groups.
   - Cross-browser runs all 8 engine pairs, now with Phase 8 checks in each.
   - CI is green on the branch (649 end-to-end checks, cross-browser and supply chain on `4031bb6`).
+  - The night endurance test ran 3 phones on one nursery for 60.1 minutes: all 13 checks pass.
   - A new wall-clock endurance test ran 3 cameras into one All cameras page for 30.1 minutes: all 17 checks pass. The first run failed 2 checks, and both were faults in the new script, now fixed.
 
   [PHASE_8_TEST_RESULTS.md](PHASE_8_TEST_RESULTS.md)
