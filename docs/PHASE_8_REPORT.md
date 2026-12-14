@@ -197,7 +197,7 @@ Released `2026.12.11-2` vs `2026.12.13-2`, `tests/perf.py --seconds 60`, two alt
 
 ## Remaining real-device testing
 
-[MANUAL_DEVICE_TESTING.md](MANUAL_DEVICE_TESTING.md), test 14 (Phase 8), items 14.1–14.13, all NOT VERIFIED. Among them:
+[MANUAL_DEVICE_TESTING.md](MANUAL_DEVICE_TESTING.md), test 14 (Phase 8), items 14.1–14.15, all NOT VERIFIED. Among them:
 - two nurseries on one iPhone;
 - All cameras overnight on an iPad;
 - pinch and Float on iPhone;
@@ -206,7 +206,9 @@ Released `2026.12.11-2` vs `2026.12.13-2`, `tests/perf.py --seconds 60`, two alt
 - a covered lens;
 - babies on two phones with different access;
 - VoiceOver on All cameras;
-- the Midnight blue look in a dark room.
+- the Midnight blue look in a dark room;
+- an iPad nursery with Firefox on Android for 30 minutes (the engine stall seen in tests, 14.14);
+- Talk, Listen and diagnostics per camera (14.15).
 
 Tests 1–13 from earlier phases are also still outstanding.
 
