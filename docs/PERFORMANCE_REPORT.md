@@ -218,6 +218,36 @@ An earlier attempt at run 1 was stopped at 17 minutes and discarded: the script 
 - Nursery main-thread CPU 10.7% of one core. For the first half the `attacks` test group ran beside it on the same 4-core machine (6 of 10 repeated runs), so compare it only with itself.
 - Raw results: `docs/evidence/endurance-60m-sa-phase7a.json`.
 
+### Multi-camera endurance (Phase 8)
+
+`tests/endurance-grid.py --minutes 30 --cameras 3` pairs three nurseries with one phone as cameras 1–3, then opens All cameras (three live tiles, tablet-sized page) for real, unaccelerated time. Every minute:
+- one camera in turn goes Fussing then Crying and back to Quiet;
+- one camera in turn changes streaming quality (Low, Standard, High, Audio only, Automatic), so up to three cameras are in Audio only at once;
+- every 6 minutes one tile reloads and must reconnect by itself.
+
+Every minute it also samples video, states, memory and connections.
+
+| Run | Code | Wall-clock duration | Cameras | Result |
+|---|---|---|---|---|
+| G1 | `2026.12.13-2` (`f2e752f`) | **30.1 minutes** | 3 | **FAIL**, 14 of 16 checks; both failures were faults in the new script (below) |
+| G2 | `2026.12.13-2` (`f347e1e`, script fixed; `index.html` unchanged) | **30.1 minutes** | 3 | **PASS**, all 17 checks |
+
+**Run G1 (13 December 2026):** the two failures were the script's, not the app's.
+- "Video kept advancing" failed whenever more than one camera was in Audio only. The script tracked only one. In all 30 samples, a tile had no video exactly when its nursery was in Audio only.
+- One of 30 cries didn't show as Crying on its tile within 6 s, although the alarm sounded. The script forced the state without clearing the detector's counters. After 20 quiet seconds, the nursery's next once-a-second decision is Quiet, so it undid the forced cry. The e2e tests have always cleared those counters first. A short run with added diagnostics reproduced it at minute 2 and showed the nursery back at Quiet, with a healthy tile.
+- The script now clears the counters and takes Audio-only cameras from each nursery's own setting. It also gained a check that no video reaches an Audio-only tile.
+- Raw: `docs/evidence/endurance-grid-30m-3cams-run1.json`.
+
+**Run G2 (13–14 December 2026, 23:30–00:00 UTC), all 17 checks pass:**
+- **Cries:** all 30 showed on their own tile within 6 s, never on another tile, and All cameras sounded the alarm for every one.
+- **Video and states:** video advanced on every tile at every sample, except tiles in Audio only. Those received no video: 10 samples, with up to three cameras in Audio only at once. Every tile reported Quiet or Fussing at every sample.
+- **Reloads and quality:** all 5 tile reloads reconnected within 60 s, and all 30 quality changes reached their nursery.
+- **Memory:** All cameras heap 7.02 → 7.66 MB (range 6.65–7.84), DOM nodes 18,767 → 19,923. Nursery heaps 3.68 → 3.78, 3.18 → 3.47 and 3.74 → 3.67 MB. Each nursery kept exactly one phone connected throughout.
+- **CPU and errors:** the All cameras page used 3.7 % of one core of main-thread CPU (same-origin tiles share its renderer). No script or console errors.
+- **Raw:** `docs/evidence/endurance-grid-30m-3cams.json`.
+
+**Not shown by this run:** battery, heat and memory with several live tiles on a real phone or tablet; real Wi-Fi.
+
 ### Not run here
 
 - Runs 3 and 4 were started as detached jobs, which this environment let run past 2 hours. To repeat them on any computer with the repository:

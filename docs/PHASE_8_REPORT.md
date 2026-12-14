@@ -44,8 +44,8 @@ Lullo is not a medical device and does not monitor breathing. It doesn't prevent
 - **Tests:**
   - The full Chromium regression passes **643/643**. It includes the new `monitor` (59) and `profiles` (64) groups.
   - Cross-browser runs all 8 engine pairs, now with Phase 8 checks in each.
-  - CI is green on the branch.
-  - A new wall-clock endurance test runs several cameras into one All cameras page.
+  - CI is green on the branch (649 end-to-end checks, cross-browser and supply chain on `4031bb6`).
+  - A new wall-clock endurance test ran 3 cameras into one All cameras page for 30.1 minutes: all 17 checks pass. The first run failed 2 checks, and both were faults in the new script, now fixed.
 
   [PHASE_8_TEST_RESULTS.md](PHASE_8_TEST_RESULTS.md)
 
@@ -147,7 +147,7 @@ Reconciled against the repository and the live site:
     - it tracked only one Audio-only camera while several were in Audio only;
     - it forced a cry without clearing the detector's counters, so the nursery put the state back to Quiet.
 
-    In every sample, video was missing exactly from the tiles whose nursery was in Audio only. The rerun is below.
+    In every sample, video was missing exactly from the tiles whose nursery was in Audio only. The rerun passed all 17 checks in 30.1 minutes ([PERFORMANCE_REPORT.md](PERFORMANCE_REPORT.md#multi-camera-endurance-phase-8)).
 
 ## Security review
 
