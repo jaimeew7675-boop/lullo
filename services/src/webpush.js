@@ -4,16 +4,21 @@ import { createECDH, createCipheriv, createDecipheriv, createSign, hkdfSync, ran
 
 const b64u = b => Buffer.from(b).toString('base64url');
 
+// getPrivateKey() drops leading zero bytes (about 1 key in 256 is shorter than 32 bytes), so pad it back to 32
+const d32 = d => d.length >= 32 ? d : Buffer.concat([Buffer.alloc(32 - d.length), d]);
+
 export function generateVapidKeys() {
   const e = createECDH('prime256v1'); e.generateKeys();
-  return { publicKey: b64u(e.getPublicKey()), privateKey: b64u(e.getPrivateKey()) };
+  return { publicKey: b64u(e.getPublicKey()), privateKey: b64u(d32(e.getPrivateKey())) };
 }
 
 function vapidKeyObject(pub, priv) {
   const p = Buffer.from(pub, 'base64url');
   if (p.length !== 65 || p[0] !== 4) throw new Error('VAPID public key must be 65 bytes (uncompressed P-256)');
-  const d = Buffer.from(priv, 'base64url');
-  if (d.length !== 32) throw new Error('VAPID private key must be 32 bytes');
+  const raw = Buffer.from(priv, 'base64url');
+  // a key saved without its leading zero bytes (by an older generator) is still the same key
+  if (raw.length < 1 || raw.length > 32) throw new Error('VAPID private key must be 32 bytes');
+  const d = d32(raw);
   return createPrivateKey({ key: { kty: 'EC', crv: 'P-256', x: b64u(p.subarray(1, 33)), y: b64u(p.subarray(33)), d: b64u(d) }, format: 'jwk' });
 }
 

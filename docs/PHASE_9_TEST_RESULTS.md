@@ -14,7 +14,7 @@ These are automated tests on one Linux machine (4 vCPU, 16 GB):
 
 | Test | Command | Result |
 |---|---|---|
-| Services unit tests | `cd services && npm test` | **26/26** |
+| Services unit tests | `cd services && npm test` | **27/27**, 10 runs in a row (after the F40 fix and the test-harness fix below) |
 | Infrastructure browser tests, 7 groups | `bash tests/run.sh infra` | **83/83** (log: `docs/evidence/phase-9/infra-full-run.txt`, test topics redacted) |
 | Full end-to-end regression (every existing group) | `CHROME=… python3 tests/e2e.py` | **655 PASS, 1 FAIL** of 656; the failure is the old source check "no `serviceWorker` in index.html", which Phase 9 deliberately changes (below). With its three replacement checks the `mobile` group is **38/38**, so the suite is now 658 checks, all passing |
 | Local load test, 50 / 1,000 / 3,334 families | `node services/tools/load.js` | 150, 3,000 and **10,002** connections for 1, 5 and 5 minutes: 0 refused, 0 lost (below) |
@@ -25,8 +25,8 @@ These are automated tests on one Linux machine (4 vCPU, 16 GB):
 | ntfy.sh from a web page (F36) | `python3 tests/e2e.py ntfy` (2 messages to a fresh random topic), `curl` | **1 PASS, 4 FAIL**: ntfy.sh answers 403 to a browser `Origin`, 200 without one |
 | Repository settings | `python3 tools/check-protection.py` | 6 PASS, 10 FAIL, 4 UNKNOWN (owner action) |
 | SDP fingerprint error (Phase 8 CI) | stress probe: 3 phones, 150 cycles of drops, reloads, double drops | 0 errors (not reproduced; still open) |
-| F34 recovery probe | `python3 tests/stall-probe.py recover 4 firefox webkit` | PENDING |
-| Cross-browser | `bash tests/run.sh compat` | PENDING |
+| F34 recovery probe (WebKit nursery → Firefox phone) | `python3 tests/stall-probe.py recover 4 firefox webkit` | 3 trials: **never stalled in 120 s**; 1 trial: **no video within 20 s of Accept** (the probe then stopped; it now keeps watching, see F34 below) |
+| Cross-browser, every pair of Chromium, Firefox and WebKit, with axe-core in each | `python3 tests/compat.py` | **230/230**, all 8 pairs; video rebuilds needed: 0 in every pair |
 | Endurance through Lullo's own services | `LULLO_URL=… LULLO_PEER=config python3 tests/endurance.py` | PENDING |
 | CI on the branch | `tests` workflow | see "CI" below |
 
@@ -48,7 +48,7 @@ The stack is real and local:
 | `migrate` | 11 | The `moved` notice: non-https ignored, link with `noopener noreferrer`, "Not now" for a day; backup on an old origin (25 entries, 2 babies) holds no keys or ids; restore on a new origin brings back every entry under the right baby; new key, no paired phones |
 | `watch` | 3 | Real time, not accelerated: a nursery that vanishes → one "can't reach the nursery" alert **176 s** later; turning the nursery off → none in 236 s |
 
-## Services unit tests (26)
+## Services unit tests (27)
 
 They cover:
 - **ICE:** coturn credentials are short-lived, HMAC-signed and only for signed requests. The relay-off switch and the daily cap hand out STUN only. Cloudflare TURN goes through a local stand-in, and its token stays on the server.
@@ -62,6 +62,7 @@ They cover:
 - **Tokens:** purpose, audience, subject, time, tamper, malformed and replay; the replay cache refuses when full.
 - **Signalling:** relaying, refusals, key binding, the hold queue and EXPIRE, flood, per-address and global limits, idle drop, oversized and binary messages, graceful shutdown, random ids with no peer listing, and the lockout after 10 failed handshakes (F38).
 - **Logs:** they hold no capability, endpoint or key.
+- **VAPID keys:** always 32 bytes; an older short key still works (F40).
 
 ## Load (local only)
 
@@ -74,6 +75,16 @@ They cover:
 | 3,334 (10,002) | 5 min | 1.3 / 2.2 / 5.1 ms | 0 / 1 / 4 ms (53,344 relayed) | 7.3% / 9% | 154 MB | 0 / 0 |
 
 Logs: `docs/evidence/phase-9/load-*.log`. Measured on this machine with simulated devices; not a capacity guarantee.
+
+## F34 and F35 (kept from Phase 8)
+
+- **F35** (hold messages until `ok` is verified): unchanged. Its checks in `attacks` and `fake` pass in the full regression.
+- **F32** (repeated challenge, idempotent `open`): unchanged; `pairing` and `stall` pass.
+- **F34** (Playwright's Linux WebKit stops sending video to Firefox): the phone's `rv` rebuild is unchanged.
+  - In the cross-browser run, no pair needed a rebuild.
+  - In the probe, 3 of 4 trials never stalled in 120 s.
+  - In the fourth, video didn't start within 20 s of Accept. The probe stopped at that point, so it didn't show whether `rv` would have recovered it.
+  - The probe now keeps watching for 60 s more in that case (see the follow-up below).
 
 ## Changed check (not weakened)
 
@@ -95,12 +106,35 @@ Logs: `docs/evidence/phase-9/load-*.log`. Measured on this machine with simulate
 | F39: subscriptions expired 90 days after creation even in use | review | expiry from last use | unit test |
 | ntfy.sh anonymous daily limit shared by every family | review of ntfy's limits | `NTFY_MAX_PER_DAY` 240 by default | unit test |
 | The alert receipt check failed in CI's headless shell | CI | the infra tests use full Chromium, as real devices do; the check reports registration and shown notifications | passes in CI and locally |
+| **F40:** about 1 VAPID key in 256 was generated with a 31-byte private key (Node drops leading zero bytes), and the services then refused to start with it. `lullo-keys.js` makes production keys the same way | repeated unit-test runs (1 failure in 8) | keys padded to 32 bytes; a saved short key is accepted and padded | new unit test over 3,000 keys; 10/10 runs |
+| A unit test that failed during setup left its stand-in server open, so the test process hung (30 minutes, until stopped) instead of failing | the same runs | stand-in servers no longer hold the process open; `npm test` has a 120 s per-test limit, so a hang fails | 10/10 runs |
 | A test ntfy topic was copied into an evidence log; the secret scan caught it | CI supply chain | evidence redacted; topics kept out of test output | see "CI" |
 | Docker Hub refused a token for the `docker/dockerfile` syntax image in CI | CI | directive removed (not needed), build retried up to 3 times | see "CI" |
 
 ## CI
 
-PENDING
+`tests` workflow on the branch, run 49910792005, commit `59e7170`:
+
+| Job | Result |
+|---|---|
+| End-to-end, security, accessibility and mobile tests | **success** |
+| Cross-browser (Firefox, WebKit, Edge) | **success** |
+| Private infrastructure (signalling, relay, alerts, outages, migration) | **success** (including the Docker image as uid 1000) |
+| Supply chain, secrets and CSP | **failure**: `secret-scan.py --history` finds the test ntfy topic in commit `f6c22a8`'s evidence log |
+
+About the supply-chain failure:
+- The topic was generated by the local test and sent only to the local stand-in. It was never registered at ntfy.sh.
+- The file is redacted in later commits, so the tracked-file scan passes.
+- The history scan still finds it. Rewriting this branch's history (one squashed commit) clears it, and that needs the owner's go-ahead.
+- The scanner was not changed to let it through.
+
+Earlier runs on this branch:
+- **`76ec2d9`:** infrastructure job failed on the alert receipt (headless shell). Fixed.
+- **`f6c22a8`:**
+  - end-to-end failed the old service-worker source check (replaced);
+  - the infrastructure job's browser checks all passed, then the Docker build hit Docker Hub's 401 (fixed);
+  - supply chain caught the topic.
+- **`d6781aa`:** infrastructure job failed one unit test, the 1-in-64 forged capability (fixed).
 
 ## Not covered
 
@@ -112,3 +146,10 @@ PENDING
 - Real restricted and mobile networks. The relay was forced with relay-only ICE on loopback; `tc netem` needs root.
 - A real domain, TLS certificates, Cloudflare Pages and Cloudflare TURN. Cloudflare TURN was tested only through a local stand-in.
 - Load at 10,000 families for longer than 5 minutes, and watch renewals at scale.
+- Deployment rollback:
+  - Documented (`docs/INFRASTRUCTURE_DEPLOYMENT.md`): the previous Cloudflare Pages deployment, or the previous image tag.
+  - Not exercised, since nothing is deployed.
+  - Locally, the services restart cleanly from their data folder (`outage`), which is what a rollback does.
+- Rotation:
+  - TURN secret rotation is tested (`relay`).
+  - VAPID key rotation and admin token rotation are documented, not tested. A VAPID change means every phone subscribes again.

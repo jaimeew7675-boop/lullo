@@ -389,6 +389,12 @@ Design: `docs/INFRASTRUCTURE_ARCHITECTURE.md`. Pairing, the handshake, permissio
 
 - Expiry now counts from the last accepted alert. Unit test.
 
+### F40. About 1 VAPID key in 256 was generated too short, so the services refused to start — Low (availability), Confirmed in testing, Fixed (services only)
+
+- Node's `getPrivateKey()` drops leading zero bytes, so about 1 generated key in 256 was 31 bytes. The services then refused it at start ("must be 32 bytes"). `lullo-keys.js` made production keys the same way.
+- **Fix:** generated keys are padded to 32 bytes, and a saved short key is accepted and padded (it is the same key). Unit test over 3,000 generated keys.
+- **Found** by running the unit tests repeatedly (1 failure in 8 runs). The same runs found a test-harness hang, also fixed.
+
 ### Intermittent PeerJS "SDP fingerprint" console error (Phase 8 CI) — not reproduced
 
 - Seen once on `main` CI after the Phase 8 merge; the re-run passed. A stress probe of 150 connect/disconnect cycles on this branch produced none. No change made; the CI log is kept as evidence, and the test still fails on any console error (not relaxed).
@@ -435,5 +441,6 @@ Design: `docs/INFRASTRUCTURE_ARCHITECTURE.md`. Pairing, the handshake, permissio
 | F37 Reconnection attempts multiplied | Medium (reliability) | **Fixed** in `2026.12.16-5` (not released) | `tests/infra.py outage` |
 | F38 Lockout never engaged | Medium | **Fixed** (services) | `services/test/signal.test.js` |
 | F39 Subscriptions expired while in use | Low | **Fixed** (services) | `services/test/api.test.js` |
+| F40 VAPID keys sometimes generated too short | Low (availability) | **Fixed** (services) | `services/test/api.test.js` |
 
 Findings F24–F28 were fixed on the release candidate (`phase-4-rc`) and released in `2026.12.06-4` on 7 December 2026. Later findings F29 (Phase 5), F30 (Phase 6), F31 and F32 (Phase 7) are fixed, and the fixes are on the live site; see their sections above. The live site runs `2026.12.11-2` (released 11 December 2026). F15 and F22 are still open. None of this is verified on real devices (`docs/MANUAL_DEVICE_TESTING.md`).

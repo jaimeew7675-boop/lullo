@@ -60,7 +60,7 @@ test('ICE: Cloudflare Realtime TURN through a local stand-in; the API token stay
       res.writeHead(201, { 'content-type': 'application/json' }).end(JSON.stringify({ iceServers: [{ urls: ['stun:stun.cloudflare.com:3478', 'stun:stun.cloudflare.com:53'] }, { urls: ['turn:turn.cloudflare.com:3478?transport=udp', 'turn:turn.cloudflare.com:53?transport=udp', 'turns:turn.cloudflare.com:443?transport=tcp'], username: 'u1', credential: 'c1' }] }));
     });
   });
-  await new Promise(r => cf.listen(0, '127.0.0.1', r));
+  await new Promise(r => cf.listen(0, '127.0.0.1', r)); cf.unref();
   const { svc, base } = await start({ TURN_PROVIDER: 'cloudflare', CF_TURN_KEY_ID: 'key123', CF_TURN_API_TOKEN: 'secret-api-token', CF_TURN_API_BASE: `http://127.0.0.1:${cf.address().port}/v1`, TURN_TTL: '7200' });
   try {
     const r = await api(base, '/v1/ice', { raw: '', auth: await token(await device(), base, 'ice', '') });
@@ -203,7 +203,7 @@ test('Web Push: a stopped nursery watch sends one "lost" alert', async () => {
 test('ntfy relay: the server publishes fixed texts to the phone\'s topic (ntfy.sh refuses browsers)', async () => {
   const got = [];
   const ntfy = createServer((req, res) => { let b = ''; req.on('data', d => b += d); req.on('end', () => { got.push({ h: req.headers, b: JSON.parse(b) }); res.writeHead(200).end('{}'); }); });
-  await new Promise(r => ntfy.listen(0, '127.0.0.1', r));
+  await new Promise(r => ntfy.listen(0, '127.0.0.1', r)); ntfy.unref();
   const { svc, base } = await start({ VAPID_PUBLIC_KEY: '', NTFY_BASE: `http://127.0.0.1:${ntfy.address().port}`, NTFY_TOKEN: 'tk_secret' });
   try {
     const k = await device();
@@ -287,4 +287,22 @@ test('configuration refuses unsafe production settings', () => {
   const ok = loadConfig({ LULLO_ENV: 'production', PUBLIC_ORIGIN: 'https://s.example', APP_ORIGINS: 'https://a.example' });
   assert.equal(ok.env, 'production');
   void APP; void sleep;
+});
+
+test('VAPID keys: generated private keys are always 32 bytes; a key saved without leading zeros still works', async () => {
+  const { generateVapidKeys, Vapid } = await import('../src/webpush.js');
+  let short = 0;
+  for (let i = 0; i < 3000; i++) {
+    const k = generateVapidKeys();
+    assert.equal(Buffer.from(k.privateKey, 'base64url').length, 32);
+    const d = Buffer.from(k.privateKey, 'base64url');
+    if (d[0] === 0) {
+      short++;
+      // the form an older generator saved: leading zero dropped
+      const v = new Vapid(k.publicKey, d.subarray(1).toString('base64url'), 'mailto:ops@example.org');
+      assert.match(v.header('https://fcm.googleapis.com/fcm/send/x'), /^vapid t=/);
+    }
+    new Vapid(k.publicKey, k.privateKey, 'mailto:ops@example.org');
+  }
+  assert.ok(short > 0, 'some generated keys start with a zero byte (about 1 in 256), so padding was exercised');
 });

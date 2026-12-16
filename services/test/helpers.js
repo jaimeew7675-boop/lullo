@@ -94,6 +94,7 @@ export async function fakePushService(answer = () => 201) {
     });
   });
   await new Promise(r => srv.listen(0, '127.0.0.1', r));
+  srv.unref(); // a test that fails during setup must not leave this server holding the test process open
   const port = srv.address().port;
   return {
     got, close: () => new Promise(r => srv.close(r)),

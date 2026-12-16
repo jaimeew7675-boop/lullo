@@ -9,7 +9,7 @@
   "bin": { "lullo-services": "bin/lullo-services.js" },
   "scripts": {
     "start": "node bin/lullo-services.js",
-    "test": "node --test test/*.test.js",
+    "test": "node --test --test-timeout=120000 test/*.test.js",
     "vapid": "node bin/lullo-keys.js"
   },
   "dependencies": {

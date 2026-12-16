@@ -22,9 +22,10 @@ Bugs found and fixed while testing (none on the live site):
 - After the private services restarted, a nursery never got back: PeerJS clears its id while disconnected, so the token was signed for "null", and the doubled retries grew to about 60 attempts a second. Fixed (`reconn`), tested in `outage`.
 - The per-address lockout after bad tokens never engaged. Fixed, unit-tested.
 - Alert subscriptions expired 90 days after creation even while in use. Now 90 days after last use.
+- About 1 VAPID key in 256 was generated 31 bytes long, and the services then refused to start (F40). Keys are padded now; a saved short key still works.
 - The server could exceed ntfy.sh's anonymous limit (about 250 messages a day per sending address, and the server is one address for everyone): capped at 240 a day by default (`NTFY_MAX_PER_DAY`).
 
-Tests: `bash tests/run.sh infra` (services unit tests, then 7 browser groups against real local services and coturn); local load test with 10,002 signalling connections; full results in `docs/PHASE_9_TEST_RESULTS.md`.
+Tests: `bash tests/run.sh infra` (27 services unit tests, then 7 browser groups against real local services and coturn); local load test with 10,002 signalling connections; full results in `docs/PHASE_9_TEST_RESULTS.md`.
 
 ## 2026.12.16-4: Phase 8 Advanced monitoring, release version
 

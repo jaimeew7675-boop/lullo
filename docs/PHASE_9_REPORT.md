@@ -85,6 +85,7 @@ New findings, all in `docs/THREAT_MODEL.md`:
 | F37 reconnection attempts multiplied; the private server refused them all | Medium (reliability) | Fixed in `2026.12.16-5` |
 | F38 the lockout after bad tokens never engaged | Medium | Fixed (services) |
 | F39 alert subscriptions expired while in use | Low | Fixed (services) |
+| F40 about 1 VAPID key in 256 was generated too short, so the services refused to start | Low (availability) | Fixed (services) |
 | ntfy.sh anonymous daily limit shared by all families | Operational | Capped at 240 a day by default; documented |
 
 Controls:
@@ -131,7 +132,7 @@ Limits are configurable:
 ## Tests (§13)
 
 Full figures: `docs/PHASE_9_TEST_RESULTS.md`.
-- Services unit tests: 26/26.
+- Services unit tests: 27/27, 10 runs in a row.
 - `tests/infra.py`: 83/83 in 7 groups. It uses real local services and coturn: signalling, relay with expiry and rotation, outages and restarts, alerts with receipts and revocation, several cameras and caregivers, migration with two babies, and a real 3-minute lost-nursery window.
 - Local load tests: 150, 3,000 and 10,002 connections.
 - Docker dev stack tested end to end.
