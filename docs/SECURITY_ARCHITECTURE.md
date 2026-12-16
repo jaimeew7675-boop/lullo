@@ -52,7 +52,7 @@ Every connection, first pairing or reconnection, runs the same handshake over th
    - **new device with a valid, unused, unexpired invite:** the invite is used up and the device waits for **Accept** on the nursery (or an owner's phone). At most 3 can wait, each for up to 2 minutes (the phone gives up on its own after 2.5 minutes, so a fake nursery can't keep it waiting);
    - anything else: `deny` and the connection is closed.
    On admission the nursery sends `ok {sig: ECDSA(nursery key, "N|" + T), role, exp, id, pv?}`, with `pv = HMAC(invite secret, "NINV|" + T)` after an invite.
-5. The phone verifies the nursery's signature (and `pv` for a typed invite) before it trusts anything. Only then does it send its settings, ntfy topic or name changes, or accept media.
+5. The phone verifies the nursery's signature (and `pv` for a typed invite) before it trusts anything. Only then does it send its settings, ntfy topic or name changes, or accept media. Messages that arrive on that connection during the check (the nursery's `hello`, `info`, `qi`…, sent right behind `ok`) are held, at most 60, and handled in order only if the check passes; otherwise they are dropped (F35, since `2026.12.16-4`; before, they were dropped either way and the phone could show Quiet while the nursery cried).
 
 Why this resists the attacks in the threat model:
 

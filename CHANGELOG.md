@@ -2,10 +2,14 @@
 
 Versions are the app's `VER` (date and a counter). Lullo is not a medical device and does not monitor breathing.
 
-## 2026.12.16-3: Phase 8 Advanced monitoring, release version
+## 2026.12.16-4: Phase 8 Advanced monitoring, release version
 
-Everything in `2026.12.13-2` below, plus the changes in this section (`2026.12.16-1` and `-2` were intermediate builds on the branch). To be released through pull request [jaimeew7675-boop/lullo#10](https://github.com/jaimeew7675-boop/lullo/pull/10) with the owner's approval; the merge, release check and live test are recorded here afterwards (as for Phase 7). Not verified on real devices.
+Everything in `2026.12.13-2` below, plus the changes in this section (`2026.12.16-1` to `-3` were intermediate builds on the branch). To be released through pull request [jaimeew7675-boop/lullo#10](https://github.com/jaimeew7675-boop/lullo/pull/10) with the owner's approval; the merge, release check and live test are recorded here afterwards (as for Phase 7). Not verified on real devices.
 
+- **Fixed: a phone could show "Quiet" while the nursery was fussing or crying (phones, all versions before this one; F35).**
+  - The nursery sends its current state right after accepting the phone. If it arrived while the phone was still checking the nursery's signature, the phone dropped it and showed Quiet until the state next changed.
+  - It could happen after any reconnection, more often on slower phones.
+  - The phone now holds those messages and handles them once the nursery has proved its key. Nothing is handled before that.
 - **A frozen picture repairs itself (phone and nursery).** If the phone's picture stops for 6 s while sound still arrives and the nursery's camera works, the phone asks the nursery for a new video call (new message `rv`).
   - The "Video frozen" warning stays up until frames move again.
   - The nursery places the new call through the same verification as every call.
@@ -20,8 +24,9 @@ Everything in `2026.12.13-2` below, plus the changes in this section (`2026.12.1
   - `monitor` checks that Automatic stays at full quality after pairing, after Audio only and after a rebuild, and that a stalled video is detected, rebuilt on a verified call and cleared, and that repeated or malformed `rv` messages are refused.
   - `tests/stall-probe.py recover` measures whether a real stall recovers.
   - Cross-browser output reports each pair's rebuilds.
+  - The cross-browser All cameras check now requires the tile to show the nursery's actual state instead of "Quiet": WebKit's built-in fake microphone is loud enough for the cry detector to hear crying, so a WebKit nursery is often, rightly, Crying.
 
-## 2026.12.13-2: Phase 8 Advanced monitoring (review version, superseded by 2026.12.16-3)
+## 2026.12.13-2: Phase 8 Advanced monitoring (review version, superseded by 2026.12.16-4)
 
 **Status:**
 - Implemented and tested in browsers on branch `claude/hopeful-fermat-mfir96`. Not merged and not on the live site.

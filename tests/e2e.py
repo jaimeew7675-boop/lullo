@@ -1055,6 +1055,7 @@ async def test_attacks(browser):
         await c.close()
     await test_lost_challenge(browser)
     await test_double_open(browser)
+    await test_slow_ok(browser)
 
 
 # Throw away the first challenge on every data channel the nursery opens, as Chromium sometimes does on its own (F32):
@@ -1117,6 +1118,43 @@ async def test_lost_challenge(browser):
     check("that phone pairs and gets live video", live)
     check("no errors on the nursery or the phone", not errors, "; ".join(errors)[:300])
     for c in (nctx, actx, pctx):
+        await c.close()
+
+
+# Slow the phone's signature check, so the nursery's hello, info and qi arrive while the phone is still checking "ok"
+# (as on a slower phone). Test-side only (an init script on the phone).
+SLOW_VERIFY = """(()=>{const S=crypto.subtle,v=S.verify.bind(S);window.__slowV=0;
+  S.verify=(...a)=>new Promise(r=>setTimeout(r,1500)).then(()=>{window.__slowV++;return v(...a)})})()"""
+
+
+async def test_slow_ok(browser):
+    """F35: messages the nursery sends right after "ok" (hello with its current state, info, qi) must not be lost while the
+    phone is still checking the nursery's signature; before 2026.12.16-4 they were dropped and the phone showed Quiet."""
+    print("\n== Messages right after ok, on a phone that checks signatures slowly (F35) ==")
+    errors = []
+    nctx = await context(browser)
+    n = await nctx.new_page()
+    watch_errors(n, "nursery", errors)
+    await start_nursery(n)
+    pctx = await context(browser, 390, 844)
+    p = await pctx.new_page()
+    watch_errors(p, "phone", errors)
+    await connect_phone(p, n)
+    await n.evaluate("window.__lullo.N.hi=window.__lullo.N.mid=window.__lullo.N.low=0;window.__lullo.setSt('fuss')")
+    await pctx.add_init_script(SLOW_VERIFY)
+    await p.reload()
+    if await p.is_visible("#resume"):
+        await p.click("#resume")
+    authed = await wait_for(p, "window.__lullo.C.auth", 30000)
+    await p.wait_for_timeout(3000)
+    got = await p.evaluate("({st:window.__lullo.C.st,since:window.__lullo.C.since,qi:!!window.__lullo.C.qi,ev:window.__lullo.C.events.length,slow:window.__slowV||0,h:document.querySelector('#pH').textContent})")
+    nur = await n.evaluate("({st:window.__lullo.N.st,since:window.__lullo.N.since})")
+    check("with a slow signature check, the phone still authenticates", authed and got["slow"] >= 1, str(got))
+    check("…and shows the nursery's current state from hello (not the default Quiet)",
+          got["st"] == nur["st"] and got["since"] == nur["since"] and got["ev"] > 0, f"phone {got}, nursery {nur}")
+    check("…and gets the nursery's streaming quality (qi), sent right after ok", got["qi"], str(got))
+    check("no errors on the nursery or the phone", not errors, "; ".join(errors)[:300])
+    for c in (nctx, pctx):
         await c.close()
 
 
@@ -1193,9 +1231,14 @@ async def test_fake_nursery(browser):
     got = await wait_for(f, "atk.log.some(x=>x&&x.t==='incoming')", 30000)
     await f.evaluate(f"atk.conn.send({{t:'chal',v:2,n:'AAAAAAAAAAAAAAAAAAAAAA',pk:'{nk}'}})")
     await f.wait_for_timeout(1500)
-    await f.evaluate("atk.conn.send({t:'ok',sig:'A'.repeat(86),role:'owner',exp:0,id:'AAAAAAAAAAAAAAAA'})")
+    # F35: messages right behind "ok" are held while the phone checks the signature; after a bad one they must be dropped
+    fake_since = int(time.time() * 1000) - 5000
+    await f.evaluate(f"atk.conn.send({{t:'ok',sig:'A'.repeat(86),role:'owner',exp:0,id:'AAAAAAAAAAAAAAAA'}});"
+                     f"atk.conn.send({{t:'hello',st:'quiet',since:{fake_since},on:{fake_since},events:[],moves:[],logs:[],role:'owner'}})")
     await f.wait_for_timeout(1500)
     sent = await f.evaluate("atk.types()")
+    check("messages sent right behind a bad 'ok' are never handled (the fake hello's state is not shown)",
+          await p.evaluate(f"window.__lullo.C.since!=={fake_since}"), str(await p.evaluate("window.__lullo.C.since")))
     check("phone reconnects to whoever has the nursery's id", got)
     check("phone refuses a nursery that can't prove its key", "couldn’t prove" in await p.text_content("#pwaitT"),
           await p.text_content("#pwaitT"))

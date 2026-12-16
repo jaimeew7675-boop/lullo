@@ -1,6 +1,6 @@
 # Phase 8 test results
 
-Version `2026.12.13-2` on branch `claude/hopeful-fermat-mfir96`, 13 December 2026. **Not released and not verified on physical devices.**
+Version `2026.12.16-4` on branch `claude/hopeful-fermat-mfir96`, 16 December 2026 (first reviewed as `2026.12.13-2` on 13 December; the results for that version follow the 16 December section). **Not verified on physical devices.**
 
 These are automated browser tests on Linux:
 - Playwright Chromium, Firefox and WebKit;
@@ -10,7 +10,55 @@ These are automated browser tests on Linux:
 
 **They are not real-device tests.** No iPhone, iPad or Android device has run this version (`docs/MANUAL_DEVICE_TESTING.md`, test 14). Phone and tablet sizes are Chromium emulation. Crying, a covered camera and network loss are simulated, and each result says how. Lullo is not a medical device and does not monitor breathing.
 
-## Summary
+## 16 December 2026: `2026.12.16-4`, the release version
+
+What changed since `2026.12.13-2`:
+- the frozen-video rebuild (`rv`);
+- two fixes to Automatic quality;
+- Midnight blue icons;
+- one cross-browser test fix;
+- the F35 fix (a phone could show Quiet while the nursery cried).
+
+The changes are listed in `CHANGELOG.md`.
+
+| Run | Command | Result |
+|---|---|---|
+| Full regression, Playwright Chromium, every group | `CHROME=/opt/pw-browsers/chromium python3 tests/e2e.py` on `2026.12.16-4` | **656/656**, no `NOTE` or `SKIP` lines (07:05–07:26 UTC): `attacks` now includes the F35 test (4 checks), `fake` 10 |
+| Full regression on `2026.12.16-3` | the same, 05:59–06:20 UTC | **651/651**, no `NOTE` or `SKIP` lines (`monitor` now 67, with the rebuild and Automatic checks) |
+| F35 test against the old and new code | the `attacks` F35 test alone | On `2026.12.16-3`: **2 FAIL** (phone Quiet with its own page-load time, nursery Fussing; no `qi`). On `2026.12.16-4`: **4/4** |
+| `fake` group | `python3 tests/e2e.py fake` on `2026.12.16-4` | **10/10**, with the new check that a fake `hello` sent behind a bad `ok` is never shown |
+| `monitor` alone | `python3 tests/e2e.py monitor` | **67/67** on `2026.12.16-3` |
+| CI on `f4f183a` (`2026.12.16-3`) | GitHub Actions, push and pull-request runs | End-to-end **green in both runs**; supply chain green in both; cross-browser green in one run, and in the other **1 FAIL**: the All cameras tile check in "WebKit nursery + Chromium phone" (tile showed Crying). That was a test fault, explained below and fixed |
+| Cross-browser, every pair | `python3 tests/compat.py` on `2026.12.16-4` | COMPAT_RESULT |
+| Cross-browser on `2026.12.16-3`, after the first test fix | `python3 tests/compat.py`, 06:48–07:03 UTC | 216 PASS, **2 FAIL**: the All cameras tile showed Quiet while the nursery was Fussing, in both pairs with a Chromium nursery and a slower phone (WebKit, Firefox). That was the F35 bug, found by the stronger check |
+| Real stall recovery (F34) | `python3 tests/stall-probe.py recover 6 firefox webkit` on `2026.12.16-1` | 5 trials never stalled in 120 s. In 1 trial the video stalled after 54 s and **came back by itself 32 s later**: the phone asked for 2 rebuilds, the nursery placed 2, and the phone was no longer frozen |
+| The pair that stalls, alone | `python3 tests/compat.py webkit:firefox`, 5 times on `2026.12.16-1` | **5/5 "All tests passed"**, no stall and 0 rebuilds in those runs |
+
+**Bugs found on 16 December and fixed (nursery, all devices):**
+- **Automatic dropped to Standard about 6 s after every pairing.**
+  - A new call's encoder reports `qualityLimitationReason` "bandwidth" while it ramps up. Measured with a probe: within 6 s of every pairing.
+  - Fixed in `2026.12.16-2`: no decisions for 20 s after a new call or a re-attached camera.
+- **Automatic dropped to Standard about 26 s after leaving Audio only, and so after a rebuilt call too.**
+  - At High, the browser's own ceiling (2.5 Mbit/s for 720p) holds the encoder, and that also reads as "bandwidth". In a traced run, the encoder said so for over 50 s while the network estimate (`availableOutgoingBitrate`) was 5.9 Mbit/s.
+  - The `monitor` checks "…and Automatic stays at full quality while the re-attached video ramps up" and "the quality mode survives the new call" caught it. They failed in the full regression, in one CI run on `af702be` and in `monitor` alone.
+  - Fixed in `2026.12.16-3`: at High, "bandwidth" counts only when the network estimate is below about 2.25 Mbit/s and not still rising. Loss, delay and CPU still count at once. The real-loss check (`network`, tc netem, CI) still requires a step down.
+
+**F35, found on 16 December by the stronger tile check and fixed in `2026.12.16-4` (phones, all earlier versions too).**
+- **Symptom.** A tile showed Quiet for the whole 30 s check while the nursery was Fussing. With per-poll logging, in 1 of 6 runs of the two Chromium-nursery pairs, the tile's state timestamp was its own page-load time, not one the nursery had sent.
+- **Cause.** The phone drops every message before it is authenticated. It checks `ok`'s signature asynchronously, and the nursery's `hello` (current state), `info` and `qi` follow right behind `ok`. When the check was slow, they were dropped, and the phone kept its default Quiet until the state next changed.
+- **Fix.** Messages on that connection are held during the check (at most 60), handled in order once it passes, and dropped if it fails.
+- **Tests.**
+  - `attacks` › F35: the phone's check is slowed by 1.5 s. It reproduces the bug on the old code and passes on the new.
+  - `fake`: a `hello` right behind a bad `ok` is never shown.
+  - Details: `docs/THREAT_MODEL.md` F35.
+
+**Test fault found on 16 December and fixed (no app change).**
+- **Check:** `compat.py`, All cameras: "the camera connects inside its tile, reports Quiet and plays video".
+- **Failure:** it failed once in CI, in the WebKit nursery + Chromium phone pair (tile Crying, video playing).
+- **Cause:** WebKit's built-in fake microphone plays tones loud enough for the cry detector to hear crying. With diagnostics, in 3 local runs of that pair, the WebKit nursery's own detector cycled Crying → Fussing → Quiet, with Crying spells of up to 37 s; its counters showed real detection, not a forced state. The check waited up to 30 s for Quiet or Fussing, so it passed only when it caught a gap.
+- **Fix:** the check now requires the tile to show **the nursery's actual state** (Quiet, Fussing or Crying, the same as the nursery's own), which is a stronger check than "Quiet".
+
+## Summary (13 December 2026, `2026.12.13-2`)
 
 | Run | Command | Result |
 |---|---|---|
@@ -107,7 +155,7 @@ Each of the 8 engine pairs now also checks, in that pair:
 - Standard sets 900 kbit/s and 24 fps on the nursery's sender.
 - Audio only: no video sent, sound continues, "Sound only" shows, crying still arrives, and no false "Video frozen".
 - Back to Automatic: the camera is re-attached on the verified call and video plays.
-- All cameras in the phone's engine: the camera connects inside its tile, reports Quiet and plays video (decoded frames advancing). The phone page then reconnects normally.
+- All cameras in the phone's engine: the camera connects inside its tile, shows the nursery's state and plays video (decoded frames advancing). Until `2026.12.16-3` this required "Quiet"; see the 16 December test fault. The phone page then reconnects normally.
 
 The first run with these checks failed 6 checks, all in the three pairs with a Firefox phone. Two test problems, now fixed (the app was working):
 - The tile check read `getVideoPlaybackQuality()`, which in Firefox reports 0 frames for a live WebRTC stream. A separate run showed the tile playing, with `currentTime` advancing and the app's own frozen-video check calm. The check now reads decoded frames from the tile's WebRTC statistics, as every other video check in `compat.py` does.
@@ -161,7 +209,7 @@ The page hang appears only when a sender parameter change (Data saver, a quality
 **Decisions:**
 - The pair stays in `tests/compat.py` and is not retried or relaxed. It fails with the engine named, within the existing time limits. CI has passed it in every run so far, so CI may now and then show this failure. It names the pair, and should be read as this engine issue only if the video stopped first.
 - Playwright's WebKit is not Safari. Whether an iPad nursery streaming to Firefox on an Android phone does this is unknown: device check 14.14.
-- Lullo doesn't currently rebuild a video call that has frozen while the connection is otherwise healthy. It warns instead. Automatic recovery (the phone asks the nursery to place the video call again after some seconds of frozen video) would need a new message, with its schema, permission and tests. It is listed for a later phase, not added at the end of this one.
+- Since `2026.12.16-1` Lullo rebuilds a video call that has frozen while sound still arrives (`rv`, `docs/MONITORING_ARCHITECTURE.md`). The "Video frozen" warning still shows until frames move again. Cross-browser runs print each pair's rebuilds (`INFO … video rebuilds`), so a pair that stays live only by rebuilding is visible.
 
 ## CI cross-browser jobs
 

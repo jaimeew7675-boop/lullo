@@ -12,7 +12,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%2315111b'/%3E%3Cpath d='M40 12a22 22 0 1 0 14 34A18 18 0 0 1 40 12z' fill='%23ffb385'/%3E%3C/svg%3E">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-8V/fLF8wzbJtyEtgB/hbAq/s+8gc/Yoo20ALQG2xe8g='; style-src 'self' 'sha256-lFmEmDLiOJwnsua2XRKGIf8I5XyDohTPMl8g2Vjrywo='; font-src 'self'; frame-src 'self'; worker-src 'none'; manifest-src 'self'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self' https://0.peerjs.com wss://0.peerjs.com https://ntfy.sh http://127.0.0.1:* ws://127.0.0.1:* http://localhost:* ws://localhost:*; object-src 'none'; base-uri 'none'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-c7Vqu0xnay2V50ik47wZJgV0/adQy7xvhYUfIDmtLjk='; style-src 'self' 'sha256-lFmEmDLiOJwnsua2XRKGIf8I5XyDohTPMl8g2Vjrywo='; font-src 'self'; frame-src 'self'; worker-src 'none'; manifest-src 'self'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self' https://0.peerjs.com wss://0.peerjs.com https://ntfy.sh http://127.0.0.1:* ws://127.0.0.1:* http://localhost:* ws://localhost:*; object-src 'none'; base-uri 'none'; form-action 'self'">
 <title>Lullo Baby Monitor</title>
 <meta name="description" content="A private baby monitor for the devices you already own: live video and sound, cry alerts, soothing sounds and a shared care log. No account, nothing recorded. Not a medical device.">
 <meta property="og:type" content="website">
@@ -2387,7 +2387,11 @@ async function onData(d,conn){if(!isObj(d)||typeof d.t!=='string'||!own(FROM_N,d
  if(!C.auth){if(d.t==='chal')return pChal(d,conn);if(d.t==='wait'){if(!C.pend)C.pendAt=Date.now();C.pend=true;C.last=Date.now();setLink('Waiting for approval','wait');wstep(2);const wn=$('#wname');if(!C.pendShown){C.pendShown=true;wn.value=pname();$('#wnameL').hidden=false}renderP();waitMsg('Waiting for the nursery to accept this phone. On the nursery screen, check the device number '+devTag()+' and tap Accept.');return}
   if(d.t==='deny'){const why=d.why;/* not authenticated yet, so this could come from an impostor: never forget the pairing here */
    if(why==='busy'||why==='session'){waitMsg(DENY[why]);setTimeout(()=>{if(!C.auth)retry()},why==='busy'?60000:4000);try{conn.close()}catch(e){}return}refuse(DENY[why]||'The nursery refused this phone.');return}
-  if(d.t==='ok')return pOk(d,conn);return}
+  /* checking the nursery's signature takes a moment, and the nursery sends hello (its current state), info and qi right after ok:
+     hold those (same connection, at most 60) and handle them in order once it has proved its key, or drop them if it doesn't.
+     Before this, they were dropped, and a phone could show Quiet while the nursery was fussing or crying until the next change */
+  if(d.t==='ok'&&!conn.lOk){conn.lOk=1;conn.preQ=[];try{await pOk(d,conn)}finally{conn.lOk=2;const q=conn.preQ;conn.preQ=null;if(C.auth&&C.conn===conn)for(const m of q)await onData(m,conn).catch(()=>{})}return}
+  if(conn.lOk===1&&conn.preQ.length<60)conn.preQ.push(d);return}
  if(d.t==='deny'){const why=d.why;store.set('pair',null);camReg(SLOT,null);pcWipe(false);if(C.ever)alarm('lost');C.ever=false;C.lost=false;$('#lostB').hidden=true;if(C.talking)talk(false);try{C.vcall&&C.vcall.close()}catch(e){}$('#pv').classList.remove('live');halt(DENY[why]||'The nursery ended this phone’s access.');return}
  C.last=Date.now();
  if(d.t==='hello'){C.st=d.st;C.since=d.since;C.events=cleanEv(d.events);PH.moves=d.moves.filter(x=>vT(x)).slice(-300);PH.logs=cleanLogs(d.logs);PH.on=+d.on||0;renderP();renderHist()}
@@ -3522,7 +3526,7 @@ document.addEventListener('focusin',e=>{const el=e.target,m=$('#pmain');if(m.hid
    On open, on return to the app and every 10 min, compare with the server.
    Idle: reload into the new version straight away.
    Monitoring or watching: never cut the stream; update the moment the session ends, or on tap. */
-const VER='2026.12.16-3';
+const VER='2026.12.16-4';
 if(PREVIEW){$('#testV').hidden=false;document.title='TEST · '+document.title}
 $('#verH').textContent='Version '+VER+(PREVIEW?' (test version)':'');$('#verS').textContent='Version '+VER+'.';
 let pendingVer=null;

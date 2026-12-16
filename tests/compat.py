@@ -319,13 +319,22 @@ async def run_pair(pw, ne, pe):
             g = await pctx.new_page()
             watch(g, "all cameras", errors)
             await g.goto(f"{BASE}?peer={PEER}&grid=1")
-            tile = await wait_for(g, "(t=>!!t&&['quiet','fuss'].includes(t.dataset.k))(document.querySelector('.gt[data-slot=\"1\"] .gst'))", 30000)
+            # the tile shows the nursery's own state. Not "Quiet" alone: WebKit's built-in fake microphone plays tones loud
+            # enough for the cry detector to hear crying (measured: a WebKit nursery cycles Crying/Fussing/Quiet, with
+            # Crying spells of up to 37 s), so a WebKit nursery is often, rightly, Crying here
+            tile = False
+            for _ in range(60):
+                k = await answer(g, "(t=>t?t.dataset.k:'')(document.querySelector('.gt[data-slot=\"1\"] .gst'))")
+                if k in ("quiet", "fuss", "cry") and k == await answer(n, "window.__lullo.N.st"):
+                    tile = True
+                    break
+                await g.wait_for_timeout(500)
             fr = next((f for f in g.frames if "tile=1" in f.url), None)
             # decoded frames from the tile's own WebRTC statistics, as elsewhere here (Firefox reports 0 frames in
             # getVideoPlaybackQuality() for a live stream, so that can't be used)
             vid, d = await advancing(fr, FRAMES) if fr else (False, "no tile frame")
             word = await answer(g, "(t=>t?t.textContent:'none')(document.querySelector('.gst'))")
-            check(f"{tag}: All cameras: the camera connects inside its tile, reports Quiet and plays video", tile and vid, f"tile {word}, frames {d}")
+            check(f"{tag}: All cameras: the camera connects inside its tile, shows the nursery's state and plays video", tile and vid, f"tile {word}, nursery {await answer(n, 'window.__lullo.N.st')}, frames {d}")
             PAUSED["on"] = True
             await asyncio.wait_for(g.close(), 20)
             await g_wait(p)
