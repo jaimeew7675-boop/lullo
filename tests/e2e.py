@@ -46,6 +46,9 @@ def check(name, ok, detail=""):
 
 
 def url(extra=""):
+    # LULLO_PEER=config: no ?peer=, so the page uses the services its lullo-config.json names (Phase 9 stacks)
+    if PEER == "config":
+        return f"{BASE}?cfg=1{extra}"
     return f"{BASE}?peer={PEER}{extra}"
 
 

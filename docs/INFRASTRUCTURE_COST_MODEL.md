@@ -66,9 +66,9 @@ Relayed GB per month = families × relay share × hours/day × 30 × bitrate × 
 |---|---|---|---|---|---|---|
 | 150 (50 families) | 1 min | 1.8 / 4.7 ms | 1 / 1 / 2 ms | 0.5% | 62 MB | 0 / 0 |
 | 3,000 (1,000 families) | 5 min | 1.3 / 2.6 ms | 0 / 1 / 2 ms | 2.2% average, 2.7% peak | 115 MB | 0 / 0 |
-| 10,002 (3,334 families) | 5 min | see `docs/PHASE_9_TEST_RESULTS.md` | | | | |
+| 10,002 (3,334 families) | 5 min | 1.3 / 2.2 ms (p99 5.1) | 0 / 1 / 4 ms (53,344 relayed) | 7.3% average, 9% peak | 154 MB | 0 / 0 |
 
-These are not capacity guarantees. A real server also has TLS (Caddy), real networks and clients on many addresses.
+Logs: `docs/evidence/phase-9/load-*.log` (the limits `SIGNAL_MAX_CLIENTS` and `SIGNAL_MAX_PER_IP` were raised for the test, since every simulated device shares one address). These are not capacity guarantees. A real server also has TLS (Caddy), real networks and clients on many addresses.
 
 **Cloudflare Durable Objects instead (estimate, not built):** incoming WebSocket messages are billed 20 to 1, and heartbeats every 5 s from 10,000 average connections make about 5.2 billion messages a month, or about 259 million billable requests (about $39 a month at $0.15 per million past the first million), plus the $5 Workers Paid minimum. Duration charges depend on hibernation. The free plan's 100,000 requests a day covers roughly 100–200 families. It would need a rewrite of `signal.js`.
 

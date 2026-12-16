@@ -392,12 +392,18 @@ async def test_alerts(browser):
     regs = []
     cdp.on("ServiceWorker.workerRegistrationUpdated", lambda e: regs.extend(e["registrations"]))
     await cdp.send("ServiceWorker.enable")
-    await asyncio.sleep(0.5)
-    rid = next((r["registrationId"] for r in regs if not r.get("isDeleted")), None)
+    rid = None
+    for _ in range(40):  # the registration list arrives as an event; give a slow machine up to 10 s
+        rid = next((r["registrationId"] for r in regs if not r.get("isDeleted")), None)
+        if rid:
+            break
+        await asyncio.sleep(0.25)
     if rid:
         await cdp.send("ServiceWorker.deliverPushMessage", {"origin": BASE.rstrip("/"), "registrationId": rid, "data": payload})
     got = await wait_for(p, "/shown on this phone/.test(document.querySelector('#wpStat').textContent)", 30000)
-    check("when the service worker shows it, the receipt turns the status into 'shown on this phone'", got, await p.text_content("#wpStat"))
+    shown = await p.evaluate("navigator.serviceWorker.ready.then(r=>r.getNotifications()).then(l=>l.length).catch(e=>String(e))")
+    check("when the service worker shows it, the receipt turns the status into 'shown on this phone'", got,
+          f"registration {'found' if rid else 'NOT found'}; notifications shown: {shown}; status: {await p.text_content('#wpStat')}")
     # crying: both channels, one message each; duplicates suppressed
     n0 = len(pushlog())
     await n.evaluate("window.__lullo.N.lastPush=0;window.__lullo.setSt('cry')")
@@ -644,7 +650,10 @@ async def main(sel):
         return 1
     try:
         async with async_playwright() as pw:
-            browser = await pw.chromium.launch(executable_path=os.environ.get("CHROME") or None, args=e2e.ARGS)
+            # Full Chromium, not the stripped "headless shell" Playwright uses by default: the alert tests need
+            # service-worker notifications, as on a real phone or computer
+            kw = {"executable_path": os.environ["CHROME"]} if os.environ.get("CHROME") else {"channel": "chromium"}
+            browser = await pw.chromium.launch(args=e2e.ARGS, **kw)
             order = [g for g in GROUPS if g in sel]
             if any(g in order for g in ("alerts", "outage")) and "signal" not in order:
                 order.insert(0, "signal")
