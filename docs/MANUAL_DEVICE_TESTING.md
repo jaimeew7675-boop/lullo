@@ -2,10 +2,10 @@
 
 A step-by-step checklist for testing Lullo on your own devices. Automated tests run in a desktop browser with a fake camera and microphone; they can't show how a real iPad, iPhone, webcam, Wi-Fi network or locked screen behaves. Only these tests can.
 
-**Status, 13 December 2026:**
-- **Implemented and released:** production is `2026.12.11-2` (Phases 4, 5, 6 and 7, with the Phase 7A connection fix), released 11 December 2026 by the owner's decision before any of these tests were run.
+**Status, 16 December 2026:**
+- **Implemented and released:** production is `2026.12.16-4` (Phases 4 to 8, with the Phase 7A connection fix and the F35 fix), released 16 December 2026 by the owner's decision before any of these tests were run.
 - **Verified on real devices:** nothing yet. Every step below is NOT VERIFIED until you test it on a real iPhone, iPad, Android phone or computer.
-- Tests 1 to 13 all apply to the live version: test 11 covers the Phase 5 interface, test 12 the Phase 6 care diary and test 13 Phase 7 (13.13 is the connection fix).
+- Tests 1 to 14 all apply to the live version: test 11 covers the Phase 5 interface, test 12 the Phase 6 care diary, test 13 Phase 7 (13.13 is the connection fix) and test 14 Phase 8 (14.16 is the F35 fix).
 
 Use a played crying sound, never a real baby, and keep normal supervision in place.
 
@@ -197,9 +197,9 @@ Phase 7 has been on the live site since 11 December 2026, so test there or on a 
 | 13.12 | VoiceOver: Care › Insights and the "What happened?" dialog | Labels such as Recorded, Detected and Estimated are read; buttons have sensible names | | NOT VERIFIED | | |
 | 13.13 | Connection (F32, `2026.12.11-2`): with the iPad monitoring, close and reopen Lullo on the iPhone 10 times, and once switch the iPhone between Wi-Fi and mobile data | Each time the iPhone shows live video within a few seconds; it never sits on "Authenticating" for 10 s or more. Note any slow attempt and how long it took | | NOT VERIFIED | | |
 
-## Test 14: Phase 8 Advanced monitoring (`2026.12.13-2`, pull request, not released)
+## Test 14: Phase 8 Advanced monitoring (`2026.12.16-4`, live)
 
-Not on the live site. Test on a preview copy (see "Before you start") until it is released. Needs two nursery devices (for example the iPad and a computer with a webcam) for 14.1–14.6.
+On the live site since 16 December 2026. Needs two nursery devices (for example the iPad and a computer with a webcam) for 14.1–14.6.
 
 | # | Do this | Expected result | Actual result | Status | Device / browser | Date |
 |---|---|---|---|---|---|---|
@@ -218,3 +218,4 @@ Not on the live site. Test on a preview copy (see "Before you start") until it i
 | 14.13 | Look through Home, Care, Settings and Nightstand on the iPhone in the new Midnight blue look, light and night themes | Easy to read, buttons easy to tap with a thumb; dialogs open as sheets from the bottom and the keyboard doesn't cover their buttons | | NOT VERIFIED | | |
 | 14.14 | If you have an Android phone with Firefox: pair it with the iPad nursery and leave Monitor open for 30 minutes; change Streaming quality twice | The picture keeps moving the whole time. (In automated tests, Playwright's Linux WebKit stops sending video to Firefox at random; this checks whether a real iPad does.) If it freezes, the phone must say "Video frozen", not Quiet | | NOT VERIFIED | | |
 | 14.15 | Several nurseries: on the second camera, tap Talk and Listen; open Monitor › Connection details on each camera | Talk and sound go to the right nursery; each camera shows its own measurements | | NOT VERIFIED | | |
+| 14.16 | F35 (`2026.12.16-4`): make a steady noise near the iPad until it shows Fussing or Crying, then close Lullo on the iPhone and open it again; repeat 5 times, once on mobile data | Each time, as soon as the picture is back, the iPhone shows the same state as the iPad (not Quiet) | | NOT VERIFIED | | |

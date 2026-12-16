@@ -5,7 +5,7 @@ This is the maintained plan for Lullo. Update it whenever a phase changes status
 **Status words:** Implemented (built and covered by automated tests), Released (on the live site, with the date and version), Verified (also confirmed by the owner on real devices), In progress, Planned, Blocked. Each is separate: released doesn't mean verified.
 Automated browser tests are not real-device verification. As of 13 December 2026 **no feature is marked Verified**, because the physical-device checklist in `docs/MANUAL_DEVICE_TESTING.md` has not been run yet. Phases 4 and 5 were released on 7 December 2026, Phase 6 on 8 December 2026 and Phase 7 on 11 December 2026, each by the owner's decision with that checklist still outstanding.
 
-**Production:** `2026.12.11-2` (Phase 7 with the Phase 7A fix, released 11 December 2026; pull request jaimeew7675-boop/lullo#9, merged as `ffdc327`) at https://jaimeew7675-boop.github.io/lullo/.
+**Production:** `2026.12.16-4` (Phase 8, released 16 December 2026; pull request jaimeew7675-boop/lullo#10, merged as `b90dd21`) at https://jaimeew7675-boop.github.io/lullo/.
 
 Lullo is not a medical device and does not monitor breathing. No phase changes that. Intelligent features (Phase 7) are estimates and observations, never diagnoses or guarantees.
 
@@ -18,7 +18,7 @@ Lullo is not a medical device and does not monitor breathing. No phase changes t
 | 5 | Complete UI/UX overhaul | Implemented; released 7 Dec 2026 (`2026.12.06-8`); not Verified (owner device tests outstanding) |
 | 6 | Advanced baby care | Implemented; released 8 Dec 2026 (`2026.12.08-6`); not Verified (owner device tests outstanding) |
 | 7 | Lullo Intelligence | Implemented; released 11 Dec 2026 (`2026.12.11-2`, with the Phase 7A connection fix F32); not Verified (owner device tests outstanding). Sound analysis experimental and off by default |
-| 8 | Advanced monitoring | Implemented in pull request (`2026.12.13-2`), not released; not Verified. Branch protection for `main` blocked on the owner applying it (`docs/BRANCH_PROTECTION.md`) |
+| 8 | Advanced monitoring | Implemented; released 16 Dec 2026 (`2026.12.16-4`, with the F35 fix); not Verified (owner device tests outstanding). Branch protection for `main` blocked on the owner applying it (`docs/BRANCH_PROTECTION.md`) |
 | 9 | Independent infrastructure | Planned; needs owner decision on spending |
 | 10 | Native applications | Planned; needs developer accounts |
 | 11 | Commercial release | Planned; blocked on Phases 4, 9 and 10 |

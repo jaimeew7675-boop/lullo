@@ -1,0 +1,1411 @@
+{
+ "minutes_requested": 30,
+ "elapsed_minutes": 30.1,
+ "cameras": 3,
+ "grid_main_thread_cpu_percent_of_one_core": 4.8,
+ "checks": [
+  {
+   "name": "every simulated cry showed on its own tile as Crying within 6 s",
+   "ok": true,
+   "detail": "[]"
+  },
+  {
+   "name": "crying never showed on another camera's tile",
+   "ok": true,
+   "detail": "[]"
+  },
+  {
+   "name": "All cameras sounded its alarm for every cry",
+   "ok": true,
+   "detail": "missed at minutes []"
+  },
+  {
+   "name": "every tile's video kept advancing at every sample (except tiles in Audio only)",
+   "ok": true,
+   "detail": "[]"
+  },
+  {
+   "name": "no video reached a tile whose nursery was in Audio only",
+   "ok": true,
+   "detail": "[]"
+  },
+  {
+   "name": "every tile reported Quiet or Fussing (connected) at every sample",
+   "ok": true,
+   "detail": "[]"
+  },
+  {
+   "name": "every reloaded tile reconnected by itself within 60 s",
+   "ok": true,
+   "detail": "[]"
+  },
+  {
+   "name": "every streaming-quality change from a tile reached its nursery",
+   "ok": true,
+   "detail": "[]"
+  },
+  {
+   "name": "no script or console errors",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "All cameras heap did not keep growing (final \u2264 1.5 \u00d7 after warm-up)",
+   "ok": true,
+   "detail": "7.26 \u2192 7.11 MB"
+  },
+  {
+   "name": "All cameras DOM nodes stayed bounded",
+   "ok": true,
+   "detail": "19473 \u2192 20819"
+  },
+  {
+   "name": "nursery 1 heap did not keep growing",
+   "ok": true,
+   "detail": "3.96 \u2192 3.61 MB"
+  },
+  {
+   "name": "nursery 1 kept exactly one phone connected at every sample",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "nursery 2 heap did not keep growing",
+   "ok": true,
+   "detail": "3.59 \u2192 3.87 MB"
+  },
+  {
+   "name": "nursery 2 kept exactly one phone connected at every sample",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "nursery 3 heap did not keep growing",
+   "ok": true,
+   "detail": "3.89 \u2192 4.05 MB"
+  },
+  {
+   "name": "nursery 3 kept exactly one phone connected at every sample",
+   "ok": true,
+   "detail": ""
+  }
+ ],
+ "samples": [
+  {
+   "minute": 1,
+   "elapsed_s": 63.0,
+   "grid": {
+    "heap_mb": 7.5,
+    "nodes": 19206,
+    "task_s": 2.92
+   },
+   "states": {
+    "1": "quiet",
+    "2": "quiet",
+    "3": "quiet"
+   },
+   "live": {
+    "1": true,
+    "2": true,
+    "3": true
+   },
+   "nurseries": [
+    {
+     "heap_mb": 4.19,
+     "nodes": 4681,
+     "task_s": 1.94,
+     "phones": 1,
+     "qm": "low"
+    },
+    {
+     "heap_mb": 3.97,
+     "nodes": 4568,
+     "task_s": 1.87,
+     "phones": 1,
+     "qm": "auto"
+    },
+    {
+     "heap_mb": 3.7,
+     "nodes": 4491,
+     "task_s": 1.88,
+     "phones": 1,
+     "qm": "auto"
+    }
+   ],
+   "audio_only": []
+  },
+  {
+   "minute": 2,
+   "elapsed_s": 123.0,
+   "grid": {
+    "heap_mb": 7.16,
+    "nodes": 18171,
+    "task_s": 6.27
+   },
+   "states": {
+    "1": "quiet",
+    "2": "quiet",
+    "3": "quiet"
+   },
+   "live": {
+    "1": true,
+    "2": true,
+    "3": true
+   },
+   "nurseries": [
+    {
+     "heap_mb": 4.22,
+     "nodes": 5061,
+     "task_s": 4.02,
+     "phones": 1,
+     "qm": "low"
+    },
+    {
+     "heap_mb": 4.03,
+     "nodes": 4948,
+     "task_s": 4.02,
+     "phones": 1,
+     "qm": "low"
+    },
+    {
+     "heap_mb": 3.81,
+     "nodes": 4834,
+     "task_s": 4.12,
+     "phones": 1,
+     "qm": "auto"
+    }
+   ],
+   "audio_only": []
+  },
+  {
+   "minute": 3,
+   "elapsed_s": 183.0,
+   "grid": {
+    "heap_mb": 7.25,
+    "nodes": 20084,
+    "task_s": 9.16
+   },
+   "states": {
+    "1": "quiet",
+    "2": "quiet",
+    "3": "quiet"
+   },
+   "live": {
+    "1": true,
+    "2": true,
+    "3": true
+   },
+   "nurseries": [
+    {
+     "heap_mb": 4.15,
+     "nodes": 4681,
+     "task_s": 5.91,
+     "phones": 1,
+     "qm": "low"
+    },
+    {
+     "heap_mb": 4.1,
+     "nodes": 4607,
+     "task_s": 5.97,
+     "phones": 1,
+     "qm": "low"
+    },
+    {
+     "heap_mb": 3.66,
+     "nodes": 4453,
+     "task_s": 6.17,
+     "phones": 1,
+     "qm": "low"
+    }
+   ],
+   "audio_only": []
+  },
+  {
+   "minute": 4,
+   "elapsed_s": 243.0,
+   "grid": {
+    "heap_mb": 7.61,
+    "nodes": 18932,
+    "task_s": 11.98
+   },
+   "states": {
+    "1": "quiet",
+    "2": "quiet",
+    "3": "quiet"
+   },
+   "live": {
+    "1": true,
+    "2": true,
+    "3": true
+   },
+   "nurseries": [
+    {
+     "heap_mb": 3.61,
+     "nodes": 5099,
+     "task_s": 7.73,
+     "phones": 1,
+     "qm": "std"
+    },
+    {
+     "heap_mb": 4.17,
+     "nodes": 4987,
+     "task_s": 7.78,
+     "phones": 1,
+     "qm": "low"
+    },
+    {
+     "heap_mb": 3.68,
+     "nodes": 4796,
+     "task_s": 7.96,
+     "phones": 1,
+     "qm": "low"
+    }
+   ],
+   "audio_only": []
+  },
+  {
+   "minute": 5,
+   "elapsed_s": 303.0,
+   "grid": {
+    "heap_mb": 6.4,
+    "nodes": 17724,
+    "task_s": 15.01
+   },
+   "states": {
+    "1": "quiet",
+    "2": "quiet",
+    "3": "quiet"
+   },
+   "live": {
+    "1": true,
+    "2": true,
+    "3": true
+   },
+   "nurseries": [
+    {
+     "heap_mb": 3.75,
+     "nodes": 4681,
+     "task_s": 9.68,
+     "phones": 1,
+     "qm": "std"
+    },
+    {
+     "heap_mb": 3.73,
+     "nodes": 4607,
+     "task_s": 9.75,
+     "phones": 1,
+     "qm": "std"
+    },
+    {
+     "heap_mb": 3.06,
+     "nodes": 4340,
+     "task_s": 10.0,
+     "phones": 1,
+     "qm": "low"
+    }
+   ],
+   "audio_only": []
+  },
+  {
+   "minute": 6,
+   "elapsed_s": 363.0,
+   "grid": {
+    "heap_mb": 7.26,
+    "nodes": 19473,
+    "task_s": 18.68
+   },
+   "states": {
+    "1": "quiet",
+    "2": "quiet",
+    "3": "quiet"
+   },
+   "live": {
+    "1": true,
+    "2": true,
+    "3": true
+   },
+   "nurseries": [
+    {
+     "heap_mb": 3.96,
+     "nodes": 5062,
+     "task_s": 11.78,
+     "phones": 1,
+     "qm": "auto"
+    },
+    {
+     "heap_mb": 3.59,
+     "nodes": 4948,
+     "task_s": 11.79,
+     "phones": 1,
+     "qm": "std"
+    },
+    {
+     "heap_mb": 3.89,
+     "nodes": 4720,
+     "task_s": 12.17,
+     "phones": 1,
+     "qm": "std"
+    }
+   ],
+   "audio_only": []
+  },
+  {
+   "minute": 7,
+   "elapsed_s": 423.0,
+   "grid": {
+    "heap_mb": 6.97,
+    "nodes": 18458,
+    "task_s": 22.38
+   },
+   "states": {
+    "1": "quiet",
+    "2": "quiet",
+    "3": "quiet"
+   },
+   "live": {
+    "1": true,
+    "2": true,
+    "3": true
+   },
+   "nurseries": [
+    {
+     "heap_mb": 3.87,
+     "nodes": 4644,
+     "task_s": 13.95,
+     "phones": 1,
+     "qm": "high"
+    },
+    {
+     "heap_mb": 3.49,
+     "nodes": 4493,
+     "task_s": 13.92,
+     "phones": 1,
+     "qm": "std"
+    },
+    {
+     "heap_mb": 3.7,
+     "nodes": 5061,
+     "task_s": 14.44,
+     "phones": 1,
+     "qm": "std"
+    }
+   ],
+   "audio_only": []
+  },
+  {
+   "minute": 8,
+   "elapsed_s": 483.0,
+   "grid": {
+    "heap_mb": 7.1,
+    "nodes": 20870,
+    "task_s": 25.55
+   },
+   "states": {
+    "1": "quiet",
+    "2": "quiet",
+    "3": "quiet"
+   },
+   "live": {
+    "1": true,
+    "2": true,
+    "3": true
+   },
+   "nurseries": [
+    {
+     "heap_mb": 3.77,
+     "nodes": 4985,
+     "task_s": 15.79,
+     "phones": 1,
+     "qm": "high"
+    },
+    {
+     "heap_mb": 3.51,
+     "nodes": 4872,
+     "task_s": 15.91,
+     "phones": 1,
+     "qm": "high"
+    },
+    {
+     "heap_mb": 3.69,
+     "nodes": 4606,
+     "task_s": 16.43,
+     "phones": 1,
+     "qm": "std"
+    }
+   ],
+   "audio_only": []
+  },
+  {
+   "minute": 9,
+   "elapsed_s": 543.0,
+   "grid": {
+    "heap_mb": 7.35,
+    "nodes": 19992,
+    "task_s": 28.66
+   },
+   "states": {
+    "1": "quiet",
+    "2": "quiet",
+    "3": "quiet"
+   },
+   "live": {
+    "1": true,
+    "2": true,
+    "3": true
+   },
+   "nurseries": [
+    {
+     "heap_mb": 3.49,
+     "nodes": 4492,
+     "task_s": 17.55,
+     "phones": 1,
+     "qm": "high"
+    },
+    {
+     "heap_mb": 3.34,
+     "nodes": 4417,
+     "task_s": 17.7,
+     "phones": 1,
+     "qm": "high"
+    },
+    {
+     "heap_mb": 3.7,
+     "nodes": 4986,
+     "task_s": 18.29,
+     "phones": 1,
+     "qm": "high"
+    }
+   ],
+   "audio_only": []
+  },
+  {
+   "minute": 10,
+   "elapsed_s": 603.0,
+   "grid": {
+    "heap_mb": 7.16,
+    "nodes": 19312,
+    "task_s": 31.41
+   },
+   "states": {
+    "1": "quiet",
+    "2": "quiet",
+    "3": "quiet"
+   },
+   "live": {
+    "1": false,
+    "2": true,
+    "3": true
+   },
+   "nurseries": [
+    {
+     "heap_mb": 3.56,
+     "nodes": 4872,
+     "task_s": 19.2,
+     "phones": 1,
+     "qm": "audio"
+    },
+    {
+     "heap_mb": 3.33,
+     "nodes": 4759,
+     "task_s": 19.34,
+     "phones": 1,
+     "qm": "high"
+    },
+    {
+     "heap_mb": 3.79,
+     "nodes": 4643,
+     "task_s": 19.91,
+     "phones": 1,
+     "qm": "high"
+    }
+   ],
+   "audio_only": [
+    "1"
+   ]
+  },
+  {
+   "minute": 11,
+   "elapsed_s": 663.0,
+   "grid": {
+    "heap_mb": 7.26,
+    "nodes": 19596,
+    "task_s": 33.95
+   },
+   "states": {
+    "1": "quiet",
+    "2": "quiet",
+    "3": "quiet"
+   },
+   "live": {
+    "1": false,
+    "2": false,
+    "3": true
+   },
+   "nurseries": [
+    {
+     "heap_mb": 3.61,
+     "nodes": 4530,
+     "task_s": 20.7,
+     "phones": 1,
+     "qm": "audio"
+    },
+    {
+     "heap_mb": 3.21,
+     "nodes": 4417,
+     "task_s": 20.9,
+     "phones": 1,
+     "qm": "audio"
+    },
+    {
+     "heap_mb": 3.59,
+     "nodes": 4948,
+     "task_s": 21.47,
+     "phones": 1,
+     "qm": "high"
+    }
+   ],
+   "audio_only": [
+    "1",
+    "2"
+   ]
+  },
+  {
+   "minute": 12,
+   "elapsed_s": 723.0,
+   "grid": {
+    "heap_mb": 7.07,
+    "nodes": 18548,
+    "task_s": 36.72
+   },
+   "states": {
+    "1": "quiet",
+    "2": "quiet",
+    "3": "quiet"
+   },
+   "live": {
+    "1": false,
+    "2": true,
+    "3": false
+   },
+   "nurseries": [
+    {
+     "heap_mb": 3.54,
+     "nodes": 4872,
+     "task_s": 22.16,
+     "phones": 1,
+     "qm": "audio"
+    },
+    {
+     "heap_mb": 3.52,
+     "nodes": 4834,
+     "task_s": 22.54,
+     "phones": 1,
+     "qm": "auto"
+    },
+    {
+     "heap_mb": 3.48,
+     "nodes": 4529,
+     "task_s": 23.06,
+     "phones": 1,
+     "qm": "audio"
+    }
+   ],
+   "audio_only": [
+    "1",
+    "3"
+   ]
+  },
+  {
+   "minute": 13,
+   "elapsed_s": 783.0,
+   "grid": {
+    "heap_mb": 6.82,
+    "nodes": 17835,
+    "task_s": 39.21
+   },
+   "states": {
+    "1": "quiet",
+    "2": "quiet",
+    "3": "quiet"
+   },
+   "live": {
+    "1": true,
+    "2": true,
+    "3": false
+   },
+   "nurseries": [
+    {
+     "heap_mb": 3.47,
+     "nodes": 4454,
+     "task_s": 23.82,
+     "phones": 1,
+     "qm": "auto"
+    },
+    {
+     "heap_mb": 3.89,
+     "nodes": 4378,
+     "task_s": 24.15,
+     "phones": 1,
+     "qm": "auto"
+    },
+    {
+     "heap_mb": 3.34,
+     "nodes": 4834,
+     "task_s": 24.62,
+     "phones": 1,
+     "qm": "audio"
+    }
+   ],
+   "audio_only": [
+    "3"
+   ]
+  },
+  {
+   "minute": 14,
+   "elapsed_s": 843.0,
+   "grid": {
+    "heap_mb": 7.18,
+    "nodes": 20985,
+    "task_s": 41.64
+   },
+   "states": {
+    "1": "quiet",
+    "2": "quiet",
+    "3": "quiet"
+   },
+   "live": {
+    "1": true,
+    "2": true,
+    "3": false
+   },
+   "nurseries": [
+    {
+     "heap_mb": 3.43,
+     "nodes": 4795,
+     "task_s": 25.31,
+     "phones": 1,
+     "qm": "auto"
+    },
+    {
+     "heap_mb": 3.44,
+     "nodes": 4759,
+     "task_s": 25.76,
+     "phones": 1,
+     "qm": "auto"
+    },
+    {
+     "heap_mb": 3.32,
+     "nodes": 4453,
+     "task_s": 26.22,
+     "phones": 1,
+     "qm": "audio"
+    }
+   ],
+   "audio_only": [
+    "3"
+   ]
+  },
+  {
+   "minute": 15,
+   "elapsed_s": 903.0,
+   "grid": {
+    "heap_mb": 7.49,
+    "nodes": 20220,
+    "task_s": 44.2
+   },
+   "states": {
+    "1": "quiet",
+    "2": "quiet",
+    "3": "quiet"
+   },
+   "live": {
+    "1": true,
+    "2": true,
+    "3": true
+   },
+   "nurseries": [
+    {
+     "heap_mb": 3.26,
+     "nodes": 4378,
+     "task_s": 26.92,
+     "phones": 1,
+     "qm": "auto"
+    },
+    {
+     "heap_mb": 3.14,
+     "nodes": 4340,
+     "task_s": 27.42,
+     "phones": 1,
+     "qm": "auto"
+    },
+    {
+     "heap_mb": 3.37,
+     "nodes": 4834,
+     "task_s": 27.89,
+     "phones": 1,
+     "qm": "auto"
+    }
+   ],
+   "audio_only": []
+  },
+  {
+   "minute": 16,
+   "elapsed_s": 963.0,
+   "grid": {
+    "heap_mb": 7.17,
+    "nodes": 18976,
+    "task_s": 46.8
+   },
+   "states": {
+    "1": "quiet",
+    "2": "quiet",
+    "3": "quiet"
+   },
+   "live": {
+    "1": true,
+    "2": true,
+    "3": true
+   },
+   "nurseries": [
+    {
+     "heap_mb": 3.36,
+     "nodes": 4793,
+     "task_s": 28.57,
+     "phones": 1,
+     "qm": "low"
+    },
+    {
+     "heap_mb": 3.95,
+     "nodes": 4682,
+     "task_s": 29.04,
+     "phones": 1,
+     "qm": "auto"
+    },
+    {
+     "heap_mb": 3.16,
+     "nodes": 4378,
+     "task_s": 29.56,
+     "phones": 1,
+     "qm": "auto"
+    }
+   ],
+   "audio_only": []
+  },
+  {
+   "minute": 17,
+   "elapsed_s": 1023.0,
+   "grid": {
+    "heap_mb": 6.81,
+    "nodes": 18161,
+    "task_s": 49.15
+   },
+   "states": {
+    "1": "quiet",
+    "2": "fuss",
+    "3": "quiet"
+   },
+   "live": {
+    "1": true,
+    "2": true,
+    "3": true
+   },
+   "nurseries": [
+    {
+     "heap_mb": 3.65,
+     "nodes": 5100,
+     "task_s": 30.09,
+     "phones": 1,
+     "qm": "low"
+    },
+    {
+     "heap_mb": 3.33,
+     "nodes": 5066,
+     "task_s": 30.62,
+     "phones": 1,
+     "qm": "low"
+    },
+    {
+     "heap_mb": 3.99,
+     "nodes": 4720,
+     "task_s": 31.12,
+     "phones": 1,
+     "qm": "auto"
+    }
+   ],
+   "audio_only": []
+  },
+  {
+   "minute": 18,
+   "elapsed_s": 1083.0,
+   "grid": {
+    "heap_mb": 7.57,
+    "nodes": 19600,
+    "task_s": 51.9
+   },
+   "states": {
+    "1": "quiet",
+    "2": "quiet",
+    "3": "quiet"
+   },
+   "live": {
+    "1": true,
+    "2": true,
+    "3": true
+   },
+   "nurseries": [
+    {
+     "heap_mb": 3.87,
+     "nodes": 4644,
+     "task_s": 31.66,
+     "phones": 1,
+     "qm": "low"
+    },
+    {
+     "heap_mb": 3.85,
+     "nodes": 4645,
+     "task_s": 32.21,
+     "phones": 1,
+     "qm": "low"
+    },
+    {
+     "heap_mb": 3.25,
+     "nodes": 4377,
+     "task_s": 32.86,
+     "phones": 1,
+     "qm": "auto"
+    }
+   ],
+   "audio_only": []
+  },
+  {
+   "minute": 19,
+   "elapsed_s": 1143.0,
+   "grid": {
+    "heap_mb": 7.34,
+    "nodes": 18786,
+    "task_s": 54.42
+   },
+   "states": {
+    "1": "quiet",
+    "2": "quiet",
+    "3": "quiet"
+   },
+   "live": {
+    "1": true,
+    "2": true,
+    "3": true
+   },
+   "nurseries": [
+    {
+     "heap_mb": 3.48,
+     "nodes": 5061,
+     "task_s": 33.29,
+     "phones": 1,
+     "qm": "std"
+    },
+    {
+     "heap_mb": 3.77,
+     "nodes": 4986,
+     "task_s": 33.8,
+     "phones": 1,
+     "qm": "low"
+    },
+    {
+     "heap_mb": 3.99,
+     "nodes": 4682,
+     "task_s": 34.5,
+     "phones": 1,
+     "qm": "auto"
+    }
+   ],
+   "audio_only": []
+  },
+  {
+   "minute": 20,
+   "elapsed_s": 1203.0,
+   "grid": {
+    "heap_mb": 7.29,
+    "nodes": 18760,
+    "task_s": 57.07
+   },
+   "states": {
+    "1": "quiet",
+    "2": "quiet",
+    "3": "quiet"
+   },
+   "live": {
+    "1": true,
+    "2": true,
+    "3": true
+   },
+   "nurseries": [
+    {
+     "heap_mb": 3.73,
+     "nodes": 4568,
+     "task_s": 35.02,
+     "phones": 1,
+     "qm": "std"
+    },
+    {
+     "heap_mb": 3.7,
+     "nodes": 4644,
+     "task_s": 35.61,
+     "phones": 1,
+     "qm": "std"
+    },
+    {
+     "heap_mb": 4.01,
+     "nodes": 5024,
+     "task_s": 36.19,
+     "phones": 1,
+     "qm": "auto"
+    }
+   ],
+   "audio_only": []
+  },
+  {
+   "minute": 21,
+   "elapsed_s": 1263.0,
+   "grid": {
+    "heap_mb": 6.87,
+    "nodes": 18004,
+    "task_s": 60.08
+   },
+   "states": {
+    "1": "quiet",
+    "2": "quiet",
+    "3": "quiet"
+   },
+   "live": {
+    "1": true,
+    "2": true,
+    "3": true
+   },
+   "nurseries": [
+    {
+     "heap_mb": 3.62,
+     "nodes": 4909,
+     "task_s": 36.9,
+     "phones": 1,
+     "qm": "std"
+    },
+    {
+     "heap_mb": 3.87,
+     "nodes": 4987,
+     "task_s": 37.5,
+     "phones": 1,
+     "qm": "std"
+    },
+    {
+     "heap_mb": 4.02,
+     "nodes": 4720,
+     "task_s": 38.17,
+     "phones": 1,
+     "qm": "std"
+    }
+   ],
+   "audio_only": []
+  },
+  {
+   "minute": 22,
+   "elapsed_s": 1323.0,
+   "grid": {
+    "heap_mb": 6.87,
+    "nodes": 17994,
+    "task_s": 62.95
+   },
+   "states": {
+    "1": "quiet",
+    "2": "quiet",
+    "3": "quiet"
+   },
+   "live": {
+    "1": true,
+    "2": true,
+    "3": true
+   },
+   "nurseries": [
+    {
+     "heap_mb": 3.48,
+     "nodes": 4454,
+     "task_s": 38.72,
+     "phones": 1,
+     "qm": "high"
+    },
+    {
+     "heap_mb": 3.57,
+     "nodes": 4493,
+     "task_s": 39.35,
+     "phones": 1,
+     "qm": "std"
+    },
+    {
+     "heap_mb": 3.98,
+     "nodes": 5061,
+     "task_s": 39.99,
+     "phones": 1,
+     "qm": "std"
+    }
+   ],
+   "audio_only": []
+  },
+  {
+   "minute": 23,
+   "elapsed_s": 1383.0,
+   "grid": {
+    "heap_mb": 7.14,
+    "nodes": 21465,
+    "task_s": 65.84
+   },
+   "states": {
+    "1": "quiet",
+    "2": "quiet",
+    "3": "quiet"
+   },
+   "live": {
+    "1": true,
+    "2": true,
+    "3": true
+   },
+   "nurseries": [
+    {
+     "heap_mb": 3.46,
+     "nodes": 4796,
+     "task_s": 40.44,
+     "phones": 1,
+     "qm": "high"
+    },
+    {
+     "heap_mb": 3.49,
+     "nodes": 4872,
+     "task_s": 41.18,
+     "phones": 1,
+     "qm": "high"
+    },
+    {
+     "heap_mb": 3.66,
+     "nodes": 4567,
+     "task_s": 41.8,
+     "phones": 1,
+     "qm": "std"
+    }
+   ],
+   "audio_only": []
+  },
+  {
+   "minute": 24,
+   "elapsed_s": 1443.0,
+   "grid": {
+    "heap_mb": 7.79,
+    "nodes": 20578,
+    "task_s": 69.12
+   },
+   "states": {
+    "1": "quiet",
+    "2": "quiet",
+    "3": "quiet"
+   },
+   "live": {
+    "1": true,
+    "2": true,
+    "3": true
+   },
+   "nurseries": [
+    {
+     "heap_mb": 3.37,
+     "nodes": 4378,
+     "task_s": 42.34,
+     "phones": 1,
+     "qm": "auto"
+    },
+    {
+     "heap_mb": 3.32,
+     "nodes": 4379,
+     "task_s": 43.1,
+     "phones": 1,
+     "qm": "high"
+    },
+    {
+     "heap_mb": 3.74,
+     "nodes": 4910,
+     "task_s": 43.81,
+     "phones": 1,
+     "qm": "high"
+    }
+   ],
+   "audio_only": []
+  },
+  {
+   "minute": 25,
+   "elapsed_s": 1503.0,
+   "grid": {
+    "heap_mb": 7.62,
+    "nodes": 19809,
+    "task_s": 72.01
+   },
+   "states": {
+    "1": "quiet",
+    "2": "quiet",
+    "3": "quiet"
+   },
+   "live": {
+    "1": false,
+    "2": true,
+    "3": true
+   },
+   "nurseries": [
+    {
+     "heap_mb": 3.45,
+     "nodes": 4758,
+     "task_s": 44.09,
+     "phones": 1,
+     "qm": "audio"
+    },
+    {
+     "heap_mb": 3.98,
+     "nodes": 4721,
+     "task_s": 44.89,
+     "phones": 1,
+     "qm": "high"
+    },
+    {
+     "heap_mb": 3.54,
+     "nodes": 4491,
+     "task_s": 45.58,
+     "phones": 1,
+     "qm": "high"
+    }
+   ],
+   "audio_only": [
+    "1"
+   ]
+  },
+  {
+   "minute": 26,
+   "elapsed_s": 1563.0,
+   "grid": {
+    "heap_mb": 7.71,
+    "nodes": 19894,
+    "task_s": 74.54
+   },
+   "states": {
+    "1": "quiet",
+    "2": "quiet",
+    "3": "quiet"
+   },
+   "live": {
+    "1": false,
+    "2": false,
+    "3": true
+   },
+   "nurseries": [
+    {
+     "heap_mb": 3.72,
+     "nodes": 5099,
+     "task_s": 45.58,
+     "phones": 1,
+     "qm": "audio"
+    },
+    {
+     "heap_mb": 3.41,
+     "nodes": 5101,
+     "task_s": 46.53,
+     "phones": 1,
+     "qm": "audio"
+    },
+    {
+     "heap_mb": 3.51,
+     "nodes": 4833,
+     "task_s": 47.13,
+     "phones": 1,
+     "qm": "high"
+    }
+   ],
+   "audio_only": [
+    "1",
+    "2"
+   ]
+  },
+  {
+   "minute": 27,
+   "elapsed_s": 1623.1,
+   "grid": {
+    "heap_mb": 7.0,
+    "nodes": 20827,
+    "task_s": 77.24
+   },
+   "states": {
+    "1": "quiet",
+    "2": "quiet",
+    "3": "quiet"
+   },
+   "live": {
+    "1": false,
+    "2": false,
+    "3": false
+   },
+   "nurseries": [
+    {
+     "heap_mb": 3.86,
+     "nodes": 4606,
+     "task_s": 47.2,
+     "phones": 1,
+     "qm": "audio"
+    },
+    {
+     "heap_mb": 3.83,
+     "nodes": 4645,
+     "task_s": 48.09,
+     "phones": 1,
+     "qm": "audio"
+    },
+    {
+     "heap_mb": 3.42,
+     "nodes": 4453,
+     "task_s": 48.77,
+     "phones": 1,
+     "qm": "audio"
+    }
+   ],
+   "audio_only": [
+    "1",
+    "2",
+    "3"
+   ]
+  },
+  {
+   "minute": 28,
+   "elapsed_s": 1683.0,
+   "grid": {
+    "heap_mb": 6.95,
+    "nodes": 18084,
+    "task_s": 80.12
+   },
+   "states": {
+    "1": "quiet",
+    "2": "quiet",
+    "3": "quiet"
+   },
+   "live": {
+    "1": true,
+    "2": false,
+    "3": false
+   },
+   "nurseries": [
+    {
+     "heap_mb": 3.61,
+     "nodes": 5023,
+     "task_s": 48.94,
+     "phones": 1,
+     "qm": "auto"
+    },
+    {
+     "heap_mb": 4.01,
+     "nodes": 5025,
+     "task_s": 49.67,
+     "phones": 1,
+     "qm": "audio"
+    },
+    {
+     "heap_mb": 3.25,
+     "nodes": 4758,
+     "task_s": 50.39,
+     "phones": 1,
+     "qm": "audio"
+    }
+   ],
+   "audio_only": [
+    "2",
+    "3"
+   ]
+  },
+  {
+   "minute": 29,
+   "elapsed_s": 1743.0,
+   "grid": {
+    "heap_mb": 6.98,
+    "nodes": 18090,
+    "task_s": 82.9
+   },
+   "states": {
+    "1": "quiet",
+    "2": "quiet",
+    "3": "quiet"
+   },
+   "live": {
+    "1": true,
+    "2": true,
+    "3": false
+   },
+   "nurseries": [
+    {
+     "heap_mb": 3.73,
+     "nodes": 4530,
+     "task_s": 50.65,
+     "phones": 1,
+     "qm": "auto"
+    },
+    {
+     "heap_mb": 3.61,
+     "nodes": 4606,
+     "task_s": 51.37,
+     "phones": 1,
+     "qm": "auto"
+    },
+    {
+     "heap_mb": 3.83,
+     "nodes": 5100,
+     "task_s": 52.04,
+     "phones": 1,
+     "qm": "audio"
+    }
+   ],
+   "audio_only": [
+    "3"
+   ]
+  },
+  {
+   "minute": 30,
+   "elapsed_s": 1803.0,
+   "grid": {
+    "heap_mb": 7.11,
+    "nodes": 20819,
+    "task_s": 85.79
+   },
+   "states": {
+    "1": "quiet",
+    "2": "quiet",
+    "3": "quiet"
+   },
+   "live": {
+    "1": true,
+    "2": true,
+    "3": true
+   },
+   "nurseries": [
+    {
+     "heap_mb": 3.61,
+     "nodes": 4872,
+     "task_s": 52.32,
+     "phones": 1,
+     "qm": "auto"
+    },
+    {
+     "heap_mb": 3.87,
+     "nodes": 4986,
+     "task_s": 53.18,
+     "phones": 1,
+     "qm": "auto"
+    },
+    {
+     "heap_mb": 4.05,
+     "nodes": 4720,
+     "task_s": 53.83,
+     "phones": 1,
+     "qm": "auto"
+    }
+   ],
+   "audio_only": []
+  }
+ ]
+}

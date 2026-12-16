@@ -1,6 +1,6 @@
 # Phase 8 test results
 
-Version `2026.12.16-4` on branch `claude/hopeful-fermat-mfir96`, 16 December 2026 (first reviewed as `2026.12.13-2` on 13 December; the results for that version follow the 16 December section). **Not verified on physical devices.**
+Version `2026.12.16-4`, 16 December 2026 (first reviewed as `2026.12.13-2` on 13 December; the results for that version follow the 16 December section). **Released** on 16 December 2026 (jaimeew7675-boop/lullo#10, merge `b90dd21`); **not verified on physical devices.**
 
 These are automated browser tests on Linux:
 - Playwright Chromium, Firefox and WebKit;
@@ -32,6 +32,14 @@ The changes are listed in `CHANGELOG.md`.
 | Cross-browser, every pair | `python3 tests/compat.py` on `2026.12.16-4` | **230/230, all 8 pairs** (07:26–07:37 UTC). Every pair ran to the end, including WebKit nursery + Firefox phone (27). Video rebuilds asked and placed: 0 in every pair |
 | Cross-browser on `2026.12.16-3`, after the first test fix | `python3 tests/compat.py`, 06:48–07:03 UTC | 216 PASS, **3 FAIL**. Two: the All cameras tile showed Quiet while the nursery was Fussing, in both pairs with a Chromium nursery and a slower phone (WebKit, Firefox). That was the F35 bug, found by the stronger check. One: "WebKit nursery + Firefox phone: ran to the end": the WebKit page stopped answering for 20 s right after the Standard quality change, so the pair stopped after 15 checks. That is the F34 engine hang (a sender change landing on a stalled WebKit sender); a rebuild can't help a page that has stopped answering |
 | Real stall recovery (F34) | `python3 tests/stall-probe.py recover 6 firefox webkit` on `2026.12.16-1` | 5 trials never stalled in 120 s. In 1 trial the video stalled after 54 s and **came back by itself 32 s later**: the phone asked for 2 rebuilds, the nursery placed 2, and the phone was no longer frozen |
+| Endurance, real time, 3 phones | `python3 tests/endurance.py --minutes 60 --phones 3` on `2026.12.16-4`, 07:40–08:40 UTC | **PASS, 13/13, 60.1 minutes wall-clock.** Raw: `docs/evidence/endurance-60m-3phones-2026.12.16-4.json` |
+| Multi-camera endurance, real time | `python3 tests/endurance-grid.py --minutes 30 --cameras 3` on `2026.12.16-4`, 08:40–09:10 UTC | **PASS, 17/17, 30.1 minutes wall-clock** |
+| Performance | `tests/perf.py --seconds 60`, alternating `2026.12.13-2` and `2026.12.16-4`, 2 runs each | Unchanged within run-to-run spread (`docs/PERFORMANCE_REPORT.md`) |
+| Supply chain | `verify-vendor.py`, `secret-scan.py --history`, `npm audit` on `2026.12.16-4` | Pass, none found, 0 vulnerabilities |
+| Live test, local copy, real PeerJS cloud | `python3 tests/e2e.py live` on `2026.12.16-4` | **7/7** |
+| CI on `67b8574` (final branch commit) | GitHub Actions, push and pull-request runs | **Green: all three jobs in both runs** |
+| After release | release check workflow on `b90dd21`; `LULLO_LIVE=https://jaimeew7675-boop.github.io/lullo/ python3 tests/e2e.py live` | Release check green; live site **7/7**, serving `2026.12.16-4` |
+| `tests` workflow on `main` (`b90dd21`, the same code as `67b8574`) | GitHub Actions push run | Supply chain and cross-browser green. End-to-end **FAILED 1 check**: "no script errors in the care tests" (open issue below). Re-run of the failed job: **green** (10:16–10:38 UTC). The failure stays recorded as an open issue |
 | The pair that stalls, alone | `python3 tests/compat.py webkit:firefox`, 5 times on `2026.12.16-1` | **5/5 "All tests passed"**, no stall and 0 rebuilds in those runs |
 
 **Bugs found on 16 December and fixed (nursery, all devices):**
@@ -51,6 +59,12 @@ The changes are listed in `CHANGELOG.md`.
   - `attacks` › F35: the phone's check is slowed by 1.5 s. It reproduces the bug on the old code and passes on the new.
   - `fake`: a `hello` right behind a bad `ok` is never shown.
   - Details: `docs/THREAT_MODEL.md` F35.
+
+**Open issue (16 December, after the release): one console error from PeerJS on the nursery in the `care` group.**
+- **What failed.** In the `tests` workflow on `main` after the merge, "no script errors in the care tests" failed with one nursery console error: `PeerJS: Error: (OperationError) Failed to execute 'setLocalDescription' on 'RTCPeerConnection': Failed to set local answer sdp: … Fingerprint provided but no identity available.` Every functional check in every group passed.
+- **What it means.** The nursery answers two kinds of incoming connection: a phone's data connection and a talk-back call. One of them was torn down while PeerJS was still answering it, so its answer could not be applied. That connection is lost and the phone's normal retry makes a new one. No other check in the run, including monitoring during care logging, showed an effect.
+- **Not reproduced here.** The same code passed end-to-end in both CI runs on `67b8574` and in 3 full local runs. The error also did not appear in 4 `care` runs with instrumentation recording every peer-connection close and failed answer, or in a probe that reloaded the nursery 12 times while two phones reconnected. It does not appear in any earlier failed CI log (8 checked back to 8 December).
+- **Status:** open, tracked here. If it recurs, record which step it follows. The `care` check still fails on it: the check is not relaxed and the error is not filtered out.
 
 **Test fault found on 16 December and fixed (no app change).**
 - **Check:** `compat.py`, All cameras: "the camera connects inside its tile, reports Quiet and plays video".
