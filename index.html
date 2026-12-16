@@ -12,7 +12,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%2315111b'/%3E%3Cpath d='M40 12a22 22 0 1 0 14 34A18 18 0 0 1 40 12z' fill='%23ffb385'/%3E%3C/svg%3E">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-klgTezN3qtwwzx3djZIcMBwEPZfp+Bv8V+zx6Z8ocH0='; style-src 'self' 'sha256-lFmEmDLiOJwnsua2XRKGIf8I5XyDohTPMl8g2Vjrywo='; font-src 'self'; frame-src 'self'; worker-src 'none'; manifest-src 'self'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self' https://0.peerjs.com wss://0.peerjs.com https://ntfy.sh http://127.0.0.1:* ws://127.0.0.1:* http://localhost:* ws://localhost:*; object-src 'none'; base-uri 'none'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-xN3h4DgPHExBg9ROac/UdsR/M4yDtlDJDE1Z9b7U9hw='; style-src 'self' 'sha256-lFmEmDLiOJwnsua2XRKGIf8I5XyDohTPMl8g2Vjrywo='; font-src 'self'; frame-src 'self'; worker-src 'none'; manifest-src 'self'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self' https://0.peerjs.com wss://0.peerjs.com https://ntfy.sh http://127.0.0.1:* ws://127.0.0.1:* http://localhost:* ws://localhost:*; object-src 'none'; base-uri 'none'; form-action 'self'">
 <title>Lullo Baby Monitor</title>
 <meta name="description" content="A private baby monitor for the devices you already own: live video and sound, cry alerts, soothing sounds and a shared care log. No account, nothing recorded. Not a medical device.">
 <meta property="og:type" content="website">
@@ -1529,7 +1529,7 @@ function hold(call){try{call.peerConnection.getSenders().forEach(s=>s.replaceTra
 function release(pc,stream,noVideo){if(!pc||!stream)return;for(const k of noVideo?['audio']:['video','audio']){const s=sndr(pc,k),tr=stream.getTracks().find(x=>x.kind===k);if(s&&tr&&s.track!==tr)s.replaceTrack(tr).catch(()=>{})}}
 function callParent(id,p){if(!p.dev||!N.stream)return;let call=null;try{if(N.peer&&N.peer.open)call=N.peer.call(id,N.stream)}catch(e){}
  if(!call){p.call=null;p.vok=false;return}/* the pairing server is unreachable: placed again when it is back (peer 'open') */
- hold(call);p.call=call;p.callAt=Date.now();p.vok=false;if(p.qm||p.q==='low')applyQ(p);bindCall(call,m=>{if(p.call===call&&p.conn.open)try{p.conn.send(m)}catch(e){}})}
+ hold(call);p.call=call;p.callAt=p.qwAt=Date.now();p.vok=false;if(p.qm||p.q==='low')applyQ(p);bindCall(call,m=>{if(p.call===call&&p.conn.open)try{p.conn.send(m)}catch(e){}})}
 /* streaming quality for one phone. Low is the data saver (half resolution, 15 fps, 250 kbit/s); Standard caps the bitrate
    (900 kbit/s) and frame rate (24 fps); High is the camera's full quality, as before Phase 8; Automatic moves between those three from this sender's own measurements (qAuto); Audio only
    sends no video at all. Phones from before Phase 8 send only q (low/high): high there means no limits, as before. */
@@ -1539,7 +1539,7 @@ async function applyQ(p,tries=0){const again=()=>{if(tries<15)setTimeout(()=>app
  const m=qMode(p);
  if(m==='audio'){p.qlv='';if(sd.track){try{await sd.replaceTrack(null)}catch(e){}}qInfo(p);return}
  /* back from audio only: the video goes out again, but only on a call already verified (F25) */
- if(p.vok&&!sd.track&&N.stream){const vt=N.stream.getVideoTracks()[0];if(vt)try{await sd.replaceTrack(vt)}catch(e){}}
+ if(p.vok&&!sd.track&&N.stream){const vt=N.stream.getVideoTracks()[0];if(vt)try{await sd.replaceTrack(vt);p.qwAt=Date.now()}catch(e){}}
  const lvn=m==='auto'?QLV[p.qa==null?2:p.qa]:m,lv=QP[lvn];
  try{const pr=sd.getParameters();if(!pr.encodings||!pr.encodings.length)return again();const e=pr.encodings[0];
   if(lv){if(lv.b)e.maxBitrate=lv.b;else delete e.maxBitrate;if(lv.f)e.maxFramerate=lv.f;else delete e.maxFramerate;e.scaleResolutionDownBy=lv.s>1&&!p.noScale&&!WEBKIT?lv.s:1}else{delete e.maxBitrate;e.scaleResolutionDownBy=1;delete e.maxFramerate}
@@ -1549,7 +1549,9 @@ async function applyQ(p,tries=0){const again=()=>{if(tries<15)setTimeout(()=>app
 function qInfo(p,force){if(!p.dev||!p.conn.open)return;const m={t:'qi',m:p.qm||(p.q==='low'?'low':'high'),lv:p.qa==null?2:p.qa,why:p.qwhy||''},j=JSON.stringify(m);if(!force&&j===p.qiLast)return;p.qiLast=j;try{p.conn.send(m)}catch(e){}}
 /* Automatic: every 4 s, from the sender's own WebRTC statistics. Down a step after two poor readings (loss, delay, too little
    bandwidth, or the encoder limited by bandwidth or CPU); up a step after 5 calm readings (20 s, longer after repeated drops). */
-async function qAuto(){for(const p of authed()){if(p.qm!=='auto'||!p.vok||!p.call)continue;const pc=p.call.peerConnection,sd=pc&&sndr(pc,'video');if(!sd||!sd.track)continue;
+async function qAuto(){for(const p of authed()){if(p.qm!=='auto'||!p.vok||!p.call)continue;
+ /* an encoder reports "bandwidth" while it ramps up after a new call or a re-attached camera: no decisions for 20 s after either, or every pairing would drop a level (measured: within 6 s) */
+ if(Date.now()-(p.qwAt||0)<20000){p.qb=0;p.qg=0;continue}const pc=p.call.peerConnection,sd=pc&&sndr(pc,'video');if(!sd||!sd.track)continue;
  let loss=null,rtt=null,av=null,lim='';try{const st=await pc.getStats();st.forEach(r=>{if(r.type==='remote-inbound-rtp'&&r.kind==='video'){if(r.fractionLost!=null)loss=r.fractionLost;if(r.roundTripTime!=null)rtt=r.roundTripTime}
   else if(r.type==='outbound-rtp'&&r.kind==='video')lim=r.qualityLimitationReason||'';else if(r.type==='candidate-pair'&&(r.nominated||r.selected)&&r.state==='succeeded'&&r.availableOutgoingBitrate)av=r.availableOutgoingBitrate})}catch(e){continue}
  const lv=p.qa==null?2:p.qa,cur=QP[QLV[lv]];
@@ -3517,7 +3519,7 @@ document.addEventListener('focusin',e=>{const el=e.target,m=$('#pmain');if(m.hid
    On open, on return to the app and every 10 min, compare with the server.
    Idle: reload into the new version straight away.
    Monitoring or watching: never cut the stream; update the moment the session ends, or on tap. */
-const VER='2026.12.16-1';
+const VER='2026.12.16-2';
 if(PREVIEW){$('#testV').hidden=false;document.title='TEST · '+document.title}
 $('#verH').textContent='Version '+VER+(PREVIEW?' (test version)':'');$('#verS').textContent='Version '+VER+'.';
 let pendingVer=null;

@@ -1504,6 +1504,10 @@ async def test_monitor(browser):
     check("a Phase 8 nursery tells the phone its streaming quality (qi) after pairing", got)
     s0 = await n.evaluate(VSENDER)
     check("Automatic is the default and starts at full quality (no caps, like before)", s0 and s0["qm"] == "auto" and s0["b"] == 0 and s0["s"] == 1, str(s0))
+    # a new call's encoder reports "bandwidth" while it ramps up; Automatic used to drop to Standard 6 s after every pairing
+    await n.wait_for_timeout(max(0, 30000 - await n.evaluate("Date.now()-window.__lullo.authed()[0].callAt")))
+    s0 = await n.evaluate(VSENDER)
+    check("Automatic stays at full quality while a new call ramps up (30 s after pairing)", s0 and s0["qa"] in (2, None) and s0["b"] == 0 and not s0["why"], str(s0))
     await p.evaluate("window.scrollTo(0,0)")
     for m, want in (("low", (250000, 15)), ("std", (900000, 24)), ("high", (0, 0))):
         await p.click(f"#qmL [data-qm={m}]")
@@ -1537,6 +1541,9 @@ async def test_monitor(browser):
     s = await n.evaluate(VSENDER)
     check("leaving audio only puts the camera back on the (verified) call", s and s["track"] and s["qm"] == "auto", str(s))
     check("…and the picture moves again", await video_moving(p))
+    await n.wait_for_timeout(22000)
+    s = await n.evaluate(VSENDER)
+    check("…and Automatic stays at full quality while the re-attached video ramps up", s and s["qa"] in (2, None) and s["b"] == 0 and not s["why"], str(s))
 
     # ---- a frozen video call is rebuilt (F34: some browser pairs stall their video by themselves) ----
     # The nursery's sender gets a canvas track that never draws: the phone stops decoding frames while sound still arrives.
@@ -1549,7 +1556,8 @@ async def test_monitor(browser):
     check("the phone asks for a new video call (rv) and the nursery places one, verified (mfp) before media", rb and rbi["mism"] == 0, str(rbi))
     back = await wait_for(p, "!window.__lullo.C.frozen&&document.querySelector('#healthB').hidden", 20000)
     check("the picture comes back by itself and the warning clears", back and await video_moving(p), str(await p.evaluate("({rv:window.__lullo.C.rvN,f:window.__lullo.C.frozen})")))
-    check("the quality mode survives the new call", rbi["qm"] == "auto" and (await n.evaluate(VSENDER) or {}).get("track") is True, str(await n.evaluate(VSENDER)))
+    sv = await n.evaluate(VSENDER) or {}
+    check("the quality mode survives the new call (Automatic, still full quality)", rbi["qm"] == "auto" and sv.get("track") is True and sv.get("qa") in (2, None) and sv.get("b") == 0, str(sv))
     n0 = await n.evaluate("window.__lullo.N.rvN||0")
     await p.evaluate("for(let i=0;i<4;i++)window.__lullo.C.conn.send({t:'rv'})")
     await n.wait_for_timeout(1500)
@@ -1565,7 +1573,8 @@ async def test_monitor(browser):
      RTCPeerConnection.prototype.getStats=async function(...a){const r=await g.apply(this,a);if(!window.__lossOn||a.length)return r;
       const extra={type:'remote-inbound-rtp',kind:'video',fractionLost:.2,roundTripTime:.05,id:'fake'};
       return{forEach(f){r.forEach(f);f(extra)},get(k){return r.get(k)}}}})()""")
-    down = await wait_for(n, "(()=>{const p=window.__lullo.authed()[0];return p.qa===0})()", 20000)
+    # 20 s warm-up after the call rebuilt above, then two readings 4 s apart for each of the two steps down
+    down = await wait_for(n, "(()=>{const p=window.__lullo.authed()[0];return p.qa===0})()", 45000)
     s = await n.evaluate(VSENDER)
     check("Automatic steps down to low after measured packet loss (2 readings a level)", down and s["b"] == 250000, str(s))
     why = await wait_for(p, "/packet loss/.test(document.querySelector('#qmS').textContent)", 6000)
