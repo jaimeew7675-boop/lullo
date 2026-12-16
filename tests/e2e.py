@@ -2080,7 +2080,16 @@ async def test_mobile(browser):
     page = SRC
     check("the page extends under notches and home bars (viewport-fit=cover) and pads for them (safe-area insets)",
           "viewport-fit=cover" in page and "safe-area-inset-bottom" in page and "safe-area-inset-top" in page)
-    check("no service worker: devices can't be held on an old version", "serviceWorker" not in page)
+    # Phase 9 adds a service worker for Web Push only. What this check protects ("devices can't be held on an old
+    # version") is checked directly: none is registered on a copy without Lullo's alert service (this one), the worker
+    # can't serve or cache the app, it is the only registration, and it bypasses the HTTP cache on update.
+    regs = await n.evaluate("navigator.serviceWorker?navigator.serviceWorker.getRegistrations().then(r=>r.length):0")
+    check("no service worker on a copy without Lullo's alert service (GitHub Pages today): devices can't be held on an old version", regs == 0, f"{regs} registered")
+    sw = (ROOT / "sw.js").read_text()
+    check("the Web Push service worker (sw.js) has no fetch handler and caches nothing, so it can't hold a device on an old version",
+          "'fetch'" not in sw and '"fetch"' not in sw and not re.search(r"\bcaches\s*\.", sw) and "importScripts" not in sw and "onfetch" not in sw)
+    check("index.html registers a service worker in one place only (Web Push, when the config turns it on), bypassing the HTTP cache",
+          page.count("serviceWorker.register(") == 1 and "updateViaCache:'none'" in page and "WPOK" in page)
     await nctx.close()
 
 

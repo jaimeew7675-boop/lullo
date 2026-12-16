@@ -85,7 +85,8 @@ jobs:
         run: bash tests/run.sh infra
       - name: Service image builds and runs as an unprivileged user
         run: |
-          docker build -t lullo-services:ci services
+          # Docker Hub's token service sometimes refuses a runner (HTTP 401); try up to three times
+          for i in 1 2 3; do docker build -t lullo-services:ci services && break; [ $i = 3 ] && exit 1; sleep 20; done
           test "$(docker run --rm lullo-services:ci id -u)" = 1000
 
   browsers:

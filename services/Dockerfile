@@ -1,4 +1,3 @@
-# syntax=docker/dockerfile:1
 # Lullo's services (signalling, relay credentials, alerts, health). Never handles video or sound.
 # Base image pinned by digest (node 22 on Alpine); Dependabot proposes updates (.github/dependabot.yml).
 FROM node:22-alpine@sha256:83d923b3c7447fd998cbada9d918d67f64efc7375a104f4ce681f0e8cd496400

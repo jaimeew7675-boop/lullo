@@ -219,7 +219,7 @@ PASS  no reconnection attempt was refused (no wrongly signed retries, no retry f
 PASS  the ntfy warning is hidden where the service publishes ntfy alerts
 PASS  turning on ntfy registers the topic with the service and gives the nursery only a capability
 PASS  the nursery never stores the topic for the service path
-PASS  Send a test: the service publishes to the phone's topic  [[{'ch': 'ntfy', 'at': 1797453247333, 'origin': None, 'body': {'topic': 'lullo-wz32hqug9q54vs7545vhmhy65a', 'title': 'Lullo', 'message': 'Test alert from your nursery: locked-phone alerts are set up.',]
+PASS  Send a test: the service publishes to the phone's topic  [[{'ch': 'ntfy', 'at': 1797453247333, 'origin': None, 'body': {'topic': 'lullo-<test topic>', 'title': 'Lullo', 'message': 'Test alert from your nursery: locked-phone alerts are set up.',]
 PASS  …from the server, with no browser Origin (what ntfy.sh requires)
 PASS  Lullo notifications are offered
 PASS  turning them on registers a subscription and hands the nursery a capability
@@ -232,7 +232,7 @@ PASS  when the service worker shows it, the receipt turns the status into 'shown
 PASS  crying sends one Web Push and one ntfy alert to this phone  [['ntfy', 'webpush']]
 PASS  the cry push is urgent, short-lived and carries only the fixed text
 PASS  no fussing alert unless the phone asked for it
-PASS  with 'Also for fussing' on, fussing sends a gentler alert  [[{'ch': 'ntfy', 'at': 1797453289518, 'origin': None, 'body': {'topic': 'lullo-wz32hqug9q54vs7545vhmhy65a', 'title': 'Lullo', 'message': 'Fussing in the nursery']
+PASS  with 'Also for fussing' on, fussing sends a gentler alert  [[{'ch': 'ntfy', 'at': 1797453289518, 'origin': None, 'body': {'topic': 'lullo-<test topic>', 'title': 'Lullo', 'message': 'Fussing in the nursery']
 PASS  a viewer can't give the nursery an alert capability
 PASS  malformed capability messages change nothing
 PASS  the phone stays connected after them

@@ -356,7 +356,7 @@ async def test_alerts(browser):
     t_test = time.time()
     await asyncio.sleep(2)
     nt = [x for x in pushlog() if x["ch"] == "ntfy"]
-    check("Send a test: the service publishes to the phone's topic", nt and nt[-1]["body"]["topic"] == topic and "Test alert" in nt[-1]["body"]["message"], str(nt[-1:])[:200])
+    check("Send a test: the service publishes to the phone's topic", nt and nt[-1]["body"]["topic"] == topic and "Test alert" in nt[-1]["body"]["message"], str(nt[-1:])[:200].replace(topic or "-", "<topic>"))
     check("…from the server, with no browser Origin (what ntfy.sh requires)", nt and nt[-1]["origin"] is None)
     # Web Push
     STATE["pc"].on("request", lambda r: None)
