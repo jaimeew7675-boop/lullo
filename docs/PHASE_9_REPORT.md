@@ -47,7 +47,7 @@ Lullo can now run on its own servers instead of free shared ones. Everything is 
 |---|---|---|
 | Phase 8 release docs (PR jaimeew7675-boop/lullo#11) | **Done.** Merged as `9580e67`; `tests`, release check and Pages deploy green on it; recorded in `CHANGELOG.md`, `docs/PHASE_8_REPORT.md`, `docs/PHASE_8_TEST_RESULTS.md`, `docs/ROADMAP.md` | GitHub API |
 | Intermittent PeerJS SDP fingerprint error | **Investigated, not reproduced, still open.** Stress probe: 3 phones, 150 cycles of drops, reloads and double drops, 0 errors. Not filtered out of the tests | `docs/PHASE_8_TEST_RESULTS.md` |
-| F34 WebKit → Firefox stalls | **Recovery kept** (`rv` unchanged); probe re-run on `2026.12.16-5` | `docs/PHASE_9_TEST_RESULTS.md` |
+| F34 WebKit → Firefox stalls | **Recovery kept** (`rv` unchanged); probe re-run on `2026.12.16-5`: 6 of 6 trials ended with live video, 3 after an automatic rebuild (8–28 s without video) | `docs/PHASE_9_TEST_RESULTS.md` |
 | F32 and F35 fixes | **Kept.** Their tests (`pairing`, `attacks`, `fake`) pass in the full regression | `docs/PHASE_9_TEST_RESULTS.md` |
 | Branch protection | **BLOCKED: owner action.** `main` still unprotected. The ruleset file now requires 4 checks (the new `services` job too) | `tools/check-protection.py`: 6 PASS, 10 FAIL, 4 UNKNOWN |
 | Dependabot alerts and security updates | **BLOCKED: owner action.** Both off. The Dependabot config now also covers `services/`, Docker and Compose | same |

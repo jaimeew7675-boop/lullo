@@ -25,7 +25,7 @@ These are automated tests on one Linux machine (4 vCPU, 16 GB):
 | ntfy.sh from a web page (F36) | `python3 tests/e2e.py ntfy` (2 messages to a fresh random topic), `curl` | **1 PASS, 4 FAIL**: ntfy.sh answers 403 to a browser `Origin`, 200 without one |
 | Repository settings | `python3 tools/check-protection.py` | 6 PASS, 10 FAIL, 4 UNKNOWN (owner action) |
 | SDP fingerprint error (Phase 8 CI) | stress probe: 3 phones, 150 cycles of drops, reloads, double drops | 0 errors (not reproduced; still open) |
-| F34 recovery probe (WebKit nursery → Firefox phone) | `python3 tests/stall-probe.py recover 4 firefox webkit` | 3 trials: **never stalled in 120 s**; 1 trial: **no video within 20 s of Accept** (the probe then stopped; it now keeps watching, see F34 below) |
+| F34 recovery probe (WebKit nursery → Firefox phone) | `python3 tests/stall-probe.py recover 4 firefox webkit`, then `recover 6` with the longer watch | First run: 3 of 4 trials **never stalled in 120 s**; 1 had **no video within 20 s of Accept** (the probe stopped there). Follow-up: **6 of 6 had live video at the end**. 3 never stalled; 3 stalled and the phone's `rv` rebuild brought video back in 28, 8 and 24 s |
 | Cross-browser, every pair of Chromium, Firefox and WebKit, with axe-core in each | `python3 tests/compat.py` | **230/230**, all 8 pairs; video rebuilds needed: 0 in every pair |
 | Endurance through Lullo's own services (Docker development stack: services, coturn, Caddy) | `LULLO_URL=http://127.0.0.1:8090/ LULLO_PEER=config python3 tests/endurance.py --minutes 60 --phones 2` | **12/12** over **60.1 minutes of real time** (nothing sped up) |
 | CI on the branch | `tests` workflow | see "CI" below |
@@ -113,7 +113,10 @@ Result file: `docs/evidence/phase-9/endurance-60m-private-stack.json`.
   - In the cross-browser run, no pair needed a rebuild.
   - In the probe, 3 of 4 trials never stalled in 120 s.
   - In the fourth, video didn't start within 20 s of Accept. The probe stopped at that point, so it didn't show whether `rv` would have recovered it.
-  - The probe now keeps watching for 60 s more in that case (see the follow-up below).
+  - The probe now keeps watching for 60 s more in that case. A follow-up run of 6 trials (`recover 6 firefox webkit`, local PeerJS server):
+    - 3 never stalled in 120 s.
+    - 3 stalled (after 3, 96 and 3 s). In each, the phone asked for a rebuild (2, 1 and 2 requests; 1 call placed each time), video came back after 28, 8 and 24 s, and it wasn't frozen at the end.
+  - So F34 still happens in this engine pairing, and the automatic recovery still clears it. A gap of 8 to 28 s without video is visible to the parent; sound, crying alerts and the connection carry on during it. Playwright's WebKit isn't Safari on iOS, so this says nothing certain about real iPads.
 
 ## Changed check (not weakened)
 
