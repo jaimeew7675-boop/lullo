@@ -35,7 +35,11 @@ NTFY_POSTS = []  # bodies the app sent to ntfy.sh (mocked)
 NTFY_FAIL = {"on": False}  # make the mocked ntfy.sh refuse alerts
 
 
+LAST_CHECK = ["(start)"]  # the last check printed, so a console error can be placed in the run
+
+
 def check(name, ok, detail=""):
+    LAST_CHECK[0] = name
     print(("PASS  " if ok else "FAIL  ") + name + (f"  [{detail}]" if detail else ""))
     if not ok:
         failures.append(name)
@@ -86,8 +90,8 @@ async def context(browser, w=1280, h=800, gum_patch=None, newer=None, ua=None, r
 
 
 def watch_errors(page, tag, sink):
-    page.on("pageerror", lambda e: sink.append(f"{tag}: {e}"))
-    page.on("console", lambda m: sink.append(f"{tag} console: {m.text}")
+    page.on("pageerror", lambda e: sink.append(f"{tag} (after '{LAST_CHECK[0]}'): {e}"))
+    page.on("console", lambda m: sink.append(f"{tag} console (after '{LAST_CHECK[0]}', {time.strftime('%H:%M:%S')}): {m.text}")
             if m.type == "error" and "ERR_FAILED" not in m.text and not mocked_ntfy_failure(m) else None)
 
 

@@ -2,6 +2,30 @@
 
 Versions are the app's `VER` (date and a counter). Lullo is not a medical device and does not monitor breathing.
 
+## 2026.12.16-5: Phase 9 Independent infrastructure (pull request, not released)
+
+**Status:** implemented and tested locally on branch `phase-9-infrastructure`. Not merged, not on the live site, nothing deployed. Production keeps GitHub Pages, the public PeerJS server and ntfy.sh until the owner approves the new setup (`docs/INFRASTRUCTURE_DEPLOYMENT.md`). **Verified on devices: no** (device test 15).
+
+What changes on the live site if this is merged as it is (GitHub Pages, no services):
+- **Phone, Settings › Locked-phone alerts:** a note says ntfy alerts may not arrive and to keep the phone unlocked with Lullo open. Found this phase (F36): since December 2026 ntfy.sh refuses messages sent from web pages (HTTP 403 for any browser `Origin`), so locked-phone alerts from the live nursery have stopped arriving. The fix needs a server, which this phase builds.
+- **Every device:** reconnection attempts to the signalling server are spaced at least 2.5 s apart. Each failed attempt fired two retries, so a refusing server saw attempts multiply.
+- **Every device:** reads `lullo-config.json` (no services named in the GitHub Pages copy: nothing else changes). A config may also name a new address (`moved`): the page then shows "Lullo has a new address" with the steps, at most once a day, never a redirect.
+
+What a deployment with Lullo's own services adds (all opt-in by config, `docs/INFRASTRUCTURE_ARCHITECTURE.md`):
+- **Private signalling** (`services/`): PeerJS-compatible, a one-use signed token per connection (same device key as pairing), the nursery's room address bound to its key (another key can't take it), origin checks, per-address and per-connection limits, lockout after repeated bad tokens, idle cleanup, graceful shutdown. Live sessions keep running peer to peer while it restarts.
+- **Relay (TURN):** short-lived credentials from the service (coturn REST or Cloudflare TURN), renewed at half their life; direct first, relay as fallback; production coturn config refuses private and loopback addresses and caps each relay at 1.5 Mbit/s.
+- **Alerts:** Web Push (VAPID, RFC 8291) and ntfy topics published by the server. Crying, fussing (opt-in), "can't reach the nursery" (fires once if the nursery's 3-minute watch isn't renewed), care and routine reminders, test. The nursery names only the kind of alert; the server owns the texts. New messages: phone → nursery `wcap {ch,c,f}` (`NEED` push), nursery → phone `nst {at,nt,wp,rcv,test}`. The phone shows "accepted by the push service" separately from "shown on this phone" (a receipt from `sw.js`). Subscriptions are revoked when turned off or when the phone is removed, expire 90 days after last use, and are deduplicated per event.
+- **Headers** for a host that can send them (`_headers` from `tools/build-site.py`, Caddy): CSP with `frame-ancestors 'self'`, HSTS, nosniff, Referrer-Policy, Permissions-Policy, COOP, CORP.
+- **Tools:** `tools/build-site.py`, `tools/serve-site.py`, `tools/check-deploy.py`, `services/bin/lullo-keys.js`, `services/tools/load.js`; `deploy/` (Docker Compose for production and local development, Caddy, coturn); `.github/workflows/deploy-site.yml` (manual, Cloudflare Pages, skipped until configured); Dependabot config.
+
+Bugs found and fixed while testing (none on the live site):
+- After the private services restarted, a nursery never got back: PeerJS clears its id while disconnected, so the token was signed for "null", and the doubled retries grew to about 60 attempts a second. Fixed (`reconn`), tested in `outage`.
+- The per-address lockout after bad tokens never engaged. Fixed, unit-tested.
+- Alert subscriptions expired 90 days after creation even while in use. Now 90 days after last use.
+- The server could exceed ntfy.sh's anonymous limit (about 250 messages a day per sending address, and the server is one address for everyone): capped at 240 a day by default (`NTFY_MAX_PER_DAY`).
+
+Tests: `bash tests/run.sh infra` (services unit tests, then 7 browser groups against real local services and coturn); local load test with 10,002 signalling connections; full results in `docs/PHASE_9_TEST_RESULTS.md`.
+
 ## 2026.12.16-4: Phase 8 Advanced monitoring, release version
 
 Everything in `2026.12.13-2` below, plus the changes in this section (`2026.12.16-1` to `-3` were intermediate builds on the branch).
@@ -13,6 +37,7 @@ Everything in `2026.12.13-2` below, plus the changes in this section (`2026.12.1
 - Before the merge, on `2026.12.16-4`: full regression 656/656, cross-browser 230/230, endurance 60.1 min with 3 phones 13/13, All cameras endurance 30.1 min with 3 cameras 17/17, performance unchanged (`docs/PERFORMANCE_REPORT.md`).
 - **Verified on devices: no.** Device test 14 (14.1–14.16) and tests 1–13 are NOT VERIFIED.
 - Still open: branch protection for `main` is blocked on the owner (`docs/BRANCH_PROTECTION.md`); F34 is an engine issue in Playwright's WebKit, mitigated by `rv`.
+- Release record: pull request [jaimeew7675-boop/lullo#11](https://github.com/jaimeew7675-boop/lullo/pull/11), merged as `9580e67`; `tests`, release check and Pages deploy on `9580e67` all green.
 
 - **Fixed: a phone could show "Quiet" while the nursery was fussing or crying (phones, all versions before this one; F35).**
   - The nursery sends its current state right after accepting the phone. If it arrived while the phone was still checking the nursery's signature, the phone dropped it and showed Quiet until the state next changed.

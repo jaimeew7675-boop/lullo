@@ -1,19 +1,21 @@
-# Weekly update proposals for the test tools and the pinned GitHub Actions.
-# The app's own libraries are vendored in vendor/; update those by hand (see docs/RELEASE_CHECKLIST.md).
+# Dependabot version updates (security updates are a repository setting: docs/BRANCH_PROTECTION.md).
+# Every update arrives as a pull request and passes the same checks and review as any other change.
 version: 2
 updates:
   - package-ecosystem: npm
     directory: /
-    schedule:
-      interval: weekly
-    # peerjs and qrcode-generator are only here so CI can compare them byte-for-byte with vendor/.
-    # A major version needs a hand update of vendor/, the integrity hashes and the SBOM, so it is not proposed automatically.
-    ignore:
-      - dependency-name: peerjs
-        update-types: ["version-update:semver-major"]
-      - dependency-name: qrcode-generator
-        update-types: ["version-update:semver-major"]
+    schedule: { interval: weekly }
+    open-pull-requests-limit: 5
+  - package-ecosystem: npm
+    directory: /services
+    schedule: { interval: weekly }
+    open-pull-requests-limit: 5
   - package-ecosystem: github-actions
     directory: /
-    schedule:
-      interval: weekly
+    schedule: { interval: weekly }
+  - package-ecosystem: docker
+    directory: /services
+    schedule: { interval: weekly }
+  - package-ecosystem: docker-compose
+    directory: /deploy
+    schedule: { interval: weekly }

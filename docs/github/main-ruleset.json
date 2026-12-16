@@ -44,6 +44,10 @@
           {
             "context": "Cross-browser (Firefox, WebKit, Edge)",
             "integration_id": 15368
+          },
+          {
+            "context": "Private infrastructure (signalling, relay, alerts, outages, migration)",
+            "integration_id": 15368
           }
         ]
       }

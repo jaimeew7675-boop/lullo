@@ -3,7 +3,7 @@
 Version `2026.12.16-4` (reviewed as `2026.12.13-2`), built on `2026.12.11-2` (`main` at `ffdc327`, the live version), branch `claude/hopeful-fermat-mfir96`.
 
 - **Implemented:** everything below, in a pull request for the owner's review.
-- **Released:** yes, on 16 December 2026, with the owner's approval: jaimeew7675-boop/lullo#10, squash-merged as `b90dd21`. The live site serves `2026.12.16-4` (`curl`, 09:26 UTC). Release check workflow on the merge commit: green. Live test against the live site: 7/7. Record: `CHANGELOG.md`.
+- **Released:** yes, on 16 December 2026, with the owner's approval: jaimeew7675-boop/lullo#10, squash-merged as `b90dd21`. The live site serves `2026.12.16-4` (`curl`, 09:26 UTC). Release check workflow on the merge commit: green. Live test against the live site: 7/7. Record: `CHANGELOG.md`. The release record (jaimeew7675-boop/lullo#11) was merged as `9580e67`; `tests`, release check and Pages deploy on it all green.
 - **Verified on physical devices:** no. Device test 14 (Phase 8) and tests 1–13 from earlier phases are all NOT VERIFIED.
 - **Branch protection for `main`:** prepared and checked, but **blocked on the owner** (see "Production branch protection").
 

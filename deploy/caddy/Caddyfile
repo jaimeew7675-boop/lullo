@@ -1,0 +1,28 @@
+# HTTPS in front of Lullo's services (and, optionally, the built site). Certificates from Let's Encrypt.
+{
+	email {$ACME_EMAIL}
+	servers {
+		protocols h1 h2 h3
+	}
+}
+
+{$API_HOST} {
+	encode zstd gzip
+	header {
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		-Server
+	}
+	# no access log: requests would show device ids in WebSocket URLs (the services log only hashed references)
+	reverse_proxy lullo-services:8787 {
+		header_up X-Forwarded-For {remote_host}
+	}
+}
+
+# Optional: serve the site from this server instead of Cloudflare Pages. Build it with
+#   python3 tools/build-site.py deploy/site --env production --api https://API_HOST --signal wss://API_HOST/signal/ --ice --push --ntfy
+# and set SITE_HOST. The build writes headers.caddy with the same headers as _headers on Cloudflare.
+{$SITE_HOST:site.invalid} {
+	root * /srv/site
+	import /srv/site/headers.caddy
+	file_server
+}

@@ -12,7 +12,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%2315111b'/%3E%3Cpath d='M40 12a22 22 0 1 0 14 34A18 18 0 0 1 40 12z' fill='%23ffb385'/%3E%3C/svg%3E">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-c7Vqu0xnay2V50ik47wZJgV0/adQy7xvhYUfIDmtLjk='; style-src 'self' 'sha256-lFmEmDLiOJwnsua2XRKGIf8I5XyDohTPMl8g2Vjrywo='; font-src 'self'; frame-src 'self'; worker-src 'none'; manifest-src 'self'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self' https://0.peerjs.com wss://0.peerjs.com https://ntfy.sh http://127.0.0.1:* ws://127.0.0.1:* http://localhost:* ws://localhost:*; object-src 'none'; base-uri 'none'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-bMnhQCbIZTyXQNFJcTDd7tVod62+x6VxwzizzN/XSHE='; style-src 'self' 'sha256-lFmEmDLiOJwnsua2XRKGIf8I5XyDohTPMl8g2Vjrywo='; font-src 'self'; frame-src 'self'; worker-src 'none'; manifest-src 'self'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self' https://0.peerjs.com wss://0.peerjs.com https://ntfy.sh http://127.0.0.1:* ws://127.0.0.1:* http://localhost:* ws://localhost:*; object-src 'none'; base-uri 'none'; form-action 'self'">
 <title>Lullo Baby Monitor</title>
 <meta name="description" content="A private baby monitor for the devices you already own: live video and sound, cry alerts, soothing sounds and a shared care log. No account, nothing recorded. Not a medical device.">
 <meta property="og:type" content="website">
@@ -1117,6 +1117,14 @@ body.gnight .gst{font-size:1.25rem}
        <p class="mt8 small" id="pushStat"></p>
        <p class="mt8 small">The nursery sends “Crying in the nursery” to ntfy.sh, which passes it to your phone. ntfy never sees video or sound. Keep the topic private: anyone with it can read the alerts.</p>
       </div>
+      <p class="note mt8" id="ntfyNote"><svg class="ic" aria-hidden="true"><use href="#i-help"/></svg><span><b>ntfy alerts may not arrive.</b> Since December 2026 ntfy.sh refuses alerts sent straight from web pages, and this copy of Lullo has no alert service of its own yet. Keep this phone unlocked with Lullo open at night, and use Send a test to check.</span></p>
+      <div id="wpBox" hidden>
+       <div class="set" id="wpRow"><div><b>Lullo notifications</b><p class="sub" id="wpSub">Off.</p></div><button class="sw" id="wpSw" role="switch" aria-checked="false" aria-label="Lullo notifications"></button></div>
+       <div class="set"><div><b>Also for fussing</b><p class="sub">A gentler alert when fussing starts, at most every 10 minutes.</p></div><button class="sw" id="fussSw" role="switch" aria-checked="false" aria-label="Alerts for fussing"></button></div>
+       <div class="row"><button class="btn" id="wpTest">Send a test</button></div>
+       <p class="mt8 small" id="wpStat" aria-live="polite"></p>
+       <p class="mt8 small">Alerts go through Lullo’s own alert service, which sends only the alert’s words (such as “Crying in the nursery”), never video, sound or names. If the nursery goes silent for 3 minutes while monitoring, it sends “Lullo can’t reach the nursery”. Delivery to a locked phone is never guaranteed: Lullo is not a medical device and does not replace adult supervision.</p>
+      </div>
       <details class="mt8 adv"><summary>Troubleshooting and limits</summary><ul class="tips"><li>Alerts come from the nursery, so it must be on and online.</li><li>Lullo can only see that ntfy accepted an alert, not that it reached your phone. Send a test after setting up.</li><li>In ntfy, allow notifications and set the topic to make a sound.</li><li>Alerts are sent for crying, at most once a minute, and to everyone after 3 minutes of crying.</li></ul></details>
      </div>
     </div>
@@ -1269,6 +1277,7 @@ body.gnight .gst{font-size:1.25rem}
 <dialog id="cpick" class="sheet" aria-labelledby="cpickT"><h3 id="cpickT">Log</h3><div class="pks" id="cpickL"></div><div class="row"><button class="btn" id="cpickX">Cancel</button></div></dialog>
 <div id="report" aria-hidden="true"></div>
 <audio id="talkA" playsinline autoplay muted></audio>
+<dialog id="movedD" aria-labelledby="movedT"><h3 id="movedT">Lullo has a new address</h3><p class="sub">Lullo now runs at <a id="movedA" rel="noopener noreferrer" target="_blank"></a>. Devices have to be set up there again: the two addresses can't share pairings or keys.</p><ol class="small mt6"><li>On the nursery, open the dashboard and tap Back up to save the care history.</li><li>Open the new address on the nursery, set it up, and tap Restore.</li><li>Invite each phone again from the new nursery.</li></ol><p class="small mt6">This copy keeps working until you move. Lullo is not a medical device and does not monitor breathing.</p><div class="row"><button class="btn" id="movedX">Not now</button></div></dialog>
 <button id="upd" hidden>A new version of Lullo is ready · Tap to update</button>
 <div id="toast" role="status" aria-live="polite"></div>
 
@@ -1333,7 +1342,54 @@ const store={get(k,d){try{const v=localStorage.getItem(kOf(k));return v==null?d:
 const LOCAL=['localhost','127.0.0.1'].includes(location.hostname),PEER=LOCAL?P.get('peer'):null;
 /* optional own relay (TURN), saved on this device; added to PeerJS's default STUN/TURN list */
 const iceCfg=()=>{const t=store.get('turn',null);if(!t||typeof t.u!=='string'||!/^turns?:\S+$/.test(t.u))return null;const base=(window.peerjs&&peerjs.util&&peerjs.util.defaultConfig&&peerjs.util.defaultConfig.iceServers)||[];return{iceServers:[...base,{urls:t.u,username:String(t.n||''),credential:String(t.p||'')}],sdpSemantics:'unified-plan'}};
-const peerCfg=()=>{const o={debug:1},ic=iceCfg();if(ic)o.config=ic;if(PEER){const[h,p]=PEER.split(':');Object.assign(o,{host:h,port:+p||9000,path:'/',secure:P.get('ps')==='1'})}return o};
+const peerCfg=id=>{const o={debug:1},ic=iceCfg();if(ic)o.config=ic;if(PEER){const[h,p]=PEER.split(':');Object.assign(o,{host:h,port:+p||9000,path:'/',secure:P.get('ps')==='1'})}
+ else if(INFRA&&INFRA.signal){Object.assign(o,INFRA.signal,{key:'lullo',token:SIGTOK.get(id)||'none',lid:id});SIGTOK.delete(id)}
+ if(INFRA&&INFRA.ice&&ICE.s)o.config={iceServers:iceList(),sdpSemantics:'unified-plan'};return o};
+/* Phase 9: optional private infrastructure (docs/INFRASTRUCTURE_ARCHITECTURE.md). A deployment that runs Lullo's own services
+   serves lullo-config.json next to this page; without it (GitHub Pages today) none of this changes how Lullo works.
+   The config only names the services; they never see video, sound, care data or pairing secrets. */
+let INFRA=null,INFRA_DONE=false;const CAPRE=/^[A-Za-z0-9_-]{16}\.[A-Za-z0-9_-]{32}$/;const SIGTOK=new Map(),ICE={s:null,ref:0,exp:0,relay:false};
+const vInfra=j=>{if(!j||typeof j!=='object'||j.v!==1)return null;
+ const okO=u=>typeof u==='string'&&u.length<120&&(/^https:\/\/[a-z0-9.-]+(:\d{1,5})?$/i.test(u)||LOCAL&&/^http:\/\/(127\.0\.0\.1|localhost)(:\d{1,5})?$/.test(u));
+ if(!okO(j.api))return null;let s=null;
+ if(typeof j.signal==='string'&&j.signal.length<160)try{const u=new URL(j.signal);if((u.protocol==='wss:'||LOCAL&&u.protocol==='ws:'&&['127.0.0.1','localhost'].includes(u.hostname))&&/^\/[\w/-]*\/$/.test(u.pathname)&&!u.search&&!u.username)s={host:u.hostname,port:+u.port||(u.protocol==='wss:'?443:80),path:u.pathname,secure:u.protocol==='wss:'}}catch(e){}
+ return{api:j.api,signal:s,ice:j.ice===true,push:j.push===true,ntfy:j.ntfy===true,env:['development','staging','production'].includes(j.env)?j.env:''}};
+const infraP=(async()=>{let raw=null;
+ if(!PEER)try{const r=await Promise.race([fetch('lullo-config.json',{cache:'no-store',credentials:'omit'}),new Promise((_,no)=>setTimeout(()=>no(0),4000))]);
+  if(r.status===404)store.set('infra',null);else if(r.ok){raw=await r.json();if(vInfra(raw))store.set('infra',raw)}else raw=store.get('infra',null)}catch(e){raw=store.get('infra',null)}
+ INFRA=vInfra(raw);INFRA_DONE=true;try{movedNote(raw&&raw.moved)}catch(e){}return INFRA})();
+/* a copy that has moved can say so in its config ("moved": "https://new.example/"): a note with the steps, at most once a day, never a redirect */
+function movedNote(u){if(TILE||typeof u!=='string'||u.length>200)return;let x;try{x=new URL(u)}catch(e){return}if(x.protocol!=='https:'||x.username||x.password||x.origin===location.origin)return;
+ if(Date.now()-store.get('movedAt',0)<864e5)return;const a=$('#movedA');a.href=x.href;a.textContent=x.host+(x.pathname==='/'?'':x.pathname);const d=$('#movedD');if(!d.open)d.showModal()}
+$('#movedX').onclick=()=>{store.set('movedAt',Date.now());$('#movedD').close()};
+/* a signed request for Lullo's services, made with this device's key (same key as pairing; nothing else is sent) */
+async function svcTok(purpose,subject){const k=await myKey(),ts=String(Date.now());return '1.'+ts+'.'+k.pub+'.'+await sign('lullo-svc-1|'+purpose+'|'+INFRA.api+'|'+subject+'|'+ts)}
+const bodyHash=async s=>b64u(await crypto.subtle.digest('SHA-256',te.encode(s)));
+async function svcPost(path,body,auth){const s=body==null?'':JSON.stringify(body),h={'content-type':'application/json'};
+ if(auth)h.authorization='Lullo '+await svcTok(auth,auth==='push-del'?body.sid:auth==='ice'?'':await bodyHash(s));
+ const ctl=new AbortController(),t=setTimeout(()=>ctl.abort(),10000);
+ try{const r=await fetch(INFRA.api+path,{method:'POST',headers:h,body:s,signal:ctl.signal,credentials:'omit',referrerPolicy:'no-referrer'});let j=null;try{j=await r.json()}catch(e){}return{status:r.status,j}}
+ catch(e){return{status:0,j:null}}finally{clearTimeout(t)}}
+/* relay (TURN) credentials from the service: short-lived, fetched with a signed request, renewed at half their life.
+   A live call keeps its relay; new connections use the fresh credentials */
+const vIce=s=>s&&typeof s==='object'&&(Array.isArray(s.urls)?s.urls:[s.urls]).every(u=>typeof u==='string'&&u.length<200&&/^(stun|turns?):[^\s]+$/.test(u))&&(s.username==null||typeof s.username==='string'&&s.username.length<300)&&(s.credential==null||typeof s.credential==='string'&&s.credential.length<300);
+async function iceFetch(force){if(!INFRA||!INFRA.ice)return null;if(ICE.s&&!force&&Date.now()<ICE.ref)return ICE.s;
+ const r=await svcPost('/v1/ice',null,'ice');
+ if(r.status===200&&r.j&&Array.isArray(r.j.iceServers)&&r.j.iceServers.length<=8&&r.j.iceServers.every(vIce)){const ttl=Math.max(60,Math.min(172800,+r.j.ttl||600));ICE.s=r.j.iceServers;ICE.relay=!!r.j.relay;ICE.ref=Date.now()+ttl*500;ICE.exp=Date.now()+ttl*1000;
+  for(const pr of[N.peer,C.peer])if(pr&&!pr.destroyed&&pr.options&&pr.options.config)pr.options.config.iceServers=iceList()}
+ return ICE.s}
+const iceList=()=>{const l=[...(ICE.s||[])],c=store.get('turn',null)&&iceCfg();if(c)l.push(c.iceServers[c.iceServers.length-1]);return l};
+setInterval(()=>{if(INFRA&&INFRA.ice&&ICE.s&&Date.now()>ICE.ref)iceFetch(true)},60000);
+/* run fn once the services (if any) are ready: relay credentials fetched and a fresh one-use signalling token signed for this id */
+function viaInfra(id,fn){if(INFRA_DONE&&!INFRA)return fn();infraP.then(async()=>{if(INFRA){if(INFRA.ice)await iceFetch().catch(()=>{});if(INFRA.signal)try{SIGTOK.set(id,await svcTok('signal',id))}catch(e){}}fn()})}
+/* PeerJS reconnects with the token it started with; the private server accepts each token once, so sign a new one first */
+function reconn(pr){const w=(pr.__rcAt||0)+2500-Date.now();
+ /* one attempt per 2.5 s per Peer: each failed attempt fires both 'error' and 'disconnected', and both handlers retry, so without this a refusing server sees attempts multiply */
+ if(w>0){if(!pr.__rcT)pr.__rcT=setTimeout(()=>{pr.__rcT=0;if(!pr.destroyed&&pr.disconnected)try{reconn(pr)}catch(e){}},w);return}pr.__rcAt=Date.now();
+ if(!(INFRA&&INFRA.signal))return pr.reconnect();
+ /* PeerJS clears pr.id while disconnected: sign for the id this Peer was made with */
+ svcTok('signal',pr.options.lid||pr.id).then(t=>{if(pr.destroyed||!pr.disconnected)return;pr.options.token=t;try{pr.reconnect()}catch(e){}}).catch(()=>{})}
+const sigWhere=()=>PEER?'Local test server':INFRA&&INFRA.signal?'Lullo’s own server ('+INFRA.signal.host+')':'Public PeerJS server';
 const extra=()=>PEER?'&peer='+encodeURIComponent(PEER)+(P.get('ps')?'&ps='+encodeURIComponent(P.get('ps')):''):'';
 /* the query a page keeps when it rewrites its own address: test server, camera slot, tile */
 const qsKeep=()=>{const q=extra()+(SLOT>1?'&slot='+SLOT:'')+(TILE?'&tile=1':'');return q?'?'+q.slice(1):''};
@@ -1476,8 +1532,10 @@ function drift(){const S=[60,62,64,67,69,72,74,76,79],o=[];let i=4;for(let j=0;j
 function chime(kind){const a=ac();if(!a)return;const t=a.currentTime+.03;(kind==='lost'?[[79,0],[74,.25],[67,.5]]:kind==='move'?[[72,0],[79,.3]]:[[76,0],[83,.2],[76,.6],[83,.8]]).forEach(([m,o])=>note(m,t+o,.6,master,kind==='move'?.25:.45))}
 
 /* ================= NURSERY (iPad, tablet or computer) ================= */
-const N=Object.assign({sens:60,vol:40,timer:30,light:{c:'peach',b:0},auto:false,camId:null,micId:null,duty:null,dutyName:'',push:{}},store.get('n',{}),{cams:[],code:null,peer:null,stream:null,an:null,parents:new Map(),st:'quiet',since:Date.now(),started:Date.now(),events:recent(store.get('ev',[]),DAY).slice(-300),moves:recent(store.get('mv',[]),DAY),lastPush:0,cryAll:false,floor:.15,lv:[],vr:[],hi:0,mid:0,low:0,muteUntil:0,play:null,running:false,link:''});
+const N=Object.assign({sens:60,vol:40,timer:30,light:{c:'peach',b:0},auto:false,camId:null,micId:null,duty:null,dutyName:'',push:{},caps:{}},store.get('n',{}),{cams:[],code:null,peer:null,stream:null,an:null,parents:new Map(),st:'quiet',since:Date.now(),started:Date.now(),events:recent(store.get('ev',[]),DAY).slice(-300),moves:recent(store.get('mv',[]),DAY),lastPush:0,cryAll:false,floor:.15,lv:[],vr:[],hi:0,mid:0,low:0,muteUntil:0,play:null,running:false,link:''});
 if(!N.push||typeof N.push!=='object'||Array.isArray(N.push))N.push={};
+/* Phase 9 alert-service capabilities per device id: {nt,wp,f}; anything malformed is dropped */
+{const c={};if(N.caps&&typeof N.caps==='object'&&!Array.isArray(N.caps))for(const[id,v]of Object.entries(N.caps))if(RE.id.test(id)&&v&&typeof v==='object'){const o={f:v.f===true};for(const ch of['nt','wp'])if(typeof v[ch]==='string'&&CAPRE.test(v[ch]))o[ch]=v[ch];if(o.nt||o.wp)c[id]=o}N.caps=c}
 /* paired devices, keyed by public-key id: {pk,name,role,exp,added,last} */
 N.devs=(()=>{const d=store.get('devs',{}),o={};if(isObj(d))for(const[id,v]of Object.entries(d))if(RE.id.test(id)&&isObj(v)&&RE.pk.test(v.pk)&&own(ROLES,v.role))o[id]={pk:v.pk,name:String(v.name||'Phone').slice(0,24),role:v.role,exp:+v.exp||0,added:+v.added||0,last:+v.last||0};return o})();
 N.invites=[];N.fails=[];N.lockUntil=0;N.pushSt={};N.ptAt={};N.ptLog=[];
@@ -1488,7 +1546,7 @@ for(const id of Object.keys(N.push))if(!own(N.devs,id)||!RE.topic.test(N.push[id
 if(N.duty&&!own(N.devs,N.duty)){N.duty=null;N.dutyName=''}
 const saveDevs=()=>store.set('devs',N.devs);
 if(N.events.length&&N.events[N.events.length-1].st!=='quiet')N.events.push({t:Date.now(),st:'quiet'});
-const saveN=()=>store.set('n',{sens:N.sens,vol:N.vol,timer:N.timer,light:N.light,auto:N.auto,camId:N.camId,micId:N.micId,duty:N.duty,dutyName:N.dutyName,push:N.push});
+const saveN=()=>store.set('n',{sens:N.sens,vol:N.vol,timer:N.timer,light:N.light,auto:N.auto,camId:N.camId,micId:N.micId,duty:N.duty,dutyName:N.dutyName,push:N.push,caps:N.caps});
 const vidC=id=>Object.assign(id?{deviceId:{exact:id}}:{facingMode:'user'},{width:{ideal:1280},height:{ideal:720},frameRate:{ideal:24}});
 const audC=id=>Object.assign(id?{deviceId:{exact:id}}:{},{echoCancellation:true,noiseSuppression:true,autoGainControl:false});
 const nStatus=t=>{$('#nMsg').textContent=t};
@@ -1604,8 +1662,35 @@ function ntfyPost(id,msg,prio,test,tries=0){if(!own(N.push,id))return;const topi
  const done=ok=>{if(N.push[id]!==topic)return;N.pushSt[id]={at:Date.now(),ok,test:!!test};const p=authed().find(q=>q.id===id);if(p)try{p.conn.send(info(p))}catch(e){}
   if(!ok&&!test&&tries<1)setTimeout(()=>{if(N.push[id]===topic)ntfyPost(id,msg,prio,test,tries+1)},15000)};
  try{fetch(NTFY,{method:'POST',body:JSON.stringify({topic,title:'Lullo',message:msg,priority:prio,tags:['baby']})}).then(r=>done(r.ok)).catch(()=>done(false))}catch(e){done(false)}}
-function sendPush(msg,all){const t=Date.now();if(!all&&t-N.lastPush<60000)return;N.lastPush=t;const d=dutyEff(),ids=!all&&d?[d]:Object.keys(N.push);for(const id of ids)ntfyPost(id,msg,5,false)}
-function setSt(st){if(N.st===st)return;const t=Date.now(),prev=N.st;N.st=st;try{epTrack(prev,st,t)}catch(e){}N.since=t;N.events.push({t,st});if(N.events.length>300)N.events.shift();store.set('ev',N.events);if(st==='cry'){N.cryAll=false;sendPush('Crying in the nursery',false)}broadcast({t:'st',st,since:t},'view');renderN()}
+function sendPush(kind,all,txt){const t=Date.now();if(!all&&t-N.lastPush<60000)return;N.lastPush=t;const d=dutyEff(),ids=!all&&d?[d]:[...new Set([...Object.keys(N.push),...Object.keys(N.caps)])];for(const id of ids)alertTo(id,kind,false,txt)}
+/* Phase 9: alerts through Lullo's own alert service (docs/NOTIFICATIONS.md): Web Push, and ntfy topics published by the
+   server (ntfy.sh refuses alerts sent from web pages). A phone gives the nursery a capability for its own subscription
+   (wcap); the nursery names only the kind of alert and an event id, never any text. Kept per device id, never sent to other phones. */
+const KTXT={cry:'Crying in the nursery',fuss:'Fussing in the nursery',rem:'Care reminder from Lullo. Open Lullo to see it.',rtn:'Routine reminder from Lullo. Open Lullo to see it.',test:'Test alert from your nursery: locked-phone alerts are set up.'};
+function alertTo(id,kind,test,txt){const cp=INFRA&&own(N.caps,id)?N.caps[id]:null;
+ if(cp&&(cp.nt||cp.wp))return svcAlert(id,cp,kind,!!test,'a'+Date.now().toString(36)+rcode(4).toLowerCase(),0);
+ if(kind!=='fuss')ntfyPost(id,txt||KTXT[kind],kind==='cry'?5:kind==='test'?4:3,!!test)}
+const sendNst=(id,m)=>{for(const p of authed())if(p.id===id&&p.wcap)try{p.conn.send(Object.assign({t:'nst'},m))}catch(e){}};
+async function svcAlert(id,cp,kind,test,e,tries){const res={nt:'',wp:''};
+ for(const ch of['nt','wp'])if(cp[ch]){const r=await svcPost('/v1/push/send',{cap:cp[ch],k:kind,e});res[ch]=r.status===200&&r.j&&/^[a-z]{1,10}$/.test(r.j.r)?r.j.r:r.status===404?'unknown':r.status===429?'limited':'failed';
+  /* the service says this subscription has ended: forget it (the phone sees why in its status) */
+  if(['gone','unknown','expired'].includes(res[ch])&&own(N.caps,id)&&N.caps[id][ch]===cp[ch]){delete N.caps[id][ch];if(!N.caps[id].nt&&!N.caps[id].wp)delete N.caps[id];saveN()}}
+ const ok=[res.nt,res.wp].some(v=>v==='accepted'||v==='duplicate'),t=Date.now();
+ N.pushSt[id]={at:t,ok,test};sendNst(id,{at:t,nt:res.nt,wp:res.wp,rcv:false,test});
+ const p=authed().find(q=>q.id===id);if(p)try{p.conn.send(info(p))}catch(x){}
+ if(!ok&&!test&&tries<1)setTimeout(()=>{if(own(N.caps,id))svcAlert(id,N.caps[id],kind,test,e,tries+1)},15000);
+ /* accepted by the push service is not the same as shown on the phone: the phone's service worker sends a receipt */
+ if(res.wp==='accepted'){let got=false;for(const ms of[6000,20000])setTimeout(async()=>{const c=!got&&own(N.caps,id)&&N.caps[id].wp;if(!c)return;const r=await svcPost('/v1/push/state',{cap:c,e});if(r.status===200&&r.j&&r.j.received===true&&!got){got=true;sendNst(id,{at:Date.now(),nt:res.nt,wp:'received',rcv:true,test})}},ms)}}
+/* fussing alerts, only for phones that asked for them, at most one per phone every 10 minutes */
+function fussAlert(){const t=Date.now();N.fussAt=N.fussAt||{};const d=dutyEff();for(const id of Object.keys(N.caps))if(N.caps[id].f&&(!d||d===id)&&t-(N.fussAt[id]||0)>600000){N.fussAt[id]=t;alertTo(id,'fuss',false)}}
+/* "Lullo can't reach the nursery": while monitoring, renew a 3-minute watch every minute; if renewals stop (power, network,
+   the page closed) the service sends the phone one alert. Turning the nursery off cancels it. One channel per phone. */
+function svcWatch(on){if(!INFRA)return Promise.resolve();const l=[];for(const id of Object.keys(N.caps)){const cp=N.caps[id],c=cp.wp||cp.nt;if(c)l.push(c)}
+ /* one request for all phones (at most 12 per request) */
+ const r=[];for(let i=0;i<l.length;i+=12)r.push(svcPost('/v1/push/watch',{caps:l.slice(i,i+12),s:on?180:0}));return Promise.all(r)}
+setInterval(()=>{if(N.running&&INFRA&&Object.keys(N.caps).length)svcWatch(true)},60000);
+function capsDrop(id){const cp=own(N.caps,id)?N.caps[id]:null;if(!cp)return Promise.resolve();delete N.caps[id];saveN();return INFRA?Promise.all(['nt','wp'].filter(ch=>cp[ch]).map(ch=>svcPost('/v1/push/unsub',{cap:cp[ch]}))):Promise.resolve()}
+function setSt(st){if(N.st===st)return;const t=Date.now(),prev=N.st;N.st=st;try{epTrack(prev,st,t)}catch(e){}N.since=t;N.events.push({t,st});if(N.events.length>300)N.events.shift();store.set('ev',N.events);if(st==='cry'){N.cryAll=false;sendPush('cry',false)}if(st==='fuss')fussAlert();broadcast({t:'st',st,since:t},'view');renderN()}
 function renderN(){const s=$('#nState');s.textContent=WORD[N.st];s.classList.toggle('cry',N.st==='cry');const A=authed(),n=A.length,phones=n+(n>1?' phones':' phone');$('#nPar').textContent=n?phones+' watching':'No phones yet';$('#nctlP').textContent=n?'Watching now: '+A.map(p=>p.name).join(', '):'No phones connected yet.';$('#nstat').textContent=`Still watching · ${n?phones+' connected':'no phones connected'} · tap for controls`}
 function applyGlow(){MV.mute=Date.now()+3000;document.documentElement.style.setProperty('--lc',own(LIGHTS,N.light.c)?LIGHTS[N.light.c]:LIGHTS.peach);$('#glow').style.opacity=(N.light.b/100*.9).toFixed(2);setRange($('#nbright'),N.light.b);$('#nbrV').textContent=$('#dbrV').textContent=N.light.b?N.light.b+'%':'Off';setRange($('#dbright'),N.light.b);$$('[data-nl]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.nl===N.light.c))}
 /* sounds on the nursery speaker */
@@ -1626,17 +1711,22 @@ function startSound(k,auto){if(!itemOf('sound',k)||!ac())return;const a=AC,out=n
 function startSong(k,auto){if(!itemOf('song',k)||!ac())return;const a=AC,out=newOut(auto),p={kind:'song',k,auto:!!auto,out,stops:[],end:N.timer?Date.now()+N.timer*MIN:0,t0:Date.now(),by:auto?'':N.playBy||''};N.playBy='';if(EP.cur)EP.cur.sd.add(k);N.play=p;
  const go=()=>{if(N.play!==p)return;const notes=k==='drift'?drift():MEL[k],beat=60/64;let t=a.currentTime+.1;for(let i=0;i<notes.length;i+=2){note(notes[i],t,notes[i+1]*beat,out);t+=notes[i+1]*beat}p.to=setTimeout(go,(t-a.currentTime+1.2)*1000)};go();broadcastInfo()}
 /* pairing and streaming */
-function startPeer(){if(N.peer){try{N.peer.destroy()}catch(e){}}if(typeof Peer==='undefined'){nStatus('Connection library missing. Reload when online.');return}const pr=new Peer(NID(N.code),peerCfg());N.peer=pr;setLink('Connecting','wait');
+function startPeer(){const id=NID(N.code);viaInfra(id,()=>{if(NID(N.code)===id)startPeerNow()})}
+function startPeerNow(){if(N.peer){try{N.peer.destroy()}catch(e){}}if(typeof Peer==='undefined'){nStatus('Connection library missing. Reload when online.');return}const pr=new Peer(NID(N.code),peerCfg(NID(N.code)));N.peer=pr;setLink('Connecting','wait');
  pr.on('open',()=>{if(N.peer!==pr)return;nStatus(N.micMsg||'');setLink('Ready to pair','ok');renderNHealth();for(const[id,p]of N.parents)if(p.dev&&!p.call&&authed().includes(p))callParent(id,p)});
  pr.on('connection',conn=>{if(N.peer===pr)onConn(conn)});
  pr.on('call',call=>{const p=N.parents.get(call.peer);if(!p||!can(p,'talk')){try{call.close()}catch(e){}return}
   if(p.tcall&&p.tcall!==call)try{p.tcall.close()}catch(e){}p.tcall=call;p.tok=false;p.tstream=null;call.answer();
   call.on('stream',st=>{p.tstream=st;routeTalk()});call.on('close',()=>{if(p.tcall===call){p.tcall=null;p.tok=false;p.tstream=null;routeTalk()}N.muteUntil=Date.now()+2000})});
- pr.on('disconnected',()=>{if(N.peer!==pr||pr.destroyed)return;setLink('Reconnecting','wait');setTimeout(()=>{if(N.peer===pr&&!pr.destroyed&&pr.disconnected){try{pr.reconnect()}catch(e){}}},3000)});
+ pr.on('disconnected',()=>{if(N.peer!==pr||pr.destroyed)return;setLink('Reconnecting','wait');setTimeout(()=>{if(N.peer===pr&&!pr.destroyed&&pr.disconnected){try{reconn(pr)}catch(e){}}},3000)});
  /* losing the signalling server must not end live sessions: PeerJS keeps its connections when it is only disconnected,
     so reconnect that same Peer; start a new one only if PeerJS destroyed it (first registration failed) */
- const again=ms=>setTimeout(()=>{if(N.peer!==pr)return;if(pr.destroyed)startPeer();else if(pr.disconnected){try{pr.reconnect()}catch(x){startPeer()}}},ms);
- pr.on('error',e=>{if(N.peer!==pr||e.type==='peer-unavailable')return;if(e.type==='unavailable-id'){nStatus('Waiting for an earlier session to release this code…');setLink('Waiting','wait');again(8000)}else if(['network','server-error','socket-error','socket-closed','disconnected'].includes(e.type)){nStatus(authed().length?'Can’t reach the pairing server. Phones already connected keep watching. Retrying…':'Offline. Retrying…');setLink('Offline','bad');again(5000)}})}
+ const again=ms=>setTimeout(()=>{if(N.peer!==pr)return;if(pr.destroyed)startPeer();else if(pr.disconnected){try{reconn(pr)}catch(x){startPeer()}}},ms);
+ pr.on('error',e=>{if(N.peer!==pr||e.type==='peer-unavailable')return;
+  /* Lullo's own signalling server binds a room address to the device key that first used it: if this device's key changed
+     (its storage was cleared), the old address can't be reclaimed, so take a new one (phones need new invites anyway) */
+  if(e.type==='server-error'&&/lullo-bound/.test(String(e.message))){nStatus('This room address belongs to another device key. Making a new one; phones need a new invite.');N.code=genCode();store.set('code',N.code);setTimeout(()=>{startPeer();newInvite()},500);return}
+  if(e.type==='unavailable-id'){nStatus('Waiting for an earlier session to release this code…');setLink('Waiting','wait');again(8000)}else if(['network','server-error','socket-error','socket-closed','disconnected'].includes(e.type)){nStatus(authed().length?'Can’t reach the pairing server. Phones already connected keep watching. Retrying…':'Offline. Retrying…');setLink('Offline','bad');again(5000)}})}
 /* talk-back plays only from an authenticated phone with talk permission, whose call matched the session, while it holds Talk (60 s at most) */
 function routeTalk(){const a=$('#talkA'),t=Date.now(),p=authed().find(q=>q.talk&&q.tok&&q.tstream&&can(q,'talk')&&t-q.talkAt<60000);if(p){if(a.srcObject!==p.tstream)a.srcObject=p.tstream;a.muted=false;a.play().catch(()=>{})}else{a.muted=true}}
 const MAXCONN=12,MAXUNAUTH=4,MAXPEND=3;
@@ -1961,10 +2051,10 @@ function cPurge(){if(!CS.ok)return;const now=Date.now(),ret=CS.meta.ret,ids=[],B
    locked-phone alerts get a notification that says only "Care reminder" (the reminder's text never leaves the house) */
 function cRemTick(){if(!CS.ok)return;const now=Date.now();CS.remLog=CS.remLog.filter(t=>now-t<HOUR);
  for(const r of CS.recs.values()){if(r.del||r.k!=='rem'||r.dn||r.sent||r.t>now||now-r.t>DAY)continue;
-  cCommit([Object.assign(copy(r),{sent:now})]).then(()=>{if(r.pu&&CS.remLog.length<12){CS.remLog.push(now);for(const id of Object.keys(N.push))if(bpFor(id).includes(bpOf(r)))ntfyPost(id,'Care reminder from Lullo. Open Lullo to see it.',3,false)}}).catch(()=>{})}
+  cCommit([Object.assign(copy(r),{sent:now})]).then(()=>{if(r.pu&&CS.remLog.length<12){CS.remLog.push(now);for(const id of new Set([...Object.keys(N.push),...Object.keys(N.caps)]))if(bpFor(id).includes(bpOf(r)))alertTo(id,'rem',false)}}).catch(()=>{})}
  /* routines: once a day at their time (within 30 minutes, so a nursery that was off doesn't remind hours late) */
  for(const r of CS.recs.values()){if(r.del||r.k!=='rtn'||r.on===false)continue;const due=rtnDue(r,now);if(!due||now<due||now-due>30*MIN||(r.ls&&r.ls>=due))continue;
-  cCommit([Object.assign(copy(r),{ls:now})]).then(()=>{if(r.pu&&CS.remLog.length<12){CS.remLog.push(now);for(const id of Object.keys(N.push))if(bpFor(id).includes(bpOf(r)))ntfyPost(id,'Routine reminder from Lullo. Open Lullo to see it.',3,false)}}).catch(()=>{})}}
+  cCommit([Object.assign(copy(r),{ls:now})]).then(()=>{if(r.pu&&CS.remLog.length<12){CS.remLog.push(now);for(const id of new Set([...Object.keys(N.push),...Object.keys(N.caps)]))if(bpFor(id).includes(bpOf(r)))alertTo(id,'rtn',false)}}).catch(()=>{})}}
 /* the care log as it was before Phase 6 (localStorage, feed / diaper / asleep / awake) becomes records once; the old copy is
    removed only after the new one is saved */
 async function cMigrate(){if(CS.meta.mig)return;const old=store.get('log',[]),L=(Array.isArray(old)?old:[]).filter(x=>isObj(x)&&vTs(x.t)&&['feed','diaper','sleep','wake'].includes(x.k)).sort((a,b)=>a.t-b.t);
@@ -2074,7 +2164,7 @@ const TO_N={auth:{v:vIn([1,2]),n:vStr(22,RE.nonce),pk:vStr(87,RE.pk),sig:vStr(86
  ping:{},name:{name:vName},q:{v:vIn(['low','high'])},qm:{m:vIn(QMS)},rv:{},mfp:{id:vStr(64,/^[\w-]+$/),l:vStr(220,RE.fp),r:vStr(220,RE.fp)},
  snd:{k:vIn(SOUNDS)},song:{k:vIn(SONGS)},stop:{},vol:{v:vInt(0,100)},timer:{v:vIn([0,15,30,60])},light:{c:vIn(Object.keys(LIGHTS)),b:vInt(0,100)},
  sens:{v:vInt(10,100)},auto:{v:vBool},flip:{},talk:{on:vBool},duty:{on:vBool},push:{topic:v=>v===null||vStr(32,RE.topic)(v)},
- ptest:{},log:{k:vIn(Object.keys(LOGK)),at:opt(vNum(0,4e12))},
+ ptest:{},wcap:{ch:vIn(['nt','wp']),c:v=>v===''||vStr(49,/^[A-Za-z0-9_-]{16}\.[A-Za-z0-9_-]{32}$/)(v),f:vBool},log:{k:vIn(Object.keys(LOGK)),at:opt(vNum(0,4e12))},
  csync:{ep:opt(vStr(12,REP)),seq:vInt(0,9e15)},cput:{op:vStr(16,ROP),r:v=>vRec(v,false),b:opt(vInt(1,9e15))},cdel:{op:vStr(16,ROP),id:vStr(16,RID)},
  ctmr:{op:vStr(16,ROP),id:vStr(16,RID),a:vIn(['pause','resume','switch','stop']),at:opt(vTs),s:opt(vIn(['L','R']))},
  cmilk:{op:vStr(16,ROP),id:vStr(16,RID),a:vIn(['use','discard','thaw','move']),ml:opt(vNum(.1,2000)),st:opt(vIn(['room','fridge','freezer'])),at:opt(vTs)},
@@ -2082,7 +2172,7 @@ const TO_N={auth:{v:vIn([1,2]),n:vStr(22,RE.nonce),pk:vStr(87,RE.pk),sig:vStr(86
  devs:{},approve:{rid:vStr(8,RE.code)},reject:{rid:vStr(8,RE.code)},revoke:{id:vStr(16,RE.id)},mkinv:{role:vIn(['owner','parent','viewer','temp'])},clearlog:{},
  prof:{id:vStr(8,BPRE)},pedit:{a:vIn(['add','ren','del']),id:opt(vStr(8,BPRE)),n:opt(vName)},pacc:{id:vStr(16,RE.id),pr:v=>v===null||(Array.isArray(v)&&v.length>=1&&v.length<=BPMAX&&v.every(k=>typeof k==='string'&&BPRE.test(k)))}};
 const NEED={ping:'view',name:'view',q:'view',qm:'view',rv:'view',mfp:'view',snd:'ctl',song:'ctl',stop:'ctl',vol:'ctl',timer:'ctl',light:'ctl',sens:'ctl',auto:'ctl',flip:'ctl',
- talk:'talk',duty:'duty',push:'push',ptest:'push',log:'log',unlog:'log',edlog:'log',
+ talk:'talk',duty:'duty',push:'push',ptest:'push',wcap:'push',log:'log',unlog:'log',edlog:'log',
  csync:'hist',cput:'log',cdel:'log',ctmr:'log',cmilk:'log',chack:'log',cfb:'log',cret:'manage',sactl:'manage',devs:'manage',approve:'manage',reject:'manage',revoke:'manage',mkinv:'manage',clearlog:'manage',prof:'hist',pedit:'manage',pacc:'manage'};
 function secNote(what){N.secLog=(N.secLog||[]).slice(-49);N.secLog.push({t:Date.now(),what})}
 async function onMsg(d,conn){const p=N.parents.get(conn.peer);if(!p||p.conn!==conn)return;
@@ -2121,9 +2211,9 @@ function approveReq(rid){const p=[...N.parents.values()].find(q=>q.pend&&q.pend.
  N.devs[p.id]={pk:p.pk,name:p.name,role,exp:hrs?Date.now()+hrs*HOUR:0,added:Date.now(),last:Date.now()};saveDevs();admit(p,N.devs[p.id])}
 function rejectReq(rid){const p=[...N.parents.values()].find(q=>q.pend&&q.pend.rid===rid);if(!p)return;secNote('request rejected');try{p.conn.send({t:'deny',why:'rejected'})}catch(e){}setTimeout(()=>dropParent(p.conn.peer,p.conn),300)}
 /* revocation takes effect at once: the device is forgotten, its alerts and duty are removed and any open session is closed */
-function removeDev(id){if(!own(N.devs,id))return;delete N.devs[id];delete N.push[id];delete N.pushSt[id];if(N.duty===id){N.duty=null;N.dutyName=''}saveDevs();saveN();
+function removeDev(id){if(!own(N.devs,id))return;delete N.devs[id];delete N.push[id];delete N.pushSt[id];capsDrop(id);if(N.duty===id){N.duty=null;N.dutyName=''}saveDevs();saveN();
  for(const q of[...N.parents.values()])if(q.id===id){try{q.conn.send({t:'deny',why:'removed'})}catch(e){}setTimeout(()=>dropParent(q.conn.peer,q.conn),300)}renderDevs();sendDevs()}
-function revokeAll(){for(const id of Object.keys(N.devs))delete N.devs[id];N.push={};N.pushSt={};N.ptAt={};N.duty=null;N.dutyName='';N.invites=[];saveDevs();saveN();
+function revokeAll(){for(const id of Object.keys(N.devs))delete N.devs[id];for(const id of Object.keys(N.caps))capsDrop(id);N.push={};N.pushSt={};N.ptAt={};N.duty=null;N.dutyName='';N.invites=[];saveDevs();saveN();
  for(const q of[...N.parents.values()]){try{q.conn.send({t:'deny',why:'removed'})}catch(e){}dropParent(q.conn.peer,q.conn)}
  N.code=genCode();store.set('code',N.code);startPeer();newInvite();renderDevs();renderPending()}
 function makeInvite(role){const r=own(ROLES,role)?role:role==='temp'?'parent':'parent';const x={tok:rcode(26),short:rcode(10),role:r,hrs:role==='temp'?TEMP_H:0,exp:Date.now()+INV_MS,used:false};
@@ -2145,7 +2235,9 @@ function cmd(d,p){switch(d.t){case 'ping':return;
   case 'duty':if(d.on){N.duty=p.id;N.dutyName=p.name}else if(N.duty===p.id){N.duty=null;N.dutyName=''}break;
   case 'push':if(d.topic!==N.push[p.id])delete N.pushSt[p.id];if(d.topic)N.push[p.id]=d.topic;else delete N.push[p.id];break;
   /* test alerts: one per 30 s per device (kept across reconnections) and at most 6 an hour for the whole nursery, so tests can't use up ntfy's allowance for real alerts */
-  case 'ptest':{const t=Date.now();N.ptLog=N.ptLog.filter(x=>t-x<3600000);if(!own(N.push,p.id)||t-(own(N.ptAt,p.id)?N.ptAt[p.id]:0)<30000||N.ptLog.length>=6)return;N.ptAt[p.id]=t;N.ptLog.push(t);ntfyPost(p.id,'Test alert from your nursery: locked-phone alerts are set up.',4,true);return}
+  case 'ptest':{const t=Date.now();N.ptLog=N.ptLog.filter(x=>t-x<3600000);if(!own(N.push,p.id)&&!(INFRA&&own(N.caps,p.id))||t-(own(N.ptAt,p.id)?N.ptAt[p.id]:0)<30000||N.ptLog.length>=6)return;N.ptAt[p.id]=t;N.ptLog.push(t);alertTo(p.id,'test',true);return}
+  /* Phase 9: this phone's alert-service capability (ch: nt = ntfy through the service, wp = Web Push; '' removes it) */
+  case 'wcap':{if(!INFRA)return;p.wcap=true;const cur=own(N.caps,p.id)?N.caps[p.id]:{},old=cur[d.ch];if(old&&old!==d.c)svcPost('/v1/push/unsub',{cap:old});if(d.c)cur[d.ch]=d.c;else delete cur[d.ch];cur.f=d.f;if(cur.nt||cur.wp)N.caps[p.id]=cur;else delete N.caps[p.id];saveN();if(N.running&&d.c)svcWatch(true);return}
   /* phones from before Phase 6 */
   case 'log':case 'edlog':case 'unlog':cLegacyCmd(p,d);return;
   /* care tracker (Phase 6): every change is acknowledged with cok, or refused with cno and the reason */
@@ -2226,7 +2318,7 @@ function nSecond(){const t=Date.now(),avg=N.lv.reduce((a,b)=>a+b,0)/N.lv.length,
  const micOk=micLive(),talking=authed().some(p=>p.talk);if(micOk&&t>N.muteUntil&&!talking){const s=detStep(N,avg,vr,cryT(),stirT());if(s)setSt(s)}
  /* sound analysis only describes; the decision above (and every alert) is made without it */
  if(SA.on)saSecond(t,micOk&&t>N.muteUntil&&!talking);
- if(N.st==='cry'&&!N.cryAll&&t-N.since>180000){N.cryAll=true;sendPush('Still crying after 3 minutes',true)}
+ if(N.st==='cry'&&!N.cryAll&&t-N.since>180000){N.cryAll=true;sendPush('cry',true,'Still crying after 3 minutes')}
  if(N.auto&&N.st==='cry'&&t-N.since>5000&&!N.play)startSound('shush',true);
  if(N.play&&N.play.auto&&N.st==='quiet'&&t-N.since>120000)stopPlay();
  if(N.play&&N.play.end&&t>N.play.end)stopPlay();
@@ -2261,7 +2353,7 @@ async function startMedia(){if(N.mediaTried)return;N.mediaTried=true;$('#nSkip')
 /* Resume: straight to the nursery screen (the tap on Resume is the gesture the browser needs for sound) */
 async function startNursery(){nStep('done');await prepNursery();await startMedia()}
 function goLive(){if(!N.running){N.running=true;setInterval(nLoop,100);setInterval(mvTick,500)}if(!N.peer)startPeer()}
-function stopNursery(){try{N.peer&&N.peer.destroy()}catch(e){}if(N.stream)N.stream.getTracks().forEach(t=>t.stop());location.replace(location.pathname+qsKeep())}
+async function stopNursery(){await Promise.race([svcWatch(false),new Promise(r=>setTimeout(r,2000))]).catch(()=>{});try{N.peer&&N.peer.destroy()}catch(e){}if(N.stream)N.stream.getTracks().forEach(t=>t.stop());location.replace(location.pathname+qsKeep())}
 $('#goN').onclick=()=>{store.set('role','nursery');show('nursery');$('#role').textContent='Nursery';nStep(1)};
 $('#allowCam').onclick=async()=>{const p=prepNursery();nStep(2);await p;await startMedia()};
 $('#nNext').onclick=()=>{const st=+N.step;if(st<4)nStep(st+1);else nStep('done')};
@@ -2284,7 +2376,8 @@ async function sndEval(url,o){o=o||{};const sr=48000,raw=await(await fetch(url))
  src.start();await oc.startRendering();return{out,ms:cost/Math.max(1,k)}}
 if(LOCAL)window.__lullo={setSt,OB,get ZM(){return ZM},zSet:(...a)=>zSet(...a),get VA(){return VA},get GR(){return GR},SLOT,camList:()=>camList(),qMode,get N(){return N},get C(){return C},get CS(){return CS},get PC(){return PC},get CF(){return{sleepStats,feedStats,dStats,addDays,sod,careCSV,milkGuide,cExpired}},authed:()=>authed(),
  get IN(){return{napEst,sleepIns,nightsIn,awakeWins,all:cAll,now:cnow,rtnCheck,dueN:()=>rtnDueList(cnow()).length}},
- SND:{evalClip:sndEval,get SA(){return SA},get SAR(){return SAR},get SAW(){return SAW},saCtl,saClassify}};
+ SND:{evalClip:sndEval,get SA(){return SA},get SAR(){return SAR},get SAW(){return SAW},saCtl,saClassify},
+ get INFRA(){return INFRA},ICE,iceFetch,svcWatch,stopNursery,removeDev,myKey:()=>myKey().then(k=>k.id)};
 /* camera and mic pickers: computers only (USB webcams). On an iPad or phone the parent's Camera button switches cameras. */
 if(MOBILE)$('.devs').hidden=true;
 $('#camSel').onchange=e=>setCam(e.target.value);
@@ -2306,7 +2399,7 @@ $('#nRes').onchange=async e=>{const f=e.target.files&&e.target.files[0];e.target
  if(!await ask('Restore care entries from this file?','Entries in the file are added for everyone paired with this nursery. Newer entries already here are kept.','Restore'))return;$('#nResT').textContent='Restoring…';$('#nResT').textContent=await cRestore(await f.text())};
 $('#offN').onclick=$('#nstop').onclick=async()=>{if(await ask('Turn off the nursery?','The camera and microphone stop and phones lose the picture.','Turn off',true))stopNursery()};
 $('#wipeN').onclick=async()=>{if(await ask('Delete all Lullo data on this device?','Pairing, phones list, care history, settings and keys are deleted. Phones will need new invites.','Delete everything',true))wipeAll()};
-async function wipeAll(){try{N.peer&&N.peer.destroy()}catch(e){}try{C.peer&&C.peer.destroy()}catch(e){}if(N.stream)N.stream.getTracks().forEach(t=>t.stop());if(C.mic)C.mic.getTracks().forEach(t=>t.stop());
+async function wipeAll(){await Promise.race([Promise.all([...Object.keys(N.caps).map(capsDrop),wpOff(true)]),new Promise(r=>setTimeout(r,4000))]).catch(()=>{});try{N.peer&&N.peer.destroy()}catch(e){}try{C.peer&&C.peer.destroy()}catch(e){}if(N.stream)N.stream.getTracks().forEach(t=>t.stop());if(C.mic)C.mic.getTracks().forEach(t=>t.stop());
  try{Object.keys(localStorage).filter(k=>k.startsWith(SK)&&(PREVIEW||!k.startsWith('lullo-preview-'))).forEach(k=>localStorage.removeItem(k))}catch(e){}try{sessionStorage.clear()}catch(e){}
  if(SLOT>1)camReg(SLOT,null);/* camera 1's Delete all data covers every camera on this device; another camera's covers only itself */
  for(const db of SLOT>1?[DBN]:[DBN,DBN+'-s2',DBN+'-s3',DBN+'-s4'])await new Promise(ok=>{try{const r=indexedDB.deleteDatabase(db);r.onsuccess=r.onerror=r.onblocked=()=>ok()}catch(e){ok()}});location.replace(location.pathname+qsKeep())}
@@ -2332,7 +2425,7 @@ const cleanLogs=a=>Array.isArray(a)?a.filter(x=>x&&typeof x.t==='number'&&own(LO
 const offDuty=()=>{const d=C.info&&C.info.duty;return!!d&&d!==C.me};
 const pcan=cap=>own(CAN,C.role)&&CAN[C.role].includes(cap);
 /* after the nursery proves who it is: send this phone's settings */
-function helloNursery(conn){PC.bpSup=false;PC.bpAsk=false;PC.cvSent=false;clearTimeout(PC.bpT);if(C.nameDirty){C.nameDirty=false;conn.send({t:'name',name:pname()})}if(PH.q==='low')conn.send({t:'q',v:'low'});if(pcan('push')&&store.get('ntfyOn',false)&&PH.topic)conn.send({t:'push',topic:PH.topic});if(pcan('manage'))conn.send({t:'devs'});
+function helloNursery(conn){setTimeout(capSend,0);PC.bpSup=false;PC.bpAsk=false;PC.cvSent=false;clearTimeout(PC.bpT);if(C.nameDirty){C.nameDirty=false;conn.send({t:'name',name:pname()})}if(PH.q==='low')conn.send({t:'q',v:'low'});if(pcan('push')&&store.get('ntfyOn',false)&&PH.topic)conn.send({t:'push',topic:PH.topic});if(pcan('manage'))conn.send({t:'devs'});
  /* care: ask for what changed since this phone's copy (or everything); a phone without history permission keeps no copy */
  /* first the nursery says which baby's history this phone gets (profs); an older nursery never does, so after 1.5 s the phone
     asks anyway, for the one history such a nursery has */
@@ -2347,7 +2440,7 @@ const FROM_N={chal:{v:vIn([1,2]),n:vStr(22,RE.nonce),pk:vStr(87,RE.pk)},wait:{},
  care:{ep:vStr(12,REP),seq:vInt(0,9e15),ret:vIn(RETS),now:vT,full:vBool,more:vBool,items:vArr(400)},cok:{op:vStr(16,ROP)},cno:{op:vStr(16,ROP),why:vStr(12,/^[a-z]+$/),r:opt(isObj)},
  mfp:{id:vStr(64,/^[\w-]+$/),l:vStr(220,RE.fp),r:vStr(220,RE.fp)},
  hb:{cam:vIn([0,1,2]),mic:vIn([0,1,2]),vis:vBool,bat:vNum(-1,100),chg:vBool},
- qi:{m:vIn(QMS),lv:vInt(0,2),why:vIn(['','loss','delay','bandwidth','cpu'])},ob:{v:vBool,k:vIn(['','dark','flat'])},
+ qi:{m:vIn(QMS),lv:vInt(0,2),why:vIn(['','loss','delay','bandwidth','cpu'])},nst:{at:vT,nt:vStr(10,/^[a-z]*$/),wp:vStr(10,/^[a-z]*$/),rcv:vBool,test:vBool},ob:{v:vBool,k:vIn(['','dark','flat'])},
  sai:{on:vBool,l:vIn(['off','quiet','learn','paused',...Object.keys(SLB)]),c:vInt(0,100),lr:vBool,md:vIn(['full','lite','paused']),sm:vBool},
  devs:{list:vArr(50),pend:vArr(10)},inv:{link:vStr(400),room:vStr(12,/^[A-Z0-9]{12}$/),short:vStr(10,RE.inv),exp:vT,role:vStr(8)},
  profs:{list:vArr(BPMAX),cur:vStr(8,BPRE),why:opt(vStr(8,/^[a-z]+$/))},pacl:{list:vArr(50)}};
@@ -2359,7 +2452,9 @@ const wstep=n=>['#ws1','#ws2','#ws3'].forEach((x,i)=>{$(x).className=i+1<n?'done
 const devName=()=>{const u=UA;return /iPhone/.test(u)?'iPhone':/Android/.test(u)?(/Mobile/.test(u)?'Android phone':'Android tablet'):IOS?'iPad':/Windows/.test(u)?'Windows PC':/Macintosh/.test(u)?'Mac':/CrOS/.test(u)?'Chromebook':'Computer'};
 function send(m,quiet){if(C.auth&&C.conn&&C.conn.open){try{C.conn.send(m);return true}catch(e){}}if(!quiet)toast('Not connected to the nursery right now');return false}
 function waitMsg(t){$('#pwaitT').textContent=t;$('#pwait').hidden=false}
-function openPeer(){clearTimeout(C.rt);C.lastTry=Date.now();if(typeof Peer==='undefined'){setLink('Offline','bad');return}try{C.peer&&C.peer.destroy()}catch(e){}const pr=new Peer(peerCfg());C.peer=pr;if(!C.ever)setLink('Connecting','wait');
+function openPeer(){clearTimeout(C.rt);C.lastTry=Date.now();const id=INFRA&&INFRA.signal?'p-'+rcode(20).toLowerCase():null;if(id||!INFRA_DONE){viaInfra(id||'',()=>{openPeerNow(INFRA&&INFRA.signal?id||'p-'+rcode(20).toLowerCase():null)});return}openPeerNow(null)}
+/* in private mode the phone picks its own random id, so it can sign the signalling token for it */
+function openPeerNow(id){if(typeof Peer==='undefined'){setLink('Offline','bad');return}try{C.peer&&C.peer.destroy()}catch(e){}if(id&&!SIGTOK.has(id)){viaInfra(id,()=>openPeerNow(id));return}const pr=id?new Peer(id,peerCfg(id)):new Peer(peerCfg());C.peer=pr;if(!C.ever)setLink('Connecting','wait');
  pr.on('open',()=>{if(C.peer!==pr)return;if(C.auth&&C.conn&&C.conn.open)return;/* signalling came back: the live session carries on */C.auth=false;C.pend=false;C.chal=false;const conn=pr.connect(NID(C.code),{reliable:true,serialization:'json'});C.conn=conn;guardConn(conn);
   conn.on('open',()=>{C.last=Date.now();if(!C.ever)setLink('Authenticating','wait')});conn.on('data',d=>{if(C.conn===conn)onData(d,conn).catch(()=>{})});
   conn.on('close',()=>{if(C.conn!==conn)return;C.auth=false;if(C.ever)lost();else if(!C.halt)retry()})});
@@ -2368,9 +2463,9 @@ function openPeer(){clearTimeout(C.rt);C.lastTry=Date.now();if(typeof Peer==='un
   call.on('stream',st=>{if(C.vcall!==call)return;C.vstream=st;showVideo()});call.on('close',()=>{if(C.vcall===call){C.vcall=null;C.vok=false}})});
  pr.on('error',e=>{if(C.peer!==pr)return;if(e.type==='peer-unavailable'){if(!C.ever){setLink('Nursery not found','bad');waitMsg('Can’t reach the nursery yet. Check that Lullo is open there in nursery mode and the code matches. Retrying…')}else lost();retry();return}
   /* only the signalling server is unreachable: the session with the nursery is peer to peer and carries on */
-  if(!pr.destroyed&&C.auth&&C.conn&&C.conn.open){setTimeout(()=>{try{if(C.peer===pr&&pr.disconnected&&!pr.destroyed)pr.reconnect()}catch(x){}},5000);return}
+  if(!pr.destroyed&&C.auth&&C.conn&&C.conn.open){setTimeout(()=>{try{if(C.peer===pr&&pr.disconnected&&!pr.destroyed)reconn(pr)}catch(x){}},5000);return}
   retry()});
- pr.on('disconnected',()=>{if(C.peer===pr&&!pr.destroyed)setTimeout(()=>{try{if(C.peer===pr&&pr.disconnected&&!pr.destroyed)pr.reconnect()}catch(e){}},2000)})}
+ pr.on('disconnected',()=>{if(C.peer===pr&&!pr.destroyed)setTimeout(()=>{try{if(C.peer===pr&&pr.disconnected&&!pr.destroyed)reconn(pr)}catch(e){}},2000)})}
 function retry(){if(C.halt)return;clearTimeout(C.rt);C.rt=setTimeout(openPeer,Math.min(15000,4000+C.retries++*2000))}
 function lost(){if(C.lost)return;C.lost=true;C.auth=false;PH.outs.push({s:C.last||Date.now(),e:0});saveOuts();if(C.talking)talk(false);$('#lostB').hidden=false;setLink('Reconnecting','bad');alarm('lost');staleV();renderP();diag();retry()}
 function alarm(kind){if(TILE&&GRIDOK){if(kind!=='move')C.alarmAt=Date.now();toGrid({t:'lullo-alarm',kind});return}/* in All cameras, that page sounds every camera's alarms */if(kind==='move'){if(C.alert)chime('move');return}C.alarmAt=Date.now();if(C.alert)chime(kind);try{navigator.vibrate&&navigator.vibrate([200,100,200])}catch(e){}}
@@ -2400,6 +2495,7 @@ async function onData(d,conn){if(!isObj(d)||typeof d.t!=='string'||!own(FROM_N,d
  else if(d.t==='cleared'){C.events=[];PH.moves=[];PH.logs=[];renderHist()}
  else if(d.t==='lv'){C.c=d.c||.6;C.s=d.s||.3;C.lvAt=Date.now();pMeter.set(micOk()?d.v:0,C.c,C.s);if(NS.on)nsMeter.set(micOk()?d.v:0,C.c,C.s)}
  else if(d.t==='st'){C.st=d.st;C.since=d.since;C.events.push({t:d.since,st:d.st});C.events=C.events.slice(-300);if(d.st==='cry'&&!offDuty())alarm('cry');renderP();renderHist();renderIns()}
+ else if(d.t==='nst'){C.nst=d;renderWp()}
  else if(d.t==='info'){const ov=C.info&&C.info.ver;C.info=d;renderInfo();renderP();renderHome();if(d.ver!==ov)renderHist()}
  else if(d.t==='hb'){C.hb=d;C.hbAt=Date.now();health()}
  else if(d.t==='sai'){C.sai=d;renderSai()}
@@ -2496,6 +2592,7 @@ async function frameCheck(){const pc=C.vcall&&C.vcall.peerConnection;
 function diag(){const d=$('#diagD');if(!d||!d.open)return;const n=C.net,h=C.hb,HS=['not in use','working','stopped'],ago=x=>x?Math.max(0,Math.round((Date.now()-x)/1000))+' s ago':'none yet';
  const rows=[['Connection',C.lost?'Lost, reconnecting':!C.auth?'Not connected':n&&n.path?(n.path==='relayed'?'Relayed through a TURN server':'Direct, peer to peer'):'Measuring…'],
   ['Video',n&&n.w?n.w+' × '+n.h+(n.fps!=null?', '+Math.round(n.fps)+' frames/s':''):'No picture measured'],
+  ['Signalling',sigWhere()],['Relay credentials',INFRA&&INFRA.ice?(ICE.s?(ICE.relay?'From Lullo’s service, renewed '+fmt(ICE.ref-(ICE.exp-ICE.ref)):'From Lullo’s service (direct only right now)'):'Not fetched yet'):store.get('turn',null)?'Your own relay':'PeerJS defaults'],
   ['Round trip',n&&n.rtt!=null?n.rtt+' ms':'Not reported'],['Packet loss',n&&n.loss!=null?n.loss.toFixed(1)+'%':'Not measured'],
   ['Data received',n?Math.round(n.kbps)+' kbit/s':'Not measured'],
   ['Streaming quality',QN[PH.qm]+(C.qi?(PH.qm==='auto'?': now '+['low','standard','high'][C.qi.lv]+(C.qi.why?', lowered because of '+QW[C.qi.why]:''):''):C.auth?' (nursery reports only data saver on or off)':'')],
@@ -3373,7 +3470,7 @@ $('#pname').value=pname();$('#pname').onchange=e=>{const v=e.target.value.replac
 $('#wname').onchange=e=>{const v=e.target.value.replace(/[<>\u0000-\u001f\u007f]/g,'').trim().slice(0,24);store.set('pname',v);e.target.value=$('#pname').value=pname();if(!send({t:'name',name:pname()},true))C.nameDirty=true;toast('Name saved')};
 $('#pagain').onclick=()=>$('#discB').onclick();
 /* locked-phone alerts (ntfy) */
-function renderPush(){const on=store.get('ntfyOn',false);swSet('#pushSw',on);$('#pushBox').hidden=!on;$('#pushSub').textContent=on?'On. Crying alerts go to the topic below through the free ntfy app.':'Off. Turn on to get a notification for crying even when this phone is locked, through the free ntfy app.';$('#topic').textContent=PH.topic;renderPushStat()}
+function renderPush(){const on=store.get('ntfyOn',false);swSet('#pushSw',on);$('#pushBox').hidden=!on;$('#pushSub').textContent=on?'On. Crying alerts go to the topic below through the free ntfy app.':'Off. Turn on to get a notification for crying even when this phone is locked, through the free ntfy app.';$('#topic').textContent=PH.topic;renderPushStat();renderWp()}
 /* the nursery can only say ntfy accepted an alert, not that it reached the phone */
 function renderPushStat(){const on=store.get('ntfyOn',false),ps=C.info&&C.info.push,el=$('#pushStat');
  if(!on){el.textContent='';return}
@@ -3383,10 +3480,45 @@ function renderPushStat(){const on=store.get('ntfyOn',false),ps=C.info&&C.info.p
   :(ps.test?'The test':'The last alert')+' at '+fmt(ps.at)+' didn’t reach ntfy'+(ps.test?'':', even after a retry')+'. Keep this phone unlocked until alerts work again.'}
 /* topics: "lullo-" + 26 random characters (about 129 bits) */
 const newTopic=()=>{PH.topic='lullo-'+rcode(26).toLowerCase();store.set('ntfy',PH.topic)};
-$('#pushSw').onclick=()=>{const on=!store.get('ntfyOn',false);store.set('ntfyOn',on);if(on&&!RE.topic.test(PH.topic))newTopic();send({t:'push',topic:on?PH.topic:null},true);renderPush()};
-$('#newT').onclick=async()=>{if(!await ask('Make a new topic?','Alerts stop going to the old one, so subscribe to the new one in ntfy.','New topic'))return;newTopic();send({t:'push',topic:PH.topic},true);renderPush();toast('New topic made. Subscribe to it in ntfy.')};
+$('#pushSw').onclick=()=>{const on=!store.get('ntfyOn',false);store.set('ntfyOn',on);if(on&&!RE.topic.test(PH.topic))newTopic();send({t:'push',topic:on?PH.topic:null},true);renderPush();ntcSync()};
+$('#newT').onclick=async()=>{if(!await ask('Make a new topic?','Alerts stop going to the old one, so subscribe to the new one in ntfy.','New topic'))return;newTopic();send({t:'push',topic:PH.topic},true);renderPush();ntcSync();toast('New topic made. Subscribe to it in ntfy.')};
 $('#copyT').onclick=async()=>{try{await navigator.clipboard.writeText(PH.topic);toast('Topic copied. Paste it in ntfy.')}catch(e){toast(PH.topic)}};
-$('#testT').onclick=()=>{if(!C.auth){toast('Connect to the nursery first. The test goes through the nursery, the same way real alerts do.');return}send({t:'ptest'});toast('Test sent through the nursery. Check that it appears in the ntfy app.')};
+$('#testT').onclick=()=>{if(!C.auth){toast('Connect to the nursery first. The test goes through the nursery, the same way real alerts do.');return}send({t:'ptest'});toast(store.get('wp',null)?'Test sent through the nursery. Check that a Lullo notification appears.':'Test sent through the nursery. Check that it appears in the ntfy app.')};
+/* Phase 9 (phone): alerts through Lullo's own alert service, when this copy of Lullo has one (lullo-config.json) */
+const WPOK=()=>!!(INFRA&&INFRA.push&&'serviceWorker' in navigator&&'PushManager' in window&&'Notification' in window);
+function capSend(){if(!C.auth||!INFRA||!pcan('push'))return;const f=!!store.get('wfuss',false),w=store.get('wp',null),n=store.get('ntc',null);
+ send({t:'wcap',ch:'wp',c:w&&CAPRE.test(w.cap)?w.cap:'',f},true);send({t:'wcap',ch:'nt',c:n&&CAPRE.test(n.cap)?n.cap:'',f},true)}
+/* ntfy through the service: register this phone's topic (signed with its key) and hand the nursery the capability */
+async function ntcSync(){if(!INFRA||!INFRA.ntfy)return;const on=store.get('ntfyOn',false),cur=store.get('ntc',null);
+ if(on&&RE.topic.test(PH.topic)&&!(cur&&cur.topic===PH.topic)){if(cur)svcPost('/v1/push/unsub',{sid:cur.sid},'push-del');const r=await svcPost('/v1/push/sub',{ntfy:PH.topic},'push-sub');
+  if(r.status===200&&r.j&&CAPRE.test(r.j.cap))store.set('ntc',{sid:r.j.sid,cap:r.j.cap,topic:PH.topic});else{store.set('ntc',null);toast('Couldn’t reach Lullo’s alert service. Try again in a moment.')}}
+ else if(!on&&cur){store.set('ntc',null);svcPost('/v1/push/unsub',{sid:cur.sid},'push-del')}
+ capSend();renderWp()}
+async function wpOn(){if(!WPOK()){toast(IOS&&!STANDALONE?'On iPhone and iPad, add Lullo to the Home Screen first and turn this on there.':'This browser can’t receive notifications from web apps.');return false}
+ try{if(await Notification.requestPermission()!=='granted'){toast('Notifications are blocked for Lullo. Allow them in the browser’s settings.');return false}
+  const k=await fetch(INFRA.api+'/v1/push/key',{credentials:'omit',referrerPolicy:'no-referrer'}).then(r=>r.json());if(!k||typeof k.key!=='string'||!RE.pk.test(k.key))throw 0;
+  const reg=await navigator.serviceWorker.register('sw.js?api='+encodeURIComponent(INFRA.api),{scope:'./',updateViaCache:'none'});await navigator.serviceWorker.ready;
+  let sub=await reg.pushManager.getSubscription();if(!sub)sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:unb64u(k.key)});
+  const j=sub.toJSON(),r=await svcPost('/v1/push/sub',{endpoint:j.endpoint,keys:{p256dh:j.keys.p256dh,auth:j.keys.auth}},'push-sub');
+  if(r.status!==200||!r.j||!CAPRE.test(r.j.cap))throw 0;store.set('wp',{sid:r.j.sid,cap:r.j.cap});capSend();return true}
+ catch(e){toast('Couldn’t turn on notifications. Check the connection and try again.');return false}}
+/* off: the service forgets the subscription, the browser drops it and the service worker is removed; a full wipe also drops ntfy */
+async function wpOff(all){const w=store.get('wp',null),n=all?store.get('ntc',null):null;store.set('wp',null);if(all)store.set('ntc',null);
+ if(INFRA){if(w)await svcPost('/v1/push/unsub',{sid:w.sid},'push-del').catch(()=>{});if(n)await svcPost('/v1/push/unsub',{sid:n.sid},'push-del').catch(()=>{})}
+ try{const reg=navigator.serviceWorker&&await navigator.serviceWorker.getRegistration();if(reg){const x=await reg.pushManager.getSubscription();if(x)await x.unsubscribe();await reg.unregister()}}catch(e){}
+ if(!all)capSend()}
+function renderWp(){const box=$('#wpBox');$('#ntfyNote').hidden=!!(INFRA&&INFRA.ntfy)||!INFRA_DONE;box.hidden=!(INFRA&&(INFRA.push||INFRA.ntfy));if(box.hidden)return;
+ const w=store.get('wp',null);$('#wpRow').hidden=!INFRA.push;swSet('#wpSw',!!w);swSet('#fussSw',!!store.get('wfuss',false));
+ $('#wpSub').textContent=!WPOK()?(IOS&&!STANDALONE?'On iPhone and iPad this works only in the Home Screen app: add Lullo to the Home Screen, open it there and pair it.':'This browser can’t receive notifications from web apps.'):w?'On. Crying alerts arrive as notifications from Lullo when this phone is locked, if the browser delivers them.':'Off. Turn on for Lullo notifications when this phone is locked.';
+ const n=C.nst,el=$('#wpStat');if(!n){el.textContent=w||store.get('ntc',null)?'No alert sent yet. Tap Send a test to check that alerts reach this phone.':'';return}
+ const when=fmt(n.at),T=n.test?'Test':'Alert',out=[];
+ if(n.wp)out.push(n.wp==='received'?T+' shown on this phone at '+when+'.':n.wp==='accepted'||n.wp==='duplicate'?T+' accepted by the push service at '+when+'. Not confirmed on this phone yet.':['gone','unknown','expired'].includes(n.wp)?'This phone’s notification subscription has ended. Turn Lullo notifications off and on again.':T+' at '+when+' didn’t reach the push service. Keep this phone unlocked until alerts work.');
+ if(n.nt)out.push(n.nt==='accepted'||n.nt==='duplicate'?'ntfy: handed to ntfy at '+when+'. ntfy can’t confirm delivery.':'ntfy: the alert at '+when+' wasn’t sent ('+n.nt+').');
+ el.textContent=out.join(' ')}
+$('#wpSw').onclick=async()=>{const b=$('#wpSw');b.disabled=true;try{if(store.get('wp',null))await wpOff(false);else await wpOn()}finally{b.disabled=false;renderWp()}};
+$('#fussSw').onclick=()=>{store.set('wfuss',!store.get('wfuss',false));capSend();renderWp()};
+$('#wpTest').onclick=()=>$('#testT').onclick();
+infraP.then(()=>{renderWp();ntcSync()});
 renderPush();
 /* own relay server */
 {const t=store.get('turn',null)||{};$('#tU').value=t.u||'';$('#tN').value=t.n||'';$('#tP').value=t.p||''}
@@ -3481,7 +3613,7 @@ function diagText(){const n=C.net||{},h=C.hb||{},HS=['not in use','working','sto
  return['Lullo diagnostic summary (no codes, keys, names, alert topics or care history)','App version: '+VER,'Nursery version: '+(C.info&&C.info.ver||'unknown'),'Browser: '+eng+(IOS?' on iPhone/iPad':ANDROID?' on Android':''),'Home Screen app: '+(STANDALONE?'yes':'no'),
   'Access: '+(ROLES[C.role]||'not connected'),'Status: '+$('#linkT').textContent,'Path: '+(n.path||'unknown'),'Round trip: '+(n.rtt!=null?n.rtt+' ms':'unknown'),'Packet loss: '+(n.loss!=null?n.loss.toFixed(1)+'%':'unknown'),
   'Video: '+(n.w?n.w+'x'+n.h:'none')+(n.fps!=null?' at '+Math.round(n.fps)+' frames/s':''),'Data saver: '+(PH.q==='low'?'on':'off'),'Nursery camera: '+(HS[h.cam]||'unknown'),'Nursery microphone: '+(HS[h.mic]||'unknown'),
-  'Nursery on screen: '+(C.hb?(h.vis?'yes':'no'):'unknown'),'Relay server set: '+(store.get('turn',null)?'yes':'no'),'Locked-phone alerts: '+(store.get('ntfyOn',false)?'on':'off'),'Generated: '+new Date().toISOString()].join('\n')}
+  'Nursery on screen: '+(C.hb?(h.vis?'yes':'no'):'unknown'),'Relay server set: '+(store.get('turn',null)?'yes':'no'),'Signalling: '+(INFRA&&INFRA.signal?'own server':'public'),'Alert service: '+(INFRA&&(INFRA.push||INFRA.ntfy)?'yes':'no')+(store.get('wp',null)?', Lullo notifications on':''),'Locked-phone alerts: '+(store.get('ntfyOn',false)?'on':'off'),'Generated: '+new Date().toISOString()].join('\n')}
 $('#diagCp').onclick=async()=>{try{await navigator.clipboard.writeText(diagText());toast('Diagnostic summary copied')}catch(e){toast('This browser didn’t allow copying')}};
 $('#discB').onclick=()=>{clearTimeout(C.rt);if(NS.on)closeStand();if(C.code)$('#pcode').value=pretty(C.code);try{C.peer&&C.peer.destroy()}catch(e){}if(C.mic)C.mic.getTracks().forEach(t=>t.stop());clearTimeout(C.micT);Object.assign(C,{peer:null,conn:null,code:'',ever:false,lost:false,mic:null,tcall:null,talking:false,auth:false,halt:false,vcall:null,vstream:null,vok:false,hb:null,frozen:false});$('#healthB').hidden=true;$('#staleO').hidden=true;$('#pwrap').classList.remove('is-stale');$('#pv').classList.remove('live');$('#lostB').hidden=true;$('#pmain').hidden=true;$('#pjoin').hidden=false;$('#link').hidden=true;navOn();try{history.replaceState(null,'',location.pathname+qsKeep())}catch(e){}window.lulloAfterSession&&window.lulloAfterSession()};
 $('#homeB').onclick=()=>{if(N.running||C.code){toast('Reload the page to switch devices');return}show('home');$('#role').textContent=''};
@@ -3526,7 +3658,7 @@ document.addEventListener('focusin',e=>{const el=e.target,m=$('#pmain');if(m.hid
    On open, on return to the app and every 10 min, compare with the server.
    Idle: reload into the new version straight away.
    Monitoring or watching: never cut the stream; update the moment the session ends, or on tap. */
-const VER='2026.12.16-4';
+const VER='2026.12.16-5';
 if(PREVIEW){$('#testV').hidden=false;document.title='TEST · '+document.title}
 $('#verH').textContent='Version '+VER+(PREVIEW?' (test version)':'');$('#verS').textContent='Version '+VER+'.';
 let pendingVer=null;
