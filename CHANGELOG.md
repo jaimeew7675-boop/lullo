@@ -2,9 +2,9 @@
 
 Versions are the app's `VER` (date and a counter). Lullo is not a medical device and does not monitor breathing.
 
-## 2026.12.16-2: Phase 8 Advanced monitoring, release version
+## 2026.12.16-3: Phase 8 Advanced monitoring, release version
 
-Everything in `2026.12.13-2` below, plus the changes in this section (`2026.12.16-1` was an intermediate build on the branch). To be released through pull request [jaimeew7675-boop/lullo#10](https://github.com/jaimeew7675-boop/lullo/pull/10) with the owner's approval; the merge, release check and live test are recorded here afterwards (as for Phase 7). Not verified on real devices.
+Everything in `2026.12.13-2` below, plus the changes in this section (`2026.12.16-1` and `-2` were intermediate builds on the branch). To be released through pull request [jaimeew7675-boop/lullo#10](https://github.com/jaimeew7675-boop/lullo/pull/10) with the owner's approval; the merge, release check and live test are recorded here afterwards (as for Phase 7). Not verified on real devices.
 
 - **A frozen picture repairs itself (phone and nursery).** If the phone's picture stops for 6 s while sound still arrives and the nursery's camera works, the phone asks the nursery for a new video call (new message `rv`).
   - The "Video frozen" warning stays up until frames move again.
@@ -14,13 +14,14 @@ Everything in `2026.12.13-2` below, plus the changes in this section (`2026.12.1
 - **Automatic quality no longer drops right after connecting (nursery).**
   - A new call's encoder reports "bandwidth" while it ramps up, so Automatic went to Standard about 6 s after every pairing, after Audio only and after a rebuilt call, for at least 20 s. The phone said the bandwidth was limited.
   - It now waits 20 s after a new call or a re-attached camera before judging.
+  - At full quality, "bandwidth" now counts only when the browser's own estimate of the network is below about 2.25 Mbit/s and not still climbing. After Audio only, the encoder kept saying "bandwidth" because the browser's own 2.5 Mbit/s ceiling held it, while the network estimate was 5.9 Mbit/s (measured), so Automatic dropped to Standard about 26 s after the camera came back. Packet loss, delay and a busy processor still step down at once.
 - **Home Screen icons and the link preview** are now Midnight blue (sky-blue moon on navy), drawn by `tools/make-icons.py` from the in-app logo and the self-hosted fonts.
 - Tests:
   - `monitor` checks that Automatic stays at full quality after pairing, after Audio only and after a rebuild, and that a stalled video is detected, rebuilt on a verified call and cleared, and that repeated or malformed `rv` messages are refused.
   - `tests/stall-probe.py recover` measures whether a real stall recovers.
   - Cross-browser output reports each pair's rebuilds.
 
-## 2026.12.13-2: Phase 8 Advanced monitoring (review version, superseded by 2026.12.16-2)
+## 2026.12.13-2: Phase 8 Advanced monitoring (review version, superseded by 2026.12.16-3)
 
 **Status:**
 - Implemented and tested in browsers on branch `claude/hopeful-fermat-mfir96`. Not merged and not on the live site.

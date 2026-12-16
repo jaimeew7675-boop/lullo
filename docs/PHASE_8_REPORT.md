@@ -1,6 +1,6 @@
 # Phase 8 report: Advanced monitoring
 
-Version `2026.12.16-2` (reviewed as `2026.12.13-2`), built on `2026.12.11-2` (`main` at `ffdc327`, the live version), branch `claude/hopeful-fermat-mfir96`.
+Version `2026.12.16-3` (reviewed as `2026.12.13-2`), built on `2026.12.11-2` (`main` at `ffdc327`, the live version), branch `claude/hopeful-fermat-mfir96`.
 
 - **Implemented:** everything below, in a pull request for the owner's review.
 - **Released:** no. Nothing in this phase is on the live site. Production still serves `2026.12.11-2` (checked with `curl` on 13 December 2026).
@@ -142,7 +142,8 @@ Reconciled against the repository and the live site:
   - Automatic quality never stepping back up after a drop, because its own cap was read as a bandwidth limit;
   - blank tiles, because the CSP still blocked same-origin frames;
   - a second invite opened in a running page not being handled;
-  - a removed camera's tile no longer reporting.
+  - a removed camera's tile no longer reporting;
+  - Automatic quality dropping to Standard about 6 s after every pairing, and again about 26 s after leaving Audio only. A new call's encoder reports "bandwidth" while it ramps up, and at High the browser's own 2.5 Mbit/s ceiling also reads as "bandwidth" (measured with a network estimate of 5.9 Mbit/s). Fixed in `2026.12.16-2` and `2026.12.16-3`: a 20 s warm-up, and at High "bandwidth" counts only when the network estimate is below about 2.25 Mbit/s and not rising.
 - **Test faults found and fixed (no app change):** see the test results.
   - A Phase 7 Routines check failed in CI only between 23:00 and 24:00 UTC. In the test's New York time, an earlier 18:00 routine was also due.
   - The first 30-minute multi-camera run reported two script errors:

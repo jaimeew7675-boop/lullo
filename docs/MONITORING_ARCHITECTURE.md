@@ -102,6 +102,7 @@ The phone chooses a mode for itself in Settings › Monitoring › Streaming qua
   - Older phones ignore `qi`.
 - **Leaving audio only** re-attaches the camera only on a call whose fingerprints were already verified (F25). The camera is never attached before verification.
 - **Warm-up (since `2026.12.16-2`).** Automatic makes no decision for 20 s after a new call or a re-attached camera. An encoder reports "bandwidth" while it ramps up, and without the warm-up Automatic dropped to Standard about 6 s after every pairing.
+- **What "bandwidth" means at High (since `2026.12.16-3`).** The encoder reports "bandwidth" whenever a ceiling holds it back: Lullo's own at Low and Standard, and the browser's own (about 2.5 Mbit/s for 720p) at High. So at High it counts only when the browser reports a network estimate (`availableOutgoingBitrate`) below 90 % of 2.5 Mbit/s that isn't still rising by more than 5 % a reading, or reports none. Measured before the fix, after Audio only: the encoder said "bandwidth" for over 50 s with the estimate at 5.9 Mbit/s, and Automatic dropped to Standard. Loss, delay and CPU still count at once.
 - **A frozen video call is rebuilt (since `2026.12.16-1`, F34).**
   - The phone sends `rv` when all of these hold:
     - its decoded frame count has not risen for 6 s;
