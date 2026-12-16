@@ -101,6 +101,21 @@ The phone chooses a mode for itself in Settings › Monitoring › Streaming qua
   - Before that, it uses the old `q {v}`. So an older nursery is never sent a message type it doesn't know, which it would count against the phone.
   - Older phones ignore `qi`.
 - **Leaving audio only** re-attaches the camera only on a call whose fingerprints were already verified (F25). The camera is never attached before verification.
+- **Warm-up (since `2026.12.16-2`).** Automatic makes no decision for 20 s after a new call or a re-attached camera. An encoder reports "bandwidth" while it ramps up, and without the warm-up Automatic dropped to Standard about 6 s after every pairing.
+- **A frozen video call is rebuilt (since `2026.12.16-1`, F34).**
+  - The phone sends `rv` when all of these hold:
+    - its decoded frame count has not risen for 6 s;
+    - audio packets are still arriving;
+    - the nursery's heartbeat says its camera works;
+    - the nursery has sent `qi`.
+
+    It sends `rv` at most every 20 s.
+  - The nursery (`NEED` view) closes that phone's call and places a new one through the usual verification. It ignores `rv`:
+    - before verification;
+    - in Audio only;
+    - within 15 s of a call;
+    - more than once per 20 s, or 6 times an hour per connection.
+  - The "Video frozen" warning stays up until frames move again.
 
 ## Possible obstruction
 

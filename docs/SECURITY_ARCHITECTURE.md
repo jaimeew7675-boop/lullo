@@ -128,11 +128,13 @@ Details: `docs/MONITORING_ARCHITECTURE.md`.
 | Message | Direction | Schema | Needs | Rate limit |
 |---|---|---|---|---|
 | `qm {m}` | phone → nursery | `m`: auto, low, std, high, audio | `view` | controls |
+| `rv` (since `2026.12.16-1`) | phone → nursery | no fields | `view` | its own: ignored before verification, in Audio only, within 15 s of a call, more than once per 20 s, over 6 an hour per connection |
 | `qi {m, lv, why}` | nursery → that phone | its own mode, Automatic's level and reason word | any paired phone | |
 | `ob {v, k}` | nursery → phones | `v` boolean, `k`: dark or flat | any paired phone | |
 
 - **Quality is per connection.** A phone can change only its own stream; nothing in `qm` names another device. The old `q {v}` is still accepted from older phones.
 - **Audio only** detaches the camera track from that phone's call (`replaceTrack(null)`). It is re-attached only through the same `release` step, which runs only after the `mfp` fingerprint echo. So switching back to video never sends a frame on an unverified call (F25 still holds).
+- **Rebuilding a frozen video call (`rv`)** closes only the asking phone's own call and places a new one through `callParent`, so it goes through `hold`, the `mfp` echo and `release` like the first call. Nothing is sent before verification (F25), and the quality mode is re-applied. The phone asks only when its frames stopped while sound still arrives and the nursery's camera works, so a rebuild never hides a real camera failure; the "Video frozen" warning stays until frames move.
 - **Possible obstruction** is computed on the nursery from its own movement frames. It is a warning only. It never changes states, chimes or alerts.
 - **Several nurseries on one phone:** each camera slot (`?slot=2..4`) has its own device key database (`lullo-s<k>`), storage prefix and pinned nursery key. So a nursery never sees another nursery's key, pairing or care data, and removing one camera leaves the others untouched. Only preferences, the phone name and a list of room codes and names are shared.
 - **All cameras (grid):** each tile is the normal app in a same-origin frame, with its own handshake, alarms and lost-connection detection. The CSP's `frame-src` is `'self'` (it was `'none'`). The frame guard lets a `?tile=1` page run only when its parent is the top-level Lullo page on the same origin and path (F33). Any other framing is still refused. Tiles and the grid talk by `postMessage`, checking the origin and the source window. A tile reports only state words and a flag that a camera is paired, never codes, keys or care data.

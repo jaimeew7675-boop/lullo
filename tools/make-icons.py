@@ -33,7 +33,7 @@ FONTS = f"""
 
 ICON = f"""<!doctype html><html><head><style>html,body{{margin:0;background:{BG}}}svg{{display:block}}</style></head><body>
 <svg width="512" height="512" viewBox="0 0 30 30"><rect width="30" height="30" fill="{BG}"/>
-<g transform="translate(15 15) scale(1.5) translate(-14.2 -15)"><path d="{MOON}" fill="{GLOW}"/></g></svg></body></html>"""
+<g transform="translate(15 15) scale(1.05) translate(-12.6 -15.2)"><path d="{MOON}" fill="{GLOW}"/></g></svg></body></html>"""
 
 OG = f"""<!doctype html><html><head><style>{FONTS}
 html,body{{margin:0}}

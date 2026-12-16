@@ -1,6 +1,6 @@
 # Phase 8 report: Advanced monitoring
 
-Version `2026.12.13-2`, built on `2026.12.11-2` (`main` at `ffdc327`, the live version), branch `claude/hopeful-fermat-mfir96`.
+Version `2026.12.16-2` (reviewed as `2026.12.13-2`), built on `2026.12.11-2` (`main` at `ffdc327`, the live version), branch `claude/hopeful-fermat-mfir96`.
 
 - **Implemented:** everything below, in a pull request for the owner's review.
 - **Released:** no. Nothing in this phase is on the live site. Production still serves `2026.12.11-2` (checked with `curl` on 13 December 2026).
@@ -128,9 +128,10 @@ Reconciled against the repository and the live site:
   - **What changed.**
     - The pair stays in the suite. It is not retried or relaxed, and still fails fast with the engine named.
     - Device check 14.14 asks whether a real iPad behaves this way with Firefox on Android.
-    - Automatic recovery of a frozen video call (a new message) is listed for a later phase.
+    - **Since `2026.12.16-1`, a frozen video call is rebuilt automatically** (`rv`, below). One stall in six `recover` trials came back by itself 32 s later, after two rebuilds.
   - **CI.** Every CI cross-browser job since the Phase 7A time limits has completed: `7e438f4`, `ffdc327`, `6444ee0`, `4ae4340`, `957f005`, 13–14 minutes each. A future intermittent red in that pair should be read with this finding.
-  - **Status:** explained, not fixed (it isn't Lullo's code). Real-device behaviour is unknown.
+  - **Status:** explained. The engine stall isn't Lullo's code, but Lullo now recovers from it by itself. Real-device behaviour is unknown.
+  - **CI on the pull request (`697e128`):** one of the two cross-browser runs failed in this pair ("Video frozen" seen during the 15 s check), the other passed. That was before the rebuild existed. It was not re-run to get green.
 - **F32 (the connection that stalled before the challenge)** is preserved. The two tests that reproduce each cause (`attacks`: "A lost first challenge (F32)" 8 checks, "A data channel that opens twice (F32)" 10 checks) pass in the full regression. The phone's pairing in the new camera slots, and every All cameras tile, uses the same handshake.
 - **Security findings reviewed:** see "Security review". The only open findings are owner-dependent:
   - F15: branch protection;
@@ -194,7 +195,6 @@ Released `2026.12.11-2` vs `2026.12.13-2`, `tests/perf.py --seconds 60`, two alt
 - **Obstruction detection** uses brightness and detail only. It can't tell a covered lens from a very dark room, and it says so. It was not tuned on real nurseries.
 - **Gamma** is hidden on WebKit, which doesn't reliably apply SVG filters to video.
 - **Baby profiles:** episodes and soothing sessions are room-level, so with two babies in one room they appear in both histories.
-- **Home Screen icons and the link preview** still use the earlier plum colours (see PHASE_8_STYLE.md).
 
 ## Remaining real-device testing
 

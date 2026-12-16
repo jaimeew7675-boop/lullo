@@ -12,7 +12,7 @@ Lullo is not a medical device and does not monitor breathing.
 - **Crying and lost connection stay red**, distinct from the blue buttons, the mint calm colour and the amber warnings, also in colour-blindness simulations (numbers in the design system). Words and icons stay on every state.
 - The nursery's **monitoring screen stays black**, and the Nightstand stays black and dim, in every theme. Their colours are fixed tokens (`--nt-*`) so a theme can't brighten them. Overlays on the live picture, the waiting screen, the landing illustration and the QR code use fixed `--fx-*` tokens.
 - Raw colours that bypassed the tokens were replaced: video overlays, waiting screen, night screen and Nightstand, landing illustration, inline SVG drawings (logo, illustration, placement diagram), `meta theme-color` (also as switched by the script per theme), the sound meter's fallback colours and its fuss colour (now read from `--warn`), and `theme_color` / `background_color` in `manifest.webmanifest`.
-- Not changed: the night-light colours (peach, candle, rose, lilac, sea are colours of light for the room), the printable report's print colours, and the PNG icons and `og-image.png` (still the earlier plum and peach; see "Open points").
+- Not changed: the night-light colours (peach, candle, rose, lilac, sea are colours of light for the room) and the printable report's print colours. (The PNG icons and `og-image.png` followed in `2026.12.16-1`.)
 
 ## Mobile-first
 
@@ -46,4 +46,4 @@ Which device: **phones** unless noted. Tested in Chromium emulation, not on a re
 ## Open points
 
 - Real iPhone and iPad checks: bottom sheets with the iOS keyboard open, the home-bar padding, and landscape on a notched iPhone.
-- Home Screen icons (`icon-*.png`) and the link preview (`og-image.png`) still use the old plum and peach. Redrawing them in navy and sky blue is a separate, small change if the owner wants it.
+- Done in `2026.12.16-1`: the Home Screen icons (`icon-*.png`) and the link preview (`og-image.png`) are navy with the sky-blue moon of the in-app logo, drawn by `tools/make-icons.py`. A phone that already added Lullo to its Home Screen may keep the old icon until it is removed and added again.
