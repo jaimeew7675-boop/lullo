@@ -135,7 +135,7 @@ Full figures: `docs/PHASE_9_TEST_RESULTS.md`.
 - Services unit tests: 27/27, 10 runs in a row.
 - `tests/infra.py`: 83/83 in 7 groups. It uses real local services and coturn: signalling, relay with expiry and rotation, outages and restarts, alerts with receipts and revocation, several cameras and caregivers, migration with two babies, and a real 3-minute lost-nursery window.
 - Local load tests: 150, 3,000 and 10,002 connections.
-- Docker dev stack tested end to end.
+- Docker dev stack tested end to end, including a **60.1-minute real-time endurance run** through it: 12/12, no leaks, every cry reached the phone.
 - Full regression, cross-browser, F34 probe and endurance: see the results file.
 
 Not covered:

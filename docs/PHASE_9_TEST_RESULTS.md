@@ -27,7 +27,7 @@ These are automated tests on one Linux machine (4 vCPU, 16 GB):
 | SDP fingerprint error (Phase 8 CI) | stress probe: 3 phones, 150 cycles of drops, reloads, double drops | 0 errors (not reproduced; still open) |
 | F34 recovery probe (WebKit nursery → Firefox phone) | `python3 tests/stall-probe.py recover 4 firefox webkit` | 3 trials: **never stalled in 120 s**; 1 trial: **no video within 20 s of Accept** (the probe then stopped; it now keeps watching, see F34 below) |
 | Cross-browser, every pair of Chromium, Firefox and WebKit, with axe-core in each | `python3 tests/compat.py` | **230/230**, all 8 pairs; video rebuilds needed: 0 in every pair |
-| Endurance through Lullo's own services | `LULLO_URL=… LULLO_PEER=config python3 tests/endurance.py` | PENDING |
+| Endurance through Lullo's own services (Docker development stack: services, coturn, Caddy) | `LULLO_URL=http://127.0.0.1:8090/ LULLO_PEER=config python3 tests/endurance.py --minutes 60 --phones 2` | **12/12** over **60.1 minutes of real time** (nothing sped up) |
 | CI on the branch | `tests` workflow | see "CI" below |
 
 ## Infrastructure groups (`tests/infra.py`)
@@ -75,6 +75,35 @@ They cover:
 | 3,334 (10,002) | 5 min | 1.3 / 2.2 / 5.1 ms | 0 / 1 / 4 ms (53,344 relayed) | 7.3% / 9% | 154 MB | 0 / 0 |
 
 Logs: `docs/evidence/phase-9/load-*.log`. Measured on this machine with simulated devices; not a capacity guarantee.
+
+## Endurance through Lullo's own services
+
+`tests/endurance.py --minutes 60 --phones 2` ran against the Docker development stack (`deploy/compose.dev.yml`): the site from Caddy with its real headers, the services container, and coturn. It ran for 60.1 minutes of wall-clock time, with nothing accelerated. It is a 60-minute run, not an overnight one.
+
+What the run did:
+- a sound changing every 5 minutes;
+- soothing commands every minute;
+- cry, fuss and quiet episodes every 3 minutes;
+- care entries every 5 minutes;
+- the main phone hidden every 7 minutes;
+- the second phone disconnecting and reconnecting every 10 minutes.
+
+Results:
+- Monitoring was live at all 60 samples, and every phone stayed connected.
+- Every simulated cry reached the main phone as Crying.
+- No script or console errors.
+- Heap: nursery 3.48 → 3.64 MB, phones 3.32 → 3.52 and 4.33 → 4.22 MB.
+- DOM nodes 4,417 → 4,454; at most 4 peer connections; 1 AudioContext; 11–12 intervals.
+- Nursery main thread about 10.8% of one core.
+
+Services afterwards (`/metrics`, counting the 1-minute smoke run too):
+- 12 signalling connections and 12 relay credentials, all signed;
+- 100 messages relayed;
+- RSS about 78 MB.
+
+Containers (`docker stats`): services 18 MiB, coturn 6 MiB, Caddy 12 MiB.
+
+Result file: `docs/evidence/phase-9/endurance-60m-private-stack.json`.
 
 ## F34 and F35 (kept from Phase 8)
 
