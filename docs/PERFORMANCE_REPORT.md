@@ -60,7 +60,7 @@ The phone page has fewer DOM nodes, because the old care list was replaced by vi
 
 `index.html` is 113.6 KB gzip, up 39.1 KB from 74.5 KB (353.5 KB uncompressed, up from 237.3 KB). Outside the Care section, the care code does little: a once-a-second update of running timers and a reminder check every 5 seconds on phones, and a reminder check every 30 seconds on the nursery. With 5,000 entries, every Care view rendered in 27–53 ms on this machine in the final run (`care` group checks under 500 ms).
 
-## Phase 7: production `2026.12.08-6` vs Lullo Intelligence `2026.12.10-2`
+## Phase 7: `2026.12.08-6` (production at the time) vs Lullo Intelligence `2026.12.10-2`
 
 `tests/perf.py --seconds 60`, two runs of each, alternating (before, after with sound analysis off, after with it on), mean shown; all runs valid.
 - The old version was served from a local copy of `d223f5a` (`LULLO_URL=http://127.0.0.1:8081/`).
@@ -84,7 +84,32 @@ Each cell is before → after (analysis off) → after (analysis on).
 - The nursery's heap is about 0.35 MB higher with analysis on, from its 3-second buffer of frame summaries.
 - The phone has about 300 more DOM nodes (the Insights card, context and feedback cards, and Settings › Intelligence).
 
+**Phase 7A (`2026.12.11-2`), one run, analysis off, 11 December 2026, nothing else running:** nursery CPU 2.34 / 2.65 / 3.87 / 2.54 % and phone CPU 1.41 / 1.32 / 1.34 / 1.36 % for the four scenarios above; bitrate 723 / 721 / 737–763 / 273 kbit/s. All within the spread of the runs above: the F32 change only affects the first seconds of a connection. Raw: `docs/evidence/perf-phase7a.json`.
+
 `index.html` is 135.7 KB gzip, up 22.0 KB from 113.7 KB (413.4 KB uncompressed, up from 353.8 KB). Insights are computed only when Care › Insights, Home or the Nightstand is drawn, and reused until the records change or the minute turns over. Routines are checked every 5 seconds on phones. The nursery records episodes and soothing sessions only when the detector's state or the playing sound changes.
+
+## Phase 8: production `2026.12.11-2` vs advanced monitoring `2026.12.13-2`
+
+`tests/perf.py --seconds 60`, two runs of each, alternating before and after, mean shown; all runs valid. 13 December 2026.
+- The released version was served from a local copy of `ffdc327` (`LULLO_URL=http://127.0.0.1:8081/`).
+- Nothing else was running on the machine.
+- The new version's phones use the new default, Automatic quality, which starts at full quality. "Data saver" is the Low mode.
+- Raw: `docs/evidence/perf-phase8-*.json`.
+
+| Scenario | Nursery CPU % | Phone CPU % | Nursery heap MB | Phone heap MB | Nursery DOM nodes | Phone DOM nodes | Phone kbit/s |
+|---|---|---|---|---|---|---|---|
+| 1 phone | 2.63 → 2.35 | 1.42 → 1.29 | 3.39 → 3.58 | 3.58 → 3.67 | 4131 → 4417 | 4402 → 4640 | 738 → 738 |
+| 1 phone, night screen | 2.92 → 2.49 | 1.35 → 1.28 | 3.34 → 3.54 | 3.51 → 3.66 | 4117 → 4381 | 4366 → 4640 | 734 → 738 |
+| 3 phones, night screen | 4.45 → 4.38 | 1.57 → 1.52 | 3.85 → 4.10 | 3.86 → 3.99 | 4248 → 4564 | 4467 → 4752 | 753 → 754 |
+| 1 phone, Data saver (Low), night screen | 2.49 → 2.79 | 1.31 → 1.42 | 3.48 → 3.55 | 3.55 → 3.77 | 4150 → 4418 | 4408 → 4688 | 272 → 268 |
+
+**CPU and bitrate are unchanged** within the spread between runs of the same version (for example, nursery CPU with 1 phone and Data saver was 2.62 % and 2.36 % in the two "before" runs). The nursery's extra work (Automatic quality reads its sender statistics every 4 s; the obstruction check reuses the movement frames twice a second) is below what these runs can resolve.
+
+**Memory:** both heaps are about 0.1–0.25 MB higher, and each page has about 240–320 more DOM nodes (Cameras, picture dialog, quality settings, baby profiles, the new dashboard rows).
+
+`index.html` is 155.9 KB gzip, up 19.6 KB from 136.3 KB (473.5 KB uncompressed, up from 415.0 KB).
+
+**Not measured here:** All cameras with several live tiles on a real phone (battery, heat, memory). The wall-clock multi-camera run below checks memory and live video on this machine only.
 
 ## Endurance
 
@@ -101,6 +126,7 @@ Each cell is before → after (analysis off) → after (analysis on).
 | 7a | Phase 7 `2026.12.10-4` (`33e2b70`), sound analysis on | **60.1 minutes** (1 hour) | 2 | **FAIL**: 12 of 13 checks passed. The new cry check failed because of a fault in the check itself (below) |
 | 7b | Phase 7 `2026.12.10-4` (`index.html` as in 7a), sound analysis on, cry check fixed | **60.1 minutes** (1 hour) | 2 | **PASS**, all 13 checks |
 | 7c | Phase 7A `2026.12.11-2` (`0bbf36d`, with the F32 connection fix), sound analysis on | **60.1 minutes** (1 hour) | 2 | **PASS**, all 13 checks |
+| 8 | Phase 8 `2026.12.13-2` (`dbf1845`), sound analysis off (the default) | **60.1 minutes** (1 hour) | 3 | **PASS**, all 13 checks |
 
 **Run 1 details (60.1 min):**
 
@@ -192,6 +218,47 @@ An earlier attempt at run 1 was stopped at 17 minutes and discarded: the script 
 - Nursery heap 3.52 → 3.96 MB; phone 1 3.15 → 3.34 MB; phone 2 4.10 → 3.87 MB; DOM nodes 4,097–4,162; at most 4 peer connections, 1 AudioContext, 8–9 intervals, at most 1 pending timeout; no errors.
 - Nursery main-thread CPU 10.7% of one core. For the first half the `attacks` test group ran beside it on the same 4-core machine (6 of 10 repeated runs), so compare it only with itself.
 - Raw results: `docs/evidence/endurance-60m-sa-phase7a.json`.
+
+**Run 8 (Phase 8, `2026.12.13-2`, 60.1 min, 14 December 2026, 00:00–01:00 UTC, nothing else running), all 13 checks pass:**
+- **Monitoring:** live at all 60 samples. Every simulated cry reached the main phone as Crying. All three phones stayed connected, and the reloading phone rejoined within 60 s each time.
+- **Memory:**
+  - nursery heap 4.24 → 4.29 MB, DOM nodes 4,374–4,413;
+  - phones 3.26 → 3.45, 4.22 → 4.38 and 3.24 → 3.43 MB.
+- **Leaks:** at most 6 peer connections (2 per phone: video and data), 1 AudioContext, 9–10 interval timers, at most 1 pending timeout. No errors.
+- **CPU and bitrate:**
+  - nursery main-thread CPU 15.6 % of one core with three phones streaming (earlier runs had two phones), so compare it only with itself;
+  - phone 1 at 636–753 kbit/s in Automatic.
+- **Raw:** `docs/evidence/endurance-60m-3phones-phase8.json`.
+
+### Multi-camera endurance (Phase 8)
+
+`tests/endurance-grid.py --minutes 30 --cameras 3` pairs three nurseries with one phone as cameras 1–3, then opens All cameras (three live tiles, tablet-sized page) for real, unaccelerated time. Every minute:
+- one camera in turn goes Fussing then Crying and back to Quiet;
+- one camera in turn changes streaming quality (Low, Standard, High, Audio only, Automatic), so up to three cameras are in Audio only at once;
+- every 6 minutes one tile reloads and must reconnect by itself.
+
+Every minute it also samples video, states, memory and connections.
+
+| Run | Code | Wall-clock duration | Cameras | Result |
+|---|---|---|---|---|
+| G1 | `2026.12.13-2` (`f2e752f`) | **30.1 minutes** | 3 | **FAIL**, 14 of 16 checks; both failures were faults in the new script (below) |
+| G2 | `2026.12.13-2` (`f347e1e`, script fixed; `index.html` unchanged) | **30.1 minutes** | 3 | **PASS**, all 17 checks |
+
+**Run G1 (13 December 2026):** the two failures were the script's, not the app's.
+- "Video kept advancing" failed whenever more than one camera was in Audio only. The script tracked only one. In all 30 samples, a tile had no video exactly when its nursery was in Audio only.
+- One of 30 cries didn't show as Crying on its tile within 6 s, although the alarm sounded. The script forced the state without clearing the detector's counters. After 20 quiet seconds, the nursery's next once-a-second decision is Quiet, so it undid the forced cry. The e2e tests have always cleared those counters first. A short run with added diagnostics reproduced it at minute 2 and showed the nursery back at Quiet, with a healthy tile.
+- The script now clears the counters and takes Audio-only cameras from each nursery's own setting. It also gained a check that no video reaches an Audio-only tile.
+- Raw: `docs/evidence/endurance-grid-30m-3cams-run1.json`.
+
+**Run G2 (13–14 December 2026, 23:30–00:00 UTC), all 17 checks pass:**
+- **Cries:** all 30 showed on their own tile within 6 s, never on another tile, and All cameras sounded the alarm for every one.
+- **Video and states:** video advanced on every tile at every sample, except tiles in Audio only. Those received no video: 10 samples, with up to three cameras in Audio only at once. Every tile reported Quiet or Fussing at every sample.
+- **Reloads and quality:** all 5 tile reloads reconnected within 60 s, and all 30 quality changes reached their nursery.
+- **Memory:** All cameras heap 7.02 → 7.66 MB (range 6.65–7.84), DOM nodes 18,767 → 19,923. Nursery heaps 3.68 → 3.78, 3.18 → 3.47 and 3.74 → 3.67 MB. Each nursery kept exactly one phone connected throughout.
+- **CPU and errors:** the All cameras page used 3.7 % of one core of main-thread CPU (same-origin tiles share its renderer). No script or console errors.
+- **Raw:** `docs/evidence/endurance-grid-30m-3cams.json`.
+
+**Not shown by this run:** battery, heat and memory with several live tiles on a real phone or tablet; real Wi-Fi.
 
 ### Not run here
 

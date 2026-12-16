@@ -14,7 +14,7 @@ This page says what is built, what is tested automatically and what still needs 
 | Names for everything | icon buttons have labels ("Edit Feed at 9:40 PM", "Favourite: Rain"); icons are `aria-hidden`; switches are `role=switch` with `aria-checked`; segmented controls and filters use `aria-pressed`; the current section has `aria-current=page` | 4.1.2, 2.5.3 |
 | Keyboard | every control is a native button, link, input or select; dialogs are native modal `<dialog>` (Escape closes); the Nightstand closes with Escape; Customise uses Move up / Move down buttons, not dragging | 2.1.1, 2.5.7 |
 | Focus visible and not hidden | `:focus-visible` ring; a focus handler scrolls a control out from under the sticky live view, header or bottom navigation | 2.4.7, 2.4.11 |
-| Touch targets | 44 × 44 px minimum for every control (above the 24 px of 2.5.8) | 2.5.8 |
+| Touch targets | 44 × 44 px minimum for every control, 48 px on phones and tablets (`--touch`), with space between neighbouring icon buttons (above the 24 px of 2.5.8) | 2.5.8 |
 | Text size | Default, Large (112.5%), Larger (125%) in Settings, on top of browser zoom; layouts reflow | 1.4.4 |
 | Reflow | usable at 320 CSS px with no sideways scrolling | 1.4.10 |
 | Text spacing | wider line, letter, word and paragraph spacing hide nothing | 1.4.12 |
@@ -43,7 +43,7 @@ From `tests/e2e.py` (Chromium) and `tests/compat.py` (Firefox and WebKit). Resul
 - **Real screen readers**: VoiceOver on iPhone and iPad, TalkBack on Android, NVDA or JAWS on Windows. Automated checks can't judge whether the reading order and announcements make sense to a listener. Steps are in [MANUAL_DEVICE_TESTING.md](MANUAL_DEVICE_TESTING.md).
 - **iOS Dynamic Type and browser zoom on real devices**: the text-size preference is tested in browsers, not on an iPhone with large system text.
 - **Switch Control and voice control.**
-- **Colour-vision simulations**: every state has a word, but the colours haven't been checked with a simulator.
+- **Colour-vision simulations**: every state has a word. The Phase 8 palette was checked numerically (CIELAB distance after protanopia, deuteranopia and tritanopia simulation, see [DESIGN_SYSTEM.md](DESIGN_SYSTEM.md)), not by colour-blind people.
 - **Cognitive load at 3 a.m.**: needs real parents.
 
 ## When you change the interface

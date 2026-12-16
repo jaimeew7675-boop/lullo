@@ -2,10 +2,10 @@
 
 This is the maintained plan for Lullo. Update it whenever a phase changes status.
 
-**Status words:** Implemented (built and covered by automated tests), Verified (also confirmed by the owner on real devices), In progress, Planned, Blocked.
-Automated browser tests are not real-device verification. As of 8 December 2026 **no feature is marked Verified**, because the physical-device checklist in `docs/MANUAL_DEVICE_TESTING.md` has not been run yet. Phases 4 and 5 were released on 7 December 2026 and Phase 6 on 8 December 2026 by the owner's decision with that checklist still outstanding.
+**Status words:** Implemented (built and covered by automated tests), Released (on the live site, with the date and version), Verified (also confirmed by the owner on real devices), In progress, Planned, Blocked. Each is separate: released doesn't mean verified.
+Automated browser tests are not real-device verification. As of 13 December 2026 **no feature is marked Verified**, because the physical-device checklist in `docs/MANUAL_DEVICE_TESTING.md` has not been run yet. Phases 4 and 5 were released on 7 December 2026, Phase 6 on 8 December 2026 and Phase 7 on 11 December 2026, each by the owner's decision with that checklist still outstanding.
 
-**Production:** `2026.12.08-6` (Phase 6, released 8 December 2026) at https://jaimeew7675-boop.github.io/lullo/.
+**Production:** `2026.12.11-2` (Phase 7 with the Phase 7A fix, released 11 December 2026; pull request jaimeew7675-boop/lullo#9, merged as `ffdc327`) at https://jaimeew7675-boop.github.io/lullo/.
 
 Lullo is not a medical device and does not monitor breathing. No phase changes that. Intelligent features (Phase 7) are estimates and observations, never diagnoses or guarantees.
 
@@ -17,8 +17,8 @@ Lullo is not a medical device and does not monitor breathing. No phase changes t
 | 4 | Release verification | Implemented; released 7 Dec 2026 (`2026.12.06-4`); not Verified (owner device tests outstanding) |
 | 5 | Complete UI/UX overhaul | Implemented; released 7 Dec 2026 (`2026.12.06-8`); not Verified (owner device tests outstanding) |
 | 6 | Advanced baby care | Implemented; released 8 Dec 2026 (`2026.12.08-6`); not Verified (owner device tests outstanding) |
-| 7 | Lullo Intelligence | Implemented on branch `phase-7-intelligence` (`2026.12.11-2`, with the Phase 7A connection fix F32); not released; not Verified. Sound analysis experimental and off by default |
-| 8 | Advanced monitoring | Planned (some parts already exist) |
+| 7 | Lullo Intelligence | Implemented; released 11 Dec 2026 (`2026.12.11-2`, with the Phase 7A connection fix F32); not Verified (owner device tests outstanding). Sound analysis experimental and off by default |
+| 8 | Advanced monitoring | Implemented in pull request (`2026.12.13-2`), not released; not Verified. Branch protection for `main` blocked on the owner applying it (`docs/BRANCH_PROTECTION.md`) |
 | 9 | Independent infrastructure | Planned; needs owner decision on spending |
 | 10 | Native applications | Planned; needs developer accounts |
 | 11 | Commercial release | Planned; blocked on Phases 4, 9 and 10 |
@@ -94,18 +94,40 @@ Lullo is not a medical device and does not monitor breathing. No phase changes t
 - **Acceptance criteria:** every result is labelled as recorded, detected or estimated; the user can correct it; nothing is sent off the device. Met in automated tests (`intel` group); see `docs/PHASE_7_TEST_RESULTS.md`.
 - **Security requirements:** on-device processing only; no audio leaves the nursery for analysis. Met: three new messages (`sai`, `cfb`, `sactl`) with schemas, permissions and tests; `docs/THREAT_MODEL.md` (Phase 7).
 - **Testing:** labelled test recordings, false-positive rates published: synthetic only so far (`docs/INTELLIGENCE_ACCURACY.md`). **Not met for real crying:** no consented real recordings were available, so sound analysis stays experimental and off by default.
-- **Phase 7A stabilization (11 Dec 2026):** the intermittent connection failure before the nursery's challenge was traced to two Chromium WebRTC behaviours and fixed in the nursery (F32; production Phase 6 has the same problem and gets the fix with this release); qrcode-generator 1.5.2 merged; full regression 520/520.
-- **Complexity:** High. **Status:** Implemented on `phase-7-intelligence` (`2026.12.11-2`), not released, not Verified. Report: `docs/PHASE_7_REPORT.md`. **Blockers:** owner approval to release; owner device tests (`docs/MANUAL_DEVICE_TESTING.md`, tests 12 and 13, including 13.13 for the connection fix; tests 1–11 also outstanding); a consented, licensed set of real infant recordings before sound analysis could leave experimental status.
+- **Phase 7A stabilization (11 Dec 2026):** the intermittent connection failure before the nursery's challenge was traced to two Chromium WebRTC behaviours and fixed in the nursery (F32; Phase 6 `2026.12.08-6` had the same problem and got the fix with this release); qrcode-generator 1.5.2 merged; full regression 520/520.
+- **Complexity:** High. **Status:** Implemented; released 11 Dec 2026 (`2026.12.11-2`, jaimeew7675-boop/lullo#9, `ffdc327`; release check and live test 7/7 on the live site), not Verified. Report: `docs/PHASE_7_REPORT.md`. **Blockers:** owner device tests (`docs/MANUAL_DEVICE_TESTING.md`, tests 12 and 13, including 13.13 for the connection fix; tests 1–11 also outstanding); a consented, licensed set of real infant recordings before sound analysis could leave experimental status.
 
 ## Phase 8: Advanced monitoring
 
-- **Objective:** better pictures and sound in more situations.
-- **Features:** [ ] multiple nursery cameras · [ ] digital zoom · [ ] low-light enhancement (software brightening only; it is **not** infrared night vision — the "brighten" button exists today) · [x] audio-only monitoring (sound-only fallback exists) · [ ] picture-in-picture · [ ] adaptive bitrate (Data saver exists) · [ ] camera obstruction detection · [x] expanded diagnostics (Connection details, Phase 4) · [ ] multiple baby profiles
-- **Dependencies:** Phase 4 diagnostics.
-- **Acceptance criteria:** each feature has health reporting so a failure is never shown as normal.
-- **Security requirements:** each new stream is bound to the session and held back until verified, like today's calls.
-- **Testing:** media binding tests per stream; endurance tests.
-- **Complexity:** Medium–High. **Status:** Planned (partly implemented). **Blockers:** none technical.
+- **Objective:** better pictures and sound in more situations, several nurseries, several babies.
+- **Features:**
+  - [x] multiple nursery devices (camera slots, each with its own pairing and alerts)
+  - [x] All cameras: grid, split, focus, full screen
+  - [x] multi-camera Nightstand (Night view)
+  - [x] digital zoom, pinch and pan
+  - [x] brightness, contrast, gamma and low-light boost (software brightening only; it is **not** infrared night vision)
+  - [x] picture-in-picture and on-picture zoom controls
+  - [x] streaming quality Automatic/Low/Standard/High with adaptive steps
+  - [x] user-selectable audio-only monitoring
+  - [x] expanded per-camera diagnostics from measurements
+  - [x] possible obstruction warning
+  - [x] multiple baby profiles with isolated care, timers, insights and permissions
+  - [x] Midnight blue, mobile-first restyle
+- **Dependencies:** Phase 4 diagnostics, Phase 6 care sync.
+- **Acceptance criteria:**
+  - Each camera keeps its own health reporting and alarms, so a failure is never shown as normal.
+  - Audio only never hides crying alerts or warnings.
+  - One baby's records never reach a phone on another baby's profile.
+- **Security requirements:**
+  - Each stream is bound to the session and held back until verified, as before (audio only re-attaches only on a verified call).
+  - Profile permissions are enforced on the nursery.
+  - The CSP is loosened only to `frame-src 'self'`, for Lullo's own tiles (F33).
+- **Testing:** `monitor` and `profiles` groups, plus the full regression, cross-browser and endurance runs; results in `docs/PHASE_8_TEST_RESULTS.md`; manual test 14.
+- **Complexity:** High.
+- **Status:** Implemented in a pull request, not released, not Verified.
+- **Blockers:**
+  - The owner has to apply branch protection (`docs/BRANCH_PROTECTION.md`).
+  - Real-device checks (test 14).
 
 ## Phase 9: Independent infrastructure
 

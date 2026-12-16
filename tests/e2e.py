@@ -390,7 +390,7 @@ async def test_security(browser):
     styled = await pg.evaluate("""(()=>{const d=document.createElement('div');d.innerHTML='<p id=__s style="display:none">x</p><style>#goN{display:none}</style>';
       document.body.appendChild(d);return [getComputedStyle(document.getElementById('__s')).display!=='none',getComputedStyle(document.querySelector('#goN')).display!=='none']})()""")
     check("injected inline styles and style elements are blocked by the CSP (no style-src 'unsafe-inline')", all(styled), str(styled))
-    check("the page's own styles still apply", await pg.evaluate("getComputedStyle(document.querySelector('.mt8')).marginTop==='8px'&&['rgb(21, 17, 27)','rgb(246, 239, 230)'].includes(getComputedStyle(document.body).backgroundColor)"))
+    check("the page's own styles still apply", await pg.evaluate("getComputedStyle(document.querySelector('.mt8')).marginTop==='8px'&&['rgb(15, 23, 36)','rgb(238, 242, 248)'].includes(getComputedStyle(document.body).backgroundColor)"))
     await pg.click("#goN")
     await pg.click("#allowCam")  # pairing starts here, so the check covers the nursery's real traffic
     await pg.wait_for_timeout(2500)
@@ -1055,6 +1055,7 @@ async def test_attacks(browser):
         await c.close()
     await test_lost_challenge(browser)
     await test_double_open(browser)
+    await test_slow_ok(browser)
 
 
 # Throw away the first challenge on every data channel the nursery opens, as Chromium sometimes does on its own (F32):
@@ -1117,6 +1118,43 @@ async def test_lost_challenge(browser):
     check("that phone pairs and gets live video", live)
     check("no errors on the nursery or the phone", not errors, "; ".join(errors)[:300])
     for c in (nctx, actx, pctx):
+        await c.close()
+
+
+# Slow the phone's signature check, so the nursery's hello, info and qi arrive while the phone is still checking "ok"
+# (as on a slower phone). Test-side only (an init script on the phone).
+SLOW_VERIFY = """(()=>{const S=crypto.subtle,v=S.verify.bind(S);window.__slowV=0;
+  S.verify=(...a)=>new Promise(r=>setTimeout(r,1500)).then(()=>{window.__slowV++;return v(...a)})})()"""
+
+
+async def test_slow_ok(browser):
+    """F35: messages the nursery sends right after "ok" (hello with its current state, info, qi) must not be lost while the
+    phone is still checking the nursery's signature; before 2026.12.16-4 they were dropped and the phone showed Quiet."""
+    print("\n== Messages right after ok, on a phone that checks signatures slowly (F35) ==")
+    errors = []
+    nctx = await context(browser)
+    n = await nctx.new_page()
+    watch_errors(n, "nursery", errors)
+    await start_nursery(n)
+    pctx = await context(browser, 390, 844)
+    p = await pctx.new_page()
+    watch_errors(p, "phone", errors)
+    await connect_phone(p, n)
+    await n.evaluate("window.__lullo.N.hi=window.__lullo.N.mid=window.__lullo.N.low=0;window.__lullo.setSt('fuss')")
+    await pctx.add_init_script(SLOW_VERIFY)
+    await p.reload()
+    if await p.is_visible("#resume"):
+        await p.click("#resume")
+    authed = await wait_for(p, "window.__lullo.C.auth", 30000)
+    await p.wait_for_timeout(3000)
+    got = await p.evaluate("({st:window.__lullo.C.st,since:window.__lullo.C.since,qi:!!window.__lullo.C.qi,ev:window.__lullo.C.events.length,slow:window.__slowV||0,h:document.querySelector('#pH').textContent})")
+    nur = await n.evaluate("({st:window.__lullo.N.st,since:window.__lullo.N.since})")
+    check("with a slow signature check, the phone still authenticates", authed and got["slow"] >= 1, str(got))
+    check("…and shows the nursery's current state from hello (not the default Quiet)",
+          got["st"] == nur["st"] and got["since"] == nur["since"] and got["ev"] > 0, f"phone {got}, nursery {nur}")
+    check("…and gets the nursery's streaming quality (qi), sent right after ok", got["qi"], str(got))
+    check("no errors on the nursery or the phone", not errors, "; ".join(errors)[:300])
+    for c in (nctx, pctx):
         await c.close()
 
 
@@ -1193,9 +1231,14 @@ async def test_fake_nursery(browser):
     got = await wait_for(f, "atk.log.some(x=>x&&x.t==='incoming')", 30000)
     await f.evaluate(f"atk.conn.send({{t:'chal',v:2,n:'AAAAAAAAAAAAAAAAAAAAAA',pk:'{nk}'}})")
     await f.wait_for_timeout(1500)
-    await f.evaluate("atk.conn.send({t:'ok',sig:'A'.repeat(86),role:'owner',exp:0,id:'AAAAAAAAAAAAAAAA'})")
+    # F35: messages right behind "ok" are held while the phone checks the signature; after a bad one they must be dropped
+    fake_since = int(time.time() * 1000) - 5000
+    await f.evaluate(f"atk.conn.send({{t:'ok',sig:'A'.repeat(86),role:'owner',exp:0,id:'AAAAAAAAAAAAAAAA'}});"
+                     f"atk.conn.send({{t:'hello',st:'quiet',since:{fake_since},on:{fake_since},events:[],moves:[],logs:[],role:'owner'}})")
     await f.wait_for_timeout(1500)
     sent = await f.evaluate("atk.types()")
+    check("messages sent right behind a bad 'ok' are never handled (the fake hello's state is not shown)",
+          await p.evaluate(f"window.__lullo.C.since!=={fake_since}"), str(await p.evaluate("window.__lullo.C.since")))
     check("phone reconnects to whoever has the nursery's id", got)
     check("phone refuses a nursery that can't prove its key", "couldn’t prove" in await p.text_content("#pwaitT"),
           await p.text_content("#pwaitT"))
@@ -1458,6 +1501,295 @@ async def video_moving(p, ms=4000):
     return a >= 0 and b > a
 
 
+# ---------------- Phase 8: advanced monitoring ----------------
+VSENDER = """(()=>{const p=window.__lullo.authed()[0];if(!p||!p.call)return null;const pc=p.call.peerConnection;
+ const t=pc.getTransceivers().find(x=>x.receiver&&x.receiver.track&&x.receiver.track.kind==='video');if(!t)return null;
+ const e=(t.sender.getParameters().encodings||[{}])[0]||{};return{track:!!t.sender.track,b:e.maxBitrate||0,f:e.maxFramerate||0,s:e.scaleResolutionDownBy||1,qm:p.qm||'',qa:p.qa,why:p.qwhy||''}})()"""
+
+
+async def pair_second(page, n2, ask_choice="#askOk"):
+    """Open a second nursery's invite on a phone that already watches one: Lullo asks whether to add it as another camera."""
+    link = await invite_link(n2)
+    await page.goto(link)  # same document: only the fragment changes, so Lullo reloads itself to handle the invite
+    asked = False
+    for _ in range(40):
+        try:
+            if await page.evaluate("!!document.querySelector('#ask[open]')"):
+                asked = True
+                break
+        except Exception:
+            pass  # the page is reloading
+        await page.wait_for_timeout(200)
+    if asked:
+        await page.click(ask_choice)
+    req = await wait_for(n2, "!!document.querySelector('#pendL [data-acc]')", 30000)
+    if req:
+        await n2.click("#pendL [data-acc]")
+        await wait_for(page, "document.querySelector('#pv').videoWidth>0", 15000)
+    return asked, req
+
+
+async def test_monitor(browser):
+    print("\n== Phase 8: quality modes, audio only, obstruction, zoom, picture, multiple cameras ==")
+    errors = []
+    nctx = await context(browser)
+    n = await nctx.new_page()
+    watch_errors(n, "nursery", errors)
+    await start_nursery(n)
+    pctx = await context(browser, 390, 844)
+    p = await pctx.new_page()
+    watch_errors(p, "phone", errors)
+    await connect_phone(p, n)
+    await p.click("#nav [data-tab=set]")
+
+    # ---- streaming quality (Settings › Monitoring) ----
+    got = await wait_for(p, "!!window.__lullo.C.qi", 8000)
+    check("a Phase 8 nursery tells the phone its streaming quality (qi) after pairing", got)
+    s0 = await n.evaluate(VSENDER)
+    check("Automatic is the default and starts at full quality (no caps, like before)", s0 and s0["qm"] == "auto" and s0["b"] == 0 and s0["s"] == 1, str(s0))
+    # a new call's encoder reports "bandwidth" while it ramps up; Automatic used to drop to Standard 6 s after every pairing
+    await n.wait_for_timeout(max(0, 30000 - await n.evaluate("Date.now()-window.__lullo.authed()[0].callAt")))
+    s0 = await n.evaluate(VSENDER)
+    check("Automatic stays at full quality while a new call ramps up (30 s after pairing)", s0 and s0["qa"] in (2, None) and s0["b"] == 0 and not s0["why"], str(s0))
+    await p.evaluate("window.scrollTo(0,0)")
+    for m, want in (("low", (250000, 15)), ("std", (900000, 24)), ("high", (0, 0))):
+        await p.click(f"#qmL [data-qm={m}]")
+        await n.wait_for_timeout(1500)
+        s = await n.evaluate(VSENDER)
+        check(f"quality {m}: the nursery's video sender is limited to {want[0] or 'no'} bit/s and {want[1] or 'no'} fps cap",
+              s and s["qm"] == m and s["b"] == want[0] and s["f"] == want[1] and s["track"], str(s))
+    await p.click("#qmL [data-qm=low]")
+    await n.wait_for_timeout(1500)
+    s = await n.evaluate(VSENDER)
+    check("the toolbar Saver and the Low chip are the same setting", s["s"] == 2 and await p.get_attribute("#qB", "aria-pressed") == "true", str(s))
+
+    # ---- audio only ----
+    await p.click("#qmL [data-qm=audio]")
+    await n.wait_for_timeout(2000)
+    s = await n.evaluate(VSENDER)
+    check("audio only: the nursery sends no video track to this phone", s and s["track"] is False and s["qm"] == "audio", str(s))
+    vis = await p.evaluate("!document.querySelector('#aOnly').hidden&&getComputedStyle(document.querySelector('#pv')).opacity==='0'")
+    check("audio only: the phone shows the Sound only panel instead of the picture", vis)
+    audio_ok = await wait_for(p, "(()=>{const v=document.querySelector('#pv');return !!v.srcObject&&v.srcObject.getAudioTracks().some(t=>t.readyState==='live')})()", 5000)
+    check("audio only: sound still reaches the phone", audio_ok)
+    await p.wait_for_timeout(11000)
+    fr = await p.evaluate("({f:window.__lullo.C.frozen,b:document.querySelector('#healthB').hidden?'':document.querySelector('#healthB').textContent,l:document.querySelector('#linkT').textContent})")
+    check("audio only: no false 'Video frozen' warning after 11 s without video", not fr["f"] and "frozen" not in fr["b"].lower(), str(fr))
+    await n.evaluate("window.__lullo.setSt('cry')")
+    cry = await wait_for(p, "document.querySelector('#pH').textContent==='Crying'", 5000)
+    check("audio only: crying still reaches the phone", cry)
+    await n.evaluate("window.__lullo.setSt('quiet')")
+    await p.click("#qmL [data-qm=auto]")
+    await n.wait_for_timeout(2500)
+    s = await n.evaluate(VSENDER)
+    check("leaving audio only puts the camera back on the (verified) call", s and s["track"] and s["qm"] == "auto", str(s))
+    check("…and the picture moves again", await video_moving(p))
+    await n.wait_for_timeout(22000)
+    s = await n.evaluate(VSENDER)
+    check("…and Automatic stays at full quality while the re-attached video ramps up", s and s["qa"] in (2, None) and s["b"] == 0 and not s["why"], str(s))
+
+    # ---- a frozen video call is rebuilt (F34: some browser pairs stall their video by themselves) ----
+    # The nursery's sender gets a canvas track that never draws: the phone stops decoding frames while sound still arrives.
+    cid0 = await n.evaluate("""(()=>{const x=window.__lullo.authed()[0],pc=x.call.peerConnection,c=document.createElement('canvas');c.width=64;c.height=36;
+     const tr=c.captureStream(0).getVideoTracks()[0];window.__stuck=tr;pc.getSenders().find(s=>s.track&&s.track.kind==='video').replaceTrack(tr);return x.call.connectionId})()""")
+    fz = await wait_for(p, "window.__lullo.C.frozen&&/Video frozen/.test(document.querySelector('#healthB').textContent)", 15000)
+    check("a stalled video is detected and the phone warns 'Video frozen'", fz)
+    rb = await wait_for(n, f"(()=>{{const x=window.__lullo.authed()[0];return (window.__lullo.N.rvN||0)>=1&&!!x.call&&x.call.connectionId!=='{cid0}'&&x.vok}})()", 30000)
+    rbi = await n.evaluate("(()=>{const x=window.__lullo.authed()[0];return{rvN:window.__lullo.N.rvN||0,vok:x.vok,qm:x.qm,mism:(window.__lullo.N.secLog||[]).filter(e=>/mismatch/.test(e.what)).length}})()")
+    check("the phone asks for a new video call (rv) and the nursery places one, verified (mfp) before media", rb and rbi["mism"] == 0, str(rbi))
+    back = await wait_for(p, "!window.__lullo.C.frozen&&document.querySelector('#healthB').hidden", 20000)
+    check("the picture comes back by itself and the warning clears", back and await video_moving(p), str(await p.evaluate("({rv:window.__lullo.C.rvN,f:window.__lullo.C.frozen})")))
+    sv = await n.evaluate(VSENDER) or {}
+    check("the quality mode survives the new call (Automatic, still full quality)", rbi["qm"] == "auto" and sv.get("track") is True and sv.get("qa") in (2, None) and sv.get("b") == 0, str(sv))
+    n0 = await n.evaluate("window.__lullo.N.rvN||0")
+    await p.evaluate("for(let i=0;i<4;i++)window.__lullo.C.conn.send({t:'rv'})")
+    await n.wait_for_timeout(1500)
+    check("repeated rebuild requests are ignored (not within 15 s of a call, at most one per 20 s)", await n.evaluate("window.__lullo.N.rvN||0") == n0)
+    before = await n.evaluate("(window.__lullo.N.secLog||[]).length")
+    await p.evaluate("window.__lullo.C.conn.send({t:'rv',x:1})")
+    await n.wait_for_timeout(800)
+    check("a malformed rv message is refused", await n.evaluate("(window.__lullo.N.secLog||[]).length") - before == 1 and await n.evaluate("window.__lullo.N.rvN||0") == n0)
+    await n.evaluate("window.__stuck&&window.__stuck.stop()")
+
+    # ---- automatic steps down on measured packet loss and says why ----
+    await n.evaluate("""(()=>{const g=RTCPeerConnection.prototype.getStats;window.__lossOn=true;
+     RTCPeerConnection.prototype.getStats=async function(...a){const r=await g.apply(this,a);if(!window.__lossOn||a.length)return r;
+      const extra={type:'remote-inbound-rtp',kind:'video',fractionLost:.2,roundTripTime:.05,id:'fake'};
+      return{forEach(f){r.forEach(f);f(extra)},get(k){return r.get(k)}}}})()""")
+    # 20 s warm-up after the call rebuilt above, then two readings 4 s apart for each of the two steps down
+    down = await wait_for(n, "(()=>{const p=window.__lullo.authed()[0];return p.qa===0})()", 45000)
+    s = await n.evaluate(VSENDER)
+    check("Automatic steps down to low after measured packet loss (2 readings a level)", down and s["b"] == 250000, str(s))
+    why = await wait_for(p, "/packet loss/.test(document.querySelector('#qmS').textContent)", 6000)
+    check("the phone says the quality was lowered because of packet loss", why, await p.text_content("#qmS"))
+    await n.evaluate("window.__lossOn=false")
+    up = await wait_for(n, "window.__lullo.authed()[0].qa===1", 50000)
+    check("Automatic steps back up after 20 s of calm readings", up, str(await n.evaluate(VSENDER)))
+
+    # ---- malformed quality messages are refused ----
+    before = await n.evaluate("(window.__lullo.N.secLog||[]).length")
+    await p.evaluate("window.__lullo.C.conn.send({t:'qm',m:'ultra'});window.__lullo.C.conn.send({t:'qm',m:'auto',x:1});window.__lullo.C.conn.send({t:'qm',m:{toString:1}})")
+    await n.wait_for_timeout(800)
+    log = await n.evaluate("(window.__lullo.N.secLog||[]).slice(-3).map(x=>x.what)")
+    check("malformed qm messages are refused by the nursery", await n.evaluate("(window.__lullo.N.secLog||[]).length") - before == 3 and all(x == "bad message" for x in log), str(log))
+
+    # ---- diagnostics from real measurements (Monitor › Connection details) ----
+    await p.click("#nav [data-tab=monitor]")
+    await p.evaluate("document.querySelector('#diagD').open=true")
+    await p.wait_for_timeout(4500)
+    dg = await p.evaluate("[...document.querySelectorAll('#diag dt')].map(x=>x.textContent+': '+x.nextElementSibling.textContent)")
+    want = ["Streaming quality", "Jitter", "Frames dropped", "Video freezes", "Decoding time", "Sound filled in"]
+    got = {w: any(d.startswith(w) and "Not reported" not in d for d in dg) for w in want}
+    check("Connection details show measured quality, jitter, drops, freezes, decoding and concealment", all(got.values()), str([d for d in dg if any(d.startswith(w) for w in want)])[:300])
+
+    # ---- possible obstruction ----
+    await n.evaluate("""(()=>{const O=window.__lullo.OB;O.tFlat=1500;O.tDark=1500;O.tClear=1500;
+     const c=document.createElement('canvas');c.width=320;c.height=180;const x=c.getContext('2d');window.__blk=setInterval(()=>{x.fillStyle='#030303';x.fillRect(0,0,320,180)},100);
+     const st=c.captureStream(10);document.querySelectorAll('.nprev').forEach(v=>{v.__src=v.srcObject;v.srcObject=st;v.play().catch(()=>{})})})()""")
+    ob = await wait_for(p, "/covered/.test(document.querySelector('#healthB').textContent)", 12000)
+    st = await p.evaluate("({ob:window.__lullo.C.ob,link:document.querySelector('#link').className,alarm:window.__lullo.C.alarmAt})")
+    check("a black picture on the nursery warns the phone the camera may be covered or the room too dark", ob and st["ob"] == "dark", str(st))
+    check("…as a warning, not a lost-connection alarm (the link isn't red)", "bad" not in st["link"], str(st))
+    check("the nursery dashboard shows the picture as very dark", "Very dark" in (await n.text_content("#nHealth") or ""))
+    await n.evaluate("clearInterval(window.__blk);document.querySelectorAll('.nprev').forEach(v=>{v.srcObject=v.__src;v.play().catch(()=>{})})")
+    cleared = await wait_for(p, "!window.__lullo.C.ob", 12000)
+    check("the warning clears when the picture comes back", cleared)
+
+    # ---- zoom and pan ----
+    await p.evaluate("window.scrollTo(0,0)")
+    box = await p.locator("#pwrap").bounding_box()
+    await p.mouse.dblclick(box["x"] + box["width"] / 2, box["y"] + box["height"] / 2)
+    z = await p.evaluate("window.__lullo.ZM.z")
+    tr = await p.evaluate("document.querySelector('#pv').style.transform")
+    check("double-click zooms to 2.5× and shows the zoom controls", abs(z - 2.5) < .01 and "scale(2.5" in tr and await p.is_visible("#zoomO"), tr)
+    await p.mouse.move(box["x"] + 100, box["y"] + 60)
+    await p.mouse.down()
+    await p.mouse.move(box["x"] + 160, box["y"] + 90, steps=6)
+    await p.mouse.up()
+    panned = await p.evaluate("window.__lullo.ZM.x")
+    check("dragging pans the zoomed picture", panned > 20, str(panned))
+    for _ in range(5):
+        await p.click("#zIn")
+    check("zoom stops at 4×", abs(await p.evaluate("window.__lullo.ZM.z") - 4) < .01)
+    await p.click("#zR")
+    check("Reset returns to the whole picture", await p.evaluate("window.__lullo.ZM.z===1&&document.querySelector('#pv').style.transform===''") and not await p.is_visible("#zoomO"))
+    await p.keyboard.down("Control")
+    await p.mouse.move(box["x"] + box["width"] / 2, box["y"] + box["height"] / 2)
+    await p.mouse.wheel(0, -120)
+    await p.keyboard.up("Control")
+    check("a trackpad pinch (Ctrl + wheel) zooms", await p.evaluate("window.__lullo.ZM.z>1.5"))
+    await p.click("#zR")
+
+    # ---- picture adjustments ----
+    await p.click("#picB")
+    await p.wait_for_selector("#padj[open]")
+    await axe(p, "Picture dialog")
+    await p.evaluate("(()=>{const r=document.querySelector('#vaB');r.value=150;r.dispatchEvent(new Event('input',{bubbles:true}))})()")
+    f = await p.evaluate("document.querySelector('#pv').style.filter")
+    check("brightness 150% applies to this phone's picture", "brightness(1.5)" in f, f)
+    await p.click("#vaLow")
+    f = await p.evaluate("document.querySelector('#pv').style.filter")
+    check("Low-light boost brightens, adds contrast and lifts shadows (gamma filter)", "brightness(1.7)" in f and "contrast(1.2)" in f and "url(" in f, f)
+    await p.click("#vaOk")
+    await p.click("#boostB")
+    f2 = await p.evaluate("document.querySelector('#pv').style.filter")
+    check("Brighten still works on top of the adjustments", "saturate(0.7)" in f2 or "saturate(.7)" in f2, f2)
+    await p.click("#boostB")
+    saved = await p.evaluate("JSON.parse(localStorage.getItem('lullo-vadj'))")
+    check("picture settings are saved on this phone only", saved == {"b": 170, "c": 120, "g": 160}, str(saved))
+    await p.click("#picB")
+    await p.click("#vaRst")
+    await p.click("#vaOk")
+    check("Reset clears the adjustments", await p.evaluate("document.querySelector('#pv').style.filter") == "")
+    pip = await p.evaluate("document.pictureInPictureEnabled===true")
+    check("the Float (picture-in-picture) button shows exactly when the browser supports it", (not await p.is_hidden("#pipB")) == pip, str(pip))
+
+    # ---- a second nursery: another camera, its own pairing, key and alerts ----
+    n2ctx = await context(browser)
+    n2 = await n2ctx.new_page()
+    watch_errors(n2, "nursery 2", errors)
+    await start_nursery(n2)
+    for nn in (n, n2):
+        await nn.evaluate("window.__lullo.N.sens=10;window.__lullo.setSt('quiet')")  # the fake microphone's beeps shouldn't read as fussing here
+    room1 = await n.evaluate("window.__lullo.N.code")
+    room2 = await n2.evaluate("window.__lullo.N.code")
+    me1 = await p.evaluate("window.__lullo.C.me")
+    asked, req = await pair_second(p, n2)
+    check("opening a second nursery's invite asks whether to add it as another camera", asked)
+    check("…the phone moves to camera 2 and the second nursery gets the request", req and "slot=2" in p.url, p.url)
+    me2 = await p.evaluate("window.__lullo.C.me")
+    st = await p.evaluate("({p1:JSON.parse(localStorage.getItem('lullo-pair')),p2:JSON.parse(localStorage.getItem('lullo-s2-pair')),cams:JSON.parse(localStorage.getItem('lullo-cams'))})")
+    check("camera 1 keeps its pairing and camera 2 has its own", st["p1"]["room"] == room1 and st["p2"]["room"] == room2, str(st)[:200])
+    check("each camera uses its own device key (different device ids)", me1 and me2 and me1 != me2, f"{me1} {me2}")
+    check("the list of cameras holds only room codes and names", set(st["cams"].keys()) == {"1", "2"} and all(set(v) <= {"room", "n"} for v in st["cams"].values()), str(st["cams"]))
+    check("the second nursery sees one paired phone and the first still has its own", await n2.evaluate("Object.keys(window.__lullo.N.devs).length") == 1 and await n.evaluate("Object.keys(window.__lullo.N.devs).length") == 1)
+    check("the address keeps the camera number (so updates and reloads stay on camera 2)", "slot=2" in p.url and "#" not in p.url, p.url)
+
+    # ---- All cameras ----
+    g = await pctx.new_page()  # the same phone (same storage and keys)
+    watch_errors(g, "all cameras", errors)
+    await p.goto("about:blank")
+    await g.goto(url("&grid=1"))
+    await g.wait_for_timeout(1500)
+    n_tiles = await g.evaluate("document.querySelectorAll('#gridW .gt').length")
+    check("All cameras shows one tile per camera", n_tiles == 2, str(n_tiles))
+    both = await wait_for(g, "[...document.querySelectorAll('.gst')].every(x=>['quiet','fuss'].includes(x.dataset.k))", 30000)
+    check("both cameras connect inside All cameras and report their state", both, await g.evaluate("[...document.querySelectorAll('.gst')].map(x=>x.textContent).join(' | ')"))
+    live = await wait_for(g, "[...document.querySelectorAll('iframe')].every(f=>f.contentDocument&&f.contentDocument.querySelector('#pv')&&f.contentDocument.querySelector('#pv').videoWidth>0)", 15000)
+    check("both tiles show live video", live)
+    f2 = next(f for f in g.frames if "slot=2" in f.url)
+    await g.click("#gTap")
+    await n2.evaluate("window.__lullo.setSt('cry')")
+    cry2 = await wait_for(g, "document.querySelector('.gt[data-slot=\"2\"] .gst').dataset.k==='cry'", 6000)
+    calm1 = await g.evaluate("document.querySelector('.gt[data-slot=\"1\"] .gst').dataset.k")
+    check("crying on nursery 2 shows on its tile only", cry2 and calm1 != "cry", calm1)
+    alarmed = await wait_for(g, "window.__lullo.GR.alarmAt>0", 4000)
+    check("All cameras sounds the crying alarm for that camera", alarmed)
+    sr = await g.text_content("#gSr")
+    check("…and announces it to screen readers with the camera's name", "Crying" in sr and "Camera 2" in sr, sr)
+    await n2.evaluate("window.__lullo.setSt('quiet')")
+    for lay in ("split", "focus", "grid"):
+        await g.click(f"#gridS [data-lay={lay}]")
+        check(f"layout {lay}", await g.evaluate(f"document.querySelector('#gridW').dataset.lay==='{lay}'"))
+    await g.click("#gNight")
+    dim = await wait_for(g, "document.querySelectorAll('iframe').length===2&&[...document.querySelectorAll('iframe')].every(f=>f.contentDocument.documentElement.classList.contains('dimv'))", 3000)
+    check("Night view darkens the page and dims both pictures (still streaming)", dim and await g.evaluate("document.body.classList.contains('gnight')"))
+    await g.click("#gNight")
+    await axe(g, "All cameras")
+    await g.screenshot(path=str(OUT / "p8-grid-390.png"))
+    # one camera's connection failing doesn't touch the other
+    await n.close()
+    lost1 = await wait_for(g, "document.querySelector('.gt[data-slot=\"1\"] .gst').dataset.k==='off'", 20000)
+    ok2 = await g.evaluate("document.querySelector('.gt[data-slot=\"2\"] .gst').dataset.k")
+    check("nursery 1 going away shows Not connected on its tile, with its warning", lost1 and await g.evaluate("!document.querySelector('.gt[data-slot=\"1\"] .gwarn').hidden"))
+    check("…while camera 2 stays Quiet and live", ok2 == "quiet" and await f2.evaluate("document.querySelector('#pv').videoWidth>0"), ok2)
+    check("…and All cameras sounds the lost-connection alarm", await g.evaluate("Date.now()-window.__lullo.GR.alarmAt<20000"))
+    # removing camera 2's phone on nursery 2 ends only camera 2
+    await n2.evaluate("document.querySelector('#devL [data-rm]').click()")
+    await confirm_ok(n2)
+    gone = await wait_for(g, "/removed/i.test(document.querySelector('.gt[data-slot=\"2\"] .gwarn').textContent)&&!JSON.parse(localStorage.getItem('lullo-s2-pair'))", 10000)
+    check("removing the phone on nursery 2 ends camera 2's pairing only", gone and await g.evaluate("!!JSON.parse(localStorage.getItem('lullo-pair'))"))
+    check("…and drops it from the list of cameras", await g.evaluate("!JSON.parse(localStorage.getItem('lullo-cams'))['2']"))
+
+    # ---- framing: a tile only runs inside Lullo's own page ----
+    xctx = await context(browser)
+    x = await xctx.new_page()
+    await x.goto("http://localhost:8080/tests/blank.html" if (ROOT / "tests" / "blank.html").exists() else "about:blank")
+    await x.set_content(f'<iframe id=f src="{url("&tile=1&slot=1")}" width=400 height=300></iframe>')
+    await x.wait_for_timeout(2500)
+    fr = x.frames[1] if len(x.frames) > 1 else None
+    txt = await fr.evaluate("document.documentElement.outerHTML.length+' '+(document.body?document.body.innerText.slice(0,60):'')") if fr else "no frame"
+    blank = fr and await fr.evaluate("!document.querySelector('#pv')")
+    check("a tile framed by another page refuses to run (clickjacking)", bool(blank), txt)
+    await xctx.close()
+
+    # closing nursery 1 on purpose makes camera 1's PeerJS log that it can't reach it: expected here, nothing else is
+    errors = [e for e in errors if not ("Could not connect to peer" in e and e.startswith("all cameras"))]
+    check("no errors on the nurseries, phone or All cameras page", not errors, "; ".join(errors)[:300])
+    for c in (nctx, n2ctx, pctx):
+        await c.close()
+
+
 async def test_network(browser):
     print("\n== Network conditions: delay, packet loss, total outage (tc netem on loopback) ==")
     import shutil
@@ -1487,6 +1819,10 @@ async def test_network(browser):
         warned = await wait_for(p, f"!document.querySelector('#healthB').hidden||{C}.lost", 40000)
         check("heavy packet loss is reported (weak connection, frozen video or reconnecting), never shown as all clear", warned,
               f"{await p.text_content('#linkT')}: {await p.text_content('#healthB')}")
+        if await n.evaluate("!!window.__lullo.qMode"):  # Phase 8 and later: Automatic quality reacts to the measured loss
+            down = await wait_for(n, "(()=>{const x=window.__lullo.authed()[0];return !!x&&x.qa<2})()", 30000)
+            check("Automatic quality steps down on real packet loss (measured by WebRTC, not simulated)", down,
+                  str(await n.evaluate("(()=>{const x=window.__lullo.authed()[0];return x?{qa:x.qa,why:x.qwhy}:null})()")))
         tc("change", "dev", "lo", "root", "netem", "loss", "100%")
         lost = await wait_for(p, f"{C}.lost", 25000)
         check("a total network outage is announced: Reconnecting, Not connected, alarm", lost and
@@ -3120,12 +3456,17 @@ async def test_intel(browser):
     await a.evaluate("window.__lullo.IN.rtnCheck()")
     check("a due routine shows on Home with Snooze and Dismiss", await wait_for(a, "!document.querySelector('#rtnC').hidden&&/Vitamin drops/.test(document.querySelector('#rtnC').textContent)", 6000))
     await a.click(f"#rtnC [data-ia=rsn][data-id='{rid}']")
-    check("Snooze hides it on this phone only", await a.is_hidden("#rtnC") and await a.evaluate(f"JSON.parse(localStorage.getItem('lullo-rtnS'))['{rid}'].sn>Date.now()"))
+    # The 18:00 Bath routine saved above is also due between 18:00 and 19:00 in the test's time zone, so check
+    # this routine's own row, and that the card hides when no other routine is due (it failed in CI at 23:06 UTC).
+    gone = f"(()=>{{const c=document.querySelector('#rtnC');return !c.querySelector('[data-id=\"{rid}\"]')&&(c.hidden||[...c.querySelectorAll('[data-ia=rsn]')].length>0)}})()"
+    others = "window.__lullo.IN.dueN()"  # due routines still showing; a snoozed or dismissed one isn't counted
+    check("Snooze hides it on this phone only", await a.evaluate(gone) and await a.evaluate(f"JSON.parse(localStorage.getItem('lullo-rtnS'))['{rid}'].sn>Date.now()")
+          and (await a.evaluate(others) != 0 or await a.is_hidden("#rtnC")), await a.evaluate(others))
     await b.click("#nav [data-tab=home]")
     await b.evaluate("window.__lullo.IN.rtnCheck()")
-    check("other phones still show it", await wait_for(b, "!document.querySelector('#rtnC').hidden", 5000))
+    check("other phones still show it", await wait_for(b, f"!document.querySelector('#rtnC').hidden&&!!document.querySelector('#rtnC [data-id=\"{rid}\"]')", 5000))
     await b.click(f"#rtnC [data-ia=rdm][data-id='{rid}']")
-    check("Dismiss hides it until the next day", await b.is_hidden("#rtnC"))
+    check("Dismiss hides it until the next day", await b.evaluate(gone) and (await b.evaluate(others) != 0 or await b.is_hidden("#rtnC")), await b.evaluate(others))
     for bad_r in ({"tm": 1440}, {"ca": "bogus"}, {"nm": "x" * 61}, {"dw": 0}, {"dw": 128}, {"on": "yes"}):
         ans = await put(a, dict({"id": rop(16), "k": "rtn", "t": await n.evaluate("Date.now()"), "nm": "R", "ca": "custom", "tm": 600}, **bad_r))
         check(f"a routine with a bad value is refused: {list(bad_r)[0]}", ans is None or ans.get("t") == "cno", str(ans))
@@ -3229,10 +3570,338 @@ async def test_intel(browser):
         await c.close()
 
 
+PCARE_IDB = """new Promise(ok=>{const q=indexedDB.open('lullo');q.onerror=()=>ok(null);q.onsuccess=()=>{const d=q.result;try{const g=d.transaction('pcare').objectStore('pcare').getAll();
+  g.onsuccess=()=>{ok(g.result.map(r=>({id:r.id,bp:'bp' in r})));d.close()};g.onerror=()=>{ok(null);d.close()}}catch(e){ok(null);d.close()}}})"""
+
+
+async def idb_ids(p):
+    """The records in a phone's own saved copy (IndexedDB), after its debounced save."""
+    await p.wait_for_timeout(700)
+    rows = await p.evaluate(PCARE_IDB) or []
+    return {r["id"] for r in rows}, any(r["bp"] for r in rows)
+
+
+async def test_profiles(browser):
+    """Phase 8 baby profiles: one nursery, several babies, each with their own care history, timers, milk, insights and
+    exports. The nursery enforces the profile on every care message; phones never see the internal profile field."""
+    print("\n== profiles ==")
+    from urllib.parse import urlparse
+    errors = []
+    has = lambda p, rid: p.evaluate(f"window.__lullo.PC.recs.has('{rid}')")
+    nctx = await context(browser)
+    n = await nctx.new_page()
+    watch_errors(n, "nursery", errors)
+    await start_nursery(n)
+    actx = await context(browser, 390, 844)
+    a = await actx.new_page()
+    watch_errors(a, "owner", errors)
+    await connect_phone(a, n, "owner")
+    bctx = await context(browser, 390, 844)
+    b = await bctx.new_page()
+    watch_errors(b, "parent", errors)
+    await connect_phone(b, n, "parent")
+    check("phones sync care data and learn this nursery has baby profiles", await synced(a) and await synced(b) and
+          await a.evaluate("window.__lullo.PC.bpSup&&window.__lullo.PC.bp==='a'") and await b.evaluate("window.__lullo.PC.bpSup"))
+
+    # ---- one baby: exactly as before ----
+    now = await n.evaluate("Date.now()")
+    d0 = rop(16)
+    r = await put(a, {"id": d0, "k": "diaper", "t": now - 60000, "ty": "wet"})
+    check("with one baby, care works as before: an entry from one phone reaches the other",
+          r and r.get("t") == "cok" and await wait_for(b, f"window.__lullo.PC.recs.has('{d0}')", 5000), str(r))
+    check("the first baby's entries need no profile field on the nursery (existing data stays where it was)", "bp" not in (await nrec(n, d0) or {"bp": 1}))
+    await b.click("#nav [data-tab=care]")
+    check("with one baby there is no switcher and no baby name", await b.is_hidden("#cBP") and (await b.text_content("#cH")).strip() == "Care")
+
+    # ---- an owner adds a baby ----
+    await a.click("#nav [data-tab=set]")
+    check("owners get Settings › Babies", await a.is_visible("#bpCard"))
+    check("parents don't", await b.is_hidden("#bpCard"))
+    await a.fill("#bpNew", "Mia")
+    await a.click("#bpAdd")
+    ok = await wait_for(b, "window.__lullo.PC.bpL.length===2", 5000) and await wait_for(a, "window.__lullo.PC.bpL.length===2", 5000)
+    mia = await n.evaluate("(window.__lullo.N.bp.list[1]||{}).id")
+    check("an owner adds a second baby; phones with access get the new list", ok and bool(mia) and await b.evaluate(f"window.__lullo.PC.bpL[1].n==='Mia'"), str(mia))
+    check("phones stay on the first baby and keep its entries", await b.evaluate(f"window.__lullo.PC.bp==='a'") and await has(b, d0))
+    check("the nursery dashboard shows the babies' names (read-only)", "Mia" in (await n.text_content("#nBP")) and not await n.evaluate("document.querySelector('#nBP').hidden"))
+
+    # ---- switching babies on a phone ----
+    await b.wait_for_selector("#cBP:not([hidden])", timeout=5000)
+    check("with two babies, Care has a switcher", await b.is_visible("#cBP") and await b.locator("#cBP [data-bp]").count() == 2)
+    await b.click(f"#cBP [data-bp='{mia}']")
+    sw = await wait_for(b, f"window.__lullo.PC.bp==='{mia}'&&window.__lullo.PC.ok&&!window.__lullo.PC.recs.has('{d0}')", 8000)
+    check("switching to the second baby replaces the phone's copy with hers", sw)
+    check("the Care header names the baby", (await b.text_content("#cH")).strip() == "Care: Mia", await b.text_content("#cH"))
+    bid = await b.evaluate("window.__lullo.C.me")
+    check("the nursery remembers the phone's choice", await n.evaluate(f"window.__lullo.N.bpa['{bid}'].bp==='{mia}'&&window.__lullo.authed().find(p=>p.id==='{bid}').bp==='{mia}'"))
+    m1 = rop(16)
+    r = await put(b, {"id": m1, "k": "diaper", "t": now - 30000, "ty": "dirty"})
+    check("an entry logged for Mia is stored under her profile on the nursery", r and r.get("t") == "cok" and (await nrec(n, m1) or {}).get("bp") == mia, str(r))
+    ia, _ = await idb_ids(a)
+    ib, _ = await idb_ids(b)
+    check("each phone's saved copy (IndexedDB) holds only its baby's entries", m1 in ib and d0 not in ib and m1 not in ia and d0 in ia, f"{len(ia)} / {len(ib)}")
+    check("the other baby's phone never receives the entry", not await has(a, m1) and m1 not in await a.evaluate("JSON.stringify(window.__rx||[])"))
+
+    # ---- timers and milk are per baby ----
+    t = await n.evaluate("Date.now()")
+    sa, sb = rop(16), rop(16)
+    r1 = await put(a, {"id": sa, "k": "sleep", "t": t - 1000, "e": 0, "ca": "nap"})
+    r2 = await put(b, {"id": sb, "k": "sleep", "t": t - 1000, "e": 0, "ca": "nap"})
+    r3 = await put(b, {"id": rop(16), "k": "sleep", "t": t, "e": 0, "ca": "nap"})
+    check("a running sleep timer for one baby doesn't block one for the other", (r1 or {}).get("t") == "cok" and (r2 or {}).get("t") == "cok", f"{r1} {r2}")
+    check("two sleep timers at once for the same baby are still refused", (r3 or {}).get("why") == "running", str(r3))
+    mk, hd = rop(16), rop(16)
+    await put(b, {"id": mk, "k": "milk", "t": t - 5000, "ml": 100, "st": "fridge"})
+    await put(b, {"id": hd, "k": "hand", "t": t - 2000, "n": "Fed at 3"})
+    op = rop()
+    await raw(b, {"t": "cmilk", "op": op, "id": mk, "a": "use", "ml": 30})
+    await answer(b, op)
+    check("milk inventory is per baby: Mia's milk is used from her history and isn't in the other's",
+          (await nrec(n, mk))["lf"] == 70 and not await has(a, mk) and await wait_for(b, f"(window.__lullo.PC.recs.get('{mk}')||{{}}).lf===70", 4000))
+
+    # ---- another baby's entries can't be touched, even with the right ids ----
+    before = {x: await nrec(n, x) for x in (m1, sb, mk, hd)}
+    res = []
+    for m in ({"t": "cdel", "id": m1}, {"t": "ctmr", "id": sb, "a": "stop"}, {"t": "cmilk", "id": mk, "a": "use", "ml": 10},
+              {"t": "cmilk", "id": mk, "a": "discard"}, {"t": "chack", "id": hd}):
+        op = rop()
+        m["op"] = op
+        await raw(a, m)
+        res.append(await answer(a, op))
+    upd = await put(a, {"id": m1, "k": "diaper", "t": now - 30000, "ty": "wet"}, before[m1]["rev"])
+    check("another baby's entry can't be deleted, its timer stopped, its milk used or discarded or its handoff acknowledged",
+          all(x and x.get("why") == "gone" and "r" not in x for x in res), str(res)[:300])
+    check("another baby's entry can't be overwritten by an edit", upd and upd.get("why") == "gone" and "r" not in upd, str(upd))
+    after = {x: await nrec(n, x) for x in (m1, sb, mk, hd)}
+    check("those entries are unchanged on the nursery", after == before)
+    check("the refusals are noted in the nursery's security log", await n.evaluate("(window.__lullo.N.secLog||[]).some(x=>x.what==='care: another profile')"))
+    bad = rop(16)
+    r = await put(a, {"id": bad, "k": "diaper", "t": now, "ty": "wet", "bp": mia})
+    check("an entry that carries a profile field is refused and not stored", r is None and await nrec(n, bad) is None, str(r))
+
+    # ---- episodes describe the room: every baby's phones get them ----
+    await n.evaluate("window.__lullo.setSt('fuss')")
+    await n.wait_for_timeout(300)
+    await n.evaluate("window.__lullo.setSt('quiet')")
+    await wait_for(n, LIVE + ".some(r=>r.k==='epi')", 5000)
+    eid = await n.evaluate(f"({LIVE}.find(r=>r.k==='epi')||{{}}).id")
+    check("a detected episode has no profile and reaches phones on both babies",
+          bool(eid) and "bp" not in await nrec(n, eid) and await wait_for(a, f"window.__lullo.PC.recs.has('{eid}')", 5000) and await wait_for(b, f"window.__lullo.PC.recs.has('{eid}')", 5000))
+
+    op = rop()
+    await raw(b, {"t": "cfb", "op": op, "id": eid, "nc": "talk"})
+    r = await answer(b, op)
+    check("feedback on a detected episode works from any baby's history (episodes are the room's)", r and r.get("t") == "cok" and (await nrec(n, eid)).get("nc") == "talk", str(r))
+
+    # ---- exports: only the baby shown ----
+    await view(b, "rep")
+    async with b.expect_download() as dl:
+        await b.click("#cView [data-ca=csv]")
+    d = await dl.value
+    data = Path(await d.path()).read_text(encoding="utf-8")
+    check("the spreadsheet export has only the baby shown, and her name in the file name",
+          m1 in data and sb in data and d0 not in data and sa not in data and "Mia" in d.suggested_filename, d.suggested_filename)
+    await b.evaluate("window.print=()=>{window.__printed=document.querySelector('#report').innerText}")
+    await b.click("#cView [data-ca=print]")
+    pr = await b.evaluate("window.__printed||''")
+    await b.evaluate("dispatchEvent(new Event('afterprint'))")
+    check("the printable report is titled with the baby's name", "Care summary: Mia" in pr, pr[:60])
+
+    # ---- the profile field never reaches a phone ----
+    leak = []
+    for p in (a, b):
+        leak.append(await p.evaluate("JSON.stringify(window.__rx||[]).includes('\"bp\"')"))
+        leak.append(await p.evaluate("[...window.__lullo.PC.recs.values()].some(r=>'bp' in r)"))
+        leak.append((await idb_ids(p))[1])
+    check("no message, copy or saved record on a phone carries the profile field", not any(leak), str(leak))
+
+    # ---- a parent limited to one baby ----
+    cctx = await context(browser, 390, 844)
+    c = await cctx.new_page()
+    watch_errors(c, "limited parent", errors)
+    await connect_phone(c, n, "parent")
+    await synced(c)
+    cid = await c.evaluate("window.__lullo.C.me")
+    await a.click("#nav [data-tab=set]")
+    chip = f"#bpAcc [data-bpacc='{cid}'][data-k='{mia}']"
+    await a.wait_for_selector(chip, timeout=8000)
+    await a.click(chip)
+    ok = await wait_for(c, "window.__lullo.PC.bpL.length===1&&window.__lullo.PC.bpL[0].id==='a'", 5000)
+    check("an owner limits a parent's phone to one baby from Settings › Babies", ok and await wait_for(a, f"window.__lullo.PC.acl.some(x=>x.id==='{cid}'&&JSON.stringify(x.pr)==='[\"a\"]')", 4000))
+    check("the owner's screen shows that phone without Mia", await wait_for(a, f"document.querySelector(\"{chip}\").getAttribute('aria-pressed')==='false'", 4000))
+    await c.evaluate(RX)
+    await raw(c, {"t": "prof", "id": mia})
+    await c.wait_for_timeout(1500)
+    cbp = await n.evaluate(f"(window.__lullo.authed().find(p=>p.id==='{cid}')||{{}}).bp")
+    got = await c.evaluate(f"(()=>{{const s=JSON.stringify(window.__rx);return ['{m1}','{mk}','{sb}','{hd}'].some(x=>s.includes(x))}})()")
+    check("a phone limited to one baby can't select the other: the nursery refuses and sends none of her entries",
+          cbp == "a" and not got and not await has(c, m1) and await n.evaluate("window.__lullo.N.secLog.some(x=>x.what==='profile not allowed')"), str(cbp))
+    check("the limited phone has no switcher", await c.evaluate("document.querySelector('#cBP').hidden"))
+
+    # ---- who may manage profiles ----
+    vctx = await context(browser, 390, 844)
+    v = await vctx.new_page()
+    watch_errors(v, "viewer", errors)
+    await connect_phone(v, n, "viewer")
+    await v.evaluate(RX)
+    await raw(v, {"t": "prof", "id": "a"})
+    nope = await wait_for(v, "(window.__rx||[]).some(d=>d.t==='nope'&&d.what==='prof')", 4000)
+    check("viewers get no baby profiles: prof is refused and no list is sent",
+          nope and not await v.evaluate("(window.__rx||[]).some(d=>d.t==='profs'||d.t==='pacl')||window.__lullo.PC.bpSup"))
+    await raw(b, {"t": "pedit", "a": "add", "n": "Evil"})
+    await raw(b, {"t": "pacc", "id": cid, "pr": None})
+    await raw(b, {"t": "pedit", "a": "del", "id": mia})
+    await b.wait_for_timeout(1200)
+    check("parents can't add, rename or delete babies or change a phone's babies",
+          await b.evaluate("(window.__rx||[]).filter(d=>d.t==='nope'&&(d.what==='pedit'||d.what==='pacc')).length") == 3 and
+          await n.evaluate("window.__lullo.N.bp.list.length") == 2 and await c.evaluate("window.__lullo.PC.bpL.length") == 1)
+
+    # ---- malformed and hostile profile messages ----
+    snap = await n.evaluate("JSON.stringify([window.__lullo.N.bp,window.__lullo.N.bpa])")
+    aid = await a.evaluate("window.__lullo.C.me")
+    for m in ({"t": "prof", "id": "__proto__"}, {"t": "prof", "id": "A"}, {"t": "prof"}, {"t": "prof", "id": ["a"]},
+              {"t": "pedit", "a": "add", "n": "<b>x</b>"}, {"t": "pedit", "a": "nuke"}, {"t": "pacc", "id": cid, "pr": []},
+              {"t": "pacc", "id": cid, "pr": ["__proto__"]}, {"t": "pacc", "id": cid, "pr": "a"}, {"t": "pacc", "id": cid, "pr": ["a"], "x": 1}):
+        await raw(a, m)
+    await a.evaluate("""window.__lullo.C.conn.send(JSON.parse('{"t":"pedit","a":"add","n":"P","__proto__":{"polluted":1}}'))""")
+    await a.evaluate("""window.__lullo.C.conn.send(JSON.parse('{"t":"pacc","id":"%s","pr":null,"__proto__":{"polluted":1}}'))""" % cid)
+    await a.wait_for_timeout(1000)
+    check("malformed and prototype-pollution profile messages are refused and change nothing",
+          await n.evaluate("JSON.stringify([window.__lullo.N.bp,window.__lullo.N.bpa])") == snap and await n.evaluate("({}).polluted===undefined&&Object.prototype.polluted===undefined")
+          and await a.evaluate("window.__lullo.C.auth"))
+    for m, why in (({"t": "pedit", "a": "add", "n": "   "}, "name"), ({"t": "pedit", "a": "ren", "id": "zz9", "n": "X"}, "gone"),
+                   ({"t": "pedit", "a": "del", "id": "a"}, "dflt"), ({"t": "pacc", "id": aid, "pr": ["a"]}, "owner"),
+                   ({"t": "pacc", "id": cid, "pr": ["zz9"]}, "gone")):
+        await a.evaluate("window.__rx=[]")
+        await raw(a, m)
+        got = await wait_for(a, f"(window.__rx||[]).some(d=>d.t==='profs'&&d.why==='{why}')", 3000)
+        check(f"refused with a reason: {m['t']} {m.get('a', '')} ({why})", got)
+        await a.wait_for_timeout(500)
+    check("nothing changed after the refusals", await n.evaluate("JSON.stringify([window.__lullo.N.bp,window.__lullo.N.bpa])") == snap)
+
+    # ---- switching with changes not yet sent is refused ----
+    await b.click("#nav [data-tab=care]")
+    await offline(b)
+    await b.wait_for_timeout(300)
+    await b.click("#cDock [data-q=sleep]")
+    queued = await b.evaluate("window.__lullo.PC.q.length")
+    await b.click("#cBP [data-bp='a']")
+    msg = await b.text_content("#toast")
+    check("switching babies with changes waiting to be sent is refused",
+          queued > 0 and await b.evaluate(f"window.__lullo.PC.bp==='{mia}'") and "haven’t reached the nursery" in msg, f"{queued} / {msg}")
+    check("the waiting change is sent to the right baby once reconnected",
+          await wait_for(b, "window.__lullo.C.auth&&window.__lullo.PC.ok&&!window.__lullo.PC.q.length", 25000) and await wait_for(n, f"window.__lullo.CS.recs.get('{sb}').e>0", 5000))
+
+    # ---- reloads: the saved copy belongs to one baby ----
+    await b.reload()
+    await resume(b)
+    back = await wait_for(b, f"window.__lullo.C.auth&&window.__lullo.PC.ok&&window.__lullo.PC.bp==='{mia}'", 25000)
+    check("after a reload the phone shows the same baby's copy", back and await has(b, m1) and not await has(b, d0)
+          and (await b.evaluate("JSON.parse(localStorage.getItem('lullo-cmeta')).bp")) == mia)
+    await n.evaluate(f"window.__lullo.N.bpa['{bid}'].bp='a'")
+    await b.evaluate("(()=>{const k='lullo-bpSel',s=JSON.parse(localStorage.getItem(k));s.id='a';localStorage.setItem(k,JSON.stringify(s))})()")
+    await b.reload()
+    await resume(b)
+    ok = await wait_for(b, f"window.__lullo.C.auth&&window.__lullo.PC.ok&&window.__lullo.PC.bp==='a'&&window.__lullo.PC.recs.has('{d0}')", 25000)
+    ib, _ = await idb_ids(b)
+    check("a saved copy of one baby is replaced, never shown, when the nursery gives the phone another baby",
+          ok and not await has(b, m1) and m1 not in ib and d0 in ib, f"{ok} {len(ib)}")
+    await b.click("#nav [data-tab=care]")
+    await b.click(f"#cBP [data-bp='{mia}']")
+    await wait_for(b, f"window.__lullo.PC.bp==='{mia}'&&window.__lullo.PC.ok", 8000)
+
+    # ---- an older phone (it ignores profs and never sends prof) gets the first baby ----
+    p6_site()
+    host = urlparse(BASE).netloc
+    octx = await context(browser, 390, 844)
+    o = await octx.new_page()
+    link = await invite_link(n, "parent")
+    await o.goto(link.replace(host, "127.0.0.1:8082"))
+    if await wait_for(n, "!!document.querySelector('#pendL [data-acc]')", 30000):
+        await n.click("#pendL [data-acc]")
+    ok6 = await wait_for(o, "!!(window.__lullo&&window.__lullo.C.auth&&window.__lullo.PC.ok)", 20000)
+    oid = await o.evaluate("window.__lullo.C.me") if ok6 else ""
+    check("an older phone (Phase 6, before profiles) gets the first baby's history and none of Mia's",
+          ok6 and await has(o, d0) and not await has(o, m1) and await n.evaluate(f"(window.__lullo.authed().find(p=>p.id==='{oid}')||{{}}).bp==='a'"))
+
+    # ---- deleting a baby ----
+    await raw(a, {"t": "pacc", "id": cid, "pr": [mia]})
+    await wait_for(c, f"window.__lullo.PC.bp==='{mia}'", 5000)
+    await a.evaluate("window.__rx=[]")
+    await raw(a, {"t": "pedit", "a": "del", "id": mia})
+    check("a baby can't be deleted while a phone may see only her", await wait_for(a, "(window.__rx||[]).some(d=>d.t==='profs'&&d.why==='only')", 3000)
+          and await n.evaluate(f"window.__lullo.N.bp.list.some(x=>x.id==='{mia}')"))
+    await raw(a, {"t": "pacc", "id": cid, "pr": ["a"]})
+    await wait_for(c, "window.__lullo.PC.bp==='a'&&window.__lullo.PC.ok", 5000)
+    check("a phone moved off a baby gets the other's copy in place of hers", not await has(c, m1) and await has(c, d0))
+    await a.click("#nav [data-tab=set]")
+    await a.click(f"#bpL [data-bpa=del][data-id='{mia}']")
+    await confirm_ok(a)
+    gone = await wait_for(n, f"!window.__lullo.N.bp.list.some(x=>x.id==='{mia}')&&!{LIVE}.some(r=>r.bp==='{mia}')", 8000)
+    marks = await n.evaluate(f"[...window.__lullo.CS.recs.values()].filter(r=>r.del&&r.bp==='{mia}').map(r=>r.id)")
+    check("deleting a baby turns every one of her entries into a deletion marker", gone and all(x in marks for x in (m1, sb, mk, hd)), str(len(marks)))
+    moved = await wait_for(b, "window.__lullo.PC.bp==='a'&&window.__lullo.PC.ok&&window.__lullo.PC.bpL.length===1", 8000)
+    ib, _ = await idb_ids(b)
+    check("a phone on the deleted baby moves to the first baby with a fresh list and copy", moved and m1 not in ib and d0 in ib)
+    check("detected episodes stay", await n.evaluate(f"!!window.__lullo.CS.recs.get('{eid}')&&!window.__lullo.CS.recs.get('{eid}').del"))
+    await a.evaluate("window.__rx=[]")
+    await raw(a, {"t": "prof", "id": mia})
+    await raw(a, {"t": "pedit", "a": "ren", "id": mia, "n": "Back"})
+    await a.wait_for_timeout(1200)
+    check("a deleted baby's id can't be selected or brought back", await n.evaluate(f"window.__lullo.N.bp.gone.includes('{mia}')&&window.__lullo.N.bp.list.length===1")
+          and await a.evaluate("['denied','gone'].every(w=>window.__rx.some(d=>d.t==='profs'&&d.why===w))"))
+
+    # ---- at most 6 babies ----
+    for i in range(6):
+        await raw(a, {"t": "pedit", "a": "add", "n": f"Baby {i + 2}"})
+        await a.wait_for_timeout(600)
+    check("a nursery holds at most 6 babies", await n.evaluate("window.__lullo.N.bp.list.length") == 6 and await a.evaluate("window.__rx.some(d=>d.t==='profs'&&d.why==='full')"))
+
+    # ---- backup and restore on the nursery keep each entry's baby ----
+    b2 = await n.evaluate("window.__lullo.N.bp.list[1].id")
+    async with n.expect_download() as dl:
+        await n.click("#nBak")
+    bk = json.loads(Path(await (await dl.value).path()).read_text())
+    check("the nursery's backup names the babies and keeps each entry's baby beside, not inside, the entries",
+          len(bk.get("profiles", [])) == 6 and isinstance(bk.get("bps"), dict) and '"bp"' not in json.dumps(bk["records"]))
+    t0 = now - 3600000
+    x1, x2, x3, x4 = rop(16), rop(16), rop(16), rop(16)
+    rec = lambda i: {"id": i, "k": "diaper", "t": t0, "ty": "wet", "rev": 1, "u": t0}
+    f = OUT / "profiles-restore.json"
+    f.write_text(json.dumps({"lullo": "care-backup", "v": 1, "profiles": [{"id": "zz9", "n": "Ghost"}, {"id": mia, "n": "Mia"}],
+                             "bps": {x1: b2, x2: "zz9", x3: mia, "__proto__": b2}, "records": [rec(x1), rec(x2), rec(x3), dict(rec(x4), bp=b2)]}))
+    await n.set_input_files("#nRes", str(f))
+    await confirm_ok(n)
+    await wait_for(n, "/restored/.test(document.querySelector('#nResT').textContent)", 8000)
+    got = [await nrec(n, x) for x in (x1, x2, x3, x4)]
+    check("a restore puts entries back under their baby; entries of a baby that isn't here go to the first baby",
+          got[0] and got[0].get("bp") == b2 and got[1] and "bp" not in got[1] and got[2] and "bp" not in got[2] and got[3] is None, str(got)[:300])
+    check("a restore never brings back a deleted baby or adds one past the limit",
+          await n.evaluate(f"window.__lullo.N.bp.list.length===6&&!window.__lullo.N.bp.list.some(x=>x.id==='{mia}'||x.id==='zz9')"))
+    check("restored entries reach only that baby's phones", await wait_for(a, f"window.__lullo.PC.recs.has('{x2}')", 5000) and not await has(a, x1))
+
+    # ---- layout and accessibility at 320 px ----
+    await a.set_viewport_size({"width": 320, "height": 640})
+    await a.click("#nav [data-tab=set]")
+    await a.evaluate("document.querySelector('#bpCard').scrollIntoView()")
+    await a.wait_for_timeout(300)
+    check("320 px wide: Settings › Babies doesn't scroll sideways", await a.evaluate(OVERFLOW) <= 1)
+    small = await a.evaluate(SMALL_TARGETS.replace("document.querySelectorAll(", "document.querySelector('#bpCard').querySelectorAll("))
+    check("320 px wide: every Babies control is at least 44 px", not small, str(small[:5]))
+    await axe(a, "Settings › Babies, 320 px", "#bpCard")
+    await a.click("#nav [data-tab=care]")
+    await a.wait_for_timeout(300)
+    check("320 px wide: Care with the baby switcher doesn't scroll sideways", await a.is_visible("#cBP") and await a.evaluate(OVERFLOW) <= 1)
+    await axe(a, "Care with the baby switcher, 320 px", "#tab-care")
+    check("no errors on the nursery or phones", not errors, "; ".join(errors)[:300])
+    for x in (nctx, actx, bctx, cctx, vctx, octx):
+        await x.close()
+
+
 TESTS = {"ipad": test_ipad, "pairing": test_pairing, "camera": test_camera, "update": test_update, "security": test_security,
          "extras": test_extras, "attacks": test_attacks, "fake": test_fake_nursery, "health": test_health, "data": test_data,
          "a11y": test_a11y, "mobile": test_mobile, "outage": test_outage, "preview": test_preview, "stall": test_stall,
-         "saver": test_saver, "ui": test_ui, "care": test_care, "intel": test_intel}
+         "saver": test_saver, "monitor": test_monitor, "ui": test_ui, "care": test_care, "intel": test_intel, "profiles": test_profiles}
 EXTRA = {"live": test_live, "network": test_network, "ntfy": test_ntfy_live}
 
 

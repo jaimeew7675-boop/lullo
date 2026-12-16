@@ -140,7 +140,7 @@ Severity scale: **Critical** (an outsider can watch, listen to or control the nu
 ### F15. Deployment: `main` is unprotected; anyone with push access deploys instantly — Medium, Confirmed
 
 - GitHub API: `main` has no branch protection or rulesets. Secret scanning and push protection are enabled; Dependabot security updates are disabled. Pages and Actions settings could not be read from this environment.
-- **Remediation (owner decision):** protect `main` (pull request + passing checks), enable Dependabot alerts, use 2FA. A CI workflow is added in this branch.
+- **Remediation (owner decision):** protect `main` (pull request + passing checks), enable Dependabot alerts, use 2FA. A CI workflow is added in this branch. Still open on 13 December 2026; the steps are in `docs/BRANCH_PROTECTION.md`.
 
 ### F16. Metadata exposure to infrastructure — Informational
 
@@ -241,7 +241,7 @@ Phase 5 changed how Lullo looks and is organised. Pairing, keys, invites, the ha
 ### F29. The live picture collapsed when the video went stale — Low (reliability), Confirmed, Fixed
 
 - **Issue (pre-existing, Phase 4):** the picture's container and the "Not live" label both used the class name `stale`, so when the video went stale (a lost connection or frozen video) the picture shrank to a small box. The Not live label and the lost-connection warning still showed. Found during the Phase 5 review (commit 5409662).
-- **Fix:** the container's state class is `is-stale`. **Verification:** `ui`: with the connection lost, the picture keeps its size and shows Not live. The live site (`2026.12.04-3`) and the Phase 4 candidate still have it; fixing it on `phase-4-rc` is the owner's choice.
+- **Fix:** the container's state class is `is-stale`. **Verification:** `ui`: with the connection lost, the picture keeps its size and shows Not live. When found, the live site (`2026.12.04-3`) and the Phase 4 candidate still had it. The fix was released with Phase 5 (`2026.12.06-8`, 7 December 2026).
 
 ## Phase 6 (care tracker, 2026.12.08-6)
 
@@ -263,7 +263,7 @@ Phase 6 turns the care log into a care diary shared between caregivers: feeds wi
 - **Issue:** during Phase 6, the compatibility path for old phones clamped a `log` time more than 60 s ahead to "now" instead of refusing it as Phase 5 did. Found by the existing `attacks` test.
 - **Fix:** refused again. **Verification:** `attacks`.
 
-## Phase 7 (Lullo Intelligence, candidate 2026.12.10-4; Phase 7A 2026.12.11-2)
+## Phase 7 (Lullo Intelligence 2026.12.10-4 and Phase 7A, released as 2026.12.11-2)
 
 Phase 7 adds insights worked out on each phone from the care diary, detected crying episodes and soothing sessions recorded by the nursery, routines, and an experimental sound analysis on the nursery. Design: `docs/INTELLIGENCE_ARCHITECTURE.md`. Pairing, keys, the handshake, media hold-back, the CSP (apart from the two hashes) and the libraries are unchanged. No new outside service; no audio is stored or sent anywhere for analysis.
 
@@ -282,7 +282,7 @@ Phase 7 adds insights worked out on each phone from the care diary, detected cry
 - **Issue (found during Phase 7 development, never released):** the nursery's sound analysis card used a date helper before it was defined, so with analysis on and a room profile saved, the script stopped on reload.
 - **Fix:** the card formats the date itself. **Verification:** `intel` (reload with analysis on).
 
-### F32. A new connection could stall before the nursery's challenge — Medium (reliability), Confirmed, Fixed in `2026.12.11-2`; also present in production `2026.12.08-6`
+### F32. A new connection could stall before the nursery's challenge — Medium (reliability), Confirmed, Fixed in `2026.12.11-2` (released 11 December 2026); also present in `2026.12.08-6`, production until then
 
 - **Issue:** now and then a phone's new data connection got no challenge (`chal`) from the nursery, so it waited in silence until its own rebuild (12–15 s). Seen first as an intermittent failure in the `attacks` test group. Measured on a loaded 4-core machine: about 3–5 % of connections (P7 9/250, 9/200, 6/200; released Phase 6 7/200); none in 300 cycles on an idle machine. Two causes in Chromium (158), both shown with `getStats` and a wrapped `RTCPeerConnection`:
   - **A, the first message is lost.** The challenge was sent in the same moment the channel reported "open". Chromium accepted it without an error and never sent it (`messagesSent` stayed 0); a probe sent seconds later on the same channel arrived.
@@ -295,6 +295,56 @@ Phase 7 adds insights worked out on each phone from the care diary, detected cry
 
 - **Issue (pre-existing since Phase 5):** below 380 px the toolbar labels were hidden with `display:none`, which also removed them from screen readers. Found by axe in the Phase 7 320 px test.
 - **Fix:** visually hidden instead. **Verification:** `intel` and `a11y` axe runs.
+
+## Phase 8 (baby profiles)
+
+One nursery can keep up to 6 babies' care histories apart (twins, or two children in one room). Design: `docs/CARE_DATA_ARCHITECTURE.md` (Baby profiles). Pairing, keys, the handshake, media and the CSP (apart from the two hashes) are unchanged. No new outside service.
+
+- **Cross-profile isolation is enforced on the nursery.** Each connection has one active profile (`p.bp`), chosen only from the profiles that device may see (`bpFor`: owners all, parents their allowed list or all, viewers none). `csync` and every broadcast send only that profile's records plus the room-level episodes and soothing sessions. `cput` stamps new records with the connection's profile and refuses an edit of another profile's record; `cdel`, `ctmr`, `cmilk`, `chack` and the older `log`/`edlog`/`unlog` refuse another profile's record with `gone`, even when the phone sends its correct id, and the refusal carries no copy of the record. One running timer per kind and the milk inventory are per profile. Refusals are noted in the security log. Tests: `profiles` (ids from another baby refused, records unchanged, phone copies in IndexedDB checked).
+- **The profile field never leaves the nursery.** Records keep it as `bp`, which `cPub` strips from everything sent (care batches, refusals) and from backups (a backup keeps it in a separate `bps` map). `vRec` refuses it in anything a phone sends. Tests: `profiles` (no `bp` in any message received, in the phone's copy or its IndexedDB; a `cput` carrying `bp` is refused).
+- **New messages.** `prof {id}` (`NEED` hist), `pedit {a,id?,n?}` and `pacc {id,pr}` (`NEED` manage), with strict schemas (profile ids `^[a-z0-9]{1,8}$`, names with `vName`, at most 6 ids) and the controls rate limit. A forbidden profile is refused and answered with the unchanged list; nothing of that profile is sent. Owners' own access can't be restricted. Nursery → phone: `profs {list,cur,why?}` lists only the profiles that device may see; `pacl {list}` (owners) carries other phones' allowed lists, so `devs` gains no keys. Tests: `profiles` (viewer refused, parent refused for `pedit`/`pacc`, malformed and `__proto__` messages change nothing).
+- **Deleted profiles stay deleted.** Deleting one turns its records into deletion markers (kept 30 days, sent only to that profile's phones), moves its phones to another profile with a full copy, and keeps its id in `gone` so it is never handed out again; selecting or renaming it is refused. Records left under a profile that no longer exists are dropped by `cPurge`. A restore maps a baby that isn't on this nursery to the first one, and never re-creates a deleted one. A profile can't be deleted while a phone may see only that profile.
+- **Phones don't mix copies.** A phone's copy is labelled with its profile in `lullo-cmeta`; if the nursery gives it another profile (after a reload, a switch, a change of access or a deletion), the copy is wiped before the other baby's records arrive, and changes not yet sent are set aside under History, never applied to the other baby. Switching by hand is refused while changes are waiting.
+- **Compatibility as a security boundary.** A phone sends `prof`, `pedit` and `pacc` only after this nursery has sent `profs` in the session (an older nursery would count them against the phone). Older phones ignore `profs` and are given the device's remembered profile, else the first allowed one. Tests: `profiles` (a Phase 6 phone gets only the first baby).
+- **Names stay in the house.** Baby names are kept on the nursery and on phones that may see them; ntfy reminders keep their fixed, detail-free text and go only to phones allowed that baby.
+
+## Phase 8 (advanced monitoring)
+
+Design: `docs/MONITORING_ARCHITECTURE.md`. Pairing, the handshake, permissions and media binding are unchanged; these are the new surfaces.
+
+- **Several nurseries on one phone (camera slots).**
+  - Each slot has its own storage prefix and key database, so its own device key, pairing, pinned nursery key, role and care copy. One nursery's refusal, removal or expiry can't affect another camera.
+  - The shared list of cameras holds only room codes and names typed on the phone. It is never trusted for authentication: each slot still pins its own nursery key.
+  - An invite for a second nursery asks before adding or replacing. It never silently replaces a pairing.
+- **F33 (design decision): framing for All cameras.**
+  - The CSP was `frame-src 'none'`; it is now `frame-src 'self'`, so only Lullo's own pages can be framed, by Lullo.
+  - The frame guard still refuses to run in any frame, except a `?tile=1` page whose parent is the top-level window with the same origin and path.
+  - A tile framed by another page refuses to run (`monitor` test), so clickjacking protection is unchanged for other sites.
+  - Residual: other pages on the same GitHub Pages origin (`jaimeew7675-boop.github.io`, the owner's own repositories) could already read Lullo's storage, so this adds nothing new for them.
+  - Tiles and the page exchange only state words, warnings and measurement summaries, over `postMessage`, with the origin and the exact window checked on both sides.
+- **Alarms in All cameras.** Each tile keeps its own alarm logic and hands the alarm to the page, which chimes and repeats every 15 s while any camera cries or is lost. A paired tile that stops reporting for 12 s is treated as lost. Nothing in the grid can silence a camera's alarm.
+- **Streaming quality and audio only.**
+  - `qm {m}` has a strict schema, `NEED` view, and is refused when malformed (tested).
+  - Audio only detaches the camera with `replaceTrack(null)`. Leaving audio only re-attaches it only on a call whose fingerprints were already verified (F25 unchanged), and `release` skips video when audio only is on.
+  - A Phase 8 phone sends `qm` only after the nursery has sent `qi`, so an older nursery never counts it against the phone.
+- **F34 (reliability, test engine; investigated in Phase 8): video from a WebKit nursery to a Firefox phone can stop.**
+  - In Playwright's Linux WebKit, video sent to Firefox stopped by itself in 5 of 8 untouched trials (WebKit → Chromium 0 of 4, Firefox → WebKit 0 of 4). The released `2026.12.11-2` fails the same cross-browser check, so it isn't a Phase 8 change.
+  - Monitoring stays safe: the nursery keeps running, sound and states keep flowing, and the phone shows "Video frozen". If a quality change then blocks the WebKit page, the phone's lost-connection alarm fires.
+  - **Mitigated in `2026.12.16-1`: the phone asks for a new video call (`rv`).**
+    - When: its decoded frames stop for 6 s while sound still arrives and the nursery's camera works.
+    - The new call is verified like every call before media is attached.
+    - Nursery limits (`NEED` view): ignored before verification, in Audio only, within 15 s of a call, more than once per 20 s or 6 times an hour per connection. A phone can't use it to make the nursery churn calls.
+    - The "Video frozen" warning stays up until frames move again.
+    - In a real stall (`tests/stall-probe.py recover`), the video came back by itself 32 s later after two rebuilds.
+  - Still unknown on a real iPad (device check 14.14). Details: `docs/PHASE_8_TEST_RESULTS.md`.
+- **F35 (reliability with a safety effect, found 16 December 2026, fixed in `2026.12.16-4`): a phone could show Quiet while the nursery was fussing or crying.**
+  - **Cause.** The nursery sends `hello` (its current state and history), `info`, `qi` and the other opening messages right after `ok`. The phone checks `ok`'s signature asynchronously, and dropped every message that arrived during the check, because it wasn't authenticated yet. The phone then kept its default state, Quiet, until the nursery's state next changed; a crying spell already under way when the phone (re)connected would show as Quiet until it ended or turned to fussing.
+  - **Older versions are affected too:** the phone's handling was the same before Phase 8. How often depends on how fast the phone checks the signature. In the cross-browser runs the mismatch appeared with Firefox and WebKit phones; Chromium usually finished first.
+  - **Found by** the cross-browser All cameras check once it compared the tile with the nursery's state: the nursery was Fussing for 30 s while the tile showed Quiet, with a timestamp the nursery never sent.
+  - **Fix.** While the phone checks `ok`, messages on that same connection are held, at most 60, and handled in order once the nursery has proved its key. If the check fails, they are dropped. Nothing is handled before authentication, so the rule "never trust anything before the nursery proves its key" is unchanged. The hold is per connection, so a slow check on an old connection can't block a new one.
+  - **Tests.** `attacks` › "Messages right after ok, on a phone that checks signatures slowly (F35)": the phone's signature check is delayed by 1.5 s. It failed on `2026.12.16-3` (phone Quiet, nursery Fussing, no `qi`) and passes on `2026.12.16-4`. `fake`: a fake nursery's `hello` sent right behind a bad `ok` is never shown.
+- **Obstruction warning.** Computed on the nursery from the existing 48×27 movement frames; no image leaves the device. It is a warning only: it never suppresses or delays crying alerts, and it never raises the lost-connection alarm.
+- **Picture controls** (zoom, brightness, contrast, gamma, picture-in-picture) act on this phone's own video element. Nothing is sent to the nursery.
 
 ## Status after the security passes (version 2026.12.04-3)
 
@@ -314,7 +364,7 @@ Phase 7 adds insights worked out on each phone from the care diary, detected cry
 | F12 Alert topics leaked / bearer topics | Medium | **Fixed** (topics remain bearer secrets by ntfy's design) | `data`: 129-bit topics, rotation, removal; `extras`: not shared |
 | F13 No clear-down; unbounded retention | Low | **Fixed** | `data`: clear history, delete all, migration |
 | F14 No volume/light limits | Low | **Mitigated** | Gain cap 0.7, default 40%, light rate limit; real loudness not verified |
-| F15 `main` unprotected | Medium | **Open** (owner decision) | Branch protection not enabled; changing repository settings from this session was refused, so the owner must do it in GitHub settings; CI workflow and Dependabot config added on the branch |
+| F15 `main` unprotected | Medium | **Open** (owner decision) | Branch protection not enabled (checked through the GitHub API on 13 December 2026); changing repository settings from a Claude session was refused, so the owner must do it in GitHub settings: steps in `docs/BRANCH_PROTECTION.md`. CI workflow and Dependabot config are in place |
 | F16 Metadata to infrastructure | Info | **Accepted**, documented in PRIVACY.md | |
 | F17 Storage not encrypted by Lullo | Info | **Accepted**, documented; private keys non-extractable | `data`: key non-extractable |
 | F18 Unverified deny silenced alarm | High | **Fixed** | `fake` |
@@ -331,4 +381,4 @@ Phase 7 adds insights worked out on each phone from the care diary, detected cry
 | F27 First connection attempt could stall forever | Medium (reliability) | **Fixed** (RC) | `stall` |
 | F28 Data saver could freeze video in WebKit | Medium (reliability) | **Fixed** (RC); Safari on iPad not verified | `saver`, `compat` |
 
-Findings F24–F28 are fixed on the release candidate (`phase-4-rc`), not yet on the live site, which runs 2026.12.04-3.
+Findings F24–F28 were fixed on the release candidate (`phase-4-rc`) and released in `2026.12.06-4` on 7 December 2026. Later findings F29 (Phase 5), F30 (Phase 6), F31 and F32 (Phase 7) are fixed, and the fixes are on the live site; see their sections above. The live site runs `2026.12.11-2` (released 11 December 2026). F15 and F22 are still open. None of this is verified on real devices (`docs/MANUAL_DEVICE_TESTING.md`).

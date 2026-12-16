@@ -267,4 +267,4 @@ Revert the Phase 6 merge on `main` with a **higher `VER`**.
 
 ## Not started
 
-Phase 7 (predictions such as sleep forecasts and a cry translator) has not been started.
+Phase 7 (predictions such as sleep forecasts and a cry translator) had not been started when this report was written. It was released later, on 11 December 2026 (`2026.12.11-2`; [PHASE_7_REPORT.md](PHASE_7_REPORT.md)), without a cry translator.

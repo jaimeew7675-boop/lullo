@@ -124,6 +124,10 @@ async def axe(page, label):
     check(f"{label}: no serious or critical WCAG 2.1 AA problems (axe-core)", not res, ", ".join(res))
 
 
+async def g_wait(page):
+    await page.wait_for_timeout(500)  # the closing sockets' log lines arrive just after the navigation
+
+
 async def run_pair(pw, ne, pe):
     tag = f"{NAMES[ne]} nursery + {NAMES[pe]} phone"
     print(f"\n== {tag} ==")
@@ -256,6 +260,32 @@ async def run_pair(pw, ne, pe):
             check(f"{tag}: Data saver keeps video near 250 kbit/s", asked and 0 < kbps <= 330, f"{kbps:.0f} kbit/s over 10 s")
         await p.click("#qSw")
 
+        # Phase 8: streaming quality and Audio only in this pair of engines (Settings › Monitoring)
+        if await answer(p, "!!document.querySelector('#qmL [data-qm=std]')"):
+            await wait_for(p, "!!window.__lullo.C.qi", 8000)
+            vs = """(()=>{const q=window.__lullo.authed()[0];const t=q.call.peerConnection.getTransceivers().find(x=>x.receiver&&x.receiver.track&&x.receiver.track.kind==='video');
+              const e=(t.sender.getParameters().encodings||[{}])[0]||{};return{track:!!t.sender.track,b:e.maxBitrate||0,f:e.maxFramerate||0,s:e.scaleResolutionDownBy||1,qm:q.qm||''}})()"""
+            await p.click("#qmL [data-qm=std]")
+            std = await wait_for(n, f"(s=>s.qm==='std'&&s.b===900000&&s.f===24&&s.s===1&&s.track)({vs})", 6000)
+            check(f"{tag}: Standard quality caps the nursery's video at 900 kbit/s and 24 fps", std, str(await answer(n, vs)))
+            await p.click("#qmL [data-qm=audio]")
+            aud = await wait_for(n, f"(s=>s.qm==='audio'&&!s.track)({vs})", 6000)
+            await p.wait_for_timeout(2000)
+            sound, d = await advancing(p, AUDIO, 2000)
+            panel = await answer(p, "!document.querySelector('#aOnly').hidden")
+            check(f"{tag}: Audio only sends no video, keeps the sound and shows Sound only", aud and sound and panel, f"sender {await answer(n, vs)}, audio {d}, panel {panel}")
+            await answer(n, "window.__lullo.N.hi=window.__lullo.N.mid=window.__lullo.N.low=0;window.__lullo.setSt('cry')")
+            cried = await wait_for(p, "window.__lullo.C.st==='cry'", 5000)
+            await answer(n, "window.__lullo.N.hi=window.__lullo.N.mid=window.__lullo.N.low=0;window.__lullo.setSt('quiet')")
+            await p.wait_for_timeout(9000)  # longer than the phone's frozen-video limit
+            calm = not await answer(p, "window.__lullo.C.frozen")
+            check(f"{tag}: Audio only: crying still reaches the phone and no false Video frozen", cried and calm, f"cry {cried}, frozen {not calm}")
+            await p.click("#qmL [data-qm=auto]")
+            back = await wait_for(n, f"(s=>s.qm==='auto'&&s.track)({vs})", 6000)
+            await p.wait_for_timeout(2500)
+            moving, d = await advancing(p, FRAMES, 3000)
+            check(f"{tag}: back to Automatic, the camera is re-attached on the verified call and video plays", back and moving, d)
+
         await p.click("[data-tab=monitor]")
         await answer(p, "document.querySelector('#diagD').open=true")
         await p.wait_for_timeout(2500)
@@ -267,6 +297,9 @@ async def run_pair(pw, ne, pe):
         check(f"{tag}: no false Video frozen or lost-connection warning over 15 s",
               not await answer(p, "window.__lullo.C.frozen") and not await p.is_visible("#lostB"),
               (await p.text_content("#healthB") or "").strip()[:80])
+        # video calls rebuilt after a freeze (F34): reported, so a pair that only stays live by rebuilding is visible
+        print(f"INFO  {tag}: video rebuilds asked by the phone {await answer(p, 'window.__lullo.C.rvN||0')}, "
+              f"placed by the nursery {await answer(n, 'window.__lullo.N.rvN||0')}", flush=True)
 
         PAUSED["on"] = True
         await p.reload()
@@ -276,6 +309,41 @@ async def run_pair(pw, ne, pe):
             await p.click("#resume")
         back = await wait_for(p, "document.querySelector('#pv').videoWidth>0&&window.__lullo.C.auth", 30000)
         check(f"{tag}: phone reopens and reconnects without pairing again", back, await p.text_content("#linkT"))
+
+        # Phase 8: All cameras in the phone's engine: the camera runs in a same-origin tile and reports to the page
+        if await answer(p, "!!document.querySelector('#camAll')"):
+            PAUSED["on"] = True  # leaving the page: Firefox logs the closing sockets, as on a reload
+            await p.goto("about:blank")
+            await g_wait(p)
+            PAUSED["on"] = False
+            g = await pctx.new_page()
+            watch(g, "all cameras", errors)
+            await g.goto(f"{BASE}?peer={PEER}&grid=1")
+            # the tile shows the nursery's own state. Not "Quiet" alone: WebKit's built-in fake microphone plays tones loud
+            # enough for the cry detector to hear crying (measured: a WebKit nursery cycles Crying/Fussing/Quiet, with
+            # Crying spells of up to 37 s), so a WebKit nursery is often, rightly, Crying here
+            tile = False
+            for _ in range(60):
+                k = await answer(g, "(t=>t?t.dataset.k:'')(document.querySelector('.gt[data-slot=\"1\"] .gst'))")
+                if k in ("quiet", "fuss", "cry") and k == await answer(n, "window.__lullo.N.st"):
+                    tile = True
+                    break
+                await g.wait_for_timeout(500)
+            fr = next((f for f in g.frames if "tile=1" in f.url), None)
+            # decoded frames from the tile's own WebRTC statistics, as elsewhere here (Firefox reports 0 frames in
+            # getVideoPlaybackQuality() for a live stream, so that can't be used)
+            vid, d = await advancing(fr, FRAMES) if fr else (False, "no tile frame")
+            word = await answer(g, "(t=>t?t.textContent:'none')(document.querySelector('.gst'))")
+            check(f"{tag}: All cameras: the camera connects inside its tile, shows the nursery's state and plays video", tile and vid, f"tile {word}, nursery {await answer(n, 'window.__lullo.N.st')}, frames {d}")
+            PAUSED["on"] = True
+            await asyncio.wait_for(g.close(), 20)
+            await g_wait(p)
+            PAUSED["on"] = False
+            await p.goto(f"{BASE}?peer={PEER}")
+            if await p.is_visible("#resume"):
+                await p.click("#resume")
+            back = await wait_for(p, "document.querySelector('#pv').videoWidth>0&&window.__lullo.C.auth", 30000)
+            check(f"{tag}: the phone page reconnects after All cameras", back, await p.text_content("#linkT"))
 
         await n.click("#startN")
         await n.wait_for_timeout(800)

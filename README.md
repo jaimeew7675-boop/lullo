@@ -9,7 +9,7 @@ The caregiver app has five sections: Home, Monitor, Soothe, Care and Settings, i
 
 **Care** is a diary the caregivers share: breastfeeding timers (left/right, pause, switch), bottles, pumping, a breast-milk inventory, diapers, sleep, growth, tummy time and other activities, appointments, reminders, notes and handoff summaries, with charts, a CSV export and a printable report. The nursery device keeps the shared copy (in its browser storage, never on a server); phones keep a copy that works offline and catches up when they reconnect. Viewers see no care data. Care never interrupts the live picture or alerts. It records what you log; it doesn't infer sleep, judge milk safety or make medical assessments.
 
-**Insights** (in testing, not released yet) are worked out on your own devices from what you record: an estimated nap window shown as a range, typical bedtime and waking, sleep compared across days and weeks, which soothing sounds were used, a weekly report and routine reminders. Each one says whether it was recorded, detected or estimated, and you can correct or turn off each one. While crying is detected, Home shows recent care (last feed, diaper, how long awake) as context; Lullo doesn't claim to know why a baby cries. An experimental sound analysis on the nursery, off by default, labels sounds (cry-like, talking or TV, music, noise). It has only been tested on synthetic recordings, and it never changes alerts. No AI service, account or subscription is involved.
+**Insights** are worked out on your own devices from what you record: an estimated nap window shown as a range, typical bedtime and waking, sleep compared across days and weeks, which soothing sounds were used, a weekly report and routine reminders. Each one says whether it was recorded, detected or estimated, and you can correct or turn off each one. While crying is detected, Home shows recent care (last feed, diaper, how long awake) as context; Lullo doesn't claim to know why a baby cries. An experimental sound analysis on the nursery, off by default, labels sounds (cry-like, talking or TV, music, noise). It has only been tested on synthetic recordings, and it never changes alerts. No AI service, account or subscription is involved.
 
 Each invite works once, for 10 minutes. Each phone gets its own access (Owner, Parent, Babysitter for 12 hours, or Viewer) and can be removed on its own.
 
@@ -21,9 +21,17 @@ Keep the iPad plugged in with Auto-Lock set to Never, and keep the Lullo page op
 
 Lullo is not a medical device and does not monitor breathing.
 
+## Status
+
+- **Live version:** `2026.12.11-2`, released 11 December 2026 (Phase 7 Lullo Intelligence with the Phase 7A connection fix). Everything described above is in it.
+- **Tested:** by automated browser tests with a fake camera and microphone (Chromium, Firefox and WebKit on Linux).
+- **Verified on real devices:** not yet. No feature has been checked on a real iPhone, iPad or Android phone; the owner's checklist is [docs/MANUAL_DEVICE_TESTING.md](docs/MANUAL_DEVICE_TESTING.md).
+- **Sound analysis** is experimental and off by default. Its accuracy was measured on synthetic recordings only.
+- **Next:** Phase 8 (advanced monitoring) is in a pull request awaiting the owner's review; none of it is released. It adds: several nurseries on one phone with an All cameras view (grid, split, focus, full screen, night view); zoom and pan; brightness, contrast and gamma; picture-in-picture; quality modes Automatic, Low, Standard, High and Audio only; measured connection diagnostics; a possible-obstruction warning; separate care histories for up to 6 babies; and the Midnight blue, phone-first look. See [docs/ROADMAP.md](docs/ROADMAP.md) and [docs/MONITORING_ARCHITECTURE.md](docs/MONITORING_ARCHITECTURE.md).
+
 ## Developing
 
-The app is `index.html` (plus `vendor/` libraries and `fonts/`). Pushing to `main` publishes it through GitHub Pages; bump `VER` in `index.html` on every change so devices update themselves, then run `python3 tools/csp-hash.py`.
+The app is `index.html` (plus `vendor/` libraries and `fonts/`). Whatever is on `main` is published through GitHub Pages, so changes reach `main` only through a pull request with green checks and the owner's approval ([docs/RELEASE_CHECKLIST.md](docs/RELEASE_CHECKLIST.md), [docs/BRANCH_PROTECTION.md](docs/BRANCH_PROTECTION.md)). Bump `VER` in `index.html` on every change so devices update themselves, then run `python3 tools/csp-hash.py`.
 
 Tests run a nursery and a phone in two browser windows with a fake camera and mic:
 
@@ -45,4 +53,4 @@ More documents:
 - [docs/DESIGN_SYSTEM.md](docs/DESIGN_SYSTEM.md), [docs/UI_ARCHITECTURE.md](docs/UI_ARCHITECTURE.md), [docs/ACCESSIBILITY.md](docs/ACCESSIBILITY.md): how the interface is built.
 - [docs/CARE_DATA_ARCHITECTURE.md](docs/CARE_DATA_ARCHITECTURE.md): how the care diary is stored and synced.
 - [docs/INTELLIGENCE_ARCHITECTURE.md](docs/INTELLIGENCE_ARCHITECTURE.md), [docs/INTELLIGENCE_ACCURACY.md](docs/INTELLIGENCE_ACCURACY.md): how insights and sound analysis work, and what their accuracy measurements do and don't show.
-- [docs/PHASE_7_REPORT.md](docs/PHASE_7_REPORT.md): the latest report (Lullo Intelligence, not released yet); [docs/PHASE_6_REPORT.md](docs/PHASE_6_REPORT.md): care tracker; [docs/PHASE_5_REPORT.md](docs/PHASE_5_REPORT.md): interface overhaul; [docs/PHASE_4_REPORT.md](docs/PHASE_4_REPORT.md): security and reliability verification.
+- [docs/PHASE_7_REPORT.md](docs/PHASE_7_REPORT.md): the latest report (Lullo Intelligence, released 11 December 2026); [docs/PHASE_6_REPORT.md](docs/PHASE_6_REPORT.md): care tracker; [docs/PHASE_5_REPORT.md](docs/PHASE_5_REPORT.md): interface overhaul; [docs/PHASE_4_REPORT.md](docs/PHASE_4_REPORT.md): security and reliability verification.

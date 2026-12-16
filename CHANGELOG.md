@@ -2,23 +2,110 @@
 
 Versions are the app's `VER` (date and a counter). Lullo is not a medical device and does not monitor breathing.
 
-## 2026.12.11-2: Phase 7A stabilization (candidate, not released)
+## 2026.12.16-4: Phase 8 Advanced monitoring, release version
 
-On branch `phase-7-intelligence` with Phase 7, awaiting the owner's approval. Not verified on real devices. Lullo is not a medical device and does not monitor breathing.
+Everything in `2026.12.13-2` below, plus the changes in this section (`2026.12.16-1` to `-3` were intermediate builds on the branch). To be released through pull request [jaimeew7675-boop/lullo#10](https://github.com/jaimeew7675-boop/lullo/pull/10) with the owner's approval; the merge, release check and live test are recorded here afterwards (as for Phase 7). Not verified on real devices.
+
+- **Fixed: a phone could show "Quiet" while the nursery was fussing or crying (phones, all versions before this one; F35).**
+  - The nursery sends its current state right after accepting the phone. If it arrived while the phone was still checking the nursery's signature, the phone dropped it and showed Quiet until the state next changed.
+  - It could happen after any reconnection, more often on slower phones.
+  - The phone now holds those messages and handles them once the nursery has proved its key. Nothing is handled before that.
+- **A frozen picture repairs itself (phone and nursery).** If the phone's picture stops for 6 s while sound still arrives and the nursery's camera works, the phone asks the nursery for a new video call (new message `rv`).
+  - The "Video frozen" warning stays up until frames move again.
+  - The nursery places the new call through the same verification as every call.
+  - Limits: at most once per 20 s and 6 times an hour per phone, never within 15 s of a call, and never in Audio only.
+  - Found because Playwright's WebKit sending video to Firefox stalls by itself (F34).
+- **Automatic quality no longer drops right after connecting (nursery).**
+  - A new call's encoder reports "bandwidth" while it ramps up, so Automatic went to Standard about 6 s after every pairing, after Audio only and after a rebuilt call, for at least 20 s. The phone said the bandwidth was limited.
+  - It now waits 20 s after a new call or a re-attached camera before judging.
+  - At full quality, "bandwidth" now counts only when the browser's own estimate of the network is below about 2.25 Mbit/s and not still climbing. After Audio only, the encoder kept saying "bandwidth" because the browser's own 2.5 Mbit/s ceiling held it, while the network estimate was 5.9 Mbit/s (measured), so Automatic dropped to Standard about 26 s after the camera came back. Packet loss, delay and a busy processor still step down at once.
+- **Home Screen icons and the link preview** are now Midnight blue (sky-blue moon on navy), drawn by `tools/make-icons.py` from the in-app logo and the self-hosted fonts.
+- Tests:
+  - `monitor` checks that Automatic stays at full quality after pairing, after Audio only and after a rebuild, and that a stalled video is detected, rebuilt on a verified call and cleared, and that repeated or malformed `rv` messages are refused.
+  - `tests/stall-probe.py recover` measures whether a real stall recovers.
+  - Cross-browser output reports each pair's rebuilds.
+  - The cross-browser All cameras check now requires the tile to show the nursery's actual state instead of "Quiet": WebKit's built-in fake microphone is loud enough for the cry detector to hear crying, so a WebKit nursery is often, rightly, Crying.
+
+## 2026.12.13-2: Phase 8 Advanced monitoring (review version, superseded by 2026.12.16-4)
+
+**Status:**
+- Implemented and tested in browsers on branch `claude/hopeful-fermat-mfir96`. Not merged and not on the live site.
+- Not verified on real devices. Results: `docs/PHASE_8_TEST_RESULTS.md`.
+
+Lullo is not a medical device and does not monitor breathing.
+
+**Caregiver phone**
+- **Watch up to 4 nurseries.** Opening an invite from another nursery asks "Add as another camera?".
+  - Each camera has its own pairing, permissions, alerts, warnings and reconnection.
+  - Monitor › Cameras lists them, renames this one and switches between them.
+- **All cameras:** every camera live on one screen.
+  - Layouts: Grid, Split or Focus, plus full screen.
+  - Night view: a dark page with a big clock, each camera's state and warnings in large type, pictures dimmed.
+  - Crying and lost-connection alarms sound for every camera, with the camera's name announced.
+- **Zoom and pan:** pinch, double-tap, drag, Ctrl+scroll or the +/− buttons, up to 4×.
+- **Picture:** brightness, contrast, shadows (gamma) and a Low-light boost, saved per camera on this phone. On iPhone and iPad the shadows control is hidden; the others work.
+- **Float (picture-in-picture),** where the browser supports it.
+- **Streaming quality:** Automatic (new default), Low (Data saver), Standard, High, or Audio only.
+  - Automatic starts at full quality and lowers itself on packet loss, delay or limited bandwidth, saying why.
+  - Audio only stops the video completely. Sound, crying alerts and every warning carry on.
+- **Connection details** now also show measured jitter, playback delay, dropped frames, freezes, decoding time and filled-in sound.
+- **Babies:** one nursery can keep up to 6 babies' care apart: history, timers, milk, reminders, routines and insights.
+  - Owners add, rename and remove babies and choose which phones see which baby.
+  - Care, Home, Nightstand and exports show the baby's name when there is more than one.
+- **New look: Midnight blue.**
+  - Deep navy, sky-blue buttons and mint for calm. Alarms stay clearly red, and fussing is amber.
+  - Larger touch targets (48 px) on phones and tablets, and bottom-sheet dialogs on phones.
+  - A sideways layout for phones on Home and Monitor.
+  - The nursery's night screen stays black.
 
 **Nursery (iPad, tablet or computer)**
-- **Fixed: a phone could sometimes wait 12–15 seconds to connect (F32).** Now and then the nursery's first message to a newly connected phone, the pairing challenge, never arrived, and the phone waited in silence until it rebuilt the connection. On a busy computer this happened to about 3–5 % of connections; the released version (`2026.12.08-6`) does the same. There were two causes in Chrome's WebRTC: a message sent at the very moment the connection opens can be silently lost, and the "connection open" event can fire twice, which the nursery took for a second connection and closed. The nursery now waits 100 ms before sending the challenge, sends the same challenge again until the phone answers, and treats a repeated "open" as the same connection. Pairing, keys, invites and every check after the challenge are unchanged; nothing new is sent before a phone proves its key. Phones need no change (they have ignored repeated challenges since protocol 2), but get the update like every other device.
+- Sends each phone the quality it chose, and adjusts Automatic from its own measurements.
+- **Possible obstruction:** warns the phones (and shows "Picture" on the dashboard) when the picture is very dark or has almost no detail for a while, for example a covered lens or a camera facing a wall. This is a warning, never an alarm, and it doesn't change crying alerts.
+- Keeps each baby's care separate and enforces which phones may see which baby.
+
+**Security and repository**
+- CSP `frame-src 'none'` → `'self'` for All cameras. The page still refuses to run in any frame except its own tile (F33 in `docs/THREAT_MODEL.md`).
+- New messages, each with a schema, a permission and tests:
+  - `qm`, `qi`, `ob` (monitoring);
+  - `prof`, `pedit`, `pacc`, `profs`, `pacl` (babies).
+- Branch protection for `main`:
+  - an importable ruleset (`docs/github/main-ruleset.json`), owner steps (`docs/BRANCH_PROTECTION.md`) and a read-only checker (`tools/check-protection.py`).
+  - **Not active yet:** the owner has to apply it.
+- Phase 7 and 7A release records reconciled across all documents.
+- Tests: new `monitor` and `profiles` groups; a check in the `network` group that Automatic quality steps down on real packet loss (tc netem); `tests/endurance-grid.py`, a wall-clock endurance test with 2–4 nurseries streaming into one phone's All cameras page; `tools/screenshots-p8.py`.
+
+**Fixed before review (found in the Phase 8 screenshots)**
+- On phones, the live view's toolbar put up to nine buttons in one row, and labels ran together ("Listening Brighten"). It now uses rows of four.
+- In All cameras, a tile's frame is short and wide, so the phone-landscape layout applied inside it: the picture took half the tile with the buttons beside it. Tiles now keep one column, so the picture fills the tile.
+
+**Test fixes (no app change)**
+- The Routines Snooze/Dismiss check no longer fails between 23:00 and 24:00 UTC, when another routine in the same test is also due.
+- `tests/endurance-grid.py` tracks every camera in Audio only (and checks that no video reaches them), and clears the detector's counters before forcing a cry.
+
+## 2026.12.11-2: Phase 7 Lullo Intelligence and Phase 7A stabilization (production, released 11 December 2026)
+
+Released on 11 December 2026 with the owner's approval: pull request [jaimeew7675-boop/lullo#9](https://github.com/jaimeew7675-boop/lullo/pull/9), squash-merged into `main` as `ffdc327`. GitHub Pages served it about a minute later. On `ffdc327` the `tests` workflow and the release check workflow (live test against the site) were green, and a live test run by hand against the live site passed 7/7 through the real PeerJS cloud.
+
+- **Implemented and released:** everything in `2026.12.10-4` below, plus the changes here.
+- **Verified on real devices:** no. Tests 1–13 in `docs/MANUAL_DEVICE_TESTING.md` are all NOT VERIFIED (13 is Phase 7, 13.13 the connection fix).
+- Sound analysis stays experimental and off by default; its accuracy is measured on synthetic recordings only.
+
+Lullo is not a medical device and does not monitor breathing.
+
+**Nursery (iPad, tablet or computer)**
+- **Fixed: a phone could sometimes wait 12–15 seconds to connect (F32).** Now and then the nursery's first message to a newly connected phone, the pairing challenge, never arrived, and the phone waited in silence until it rebuilt the connection. On a busy computer this happened to about 3–5 % of connections; the previous version (`2026.12.08-6`) did the same (7 of 200 connections under CPU load). There were two causes in Chrome's WebRTC: a message sent at the very moment the connection opens can be silently lost, and the "connection open" event can fire twice, which the nursery took for a second connection and closed. The nursery now waits 100 ms before sending the challenge, sends the same challenge again (at about 0.8, 2.3 and 5.3 s) until the phone answers, and treats a repeated "open" as the same connection. An old entry is replaced only if its connection is already closed. Under the same load: 0 of 300 connections missed. Pairing, keys, invites and every check after the challenge are unchanged; nothing new is sent before a phone proves its key. Phones need no change (they have ignored repeated challenges since protocol 2), but get the update like every other device.
 - `2026.12.11-1` was an intermediate build with only the challenge timing.
 
 **Repository**
-- `qrcode-generator` 1.5.2 (the 9 December maintenance below) is merged into this branch, so it ships with Phase 7; the vendored file is unchanged (byte-identical to 1.4.4).
+- `qrcode-generator` 1.4.4 → 1.5.2 (the 9 December maintenance below) was merged into Phase 7 from branch `deps-qrcode-1.5.2` and released with it. The vendored file and its integrity hash are unchanged (its `qrcode.js` is byte-identical to 1.4.4). Dependabot then closed its own pull request [jaimeew7675-boop/lullo#7](https://github.com/jaimeew7675-boop/lullo/pull/7) as no longer needed.
 - Tests: two new `attacks` checks reproduce each cause on purpose (a lost first challenge; a channel that opens twice). The test helper no longer reconnects when a challenge is missing: a missing challenge now fails the test.
+- Open (tests only, not the app): CI's cross-browser job stalled twice in pull-request runs (Firefox nursery + WebKit phone) and once timed out reloading a WebKit page; none of this was reproduced locally. `tests/compat.py` now limits every page call to 20 s, so a stall fails fast and names the engine. Carried into Phase 8 (`docs/PHASE_7_TEST_RESULTS.md`, "CI cross-browser stalls").
 
-## 2026.12.10-4: Phase 7 Lullo Intelligence (candidate, not released)
+## 2026.12.10-4: Phase 7 Lullo Intelligence (released as part of 2026.12.11-2)
 
 `2026.12.10-1` to `-3` were intermediate builds of this list. Fixed in `-2` to `-4`: the Settings › Intelligence switches are named like the other switches; a night waking no longer shows a nap window (on Insights and the Nightstand), it says nap windows are estimated for the daytime; a typical wake-up no longer comes out as an afternoon time when one night ended before 4 am; a range whose ends are equal shows one time; the nursery's sound analysis card reads as a sentence.
 
-On branch `phase-7-intelligence`, awaiting the owner's approval. Not verified on real devices (`docs/MANUAL_DEVICE_TESTING.md`, test 13). Lullo is not a medical device and does not monitor breathing. Nothing here diagnoses, detects emergencies or explains why a baby cries. Everything is worked out on the family's own devices: there is no AI service, account, cloud processing or subscription.
+Never on production by itself: released as part of `2026.12.11-2`. Not verified on real devices (`docs/MANUAL_DEVICE_TESTING.md`, test 13). Lullo is not a medical device and does not monitor breathing. Nothing here diagnoses, detects emergencies or explains why a baby cries. Everything is worked out on the family's own devices: there is no AI service, account, cloud processing or subscription.
 
 **Caregiver phone**
 - **Care › Insights:** nap window (an estimated range from recorded awake times, with confidence and the records it used; "Learning your routine" until there are enough; shift it by 15 or 30 minutes or turn it off), typical bedtime and waking, sleep compared across yesterday, the last 7 days, the 7 before and the last 30 days (recorded sleep only, averaged over days with sleep recorded), soothing sounds used (with a note that settling after a sound doesn't mean the sound caused it), detected crying and fussing with "What happened?", and a weekly report (this week, the week before, the 4-week average) to save as a spreadsheet or print. Each item says whether it was recorded, detected or estimated.
@@ -39,9 +126,11 @@ On branch `phase-7-intelligence`, awaiting the owner's approval. Not verified on
 
 ## Repository maintenance, 9 December 2026 (no change to the app)
 
+Made on branch `deps-qrcode-1.5.2`; reached `main` with Phase 7 in `2026.12.11-2` (above).
+
 - `qrcode-generator` 1.4.4 → 1.5.2 (Dependabot pull request [jaimeew7675-boop/lullo#7](https://github.com/jaimeew7675-boop/lullo/pull/7), done by hand so the vendored copy stays checked). The library's `qrcode.js` in 1.5.2 is byte-identical to 1.4.4, so `vendor/qrcode.js` and its integrity hash are unchanged and devices download nothing new; `VER` stays `2026.12.08-6`. Updated: `package.json`, `package-lock.json`, the pin in `tools/verify-vendor.py`, and `docs/sbom.cdx.json` (regenerated; it now also lists `axe-core`, the test-only accessibility checker added in Phase 4).
 
-## 2026.12.08-6: Phase 6 care diary (production, released 8 December 2026)
+## 2026.12.08-6: Phase 6 care diary (released 8 December 2026; replaced by 2026.12.11-2)
 
 Released on 8 December 2026 with the owner's approval (pull request [jaimeew7675-boop/lullo#8](https://github.com/jaimeew7675-boop/lullo/pull/8)). Served by GitHub Pages within a minute of the merge (`52f9e15`); on the live site the live test passed 7/7 through the real PeerJS cloud and the release check workflow was green. Not verified on real devices: test 12 in `docs/MANUAL_DEVICE_TESTING.md` is still to be run. On first load the nursery moves the old care log into the new diary; after the update, take a care backup on the nursery (dashboard, Care history, Back up).
 

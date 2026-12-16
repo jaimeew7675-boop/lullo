@@ -52,7 +52,7 @@ Every connection, first pairing or reconnection, runs the same handshake over th
    - **new device with a valid, unused, unexpired invite:** the invite is used up and the device waits for **Accept** on the nursery (or an owner's phone). At most 3 can wait, each for up to 2 minutes (the phone gives up on its own after 2.5 minutes, so a fake nursery can't keep it waiting);
    - anything else: `deny` and the connection is closed.
    On admission the nursery sends `ok {sig: ECDSA(nursery key, "N|" + T), role, exp, id, pv?}`, with `pv = HMAC(invite secret, "NINV|" + T)` after an invite.
-5. The phone verifies the nursery's signature (and `pv` for a typed invite) before it trusts anything. Only then does it send its settings, ntfy topic or name changes, or accept media.
+5. The phone verifies the nursery's signature (and `pv` for a typed invite) before it trusts anything. Only then does it send its settings, ntfy topic or name changes, or accept media. Messages that arrive on that connection during the check (the nursery's `hello`, `info`, `qi`…, sent right behind `ok`) are held, at most 60, and handled in order only if the check passes; otherwise they are dropped (F35, since `2026.12.16-4`; before, they were dropped either way and the phone could show Quiet while the nursery cried).
 
 Why this resists the attacks in the threat model:
 
@@ -85,6 +85,8 @@ Permissions are checked on the nursery for every message. Hiding buttons on the 
 | Sounds, volume, timer, night light, sensitivity, auto-soothe, camera switch | yes | yes | yes | no |
 | Log entries (including Log earlier and Edit: `log {k,at}`, `edlog`), on duty, locked-phone alerts | yes | yes | yes | no |
 | Accept, reject and remove phones, make invites, clear care history | yes | no | no | no |
+| Pick a baby profile (`prof`) | any baby | allowed babies | allowed babies | no |
+| Add, rename, delete babies; choose which babies each phone sees (`pedit`, `pacc`) | yes | no | no | no |
 
 Temporary access ends at its expiry: the nursery removes the device and cuts the session. The nursery device itself always has full control.
 
@@ -98,6 +100,45 @@ Temporary access ends at its expiry: the nursery removes the device and cuts the
 - Failed invite or signature attempts: after 8 in 10 minutes, invite pairing pauses for 1 minute. Known devices can still reconnect.
 - History messages stay under the 16 KB JSON limit of the connection library (100 events, 100 movements, 120 log entries).
 
+## Baby profiles (Phase 8)
+
+A nursery can keep up to 6 babies' care histories apart. The nursery enforces it; the phone's switcher and its hidden controls are only a convenience. Details: `docs/CARE_DATA_ARCHITECTURE.md`.
+
+- **Which babies a device may see** (`bpFor`): owners every baby; parents and babysitters their allowed list (missing = every baby, including later ones), kept on the nursery per device id and tied to the time the device was paired; viewers none (they get no care data at all).
+- **One active profile per connection** (`p.bp`), chosen only from that list. Every care message is checked against it: another baby's record is refused as `gone` even when its correct id is sent, and the refusal carries no copy of it. `csync` and broadcasts carry only that baby's records, plus the room-level detected episodes and soothing sessions. Refusals are noted in the security log.
+- **The profile field (`bp`) stays on the nursery.** It is stripped from everything sent to phones and refused in anything a phone sends.
+
+| Message | Direction | Schema | Needs | Rate limit |
+|---|---|---|---|---|
+| `prof {id}` | phone → nursery | `id`: `^[a-z0-9]{1,8}$` | `hist` | controls (6, then 2 per second) |
+| `pedit {a, id?, n?}` | phone → nursery | `a`: add, ren, del; `id` as above; `n`: a name (`vName`) | `manage` | controls |
+| `pacc {id, pr}` | phone → nursery | `id`: device id; `pr`: `null` or 1–6 profile ids | `manage` | controls |
+| `profs {list, cur, why?}` | nursery → phone | list of `{id,n}` (at most 6), `cur` a profile id, `why` lowercase word | phones with `hist` | |
+| `pacl {list}` | nursery → owners | list of `{id,pr}` (at most 50) | owners | |
+
+- A request for a baby the device may not see is refused and answered with the unchanged list (`why: denied`). An owner's own access can't be restricted (`owner`). The default baby can't be deleted (`dflt`); one can't be deleted while a phone may see only that baby (`only`).
+- A deleted baby's id is kept and never reused or selectable again; its records become deletion markers sent only to its phones, which are moved to another baby with a fresh copy.
+- Unknown keys, `__proto__` and wrong types are refused as for every message. Existing messages (`devs`, `hello`, `care`, …) gain no keys.
+- A phone sends `prof`, `pedit` and `pacc` only after the nursery has sent `profs` in that session, so an older nursery never counts them against it.
+
+## Advanced monitoring (Phase 8)
+
+Details: `docs/MONITORING_ARCHITECTURE.md`.
+
+| Message | Direction | Schema | Needs | Rate limit |
+|---|---|---|---|---|
+| `qm {m}` | phone → nursery | `m`: auto, low, std, high, audio | `view` | controls |
+| `rv` (since `2026.12.16-1`) | phone → nursery | no fields | `view` | its own: ignored before verification, in Audio only, within 15 s of a call, more than once per 20 s, over 6 an hour per connection |
+| `qi {m, lv, why}` | nursery → that phone | its own mode, Automatic's level and reason word | any paired phone | |
+| `ob {v, k}` | nursery → phones | `v` boolean, `k`: dark or flat | any paired phone | |
+
+- **Quality is per connection.** A phone can change only its own stream; nothing in `qm` names another device. The old `q {v}` is still accepted from older phones.
+- **Audio only** detaches the camera track from that phone's call (`replaceTrack(null)`). It is re-attached only through the same `release` step, which runs only after the `mfp` fingerprint echo. So switching back to video never sends a frame on an unverified call (F25 still holds).
+- **Rebuilding a frozen video call (`rv`)** closes only the asking phone's own call and places a new one through `callParent`, so it goes through `hold`, the `mfp` echo and `release` like the first call. Nothing is sent before verification (F25), and the quality mode is re-applied. The phone asks only when its frames stopped while sound still arrives and the nursery's camera works, so a rebuild never hides a real camera failure; the "Video frozen" warning stays until frames move.
+- **Possible obstruction** is computed on the nursery from its own movement frames. It is a warning only. It never changes states, chimes or alerts.
+- **Several nurseries on one phone:** each camera slot (`?slot=2..4`) has its own device key database (`lullo-s<k>`), storage prefix and pinned nursery key. So a nursery never sees another nursery's key, pairing or care data, and removing one camera leaves the others untouched. Only preferences, the phone name and a list of room codes and names are shared.
+- **All cameras (grid):** each tile is the normal app in a same-origin frame, with its own handshake, alarms and lost-connection detection. The CSP's `frame-src` is `'self'` (it was `'none'`). The frame guard lets a `?tile=1` page run only when its parent is the top-level Lullo page on the same origin and path (F33). Any other framing is still refused. Tiles and the grid talk by `postMessage`, checking the origin and the source window. A tile reports only state words and a flag that a camera is paired, never codes, keys or care data.
+
 ## Revocation
 
 - **Remove** (nursery or owner phone): the device is forgotten, its ntfy topic and duty are removed, and its open session is closed at once.
@@ -109,7 +150,7 @@ Temporary access ends at its expiry: the nursery removes the device and cuts the
 
 - **Content-Security-Policy** (meta tag): `script-src 'self' 'sha256-…'`, so only the page's own inline script (by hash) and same-origin files run. Injected inline scripts and event-handler attributes are blocked. Styles work the same way: `style-src 'self' 'sha256-…'` allows only the page's own `<style>` block, so injected `style` attributes and `<style>` elements are ignored (the app sets dynamic styles through the CSSOM, which CSP allows). `tools/csp-hash.py` updates both hashes and `tests/run.sh` refuses to run with a stale one.
 - **Libraries are vendored** in `vendor/` (byte-identical to the npm packages) and loaded with SRI `integrity` hashes. **Fonts are self-hosted** in `fonts/` (SIL Open Font License). The app contacts no CDN or font service.
-- **Clickjacking:** the page refuses to run inside another site's frame (body stays hidden and the page is cleared). GitHub Pages can't send `X-Frame-Options` or `frame-ancestors` headers, so this script check is the protection.
+- **Clickjacking:** the page refuses to run inside another site's frame (body stays hidden and the page is cleared). GitHub Pages can't send `X-Frame-Options` or `frame-ancestors` headers, so this script check is the protection. The only exception is a camera tile of All cameras (see Advanced monitoring).
 - **Referrer:** `no-referrer`.
 - **Secrets out of URLs:** invite secrets travel in the fragment and are removed at once; the old `?room=` links are stripped and no longer pair.
 - **Test hooks** (`window.__lullo`, `?peer=`) exist only on `localhost` / `127.0.0.1` pages.
