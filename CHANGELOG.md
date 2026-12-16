@@ -2,7 +2,22 @@
 
 Versions are the app's `VER` (date and a counter). Lullo is not a medical device and does not monitor breathing.
 
-## 2026.12.13-2: Phase 8 Advanced monitoring (pull request, not released)
+## 2026.12.16-1: Phase 8 Advanced monitoring, release version
+
+Everything in `2026.12.13-2` below, plus the changes in this section. To be released through pull request [jaimeew7675-boop/lullo#10](https://github.com/jaimeew7675-boop/lullo/pull/10) with the owner's approval; the merge, release check and live test are recorded here afterwards (as for Phase 7). Not verified on real devices.
+
+- **A frozen picture repairs itself (phone and nursery).** If the phone's picture stops for 6 s while sound still arrives and the nursery's camera works, the phone asks the nursery for a new video call (new message `rv`).
+  - The "Video frozen" warning stays up until frames move again.
+  - The nursery places the new call through the same verification as every call.
+  - Limits: at most once per 20 s and 6 times an hour per phone, never within 15 s of a call, and never in Audio only.
+  - Found because Playwright's WebKit sending video to Firefox stalls by itself (F34).
+- **Home Screen icons and the link preview** are now Midnight blue (sky-blue moon on navy), drawn by `tools/make-icons.py` from the in-app logo and the self-hosted fonts.
+- Tests:
+  - `monitor` checks that a stalled video is detected, rebuilt on a verified call and cleared, and that repeated or malformed `rv` messages are refused.
+  - `tests/stall-probe.py recover` measures whether a real stall recovers.
+  - Cross-browser output reports each pair's rebuilds.
+
+## 2026.12.13-2: Phase 8 Advanced monitoring (review version, superseded by 2026.12.16-1)
 
 **Status:**
 - Implemented and tested in browsers on branch `claude/hopeful-fermat-mfir96`. Not merged and not on the live site.

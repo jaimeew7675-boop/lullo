@@ -297,6 +297,9 @@ async def run_pair(pw, ne, pe):
         check(f"{tag}: no false Video frozen or lost-connection warning over 15 s",
               not await answer(p, "window.__lullo.C.frozen") and not await p.is_visible("#lostB"),
               (await p.text_content("#healthB") or "").strip()[:80])
+        # video calls rebuilt after a freeze (F34): reported, so a pair that only stays live by rebuilding is visible
+        print(f"INFO  {tag}: video rebuilds asked by the phone {await answer(p, 'window.__lullo.C.rvN||0')}, "
+              f"placed by the nursery {await answer(n, 'window.__lullo.N.rvN||0')}", flush=True)
 
         PAUSED["on"] = True
         await p.reload()

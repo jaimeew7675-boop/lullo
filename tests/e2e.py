@@ -1538,6 +1538,28 @@ async def test_monitor(browser):
     check("leaving audio only puts the camera back on the (verified) call", s and s["track"] and s["qm"] == "auto", str(s))
     check("…and the picture moves again", await video_moving(p))
 
+    # ---- a frozen video call is rebuilt (F34: some browser pairs stall their video by themselves) ----
+    # The nursery's sender gets a canvas track that never draws: the phone stops decoding frames while sound still arrives.
+    cid0 = await n.evaluate("""(()=>{const x=window.__lullo.authed()[0],pc=x.call.peerConnection,c=document.createElement('canvas');c.width=64;c.height=36;
+     const tr=c.captureStream(0).getVideoTracks()[0];window.__stuck=tr;pc.getSenders().find(s=>s.track&&s.track.kind==='video').replaceTrack(tr);return x.call.connectionId})()""")
+    fz = await wait_for(p, "window.__lullo.C.frozen&&/Video frozen/.test(document.querySelector('#healthB').textContent)", 15000)
+    check("a stalled video is detected and the phone warns 'Video frozen'", fz)
+    rb = await wait_for(n, f"(()=>{{const x=window.__lullo.authed()[0];return (window.__lullo.N.rvN||0)>=1&&!!x.call&&x.call.connectionId!=='{cid0}'&&x.vok}})()", 30000)
+    rbi = await n.evaluate("(()=>{const x=window.__lullo.authed()[0];return{rvN:window.__lullo.N.rvN||0,vok:x.vok,qm:x.qm,mism:(window.__lullo.N.secLog||[]).filter(e=>/mismatch/.test(e.what)).length}})()")
+    check("the phone asks for a new video call (rv) and the nursery places one, verified (mfp) before media", rb and rbi["mism"] == 0, str(rbi))
+    back = await wait_for(p, "!window.__lullo.C.frozen&&document.querySelector('#healthB').hidden", 20000)
+    check("the picture comes back by itself and the warning clears", back and await video_moving(p), str(await p.evaluate("({rv:window.__lullo.C.rvN,f:window.__lullo.C.frozen})")))
+    check("the quality mode survives the new call", rbi["qm"] == "auto" and (await n.evaluate(VSENDER) or {}).get("track") is True, str(await n.evaluate(VSENDER)))
+    n0 = await n.evaluate("window.__lullo.N.rvN||0")
+    await p.evaluate("for(let i=0;i<4;i++)window.__lullo.C.conn.send({t:'rv'})")
+    await n.wait_for_timeout(1500)
+    check("repeated rebuild requests are ignored (not within 15 s of a call, at most one per 20 s)", await n.evaluate("window.__lullo.N.rvN||0") == n0)
+    before = await n.evaluate("(window.__lullo.N.secLog||[]).length")
+    await p.evaluate("window.__lullo.C.conn.send({t:'rv',x:1})")
+    await n.wait_for_timeout(800)
+    check("a malformed rv message is refused", await n.evaluate("(window.__lullo.N.secLog||[]).length") - before == 1 and await n.evaluate("window.__lullo.N.rvN||0") == n0)
+    await n.evaluate("window.__stuck&&window.__stuck.stop()")
+
     # ---- automatic steps down on measured packet loss and says why ----
     await n.evaluate("""(()=>{const g=RTCPeerConnection.prototype.getStats;window.__lossOn=true;
      RTCPeerConnection.prototype.getStats=async function(...a){const r=await g.apply(this,a);if(!window.__lossOn||a.length)return r;

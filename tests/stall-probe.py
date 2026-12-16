@@ -3,7 +3,8 @@
 
 Pairs a nursery and a phone in two engines (fresh browsers each trial), checks that video plays, then either
 watches it untouched ("idle", 6 readings of 4 s), waits up to 90 s for a stall and then checks whether the nursery
-page still answers ("hang"), or applies one RTCRtpSender parameter change directly on the nursery's video sender
+page still answers ("hang"), waits up to 120 s for a stall and then whether the video comes back through the phone's
+request for a new call, rv ("recover"), or applies one RTCRtpSender parameter change directly on the nursery's video sender
 ("b", "f", "bf", "bfs1", "none") and watches the result.
 
 Finding (13 December 2026, docs/PHASE_8_TEST_RESULTS.md): Playwright's Linux WebKit sending video to Firefox stops
@@ -28,6 +29,7 @@ VARIANTS = {
     "none": "",
     "idle": "",
     "hang": "",
+    "recover": "",
 }
 
 
@@ -79,6 +81,27 @@ async def trial(pw, var, phone="firefox"):
                 await p.wait_for_timeout(5000)
             ph = await p.evaluate("({lost:window.__lullo.C.lost,frozen:window.__lullo.C.frozen,link:document.querySelector('#linkT').textContent})")
             return f"stalled; {gp}; nursery main thread then: {' '.join(out)}; phone {ph}"
+        if var == "recover":
+            # since 2026.12.16-1: does the phone's request for a new video call (rv) bring a stalled video back?
+            t0 = time.time()
+            while time.time() - t0 < 120:
+                ok, d = await C.advancing(p, C.FRAMES, 3000)
+                if not ok:
+                    break
+            if ok:
+                return "never stalled in 120 s"
+            ts = time.time()
+            back = False
+            while time.time() - ts < 45:
+                await p.wait_for_timeout(2000)
+                ok, d = await C.advancing(p, C.FRAMES, 2000)
+                if ok:
+                    back = True
+                    break
+            rv = await p.evaluate("({asked:window.__lullo.C.rvN||0,frozen:window.__lullo.C.frozen})")
+            placed = await n.evaluate("window.__lullo.N.rvN||0")
+            return (f"stalled after {ts - t0:.0f}s; " + (f"video back after {time.time() - ts:.0f}s" if back else "video NOT back within 45 s")
+                    + f"; rebuilds asked {rv['asked']}, placed {placed}; frozen now {rv['frozen']}")
         if var == "idle":
             res = []
             for _ in range(6):
