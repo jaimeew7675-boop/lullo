@@ -1,3 +1,10 @@
 node_modules/
 tests/out/
 __pycache__/
+deploy/.env
+deploy/secrets/
+deploy/site/
+deploy/certs/
+services/data/
+deploy/secrets-dev/
+deploy/site-dev/

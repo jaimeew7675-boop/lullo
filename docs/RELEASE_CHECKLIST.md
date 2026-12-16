@@ -8,13 +8,14 @@ The required checks (jobs of the `tests` workflow):
 - **End-to-end, security, accessibility and mobile tests**
 - **Supply chain, secrets and CSP**
 - **Cross-browser (Firefox, WebKit, Edge)**
+- **Private infrastructure (signalling, relay, alerts, outages, migration)** (Phase 9)
 
 ## Automated (every release)
 
 - [ ] `VER` in `index.html` bumped (`YYYY.MM.DD-N`).
 - [ ] `python3 tools/csp-hash.py` run after the last edit (`--check` passes).
 - [ ] `npm test` passes in full (all groups, including `attacks`, `fake`, `health`, `data`, `a11y`, `mobile`, `outage`, `preview`), in Playwright's Chromium and in the headless shell CI uses.
-- [ ] **CI is green on the pull request's final commit:** all three required checks above. Don't release on a red or missing CI run. If a job failed and then passed on a re-run, record the failure as an open issue.
+- [ ] **CI is green on the pull request's final commit:** all required checks above (four from Phase 9). Don't release on a red or missing CI run. If a job failed and then passed on a re-run, record the failure as an open issue.
 - [ ] `python3 tools/verify-vendor.py` and `python3 tools/secret-scan.py --history` pass.
 - [ ] For changes to connections, media or timers: an endurance run (`tests/endurance.py --minutes 60` at least) and `tests/perf.py` compared with the previous release (`docs/PERFORMANCE_REPORT.md`).
 - [ ] For changes to cameras, All cameras or streaming quality (Phase 8): `tests/endurance-grid.py --minutes 30 --cameras 3` at least, and the `monitor` group plus `bash tests/run.sh compat` (quality, audio only and All cameras in every engine pair).
@@ -30,7 +31,7 @@ The required checks (jobs of the `tests` workflow):
 ## Release procedure
 
 1. Open a pull request from the work branch into `main`. Work through this checklist on that branch.
-2. Wait for the three required checks to pass on the final commit. The owner approves and merges it.
+2. Wait for the required checks to pass on the final commit. The owner approves and merges it.
 3. Within about 2 minutes Pages serves the new version. Check it: `curl -s https://jaimeew7675-boop.github.io/lullo/index.html | grep -o "const VER='[^']*'"`.
 4. Check that the **release check** workflow and the `tests` workflow are green on the merge commit, and run the live test against the live site by hand.
 5. Record the release (below). Because nothing is pushed to `main` directly, the record goes into the next pull request, or into its own small pull request.
@@ -90,6 +91,18 @@ For each device: pair with a fresh invite (QR and typed), accept on the nursery,
 | 16 | Signalling outage | With Wi-Fi between the devices working, block 0.peerjs.com on the router for a minute: the phone keeps watching | NOT VERIFIED | |
 
 Keep the safe-placement advice in mind during testing: the nursery device and cables at least 1 m (3 ft) from the crib, out of reach.
+
+## Lullo's own services (Phase 9, once deployed)
+
+Only when the site runs with Lullo's own services (`docs/INFRASTRUCTURE_DEPLOYMENT.md`). Production hosting changes only with the owner's approval.
+
+- [ ] `bash tests/run.sh infra` passes (services unit tests and every browser group).
+- [ ] `cd services && npm audit --audit-level=high` clean; the Docker image builds and runs as uid 1000.
+- [ ] Staging first: deploy with `deploy-site.yml` target `staging`, then `python3 tools/check-deploy.py --site <staging site> --api <staging api>` passes, and device test 15 on staging.
+- [ ] Services deployed before the site that needs them; the site's `lullo-config.json` names only services that answer.
+- [ ] Production deploy waits for the owner's approval in the `production` environment; `tools/check-deploy.py` passes on production afterwards.
+- [ ] Rollback ready: the previous Pages deployment (one tap in Cloudflare) and the previous image tag.
+- [ ] Never load-test or attack third-party services (PeerJS cloud, ntfy.sh, Cloudflare, push services). `services/tools/load.js` runs only against a local copy it starts itself.
 
 ## Rollback
 

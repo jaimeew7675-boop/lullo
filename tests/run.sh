@@ -3,6 +3,7 @@
 # Starts a PeerJS signalling server and a static web server, runs tests/e2e.py, then stops both.
 # Usage: bash tests/run.sh [pairing|camera|update ...]
 #        bash tests/run.sh compat [webkit:webkit ...]   (cross-browser: needs Firefox and WebKit installed)
+#        bash tests/run.sh infra [signal relay outage alerts cameras migrate watch]   (Phase 9 services; needs coturn)
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
@@ -22,7 +23,13 @@ for _ in $(seq 1 30); do
   sleep 0.5
 done
 
-if [ "${1:-}" = compat ]; then
+if [ "${1:-}" = infra ]; then
+  # Phase 9: Lullo's own services, coturn and the built site (starts and stops its own stack; needs coturn)
+  shift
+  [ -d services/node_modules/ws ] || (cd services && npm ci --no-audit --no-fund)
+  (cd services && npm test)
+  python3 tests/infra.py "$@"
+elif [ "${1:-}" = compat ]; then
   shift
   python3 tests/compat.py "$@"
 else
