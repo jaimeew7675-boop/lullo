@@ -121,7 +121,10 @@ test('Web Push: subscribe (signed), send fixed texts encrypted with VAPID, recei
     assert.equal(fake.got.length, 1);
     // free text, unknown kinds, wrong capability
     assert.equal((await api(base, '/v1/push/send', { body: { cap: s.json.cap, k: 'custom', e: 'ev2', b: 'hello' } })).status, 400);
-    assert.equal((await api(base, '/v1/push/send', { body: { cap: s.json.cap.slice(0, -1) + 'A', k: 'cry', e: 'ev3' } })).status, 404);
+    // change the last character to a different one (replacing it with a fixed letter matched the real one 1 time in 64)
+    const forged = s.json.cap.slice(0, -1) + (s.json.cap.endsWith('A') ? 'B' : 'A');
+    assert.notEqual(forged, s.json.cap);
+    assert.equal((await api(base, '/v1/push/send', { body: { cap: forged, k: 'cry', e: 'ev3' } })).status, 404);
     assert.equal((await api(base, '/v1/push/send', { body: { cap: s.json.cap + '.x', k: 'cry', e: 'ev3' } })).status, 404);
     // another device can't remove it; its own device can
     const sid = s.json.cap.split('.')[0];
