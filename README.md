@@ -23,11 +23,11 @@ Lullo is not a medical device and does not monitor breathing.
 
 ## Status
 
-- **Live version:** `2026.12.11-2`, released 11 December 2026 (Phase 7 Lullo Intelligence with the Phase 7A connection fix). Everything described above is in it.
+- **Live version:** `2026.12.16-4`, released 16 December 2026 (Phase 8 Advanced monitoring, on top of Phase 7 Lullo Intelligence). Everything described above is in it.
 - **Tested:** by automated browser tests with a fake camera and microphone (Chromium, Firefox and WebKit on Linux).
 - **Verified on real devices:** not yet. No feature has been checked on a real iPhone, iPad or Android phone; the owner's checklist is [docs/MANUAL_DEVICE_TESTING.md](docs/MANUAL_DEVICE_TESTING.md).
 - **Sound analysis** is experimental and off by default. Its accuracy was measured on synthetic recordings only.
-- **Next:** Phase 8 (advanced monitoring) is in a pull request awaiting the owner's review; none of it is released. It adds: several nurseries on one phone with an All cameras view (grid, split, focus, full screen, night view); zoom and pan; brightness, contrast and gamma; picture-in-picture; quality modes Automatic, Low, Standard, High and Audio only; measured connection diagnostics; a possible-obstruction warning; separate care histories for up to 6 babies; and the Midnight blue, phone-first look. See [docs/ROADMAP.md](docs/ROADMAP.md) and [docs/MONITORING_ARCHITECTURE.md](docs/MONITORING_ARCHITECTURE.md).
+- **Phase 8 (released 16 December 2026):** several nurseries on one phone with an All cameras view (grid, split, focus, full screen, night view); zoom and pan; brightness, contrast and gamma; picture-in-picture; quality modes Automatic, Low, Standard, High and Audio only; a frozen picture that repairs itself; measured connection diagnostics; a possible-obstruction warning; separate care histories for up to 6 babies; and the Midnight blue, phone-first look. See [docs/ROADMAP.md](docs/ROADMAP.md) and [docs/MONITORING_ARCHITECTURE.md](docs/MONITORING_ARCHITECTURE.md).
 
 ## Developing
 

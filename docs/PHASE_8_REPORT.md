@@ -3,7 +3,7 @@
 Version `2026.12.16-4` (reviewed as `2026.12.13-2`), built on `2026.12.11-2` (`main` at `ffdc327`, the live version), branch `claude/hopeful-fermat-mfir96`.
 
 - **Implemented:** everything below, in a pull request for the owner's review.
-- **Released:** no. Nothing in this phase is on the live site. Production still serves `2026.12.11-2` (checked with `curl` on 13 December 2026).
+- **Released:** yes, on 16 December 2026, with the owner's approval: jaimeew7675-boop/lullo#10, squash-merged as `b90dd21`. The live site serves `2026.12.16-4` (`curl`, 09:26 UTC). Release check workflow on the merge commit: green. Live test against the live site: 7/7. Record: `CHANGELOG.md`.
 - **Verified on physical devices:** no. Device test 14 (Phase 8) and tests 1–13 from earlier phases are all NOT VERIFIED.
 - **Branch protection for `main`:** prepared and checked, but **blocked on the owner** (see "Production branch protection").
 
@@ -132,6 +132,7 @@ Reconciled against the repository and the live site:
   - **CI.** Every CI cross-browser job since the Phase 7A time limits has completed: `7e438f4`, `ffdc327`, `6444ee0`, `4ae4340`, `957f005`, 13–14 minutes each. A future intermittent red in that pair should be read with this finding.
   - **Status:** explained. The engine stall isn't Lullo's code, but Lullo now recovers from it by itself. Real-device behaviour is unknown.
   - **CI on the pull request (`697e128`):** one of the two cross-browser runs failed in this pair ("Video frozen" seen during the 15 s check), the other passed. That was before the rebuild existed. It was not re-run to get green.
+- **Open after the release (16 December): an intermittent PeerJS console error on the nursery** ("Failed to set local answer sdp … no identity available") failed the `care` group's no-errors check once, in the `tests` workflow on `main`. Every functional check passed. It was not reproduced locally and has no earlier occurrence. Details and status: [PHASE_8_TEST_RESULTS.md](PHASE_8_TEST_RESULTS.md).
 - **F32 (the connection that stalled before the challenge)** is preserved. The two tests that reproduce each cause (`attacks`: "A lost first challenge (F32)" 8 checks, "A data channel that opens twice (F32)" 10 checks) pass in the full regression. The phone's pairing in the new camera slots, and every All cameras tile, uses the same handshake.
 - **Security findings reviewed:** see "Security review". The only open findings are owner-dependent:
   - F15: branch protection;
@@ -200,7 +201,7 @@ Released `2026.12.11-2` vs `2026.12.13-2`, `tests/perf.py --seconds 60`, two alt
 
 ## Remaining real-device testing
 
-[MANUAL_DEVICE_TESTING.md](MANUAL_DEVICE_TESTING.md), test 14 (Phase 8), items 14.1–14.15, all NOT VERIFIED. Among them:
+[MANUAL_DEVICE_TESTING.md](MANUAL_DEVICE_TESTING.md), test 14 (Phase 8), items 14.1–14.16, all NOT VERIFIED. Among them:
 - two nurseries on one iPhone;
 - All cameras overnight on an iPad;
 - pinch and Float on iPhone;
@@ -211,7 +212,8 @@ Released `2026.12.11-2` vs `2026.12.13-2`, `tests/perf.py --seconds 60`, two alt
 - VoiceOver on All cameras;
 - the Midnight blue look in a dark room;
 - an iPad nursery with Firefox on Android for 30 minutes (the engine stall seen in tests, 14.14);
-- Talk, Listen and diagnostics per camera (14.15).
+- Talk, Listen and diagnostics per camera (14.15);
+- the F35 fix: reopening the iPhone while the nursery is fussing shows Fussing at once (14.16).
 
 Tests 1–13 from earlier phases are also still outstanding.
 
@@ -237,11 +239,12 @@ Revert the Phase 8 merge through a pull request into `main`, with a **higher `VE
 | Security | PASS | New messages with schemas, permissions and tests; media still verified first; framing limited to own tiles |
 | Branch protection | **BLOCKED** | Owner must apply the ruleset and settings; checker currently 6 PASS / 10 FAIL / 4 UNKNOWN |
 | Phase 7/7A documentation | PASS | Reconciled with the live site and PR #9 |
-| Cross-browser failures | EXPLAINED, NOT FIXABLE IN LULLO | WebKit nursery → Firefox phone video stalls in Playwright's Linux WebKit, also in the released version; the app warns correctly; real Safari unknown (14.14) |
+| Cross-browser failures | EXPLAINED, MITIGATED | WebKit nursery → Firefox phone video stalls in Playwright's Linux WebKit, also in `2026.12.11-2`; the app warns and, since `2026.12.16-1`, rebuilds the video call (`rv`); real Safari unknown (14.14). 230/230 on `2026.12.16-4` |
+| F35 (phone showing Quiet while the nursery cried) | FIXED | Found 16 December by the cross-browser tile check; fixed in `2026.12.16-4`; test fails on the old code, passes now |
 | Automated tests | PASS | See [PHASE_8_TEST_RESULTS.md](PHASE_8_TEST_RESULTS.md) |
 | Accessibility | PARTIAL | axe clean (Chromium all themes; Firefox and WebKit); no real screen reader |
 | Mobile, tablet | PARTIAL | Emulated sizes only |
-| Production readiness | **NOT RELEASED, NOT VERIFIED** | Awaiting the owner's review; device test 14 outstanding |
+| Production readiness | **RELEASED, NOT VERIFIED** | Released 16 December 2026 (`2026.12.16-4`) with the owner's approval; device test 14 (14.1–14.16) and tests 1–13 outstanding |
 
 **Phase 8 is not fully complete:** branch protection (mandatory) is blocked until the owner completes the steps above, and no physical-device testing has been done.
 

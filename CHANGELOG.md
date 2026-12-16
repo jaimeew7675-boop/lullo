@@ -4,7 +4,15 @@ Versions are the app's `VER` (date and a counter). Lullo is not a medical device
 
 ## 2026.12.16-4: Phase 8 Advanced monitoring, release version
 
-Everything in `2026.12.13-2` below, plus the changes in this section (`2026.12.16-1` to `-3` were intermediate builds on the branch). To be released through pull request [jaimeew7675-boop/lullo#10](https://github.com/jaimeew7675-boop/lullo/pull/10) with the owner's approval; the merge, release check and live test are recorded here afterwards (as for Phase 7). Not verified on real devices.
+Everything in `2026.12.13-2` below, plus the changes in this section (`2026.12.16-1` to `-3` were intermediate builds on the branch).
+
+**Released 16 December 2026** with the owner's approval: pull request [jaimeew7675-boop/lullo#10](https://github.com/jaimeew7675-boop/lullo/pull/10), squash-merged as `b90dd21` (final branch commit `67b8574`, all three required checks green in both CI runs).
+- The live site served `2026.12.16-4` within a minute of the merge (`curl`, 09:26 UTC).
+- Release check workflow on `b90dd21`: green. `tests` workflow on `main`: supply chain and cross-browser green; end-to-end failed one check (an intermittent PeerJS console error on the nursery in the `care` group, not reproduced locally; open issue in `docs/PHASE_8_TEST_RESULTS.md`), then passed on a re-run of that job.
+- Live test against the live site (`LULLO_LIVE=… python3 tests/e2e.py live`): **7/7**.
+- Before the merge, on `2026.12.16-4`: full regression 656/656, cross-browser 230/230, endurance 60.1 min with 3 phones 13/13, All cameras endurance 30.1 min with 3 cameras 17/17, performance unchanged (`docs/PERFORMANCE_REPORT.md`).
+- **Verified on devices: no.** Device test 14 (14.1–14.16) and tests 1–13 are NOT VERIFIED.
+- Still open: branch protection for `main` is blocked on the owner (`docs/BRANCH_PROTECTION.md`); F34 is an engine issue in Playwright's WebKit, mitigated by `rv`.
 
 - **Fixed: a phone could show "Quiet" while the nursery was fussing or crying (phones, all versions before this one; F35).**
   - The nursery sends its current state right after accepting the phone. If it arrived while the phone was still checking the nursery's signature, the phone dropped it and showed Quiet until the state next changed.
