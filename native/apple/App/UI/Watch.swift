@@ -8,27 +8,33 @@ import SwiftUI
     func zoom(_ s: CGFloat, _ o: CGSize, _ z: CGSize) { by = min(4, max(1, s)); let mx = z.width * (by - 1) / 2, my = z.height * (by - 1) / 2; at = CGSize(width: min(mx, max(-mx, o.width)), height: min(my, max(-my, o.height))) } }
 private let sections = [("home", "Home", "home"), ("monitor", "Monitor", "video"), ("soothe", "Soothe", "music"), ("care", "Care", "heart"), ("settings", "Settings", "sliders")]
 
-struct Caregiver: View { let w: Watcher; @Environment(Lullo.self) private var app; @Environment(\.roles) private var r; @State private var place: Place?
+struct Caregiver: View { let w: Watcher; @Environment(Lullo.self) private var app; @Environment(\.roles) private var r; @State private var place: Place?; @Environment(\.dynamicTypeSize) private var type; @Environment(\.verticalSizeClass) private var tall
     var body: some View { Group { if let place { inside(place).environment(place) } else { r.bg } }.onAppear { if place == nil { place = Place(app.prefs.start) }; w.host.screen.prepare(automatic: true) } }
     @ViewBuilder private func inside(_ p: Place) -> some View {
-        if p.stand { Nightstand(w: w) { p.stand = false } } else if p.full { FullPicture(w: w) { p.full = false } } else {
-            GeometryReader { g in let wide = g.size.width >= 840
-                if wide { HStack(spacing: 0) { Rail(w: w); ScrollView { VStack(spacing: 12) { Stage(w: w); Status(w: w); Tools(w: w) }.padding(16) }.frame(width: (g.size.width - 168) * 0.54); Sections(w: w) } }
+        if p.stand { Nightstand(w: w) { p.stand = false }.environment(\.roles, .midnight).environment(\.colorScheme, .dark) } else if p.full { FullPicture(w: w) { p.full = false } } else {
+            GeometryReader { g in let big = type >= .accessibility1, wide = tall != .compact && g.size.width >= (big ? 1000 : 840), rail: CGFloat = big ? 250 : 168, picture = p.sec == "home" || p.sec == "monitor"
+                if wide { HStack(spacing: 0) { Rail(w: w, width: rail); ScrollView { VStack(spacing: 12) { Stage(w: w); Status(w: w); Tools(w: w) }.padding(16) }.frame(width: (g.size.width - rail) * 0.54); Sections(w: w) } }
+                // a phone on its side: the picture stays beside the page
+                else if tall == .compact { HStack(spacing: 0) { ScrollView { VStack(spacing: 8) { Stage(w: w); Status(w: w); Tools(w: w) }.padding(12) }.frame(width: g.size.width * 0.5); VStack(spacing: 0) { Sections(w: w).frame(maxHeight: .infinity); Tabs() } } }
+                // very large text: the picture and alarms stay, the rest scrolls with the page, so nothing is squeezed away
+                else if big && picture { VStack(spacing: 0) { VStack(spacing: 8) { Alarms(w: w); Stage(w: w).frame(maxHeight: g.size.height * 0.36) }.padding(.horizontal, 12).padding(.vertical, 8); Sections(w: w).environment(\.lead, w).frame(maxHeight: .infinity); Tabs() } }
                 else { VStack(spacing: 0) {
-                    // short screens (a phone on its side) scroll the picture with the page instead of losing the page
-                    if (p.sec == "home" || p.sec == "monitor") && g.size.height > 520 { VStack(spacing: 8) { Stage(w: w).frame(maxHeight: g.size.height * 0.36); Status(w: w); Tools(w: w) }.padding(.horizontal, 12).padding(.vertical, 8) } else { Bar(w: w) }
+                    if picture { VStack(spacing: 8) { Stage(w: w).frame(maxHeight: g.size.height * 0.36); Status(w: w); Tools(w: w) }.padding(.horizontal, 12).padding(.vertical, 8) } else { Bar(w: w) }
                     Sections(w: w).frame(maxHeight: .infinity); Tabs() } }
             }.background(r.bg.ignoresSafeArea()).overlay(alignment: .bottom) { Snack(w: w) } } } }
 private struct Snack: View { let w: Watcher; @Environment(Lullo.self) private var app; @Environment(\.roles) private var r
     var body: some View { if let n = w.note, app.now - n.0 < 5000 { Txt(n.1).padding(.horizontal, 16).padding(.vertical, 12).background(r.p2, in: RoundedRectangle(cornerRadius: 14)).overlay(RoundedRectangle(cornerRadius: 14).stroke(r.line)).padding(16).padding(.bottom, 68).onAppear { tell(n.1) }.id(n.0) } } }
 private struct Sections: View { let w: Watcher; @Environment(Place.self) private var p
     var body: some View { switch p.sec { case "monitor": Monitor(w: w); case "soothe": Soothe(w: w); case "care": CareScreen(w: w); case "settings": Settings(w: w); default: Home(w: w) } } }
+/// With very large text, the state and its buttons scroll at the top of the page.
+private struct LeadKey: EnvironmentKey { static var defaultValue: Watcher? { nil } }
+private extension EnvironmentValues { var lead: Watcher? { get { self[LeadKey.self] } set { self[LeadKey.self] = newValue } } }
 /// A section's own scrolling column.
-struct Scroll<C: View>: View { @ViewBuilder let content: C; var body: some View { ScrollView { VStack(alignment: .leading, spacing: 12) { content }.frame(maxWidth: 760).padding(.horizontal, 12).padding(.top, 8).padding(.bottom, 24).frame(maxWidth: .infinity) }.scrollDismissesKeyboard(.interactively) } }
+struct Scroll<C: View>: View { @ViewBuilder let content: C; @Environment(\.lead) private var lead; var body: some View { ScrollView { VStack(alignment: .leading, spacing: 12) { if let lead { Status(w: lead, alarms: false); Tools(w: lead) }; content }.frame(maxWidth: 760).padding(.horizontal, 12).padding(.top, 8).padding(.bottom, 24).frame(maxWidth: .infinity) }.scrollDismissesKeyboard(.interactively) } }
 private struct Tabs: View { @Environment(Place.self) private var p; @Environment(\.roles) private var r
-    var body: some View { HStack(spacing: 0) { ForEach(sections, id: \.0) { k, t, i in let on = p.sec == k; Button { p.sec = k } label: { VStack(spacing: 2) { Ic(i, size: 24); Text(t).face(12, "Bold").lineLimit(1).minimumScaleFactor(0.6) }.ink(on ? r.glowT : r.mute).frame(maxWidth: .infinity, minHeight: 56).contentShape(Rectangle()) }.accessibilityLabel(t).accessibilityAddTraits(on ? [.isSelected, .isButton] : .isButton) } }.dynamicTypeSize(...DynamicTypeSize.accessibility1).background(r.p1.ignoresSafeArea(edges: .bottom)) } }
-private struct Rail: View { let w: Watcher; @Environment(Place.self) private var p; @Environment(Lullo.self) private var app; @Environment(\.roles) private var r
-    var body: some View { ScrollView { VStack(alignment: .leading, spacing: 6) { Sub(app.prefs.camera(w.slot)).padding(.horizontal, 6).padding(.vertical, 10); ForEach(sections, id: \.0) { k, t, i in let on = p.sec == k; Button { p.sec = k } label: { HStack(spacing: 12) { Ic(i); Text(t).face(16, "Bold"); Spacer(minLength: 0) }.ink(on ? r.glowT : r.mute).padding(.horizontal, 12).frame(minHeight: 48).background(on ? r.p2 : r.p1, in: RoundedRectangle(cornerRadius: 12)) }.accessibilityAddTraits(on ? .isSelected : []) } }.padding(12) }.frame(width: 168).background(r.p1.ignoresSafeArea()) } }
+    var body: some View { HStack(spacing: 0) { ForEach(sections, id: \.0) { k, t, i in let on = p.sec == k; Button { p.sec = k } label: { VStack(spacing: 2) { Ic(i, size: 24); Text(t).face(12, "Bold").lineLimit(1).minimumScaleFactor(0.6) }.ink(on ? r.glowT : r.mute).frame(maxWidth: .infinity, minHeight: 56).contentShape(Rectangle()) }.accessibilityLabel(t).accessibilityAddTraits(on ? [.isSelected, .isButton] : .isButton).accessibilityShowsLargeContentViewer { Text(t) } } }.dynamicTypeSize(...DynamicTypeSize.accessibility1).background(r.p1.ignoresSafeArea(edges: .bottom)) } }
+private struct Rail: View { let w: Watcher; let width: CGFloat; @Environment(\.dynamicTypeSize) private var type; @Environment(Place.self) private var p; @Environment(Lullo.self) private var app; @Environment(\.roles) private var r
+    var body: some View { ScrollView { VStack(alignment: .leading, spacing: 6) { Sub(app.prefs.camera(w.slot)).padding(.horizontal, 6).padding(.vertical, 10); ForEach(sections, id: \.0) { k, t, i in let on = p.sec == k; Button { p.sec = k } label: { Group { if type >= .accessibility1 { VStack(alignment: .leading, spacing: 4) { Ic(i); Text(t).face(16, "Bold").lineLimit(1) }.frame(maxWidth: .infinity, alignment: .leading).padding(.vertical, 8) } else { HStack(spacing: 12) { Ic(i); Text(t).face(16, "Bold"); Spacer(minLength: 0) } } }.ink(on ? r.glowT : r.mute).padding(.horizontal, 12).frame(minHeight: 48).background(on ? r.p2 : r.p1, in: RoundedRectangle(cornerRadius: 12)) }.accessibilityAddTraits(on ? .isSelected : []) } }.padding(12) }.frame(width: width).background(r.p1.ignoresSafeArea()) } }
 
 // ---- the live picture ----
 /// Puts the one real video view wherever the picture is shown now.
@@ -41,17 +47,17 @@ struct Live: View { let w: Watcher; var zoom: Place?; @Environment(Lullo.self) p
     var body: some View { GeometryReader { g in
         ZStack { Color.black; Screen(picture: w.host.screen).aspectRatio(w.ratio, contentMode: .fit).scaleEffect(zoom?.by ?? 1).offset(zoom?.at ?? .zero)
             if !say.isEmpty { Fixed.scrim; Text(say).face(16, "Bold").ink(Fixed.ink).multilineTextAlignment(.center).padding(16) } }
-            .overlay(alignment: .topLeading) { if w.state.live || say.isEmpty || w.state.frozen || w.state.lost { HStack(spacing: 6) { Circle().fill(w.state.live ? Fixed.calm : Fixed.warn).frame(width: 8, height: 8); Text(w.state.live ? "Live" : "Not live").face(12, "Bold").ink(Fixed.ink) }.padding(.horizontal, 10).padding(.vertical, 4).background(Fixed.scrim, in: Capsule()).padding(8) } }
+            .overlay(alignment: .topLeading) { if w.state.live || say.isEmpty || w.state.frozen || w.state.lost { HStack(spacing: 6) { Circle().fill(w.state.live ? Fixed.calm : Fixed.warn).frame(width: 8, height: 8); Text(w.state.live ? "Live" : "Not live").face(12, "Bold").ink(Fixed.ink) }.fixedSize().padding(.horizontal, 10).padding(.vertical, 4).background(Fixed.scrim, in: Capsule()).padding(8) } }
             .clipShape(RoundedRectangle(cornerRadius: 16)).contentShape(Rectangle())
             .gesture(MagnifyGesture().onChanged { v in if let z = zoom { z.zoom(by * v.magnification, z.at, g.size) } }.onEnded { _ in by = zoom?.by ?? 1 }, including: zoom == nil ? .none : .all)
             .simultaneousGesture(DragGesture(minimumDistance: 8).onChanged { v in if let z = zoom, z.by > 1 { z.zoom(z.by, CGSize(width: at.width + v.translation.width, height: at.height + v.translation.height), g.size) } }.onEnded { _ in at = zoom?.at ?? .zero }, including: (zoom?.by ?? 1) > 1 ? .all : .none)
             .onChange(of: zoom?.by) { by = zoom?.by ?? 1; at = zoom?.at ?? .zero } } } }
-private struct Stage: View { let w: Watcher; @Environment(Place.self) private var p; var body: some View { Live(w: w, zoom: p).aspectRatio(16 / 9, contentMode: .fit).frame(maxWidth: .infinity) } }
+private struct Stage: View { let w: Watcher; @Environment(Place.self) private var p; var body: some View { Live(w: w, zoom: p).aspectRatio(16 / 9, contentMode: .fit).accessibilityElement(children: .contain).accessibilityIdentifier("picture").frame(maxWidth: .infinity) } }
 
 /// The state in words, how loud the room is, and anything wrong.
-struct Status: View { let w: Watcher; @Environment(Lullo.self) private var app; @Environment(\.roles) private var r
+struct Status: View { let w: Watcher; var alarms = true; @Environment(Lullo.self) private var app; @Environment(\.roles) private var r
     var body: some View { let s = w.state!
-        VStack(alignment: .leading, spacing: 8) { Alarms(w: w)
+        VStack(alignment: .leading, spacing: 8) { if alarms { Alarms(w: w) }
             HStack { VStack(alignment: .leading, spacing: 2) { Word(w: w); Txt(s.lost ? "Last heard \(app.words.time(t: s.lastSeen))" : w.connected && s.since > 0 ? "since \(app.words.time(t: s.since))" : s.message, mute: true, small: true) }; Spacer(minLength: 8)
                 if w.connected && app.now - s.levelAt > 4000 { Txt("No sound data", mute: true, small: true) } else { Meter(levels: w.levels, cry: s.cry).frame(width: 150) } }
             if app.interrupted { Banner("This device can’t play sound right now: a call or another app is using it. Lullo carries on afterwards.") }
@@ -59,17 +65,18 @@ struct Status: View { let w: Watcher; @Environment(Lullo.self) private var app; 
 struct Alarms: View { let w: Watcher; var body: some View { if w.state.tone == "cry" { Banner("Crying in the nursery") } else if w.state.lost { Banner("Lost connection to the nursery. Check on your baby.") } } }
 private struct Word: View { let w: Watcher; @Environment(\.roles) private var r; var body: some View { Text(w.state.word).face(20, "Serif").ink(r.tone(w.state.tone)).fixedSize(horizontal: false, vertical: true).accessibilityAddTraits(.isHeader).accessibilityIdentifier("state").onChange(of: w.state.word) { _, t in tell(t) } } }
 
-/// Hold to talk. With VoiceOver or a switch it turns on and off instead, since holding isn't possible there.
+/// Hold to talk. Its width never changes while held: another layout would end the talk. With VoiceOver or a switch it turns on and off instead, since holding isn't possible there.
 struct TalkBtn: View { let w: Watcher; @Environment(\.roles) private var r; @GestureState private var held = false
     private func on() { switch AVCaptureDevice.authorizationStatus(for: .audio) { case .authorized: w.act { $0.talk(on: true) }; case .notDetermined: AVCaptureDevice.requestAccess(for: .audio) { ok in DispatchQueue.main.async { w.say(ok ? "Microphone allowed. Hold Talk again to speak." : "Lullo needs the microphone to talk to the nursery.") } }; default: w.say("Lullo needs the microphone to talk to the nursery. Allow it in the phone’s settings.") } }
     private func off() { if w.client.talking { w.act { $0.talk(on: false) } } }
     var body: some View { if w.can("talk") { let t = w.state.talking
-        VStack(spacing: 3) { Ic("mic"); Text(t ? "Talking" : "Hold to talk").face(12, "Bold").lineLimit(1).minimumScaleFactor(0.7) }.frame(maxWidth: .infinity, minHeight: 44).padding(6).ink(t ? r.onRose : r.onGlow).background(t ? r.rose : r.glow, in: RoundedRectangle(cornerRadius: 14))
+        VStack(spacing: 3) { Ic("mic"); Text("Hold to talk").hidden().overlay { Text(t ? "Talking" : "Hold to talk") }.face(12, "Bold").lineLimit(1) }.frame(maxWidth: .infinity, minHeight: 44).padding(6).ink(t ? r.onRose : r.onGlow).background(t ? r.rose : r.glow, in: RoundedRectangle(cornerRadius: 14))
             .gesture(DragGesture(minimumDistance: 0).updating($held) { _, h, _ in h = true }).onChange(of: held) { _, h in h ? on() : off() }.onDisappear { off() }
             .accessibilityElement().accessibilityLabel("Talk").accessibilityValue(t ? "Talking" : "Off").accessibilityHint("Starts or stops talking to the nursery").accessibilityAddTraits(.isButton).accessibilityAction { w.client.talking ? off() : on() } } } }
-private struct Tools: View { let w: Watcher; @Environment(Place.self) private var p; @State private var pic = false; @Environment(\.dynamicTypeSize) private var big
-    var body: some View { VStack(spacing: 6) { let roomy = big < .accessibility1; if !roomy { TalkBtn(w: w) }
-        HStack(spacing: 6) { if roomy { TalkBtn(w: w).frame(minWidth: 96) }; IconBtn(w.listening ? "ear" : "mute", w.listening ? "Sound" : "Muted", on: w.listening) { w.listen(!w.listening) }; IconBtn("snap", "Photo") { photo() }; IconBtn("sun", "Picture") { pic = true }; IconBtn("full", "Full") { p.full = true } } }.dynamicTypeSize(...DynamicTypeSize.accessibility3).form("Picture", $pic) { PictureSettings(w: w, z: p) { pic = false } } }
+private struct Tools: View { let w: Watcher; @Environment(Place.self) private var p; @State private var pic = false
+    // one row where the words fit, otherwise as many as they need
+    var body: some View { ViewThatFits(in: .horizontal) { HStack(spacing: 6) { TalkBtn(w: w).frame(minWidth: 96); buttons }; VStack(alignment: .leading, spacing: 6) { TalkBtn(w: w); Flow(gap: 6) { buttons } } }.form("Picture", $pic) { PictureSettings(w: w, z: p) { pic = false } } }
+    @ViewBuilder private var buttons: some View { IconBtn(w.listening ? "ear" : "mute", w.listening ? "Sound" : "Muted", on: w.listening) { w.listen(!w.listening) }; IconBtn("snap", "Photo") { photo() }; IconBtn("sun", "Picture") { pic = true }; IconBtn("full", "Full") { p.full = true } }
     private func photo() { guard w.state.live, let i = w.host.screen.photo() else { w.say("There is no live picture to save."); return }
         PHPhotoLibrary.requestAuthorization(for: .addOnly) { a in if a == .authorized || a == .limited { PHPhotoLibrary.shared().performChanges({ PHAssetChangeRequest.creationRequestForAsset(from: i) }) { ok, _ in DispatchQueue.main.async { w.say(ok ? "Saved in Photos. If iCloud backs up your photos, this one is backed up too." : "The photo couldn’t be saved.") } } } else { DispatchQueue.main.async { w.say("Lullo isn’t allowed to add photos.") } } } } }
 private struct PictureSettings: View { let w: Watcher; let z: Place; let close: () -> Void; @Environment(Lullo.self) private var app; private let frame = CGSize(width: 360, height: 200)
@@ -83,9 +90,10 @@ private struct PictureSettings: View { let w: Watcher; let z: Place; let close: 
         if Picture.canFloat { Btn("Float over other apps", icon: "layout", wide: true) { close(); if !w.host.screen.float() { w.say("There is no live picture to float yet.") } } } } }
 /// The compact bar that stays on every other section, so the state is always in view.
 private struct Bar: View { let w: Watcher; @Environment(Place.self) private var p; @Environment(Lullo.self) private var app; @Environment(\.roles) private var r
-    var body: some View { VStack(spacing: 8) { Alarms(w: w); HStack(spacing: 10) { Button { p.sec = "monitor" } label: { VStack(alignment: .leading, spacing: 2) { Word(w: w); Text(w.state.warnings.first ?? app.prefs.camera(w.slot)).face(14).ink(r.mute).lineLimit(1) }.frame(maxWidth: .infinity, minHeight: 48, alignment: .leading).contentShape(Rectangle()) }.buttonStyle(Press()).accessibilityHint("Shows the picture"); TalkBtn(w: w).frame(width: 112) }.padding(8).background(r.p1, in: RoundedRectangle(cornerRadius: 16)).overlay(RoundedRectangle(cornerRadius: 16).stroke(r.line)) }.padding(.horizontal, 12).padding(.vertical, 8) } }
+    private var word: some View { Button { p.sec = "monitor" } label: { VStack(alignment: .leading, spacing: 2) { Word(w: w); Text(w.state.warnings.first ?? app.prefs.camera(w.slot)).face(14).ink(r.mute).lineLimit(1) }.frame(maxWidth: .infinity, minHeight: 48, alignment: .leading).contentShape(Rectangle()) }.buttonStyle(Press()).accessibilityHint("Shows the picture") }
+    var body: some View { VStack(spacing: 8) { Alarms(w: w); ViewThatFits(in: .horizontal) { HStack(spacing: 10) { word.frame(idealWidth: 130); TalkBtn(w: w).frame(minWidth: 112).fixedSize(horizontal: true, vertical: false) }; VStack(alignment: .leading, spacing: 8) { word; TalkBtn(w: w) } }.padding(8).background(r.p1, in: RoundedRectangle(cornerRadius: 16)).overlay(RoundedRectangle(cornerRadius: 16).stroke(r.line)) }.padding(.horizontal, 12).padding(.vertical, 8) } }
 private struct FullPicture: View { let w: Watcher; let close: () -> Void; @Environment(Place.self) private var p
-    var body: some View { ZStack(alignment: .bottom) { Color.black.ignoresSafeArea(); Live(w: w, zoom: p).ignoresSafeArea(); HStack(spacing: 12) { Text(w.state.word).face(20, "Serif").ink(Fixed.tone(w.state.tone, Fixed.ink)).accessibilityIdentifier("state"); Spacer(); TalkBtn(w: w).frame(width: 120); Btn("Close", go: close) }.padding(.horizontal, 16).padding(.vertical, 10).background(Fixed.scrim.ignoresSafeArea()) }.statusBarHidden().persistentSystemOverlays(.hidden) } }
+    var body: some View { ZStack(alignment: .bottom) { Color.black.ignoresSafeArea(); Live(w: w, zoom: p).ignoresSafeArea(); HStack(spacing: 12) { Text(w.state.word).face(20, "Serif").ink(Fixed.tone(w.state.tone, Fixed.ink)).accessibilityIdentifier("state"); Spacer(); TalkBtn(w: w).frame(minWidth: 120).fixedSize(horizontal: true, vertical: false); Btn("Close", go: close) }.padding(.horizontal, 16).padding(.vertical, 10).background(Fixed.scrim.ignoresSafeArea()) }.statusBarHidden().persistentSystemOverlays(.hidden) } }
 
 // ---- Home ----
 private struct Home: View { let w: Watcher; @Environment(Lullo.self) private var app; @Environment(Place.self) private var p; @State private var custom = false

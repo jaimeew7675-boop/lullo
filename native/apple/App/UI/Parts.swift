@@ -62,7 +62,9 @@ struct Drawn: Shape { let d: String
 }
 struct Ic: View { let k: String; var size: CGFloat = 22; var color: Color?; var label: String?; @ScaledMetric(relativeTo: .body) private var one: CGFloat = 1
     init(_ k: String, _ color: Color? = nil, size: CGFloat = 22, label: String? = nil) { self.k = k; self.color = color; self.size = size; self.label = label }
-    var body: some View { let s = size * min(one, 1.8); Drawn(d: paths[k] ?? paths["help"]!).stroke(style: StrokeStyle(lineWidth: 1.8 * s / 24, lineCap: .round, lineJoin: .round)).foregroundStyle(color.map(AnyShapeStyle.init) ?? AnyShapeStyle(.foreground)).frame(width: s, height: s).accessibilityHidden(label == nil).accessibilityLabel(label ?? "") } }
+    private func drawn(_ s: CGFloat) -> some View { Drawn(d: paths[k] ?? paths["help"]!).stroke(style: StrokeStyle(lineWidth: 1.8 * s / 24, lineCap: .round, lineJoin: .round)).frame(width: s, height: s) }
+    /// Without a colour of its own, an icon takes the colour of the text beside it.
+    var body: some View { let s = size * min(one, 1.8); Group { if let color { drawn(s).foregroundStyle(color) } else { drawn(s) } }.accessibilityHidden(label == nil).accessibilityLabel(label ?? "") } }
 
 struct Txt: View { let t: String; var mute = false, small = false, bold = false; var color: Color?; @Environment(\.roles) private var r
     init(_ t: String, mute: Bool = false, small: Bool = false, bold: Bool = false, color: Color? = nil) { self.t = t; self.mute = mute; self.small = small; self.bold = bold; self.color = color }
@@ -92,7 +94,7 @@ struct Btn: View { let t: String; var icon: String?; var wide = false, main = fa
 struct Press: ButtonStyle { func makeBody(configuration c: Configuration) -> some View { c.label.opacity(c.isPressed ? 0.7 : 1) } }
 struct IconBtn: View { let k, label: String; var on: Bool?; let go: () -> Void; @Environment(\.roles) private var r
     init(_ k: String, _ label: String, on: Bool? = nil, go: @escaping () -> Void) { self.k = k; self.label = label; self.on = on; self.go = go }
-    var body: some View { Button(action: go) { VStack(spacing: 3) { Ic(k); Text(label).face(12, "Bold").lineLimit(1).minimumScaleFactor(0.6) }.frame(maxWidth: .infinity, minHeight: 44).padding(6).ink(on == true ? r.onGlow : r.ink).background(on == true ? r.glow : r.p2, in: RoundedRectangle(cornerRadius: 14)) }.buttonStyle(Press()).accessibilityLabel(label).accessibilityAddTraits(on == true ? .isSelected : []) } }
+    var body: some View { Button(action: go) { VStack(spacing: 3) { Ic(k); Text(label).face(12, "Bold").lineLimit(1) }.frame(maxWidth: .infinity, minHeight: 44).padding(6).ink(on == true ? r.onGlow : r.ink).background(on == true ? r.glow : r.p2, in: RoundedRectangle(cornerRadius: 14)) }.buttonStyle(Press()).accessibilityLabel(label).accessibilityAddTraits(on == true ? .isSelected : []) } }
 struct Tap: View { let k, label: String; var color: Color?; let go: () -> Void; init(_ k: String, _ label: String, _ color: Color? = nil, go: @escaping () -> Void) { self.k = k; self.label = label; self.color = color; self.go = go }
     @Environment(\.roles) private var r; @Environment(\.isEnabled) private var on
     var body: some View { Button(action: go) { Ic(k, !on ? r.line : color ?? r.ink).frame(width: 48, height: 48).contentShape(Rectangle()) }.accessibilityLabel(label) } }
@@ -112,8 +114,10 @@ struct Pick: View { let t: String; let on: Bool; var check = false; let go: () -
     var body: some View { Button(action: go) { HStack(spacing: 6) { if on && check { Ic("check", size: 18) }; Text(t).face(16, "Bold") }.frame(minHeight: 28).padding(.horizontal, 14).padding(.vertical, 10).ink(on ? r.onGlow : r.ink).background(on ? r.glow : r.p2, in: RoundedRectangle(cornerRadius: 14)) }.buttonStyle(Press()).accessibilityAddTraits(on ? .isSelected : []) } }
 struct Slide: View { let label, shown: String; let value: Int; let range: ClosedRange<Int>; let set: (Int) -> Void; @State private var v: Double?
     init(_ label: String, _ shown: String, _ value: Int, _ range: ClosedRange<Int>, set: @escaping (Int) -> Void) { self.label = label; self.shown = shown; self.value = value; self.range = range; self.set = set }
-    var body: some View { VStack(spacing: 2) { HStack { Txt(label, bold: true); Spacer(); Txt(shown, mute: true) }.accessibilityHidden(true)
-        Slider(value: Binding(get: { v ?? Double(value) }, set: { v = $0 }), in: Double(range.lowerBound)...Double(range.upperBound), step: 1) { moving in if !moving, let x = v { set(Int(x)); v = nil } }.frame(minHeight: 44).accessibilityLabel(label).accessibilityValue(shown).accessibilityAdjustableAction { d in let s = max(1, (range.upperBound - range.lowerBound) / 10); set(min(max(value + (d == .increment ? s : -s), range.lowerBound), range.upperBound)) } } } }
+    var body: some View { VStack(spacing: 2) { HStack { Txt(label, bold: true); Spacer(); Txt(shown, mute: true) }
+        Slider(value: Binding(get: { v ?? Double(value) }, set: { v = $0 }), in: Double(range.lowerBound)...Double(range.upperBound), step: 1) { moving in if !moving, let x = v { set(Int(x)); v = nil } }.frame(minHeight: 44) }
+        // one adjustable element, covering the words as well as the track
+        .accessibilityElement(children: .ignore).accessibilityLabel(label).accessibilityValue(shown).accessibilityAdjustableAction { d in let s = max(1, (range.upperBound - range.lowerBound) / 10); set(min(max(value + (d == .increment ? s : -s), range.lowerBound), range.upperBound)) } } }
 struct Field: View { let label: String; let value: String; var number = false; var lines = 1; let set: (String) -> Void; @Environment(\.roles) private var r; @FocusState private var focus: Bool
     init(_ label: String, _ value: String, number: Bool = false, lines: Int = 1, set: @escaping (String) -> Void) { self.label = label; self.value = value; self.number = number; self.lines = lines; self.set = set }
     var body: some View { VStack(alignment: .leading, spacing: 6) { Txt(label, small: true, bold: true).accessibilityHidden(true)

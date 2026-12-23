@@ -12,7 +12,7 @@ struct NurseryIntro: View { let back: () -> Void; @Environment(Lullo.self) priva
 struct NurseryScreens: View { let n: Nursery; let s: NurseryState; @Environment(Lullo.self) private var app; @State private var step = 0; @State private var night = false
     private func done() { app.files.save("n-done", "1"); step = 5 }
     var body: some View { let at = step == 0 ? (app.files.load("n-set") != nil && app.files.load("n-done") == "1" ? 5 : 2) : step
-        Group { if night { NightScreen(n: n, s: s) { night = false } } else { switch at {
+        Group { if night { NightScreen(n: n, s: s) { night = false }.environment(\.roles, .night).environment(\.colorScheme, .dark).tint(Roles.night.glow) } else { switch at {
         case 2: Page { Title("Check the picture"); Txt("Step 2 of 4", mute: true); Preview(); Capabilities(s: s); Btn("Next", wide: true, main: true) { step = 3 }; Btn("Skip the guide") { done() } }
         case 3: Page { Title("Place it safely"); Txt("Step 3 of 4", mute: true); Preview(); Panel { ForEach([place, "Keep it on its charger all night.", "Point it so you see the whole crib.", "Leave Lullo open. If you switch to another app or lock this device, iOS stops the camera. The night screen is black, so it doesn’t light the room."], id: \.self) { Line("check", $0) } }; Safety(); Btn("Next", wide: true, main: true) { step = 4 }; Btn("Skip the guide") { done() } }
         case 4: Page { Title("Invite a caregiver"); Txt("Step 4 of 4", mute: true); Asked(n: n, s: s); Inviting(n: n, s: s); Btn(s.devices.isEmpty ? "Do this later" : "Finish", wide: true, main: !s.devices.isEmpty) { done() } }

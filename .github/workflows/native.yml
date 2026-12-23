@@ -38,7 +38,7 @@ jobs:
             local n=$1 d=$2; shift 2; xcrun simctl boot "$d" 2>/dev/null; xcrun simctl bootstatus "$d" -b > /dev/null
             for x in microphone camera photos-add; do xcrun simctl privacy "$d" grant $x app.lullo.monitor.test 2>/dev/null; done
             xcodebuild test-without-building -project Lullo.xcodeproj -scheme Lullo -destination "id=$d" -derivedDataPath build -resultBundlePath "$RUNNER_TEMP/$n.xcresult" -parallel-testing-enabled NO "$@" > "$RUNNER_TEMP/$n.log" 2>&1 || ok=1
-            echo "== $n"; grep -E "Test Case .*(passed|failed)|error:|LULLO|Executed|TEST .*(FAILED|SUCCEEDED)|Fatal" "$RUNNER_TEMP/$n.log" | cut -c1-500 | uniq | tail -150
+            echo "== $n"; grep -E "Test Case .*(passed|failed)|Executed|TEST .*(FAILED|SUCCEEDED)" "$RUNNER_TEMP/$n.log" | cut -c1-300 | uniq; grep -E "error:|LULLO|Fatal" "$RUNNER_TEMP/$n.log" | cut -c1-500 | sort | uniq -c | head -200
             xcrun xcresulttool export attachments --path "$RUNNER_TEMP/$n.xcresult" --output-path "$RUNNER_TEMP/shots/$n" > /dev/null 2>&1 || true; xcrun simctl shutdown "$d" 2>/dev/null || true; }
           run iphone "$(pick 'iPhone 17')"
           run ipad "$(pick 'iPad Pro 13-inch \(M[0-9]+\)')" -only-testing:LulloUITests
