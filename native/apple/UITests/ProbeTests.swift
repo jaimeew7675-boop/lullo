@@ -9,8 +9,7 @@ final class ProbeTests: XCTestCase {
         Thread.sleep(forTimeInterval: 4); let b = app.buttons[button].firstMatch, was = b.frame; print("PROBE \(n) frame \(was) at \(t()), keyboard \(app.keyboards.firstMatch.frame)")
         app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: was.midX, dy: was.midY)).tap(); print("PROBE \(n) tapped at \(t())"); Thread.sleep(forTimeInterval: 2)
         print("PROBE \(n) after: form open \(f.exists), button \(b.exists ? "\(b.frame)" : "gone"), selected \(b.exists && b.isSelected), keyboard \(app.keyboards.firstMatch.exists ? "\(app.keyboards.firstMatch.frame)" : "gone") at \(t())") }
-    func test1Now() { go("now/Save", [], "Save") }
-    func test2Never() { go("never/Save", ["-lulloKeys", "never"], "Save") }
-    func test3Immediately() { go("immediately/Save", ["-lulloKeys", "immediately"], "Save") }
-    func test4Choice() { go("now/Mixed", [], "Mixed") }
+    func test1Now() { go("lullo/Save", [], "Save") }
+    func test2Plain() { let app = XCUIApplication(); app.launchArguments = ["-lulloKeys", "plain"]; app.launch(); app.buttons["Open"].tap(); let f = app.textFields.firstMatch; XCTAssertTrue(f.waitForExistence(timeout: 10)); f.tap(); for k in ["9", "5"] { if app.keys[k].firstMatch.waitForExistence(timeout: 10) { app.keys[k].firstMatch.tap() } }
+        Thread.sleep(forTimeInterval: 3); let b = app.buttons["Press"]; print("PROBE plain frame \(b.frame) keyboard \(app.keyboards.firstMatch.frame)"); b.tap(); Thread.sleep(forTimeInterval: 2); print("PROBE plain after: frame \(b.frame) keyboard \(app.keyboards.firstMatch.exists ? "\(app.keyboards.firstMatch.frame)" : "gone"), \(app.staticTexts.allElementsBoundByIndex.map(\.label).filter { $0.hasPrefix("Pressed") }) value \(f.value ?? "-")") }
 }

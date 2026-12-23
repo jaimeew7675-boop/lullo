@@ -244,7 +244,7 @@ final class AppDelegate: NSObject, UIApplicationDelegate {
     }
     init() { Self.open() }
     var body: some Scene {
-        WindowGroup { Root(app: box.lullo).onOpenURL { u in link(u) }.onContinueUserActivity(NSUserActivityTypeBrowsingWeb) { if let u = $0.webpageURL { link(u) } } }
+        WindowGroup { if UserDefaults.standard.string(forKey: "lulloKeys") == "plain" { Plain() } else { Root(app: box.lullo).onOpenURL { u in link(u) }.onContinueUserActivity(NSUserActivityTypeBrowsingWeb) { if let u = $0.webpageURL { link(u) } } } }
             .onChange(of: phase) { _, p in if p != .inactive { box.lullo?.screen(p == .active) } }
     }
     private func link(_ u: URL) { if let i = Invite.companion.parse(link: u.absoluteString) { box.lullo?.invite = i } }
