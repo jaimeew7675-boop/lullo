@@ -12,7 +12,7 @@ These are automated tests: a Linux machine (4 vCPU, 16 GB), GitHub's Linux machi
 | Shared core against the real web app, real WebRTC | `python3 tests/native.py` | **133/133** (CI, commits `8cc7934` and `89ce332`) |
 | Native cry detector against the web app's | `python3 tests/native_sound.py` | Same decisions on 51 synthetic clips. This is not accuracy on real babies |
 | Native apps with Lullo's own services | `python3 tests/infra.py native` | **11/11** |
-| Android screens and rules | `./gradlew :android:testDebugUnitTest` | **29/29**; `lintDebug` passes |
+| Android screens and rules | `./gradlew :android:testDebugUnitTest` | **32/32**; `lintDebug` passes |
 | Android in emulators, versions 10, 14 and 16 | `native/android/emulator-tests.sh <api>` | **8/8** on each |
 | iPhone and iPad simulators | `.github/workflows/native.yml` | **Not finished.** See below |
 | One hour of native monitoring | `python3 tests/native_endurance.py --minutes 60` | **5/5** over **60.5 minutes of real time** (`docs/evidence/phase-10/native-endurance-60min.txt`): 12 cries, controls and care entries all arrived; nothing alarmed, froze or dropped in 338 looks in between; the native phone was killed and restarted every 15 minutes. Nursery memory in use stayed at 5 MB of heap; the whole process moved between 159 and 226 MB and was level at 214 MB at the end. Native nursery, native phone and web phone on one Linux computer, not on phones |
@@ -61,6 +61,18 @@ App size: debug APK 84.8 MB, unsigned release APK 47.8 MB for all processor type
 Run locally, by group: ipad 5, pairing 30, camera 10, update 6, extras 28, health 14, data 20, mobile 38, security 13, attacks 79, fake 10, a11y 21, stall 3, saver 4, ui 58, care 88, profiles 64, intel 84, monitor 67, preview 8, and outage: all pass.
 
 `extras` failed one check ("data saver lowers frame rate") when four groups ran at once on this machine; the picture was already down to 9 frames a second before the test began. It passed when run alone. The test was not changed.
+
+## Bugs found by looking at the screens
+
+The tests passed while these were wrong; the screenshots showed them. Each is fixed; the last column says how that was checked.
+
+| Bug | Apps | Test |
+|---|---|---|
+| A phone held sideways lost the live picture | iPhone; Android phones up to 839 dp wide | `testLandscape`, `smallPhoneOnItsSide` |
+| With very large text the live picture shrank to a sliver | both | `testLargestText`, `largestText` |
+| In the light theme the nursery's night controls were white and lit the room | both | `nightScreenStaysDarkInTheLightTheme` (Android); by screenshot on iPhone and iPad |
+| Icons were black on blue buttons | iPhone, iPad | by screenshot |
+| Large text broke words apart in the iPad's side menu, cut "Hold to talk" and the section names | both | `testLargestText`, `largestText` |
 
 ## Tests changed during this phase, and why
 
