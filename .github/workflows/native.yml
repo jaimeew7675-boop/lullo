@@ -1,0 +1,29 @@
+# Builds and tests the native apps. Read-only: nothing is signed, uploaded to a store or deployed.
+name: native
+on:
+  push:
+    paths: ["native/**", ".github/workflows/native.yml"]
+  pull_request:
+    paths: ["native/**", ".github/workflows/native.yml"]
+permissions:
+  contents: read
+concurrency:
+  group: native-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  apple:
+    name: iPhone, iPad and Apple Watch (compiled, simulator tests)
+    runs-on: macos-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Tools
+        run: |
+          xcodebuild -version; sw_vers; ls /Applications | grep Xcode; xcrun simctl list runtimes; xcrun simctl list devicetypes | grep -E "iPhone 1[67]|iPad (Pro|Air)|Watch" | tail -20; which xcodegen || brew install xcodegen
+          echo "JAVA_HOME=$JAVA_HOME_21_arm64" >> "$GITHUB_ENV"
+      - name: Shared core as an Apple framework
+        run: cd native && ./gradlew :core:linkDebugFrameworkIosSimulatorArm64 -PcoreOnly --console=plain
+      - name: Its Swift-facing header
+        run: grep -vE "^ *(__attribute__|\*|/\*)" native/core/build/bin/iosSimulatorArm64/debugFramework/LulloCore.framework/Headers/LulloCore.h | grep -vE "^$" | head -3500

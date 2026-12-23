@@ -4,4 +4,6 @@ dependencyResolutionManagement {
     repositories { google(); mavenCentral() }
 }
 rootProject.name = "lullo-native"
-include(":core", ":android")
+include(":core")
+// the Apple build on a Mac needs no Android SDK
+if (!providers.gradleProperty("coreOnly").isPresent) include(":android")
