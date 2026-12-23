@@ -68,7 +68,7 @@ struct Entry: View { let w: Watcher; let o: Open; let close: () -> Void
         var f: [String: Any?] = ["id": r?.id ?? "", "k": k, "t": t, "n": str("n")]
         switch k {
         case "breast":
-            if let r, r.running { if w.act({ _ in w.care.put(r: r.change(fields: ["t": t, "n": str("n") ?? NSNull()])) }) { close() } else { err = Self.no }; return }
+            if let r, r.running { if w.ask({ _ in w.care.put(r: r.change(fields: ["t": t, "n": str("n") ?? NSNull()])) }) { close() } else { err = Self.no }; return }
             let l = Amount.parse(minutesOf("L")) ?? 0, q = Amount.parse(minutesOf("R")) ?? 0; if l + q <= 0 { err = "Enter the minutes for at least one side."; return }
             let a = t + Int64(l * 60000), b = a + Int64(q * 60000); f["sg"] = (l > 0 ? [["L", t, a] as [Any]] : []) + (q > 0 ? [["R", a, b] as [Any]] : []); f["e"] = b
         case "bottle": f["mk"] = s("mk"); f["ml"] = num("ml"); f["of"] = num("of"); f["e"] = e

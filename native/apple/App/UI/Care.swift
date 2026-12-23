@@ -22,7 +22,7 @@ struct CareScreen: View { let w: Watcher; @Environment(Lullo.self) private var a
             VStack(spacing: 0) {
                 ScrollViewReader { sv in ScrollView(.horizontal, showsIndicators: false) { HStack(spacing: 8) { ForEach(tabs.filter { ($0.0 != "rtn" || known) && ($0.0 != "ins" || app.prefs.insights) }, id: \.0) { k, t in let on = p.care == k; Button { p.care = k } label: { Text(t).face(16, "Bold").ink(on ? r.onGlow : r.ink).padding(.horizontal, 16).frame(minHeight: 48).background(on ? r.glow : r.p2, in: Capsule()) }.buttonStyle(Press()).accessibilityAddTraits(on ? .isSelected : []).id(k) } }.padding(.horizontal, 12).padding(.vertical, 4) }.onAppear { sv.scrollTo(p.care, anchor: .center) } }
                 Scroll { let _ = w.diary
-                    if c.babies.count > 1 { Panel { Choice("Baby", c.babies.map { ($0.id, $0.name) }, c.baby) { id in if !w.act({ $0.care.choose(id: id) }) { w.say("Wait until this baby’s changes have reached the nursery.") } } } }
+                    if c.babies.count > 1 { Panel { Choice("Baby", c.babies.map { ($0.id, $0.name) }, c.baby) { id in if !w.ask({ $0.care.choose(id: id) }) { w.say("Wait until this baby’s changes have reached the nursery.") } } } }
                     if c.waiting > 0 { Banner("\(size(Int(c.waiting), "change is", "changes are")) waiting for the nursery. Nothing is lost.", alarm: false) } else if !c.ready { Txt("Showing this phone’s copy from earlier.", mute: true, small: true) }
                     ForEach(Array(w.care.clashes().enumerated()), id: \.0) { _, x in Clashed(w: w, x: x) }
                     tab { form = $0 } }.id(p.care)

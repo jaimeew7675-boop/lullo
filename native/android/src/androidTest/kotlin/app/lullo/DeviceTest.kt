@@ -90,4 +90,14 @@ class SessionTest {
         ui.onAllNodesWithText("Care").onLast().performClick(); ui.waitForIdle(); shot("care") }
     @Test fun audioOnlyStopsTheVideo() { pair(); until("live") { app.watcher()!!.state.live }; onMain { app.prefs.set("q1", "audio"); app.watcher()!!.act { quality("audio") } }; Thread.sleep(3000); val n = java.util.concurrent.atomic.AtomicInteger(); app.watcher()!!.media!!.screen.to = org.webrtc.VideoSink { n.incrementAndGet() }; Thread.sleep(3000); assertTrue("${n.get()} frames", n.get() <= 1); assertTrue(onMain { app.watcher()!!.client.auth }) }
     @Test fun aRemovedPhoneIsCutOff() { pair("parent"); val me = app.watcher()!!.client.me; onMain { nursery.remove(me) }; until("cut off") { !app.watcher()!!.client.auth } }
+    /** Memory and processor time of a nursery and a phone together in one app, on an emulator without a graphics chip: for comparing versions, not a phone's battery use. */
+    @Test fun steadyUseOfMemoryAndProcessor() {
+        fun use(what: String, sec: Int): Int { Runtime.getRuntime().gc(); val c = android.os.Process.getElapsedCpuTime(); Thread.sleep(sec * 1000L); val m = android.os.Debug.MemoryInfo(); android.os.Debug.getMemoryInfo(m); val th = Thread.getAllStackTraces().size
+            Log.i("LULLO", "use, $what: ${(android.os.Process.getElapsedCpuTime() - c) / (sec * 10)}% of one processor, ${m.totalPss / 1024} MB, $th threads"); return m.totalPss / 1024 }
+        pair(); until("live") { app.watcher()!!.state.live }; Thread.sleep(5000); val first = use("picture and sound", 30)
+        ins.uiAutomation.performGlobalAction(GLOBAL_ACTION_HOME); Thread.sleep(13000); use("in the background, sound only", 30); assertTrue("still connected", onMain { app.watcher()!!.client.auth })
+        // the line drops and comes back 6 times: nothing may pile up
+        repeat(6) { onMain { app.watcher()!!.client.stop(); app.watcher()!!.client.resume() }; until("back ${it + 1}", 40) { app.watcher()!!.client.auth }; Thread.sleep(2000) }
+        val last = use("after 6 reconnections", 15); assertTrue("memory grew from $first to $last MB", last < first + 80)
+    }
 }
