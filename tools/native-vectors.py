@@ -5,14 +5,15 @@ Loads index.html in Chromium and records what its functions answer for thousands
 validation in both directions, care records, timers, stored milk and retention. native/core's tests must give the same answers.
 
     python3 -m http.server 8080 --bind 127.0.0.1 &
-    python3 tools/native-vectors.py            # writes native/vectors/protocol.json
+    python3 tools/native-vectors.py            # writes native/vectors/protocol.json and insights.json
     python3 tools/native-vectors.py --check    # fails if the web app's answers changed since
 """
-import asyncio, json, os, pathlib, sys
+import asyncio, datetime, json, os, pathlib, sys
 from playwright.async_api import async_playwright
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 OUT = ROOT / "native" / "vectors" / "protocol.json"
+OUT2 = OUT.with_name("insights.json")
 URL = os.environ.get("LULLO_URL", "http://127.0.0.1:8080/")
 
 # The app keeps its functions private, so a copy is served from memory with one line added that exposes them. index.html is unchanged.
@@ -50,6 +51,48 @@ async () => {
 """
 
 
+# Care wording, CSV and insights (Phases 6 and 7): seeded family histories in several time zones, across daylight saving changes
+WORDS = """PREFS CU cDesc careCSV milkGuide feedStats sleepStats dStats pStats tummy nightWakes napEst nightEst sleepIns sootheIns weekRep
+ rtnSuggest addDays sod fmt dtime fTod""".split()
+ZONES = [("America/New_York", "2027-03-16T15:20:00Z"), ("America/New_York", "2026-11-03T02:10:00Z"), ("Europe/London", "2026-10-27T09:00:00Z"),
+         ("Asia/Kolkata", "2026-12-23T20:45:00Z"), ("Australia/Sydney", "2026-10-06T10:00:00Z")]
+JS2 = r"""
+([now,seed,oz,h24])=>{const{__NAMES__}=window.__vec;let s=seed;const R=()=>{s=(s*1103515245+12345)&0x7fffffff;return s/0x7fffffff},ri=(a,b)=>a+Math.floor(R()*(b-a+1)),pick=a=>a[ri(0,a.length-1)],M=60000,H=3600000,A='ABCDEFGHJKLMNPQRSTUVWXYZ23456789',code=()=>Array.from({length:16},()=>A[ri(0,30)]).join('');
+ PREFS.units=oz?{v:'oz',w:'lb',l:'in'}:{v:'ml',w:'kg',l:'cm'};PREFS.clock=h24?'24':'12';PREFS.ai.adj=pick([0,15,-30]);CU.wk=0;
+ const L=[],add=(k,t,o)=>{t=Math.floor(t);if(t<=now)L.push(Object.assign({id:code(),k,t,rev:L.length+1,u:t,by:pick(['Mum','Dad'])},o))},d0=sod(now),n=ri(3,40);
+ for(let i=n;i>=0;i--){if(R()<.12)continue;const d=addDays(d0,-i);let t=d+ri(6*60,8*60)*M;
+  for(let j=ri(2,4);j>0;j--){t+=ri(60,170)*M;const e=t+ri(20,120)*M;if(e<now)add('sleep',t,{ca:'nap',e});else if(R()<.5&&t<now){add('sleep',t,{ca:'nap',e:0});break}t=e}
+  const b=d+ri(18*60+30,22*60)*M;let x=b;for(let j=ri(1,4);j>0;j--){const e=x+ri(60,240)*M;if(e<now)add('sleep',x,{ca:'night',e});x=e+ri(0,50)*M}
+  if(R()<.3)add('wake',d+ri(0,300)*M,{});
+  for(let j=ri(2,7);j>0;j--){const q=d+ri(0,1439)*M,k=R();if(k<.4){const a=q+ri(3,20)*M,c=a+ri(3,20)*M;if(c<now)add('breast',q,{e:c,sg:[['L',q,a],['R',a,c]]})}else if(k<.8)add('bottle',q,Object.assign({mk:pick(['breast','formula','mixed'])},R()<.8?{ml:ri(200,1800)/10}:{},R()<.5?{of:ri(60,200)}:{},R()<.3?{n:pick(['=1+1','spat up, "a bit"','ok'])}:{}));else add('feed',q,{})}
+  for(let j=ri(1,8);j>0;j--)add('diaper',d+ri(0,1439)*M,Object.assign({ty:pick(['wet','dirty','mixed','dry',''])},R()<.3?{co:'yellow',cs:'soft'}:{}));
+  if(R()<.4){const q=d+ri(600,1300)*M;add('pump',q,R()<.5?{sd:'B',l:ri(10,90),r:ri(10,90)+.5,e:q+15*M}:{sd:'L',tot:ri(20,160)})}
+  if(R()<.6){const q=d+ri(1050,1140)*M;add('act',q,{a:'bath',e:q+ri(5,20)*M})}if(R()<.7){const q=d+ri(540,660)*M;add('act',q,R()<.9?{a:'tummy',e:q+ri(1,20)*M}:pick([{a:'other',nm:'Swing'},{a:'other'},{a:'play'},{a:'walk'}]))}
+  if(R()<.6){const q=d+ri(0,1400)*M,e=q+ri(1,900)*1000,o={pk:pick(['cry','fuss']),e};if(R()<.4){o.o=[pick(['sound','fed','held'])]}if(R()<.2)o.nc='talk';if(R()<.3){o.sl='cry';o.sd=['rain']}add('epi',q,o);if(R()<.7)add('sth',q+ri(0,60)*1000,{s:pick(['rain','shush','drift']),a:R()<.5,vl:ri(10,90),e:q+ri(61,1800)*1000})}}
+ add('growth',now-ri(1,30)*24*H,{wg:ri(2500,9000),ln:ri(450,700),hc:371.5});add('appt',now-H,{a:'vaccine',nm:'8 weeks'});add('note',now-2*H,{n:'x'.repeat(ri(5,200))});add('rem',now-3*H,{nm:'Vitamin D',rp:'day',dn:R()<.5});add('hand',now-H,{n:'All fine',ak:[['Dad',now-1000]]});
+ for(const st of['room','fridge','freezer','thawed'])add('milk',now-ri(1,200)*H,Object.assign({ml:ri(20,200),st},R()<.7?{lf:ri(0,20)}:{},st==='thawed'?{th:now-H}:{}));if(R()<.5)add('rtn',now-9*24*H,{nm:'Bath',ca:'bath',tm:ri(0,1439),dw:ri(1,127),on:R()<.8});
+ L.sort((a,b)=>a.t-b.t);const a=addDays(d0,-7),clean=x=>JSON.parse(JSON.stringify(x)),sp=x=>x.replace(/ /g,' ');
+ return{now,adj:PREFS.ai.adj,oz,h24,recs:L.map(r=>JSON.stringify(r)),desc:L.map(r=>{const d=cDesc(r,now);return[sp(d.l),sp(d.s)]}),csv:sp(careCSV(L,now)),guide:L.filter(r=>r.k==='milk').map(r=>{const g=milkGuide(r);return[g.by,g.late||0,g.txt]}),
+  days:Array.from({length:10},(_,i)=>{const x=addDays(d0,-i),y=addDays(x,1);return clean([x,feedStats(L,x,y,now),sleepStats(L,x,y,now),dStats(L,x,y),pStats(L,x,y),tummy(L,x,y,now),nightWakes(L,x).length,sp(dtime(x+61*M))])}),
+  nap:clean(napEst(L,now)),night:clean(nightEst(L,now)),period:clean(sleepIns(L,a,d0,now)),sooth:clean(sootheIns(L,now)).map(({it,...o})=>({...o,n2:it.n})),week:clean(weekRep(L,now)),sug:clean(rtnSuggest(L,now)),tod:sp(fTod(1507.6))}}
+"""
+
+
+async def insights(b, serve):
+    out = []
+    for i, (tz, at) in enumerate(ZONES):
+        ctx = await b.new_context(timezone_id=tz, locale="en-US", bypass_csp=True)
+        page = await ctx.new_page()
+        await page.route(URL, serve)
+        await page.goto(URL)
+        for j in range(2):
+            now = int(datetime.datetime.fromisoformat(at.replace("Z", "+00:00")).timestamp() * 1000) + j * 7 * 3600000
+            r = await page.evaluate(JS2.replace("__NAMES__", ",".join(WORDS)), [now, 1000 * i + 77 * j + 5, j == 1, j == 1])
+            out.append({"tz": tz, **r})
+        await ctx.close()
+    return out
+
+
 async def main():
     async with async_playwright() as p:
         kw = {"executable_path": os.environ["CHROME"]} if os.environ.get("CHROME") else {}
@@ -58,7 +101,7 @@ async def main():
         src = (ROOT / "index.html").read_text()
         hook = "if(LOCAL)window.__lullo="
         assert src.count(hook) == 1, "the test hook line moved"
-        body = src.replace(hook, "window.__vec={" + ",".join(f"get {n}(){{return {n}}}" for n in NAMES) + "};" + hook)
+        body = src.replace(hook, "window.__vec={" + ",".join(f"get {n}(){{return {n}}}" for n in dict.fromkeys(NAMES + WORDS)) + "};" + hook)
 
         async def serve(route):
             await route.fulfill(body=body, content_type="text/html")
@@ -72,7 +115,9 @@ async def main():
         except Exception:
             print("page errors:", errs)
             raise
+        ins = await insights(b, serve)
         await b.close()
+    print("insights", len(ins), "histories,", sum(len(x["recs"]) for x in ins), "records; learned nap windows:", sum(not x["nap"]["learn"] for x in ins))
     n = {k: len(x) for k, x in v.items() if isinstance(x, list)}
     ok = {k: sum(r[-1] for r in v[k]) for k in ("toNursery", "toPhone", "records", "expired")}
     print("vectors", n, "accepted", ok)
@@ -85,6 +130,8 @@ async def main():
     if "--check" in sys.argv:
         old = json.loads(OUT.read_text())
         bad = [k for k in n if old.get(k) != v[k]]
+        if json.loads(OUT2.read_text())["histories"] != ins:
+            bad.append("insights and wording")
         if bad:
             print("the web app now answers differently for:", ", ".join(bad), "(re-run without --check, then the native tests)")
             sys.exit(1)
@@ -94,7 +141,8 @@ async def main():
     dump = lambda x: json.dumps(x, ensure_ascii=False, separators=(",", ":"))
     parts = [dump(k) + ":" + ("[\n" + ",\n".join(map(dump, x)) + "\n]" if isinstance(x, list) else dump(x)) for k, x in v.items()]
     OUT.write_text("{" + ",\n".join(parts) + "}\n")
-    print("wrote", OUT, OUT.stat().st_size, "bytes")
+    OUT2.write_text('{"note":"Made by tools/native-vectors.py from index.html; invented families.","histories":[\n' + ",\n".join(map(dump, ins)) + "\n]}\n")
+    print("wrote", OUT, OUT.stat().st_size, "and", OUT2, OUT2.stat().st_size, "bytes")
 
 
 asyncio.run(main())

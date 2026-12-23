@@ -136,7 +136,7 @@ fun JsonObject.b(k: String): Boolean = (this[k] as? JsonPrimitive)?.takeIf { !it
 fun JsonObject.a(k: String): List<JsonElement> = (this[k] as? JsonArray) ?: emptyList()
 fun JsonObject.o(k: String): JsonObject? = this[k] as? JsonObject
 fun obj(vararg p: Pair<String, Any?>): JsonObject = JsonObject(p.filter { it.second != null }.associate { (k, v) -> k to el(v) })
-internal fun el(v: Any?): JsonElement = when (v) {
+fun el(v: Any?): JsonElement = when (v) {
     null -> JsonNull
     is JsonElement -> v
     is String -> JsonPrimitive(v)

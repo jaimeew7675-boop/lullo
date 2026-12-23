@@ -29,7 +29,7 @@ data class State(
     val link: Link, val lost: Boolean, val role: String, val nursery: String, val quiet: String, val since: Long, val lastSeen: Long,
     val word: String, val tone: String, val warnings: List<String>, val level: Double, val cry: Double, val fuss: Double, val levelAt: Long,
     val info: JsonObject?, val health: JsonObject?, val quality: JsonObject?, val live: Boolean, val frozen: Boolean, val talking: Boolean,
-    val net: Net?, val message: String, val events: List<Pair<Long, String>>, val moves: List<Long>, val phones: JsonObject?, val invite: JsonObject?, val alertStatus: JsonObject?,
+    val net: Net?, val message: String, val events: List<Pair<Long, String>>, val moves: List<Long>, val phones: JsonObject?, val invite: JsonObject?, val alertStatus: JsonObject?, val analysis: JsonObject?, val access: JsonObject?,
 )
 data class Net(val fps: Double?, val lossPct: Double?, val rttMs: Int, val kbps: Double, val relayed: Boolean, val hasPath: Boolean, val width: Int, val height: Int)
 
@@ -76,7 +76,7 @@ class Client(private val host: Host, private val key: DeviceKey, private val ver
     private var lost = false; private var alarmAt = 0L; private var tick = 0L; private var link = Link.IDLE; private var msg = ""
     // nursery
     private var st = "quiet"; private var since = 0L; private var info: JsonObject? = null; private var hb: JsonObject? = null; private var hbAt = 0L
-    private var qi: JsonObject? = null; private var ob = ""; private var nst: JsonObject? = null; private var events = ArrayList<Pair<Long, String>>(); private var moves = ArrayList<Long>()
+    private var qi: JsonObject? = null; private var ob = ""; private var nst: JsonObject? = null; private var sai: JsonObject? = null; private var pacl: JsonObject? = null; private var events = ArrayList<Pair<Long, String>>(); private var moves = ArrayList<Long>()
     private var level = 0.0; private var cryT = .6; private var fussT = .3; private var lvAt = 0L; private var devs: JsonObject? = null; private var invite: JsonObject? = null
     private var badBefore = false; private var pendSeen = 0
     // picture
@@ -243,6 +243,8 @@ class Client(private val host: Host, private val key: DeviceKey, private val ver
             "qi" -> { val first = qi == null; qi = m; if (first && m.s("m") != qualityWanted) send(obj("t" to "qm", "m" to qualityWanted)) }
             "ob" -> ob = if (m.b("v")) m.s("k") else ""
             "nst" -> nst = m
+            "sai" -> sai = m
+            "pacl" -> pacl = m
             "mfp" -> onBind(m)
             "talkoff" -> if (talking) { talk(false); say("Talk stops after 60 seconds. Hold again to keep talking.") }
             "nope" -> { care.refused(m.s("what")); say("This phone’s access doesn’t allow that.") }
@@ -282,7 +284,7 @@ class Client(private val host: Host, private val key: DeviceKey, private val ver
         if (transcript.isEmpty() || !Auth.verify(verifier, nk, m.s("sig"), "N|$transcript")) { refuse("The nursery couldn’t prove who it is, so this phone stopped talking to it."); return false }
         if (inv.isNotEmpty() && fpin.isEmpty() && !Codec.same(m.s("pv").ifEmpty { null }, Auth.mac(inv, "NINV|$transcript"))) { stopWith("The nursery couldn’t prove it made this invite. Ask for a new invite."); return false }
         if (m.s("id") != me) return false
-        auth = true; pend = false; role = m.s("role"); expires = m.l("exp"); inv = ""; fpin = ""; retries = 0; last = now(); qi = null; ob = ""; pendSeen = 0
+        auth = true; pend = false; role = m.s("role"); expires = m.l("exp"); inv = ""; fpin = ""; retries = 0; last = now(); qi = null; sai = null; pacl = null; nst = null; ob = ""; pendSeen = 0
         host.save(k("pair"), obj("room" to room, "nk" to nk, "role" to role, "exp" to expires).toString())
         ever = true; if (lost) { lost = false; listener.calm(Alarm.LOST); say("Reconnected to the nursery") } else msg = ""
         link = Link.CONNECTED
@@ -400,7 +402,7 @@ class Client(private val host: Host, private val key: DeviceKey, private val ver
     }
 
     val state: State get() { val (w, tone) = word(); return State(link, lost, role, room, st, since, last, w, tone, warnings(), if (auth && !lost && micOk() && now() - lvAt < 2500) level else 0.0, cryT, fussT, lvAt, info, hb, qi,
-        watch?.ok == true && !lost && !frozen && hb?.i("cam") != 2, frozen, talking, net, msg, events.toList(), moves.toList(), devs, invite, nst) }
+        watch?.ok == true && !lost && !frozen && hb?.i("cam") != 2, frozen, talking, net, msg, events.toList(), moves.toList(), devs, invite, nst, sai, pacl) }
 
     // ---- controls ----
     fun quality(m: String) { if (m !in Wire.QUALITY) return; qualityWanted = m; send(if (qi != null) obj("t" to "qm", "m" to m) else obj("t" to "q", "v" to if (m == "low") "low" else "high")); frozen = false; frAt = now(); listener.changed() }
@@ -417,6 +419,16 @@ class Client(private val host: Host, private val key: DeviceKey, private val ver
     fun approve(rid: String) = send(obj("t" to "approve", "rid" to rid))
     fun reject(rid: String) = send(obj("t" to "reject", "rid" to rid))
     fun revoke(id: String) = send(obj("t" to "revoke", "id" to id))
+    /** Phone alerts through the ntfy app: the nursery posts to this random topic (null: off). */
+    fun topic(t: String?) = send(JsonObject(mapOf("t" to el("push"), "topic" to el(t))))
+    fun newTopic() = "lullo-" + Codec.code(26, host::random).lowercase()
+    fun analysis(a: String) = send(obj("t" to "sactl", "a" to a))
+    fun retention(days: Int) = send(obj("t" to "cret", "d" to days))
+    fun clearHistory() = send(obj("t" to "clearlog"))
+    fun baby(action: String, id: String? = null, name: String? = null) = send(obj("t" to "pedit", "a" to action, "id" to id, "n" to name))
+    /** The babies a phone may see; null: every baby. */
+    fun allow(device: String, babies: List<String>?) = send(JsonObject(mapOf("t" to el("pacc"), "id" to el(device), "pr" to el(babies))))
+    fun dismissInvite() { invite = null }
     fun testAlert() = send(obj("t" to "ptest"))
 
     // ---- alerts through Lullo's own service ----

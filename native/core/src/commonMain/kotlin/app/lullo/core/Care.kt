@@ -13,13 +13,18 @@ data class Baby(val id: String, val name: String)
 class Care internal constructor(private val client: Client, private val host: Host) {
     private val recs = LinkedHashMap<String, JsonObject>(); private var ep = ""; private var seq = 0L; private var ret = 365; private var off = 0L; private var room = ""
     private val queue = ArrayList<JsonObject>(); private val conf = ArrayList<Conflict>(); private var flight = ""; private var flightAt = 0L; private val tries = HashMap<String, Int>()
-    private var stage: LinkedHashMap<String, JsonObject>? = null; private var synced = false; private var storageErr = 0L; private var dirty = false; private var view: Map<String, JsonObject>? = null
+    private var stage: LinkedHashMap<String, JsonObject>? = null; private var synced = false; private var storageErr = 0L; private var dirty = false
+    private var view: Map<String, JsonObject>? = null; set(v) { field = v; if (v == null) version++ }
+    /** Goes up whenever the entries may have changed, so screens know when to read them again. */
+    var version = 0; private set
     private var profSeen = false; private var askAt = 0L; private var asked = false; private var wanted = ""; private var triedWanted = false
     var baby = "a"; private set
     var babies: List<Baby> = emptyList(); private set
     val conflicts: List<Conflict> get() = conf
     val waiting: Int get() = queue.size
     val ready: Boolean get() = synced
+    /** Days that history is kept on the nursery; 0 = forever. */
+    val retention: Int get() = ret
     /** The nursery's clock, which every record uses. */
     fun now() = host.now() + off
 
