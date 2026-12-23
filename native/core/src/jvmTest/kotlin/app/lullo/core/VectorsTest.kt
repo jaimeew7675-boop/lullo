@@ -51,6 +51,13 @@ class VectorsTest {
 
     @Test fun retention() { val rows = rows("expired"); check("expired", rows.mapNotNull { r -> val mine = CareRules.expired(Json.parseToJsonElement(r.str(0)).jsonObject, r.long(1).toInt(), r.long(2)); if (mine != (r.long(3) == 1L)) "web=${r.long(3)} native=$mine ret=${r.long(1)} ${r.str(0)}" else null }, rows.size) }
 
+    /** Each message needs the same permission on a native nursery as on the web nursery, and each role has the same permissions. */
+    @Test fun permissions() {
+        assertEquals(rows("need").associate { it.str(0) to it.str(1) }, Nursery.NEED.toSortedMap().toMap())
+        assertEquals(rows("can").associate { it.str(0) to it.str(1) }, Wire.CAN.mapValues { it.value.sorted().joinToString(" ") })
+        assertEquals(Wire.TO_NURSERY.keys - "auth", Nursery.NEED.keys)
+    }
+
     @Test fun derBothWays() {
         val g = java.security.KeyPairGenerator.getInstance("EC").apply { initialize(java.security.spec.ECGenParameterSpec("secp256r1")) }.generateKeyPair()
         val pub = JvmCrypto.raw(g.public as java.security.interfaces.ECPublicKey)

@@ -16,7 +16,7 @@ OUT = ROOT / "native" / "vectors" / "protocol.json"
 URL = os.environ.get("LULLO_URL", "http://127.0.0.1:8080/")
 
 # The app keeps its functions private, so a copy is served from memory with one line added that exposes them. index.html is unchanged.
-NAMES = "ALPH te b64u sha devId ECP SIG hmac fpOf transcript valid vRec tmrApply milkApply cExpired TO_N FROM_N RETS DAY".split()
+NAMES = "ALPH te b64u sha devId ECP SIG hmac fpOf transcript valid vRec tmrApply milkApply cExpired TO_N FROM_N RETS DAY NEED CAN".split()
 
 JS = r"""
 async () => {
@@ -45,7 +45,7 @@ async () => {
  const tm=[];for(let w=0;w<40;w++){let r=w%4?{id:code(16),k:'breast',t:T0,e:0,sg:[[pick(['L','R']),T0,0]]}:{id:code(16),k:pick(['sleep','pump','act']),t:T0,e:0,ca:'nap'};let at=T0;for(let i=0;i<10;i++){at+=pick([0,1000,600000,7200000,-5000,26000000]);const a=pick(['pause','resume','switch','switch','stop','x']),sd=pick([undefined,undefined,'L','R']),o=tmrApply(r,a,at,sd);tm.push([JSON.stringify(r),a,at,sd||'',o?JSON.stringify(o):'']);if(o)r=o}}
  const mk=[];for(let w=0;w<30;w++){let r={id:code(16),k:'milk',t:T0,ml:pick([80,120.5,33.3]),st:pick(['room','fridge','freezer'])},at=T0;for(let i=0;i<10;i++){at+=60000;const a=pick(['use','use','discard','thaw','move','x']),ml=pick([undefined,10,33.33,.1,500]),st=pick([undefined,'fridge','freezer','room']),[o,why]=milkApply(r,a,ml,st,at);mk.push([JSON.stringify(r),a,ml===undefined?null:ml,st||'',at,o?JSON.stringify(o):'',why||'']);if(o)r=o}}
  const ex=[];for(let i=0;i<200;i++){const k=pick(Object.keys(recs)),r=rec(k),ret=pick(RETS),now=T0+ri(0,800)*DAY;if(R()<.3)r.x='used';if(k==='milk')r.lf=pick([0,40]);if(k==='rem')r.dn=R()<.5;ex.push([JSON.stringify(r),ret,now,cExpired(r,ret,now)?1:0])}
- return{note:'Made by tools/native-vectors.py from index.html. Keys here are throwaway.',auth,toNursery:toN,toPhone:toP,records:cr,timers:tm,milk:mk,expired:ex};
+ return{note:'Made by tools/native-vectors.py from index.html. Keys here are throwaway.',auth,toNursery:toN,toPhone:toP,records:cr,timers:tm,milk:mk,expired:ex,need:Object.keys(NEED).sort().map(k=>[k,NEED[k]]),can:Object.keys(CAN).map(k=>[k,[...CAN[k]].sort().join(' ')])};
 }
 """
 

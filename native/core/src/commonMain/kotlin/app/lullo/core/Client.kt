@@ -34,13 +34,8 @@ data class State(
 data class Net(val fps: Double?, val lossPct: Double?, val rttMs: Int, val kbps: Double, val relayed: Boolean, val hasPath: Boolean, val width: Int, val height: Int)
 
 /** The caregiver side of Lullo's protocol (index.html, "PARENT"): signalling, pairing, watchdogs, alarms and settings. */
-class Client(private val host: Host, private val key: DeviceKey, private val verifier: Verifier, private val listener: Listener, private val slot: Int = 1) {
+class Client(private val host: Host, private val key: DeviceKey, private val verifier: Verifier, private val listener: Listener, private val slot: Int = 1) : Endpoint {
     companion object {
-        const val CLOUD = "wss://0.peerjs.com/"
-        const val PEERJS = "1.5.5"
-        /** Only used without Lullo's own relay service: the same public servers PeerJS uses by default. */
-        val DEFAULT_ICE = listOf(IceServer(listOf("stun:stun.l.google.com:19302")),
-            IceServer(listOf("turn:eu-0.turn.peerjs.com:3478", "turn:us-0.turn.peerjs.com:3478"), "peerjs", "peerjsp"))
         private val HOLD = setOf("hello", "info", "qi")
         /** Messages outside the nursery's control limit: viewing, and care changes (which wait for an answer each). */
         private val FREE = setOf("ping", "name", "q", "qm", "rv", "mfp", "cput", "cdel", "ctmr", "cmilk", "chack", "cfb", "csync", "cret")
@@ -50,10 +45,11 @@ class Client(private val host: Host, private val key: DeviceKey, private val ver
 
     val me: String = Auth.deviceId(key.publicKey)
     val care = Care(this, host)
-    var infra: Infra? = null
+    private val svc = Services(host, key)
+    var infra: Infra? by svc::infra
     /** Points at another PeerJS server (tests). */
-    var signalOverride: String? = null
-    var ownRelay: IceServer? = null
+    var signalOverride: String? by svc::signalOverride
+    var ownRelay: IceServer? by svc::ownRelay
     var name: String = "Phone"
         set(v) { field = v.filter { it.code > 31 && it != '<' && it != '>' && it.code != 127 }.take(24).ifBlank { "Phone" }; if (auth) send(obj("t" to "name", "name" to field)) }
     var alertsOn = true
@@ -69,7 +65,7 @@ class Client(private val host: Host, private val key: DeviceKey, private val ver
     private var expires = 0L
     // signalling
     private var ws = 0; private var wsN = 0; private var wsUp = false; private var wsAt = 0L; private var wsHb = 0L; private var wsRetry = 0L
-    private var peer = ""; private var token = ""; private var iceCreds: List<IceServer> = emptyList(); private var iceRef = 0L; private var iceBusy = false
+    private var peer = ""; private var token = ""
     // connections
     private class Pc(val id: String, val kind: RtcKind) { var local = ""; var remote = ""; var closed = false; var ok = false; val early = ArrayList<JsonObject>() }
     private val pcs = HashMap<String, Pc>()
@@ -121,8 +117,7 @@ class Client(private val host: Host, private val key: DeviceKey, private val ver
     private fun openPeer() {
         if (room.isEmpty() || halt) return
         lastTry = now(); retryAt = 0
-        val i = infra
-        if (i != null && i.ice && now() >= iceRef && !iceBusy) { fetchIce { openPeer() }; return }
+        if (svc.renewIce { openPeer() }) return
         for (p in pcs.values.toList()) close(p)
         dc = null; dcOpen = false; watch = null; talkPc = null; auth = false; pend = false; chal = false; okBusy = false; held.clear(); paced.clear(); tokens = 5.0; tokenAt = now()
         if (ws != 0) host.wsClose(ws)
@@ -130,14 +125,11 @@ class Client(private val host: Host, private val key: DeviceKey, private val ver
     }
 
     private fun connectWs() {
-        wsAt = now(); wsRetry = 0; wsUp = false; ws = ++wsN; val i = infra
-        val base = signalOverride ?: i?.signal ?: CLOUD
-        token = if (signalOverride == null && i?.signal != null) serviceToken("signal", peer) ?: "" else if (token.isEmpty()) Codec.code(12, host::random).lowercase() else token
-        val own = signalOverride == null && i?.signal != null
-        host.wsOpen(ws, base + "peerjs?key=${if (own) "lullo" else "peerjs"}&id=$peer&token=$token&version=$PEERJS", if (own) i!!.origin else null)
+        wsAt = now(); wsRetry = 0; wsUp = false; ws = ++wsN; if (token.isEmpty()) token = Codec.code(12, host::random).lowercase()
+        val (url, origin) = svc.signalUrl(peer, token); host.wsOpen(ws, url, origin)
     }
 
-    fun onWsText(id: Int, text: String) {
+    override fun onWsText(id: Int, text: String) {
         if (id != ws || text.length > 200_000) return
         val m = try { Wire.json.parseToJsonElement(text) } catch (_: Exception) { return } as? JsonObject ?: return
         val src = m.s("src"); val p = m.o("payload")
@@ -151,7 +143,7 @@ class Client(private val host: Host, private val key: DeviceKey, private val ver
         }
     }
 
-    fun onWsClosed(id: Int) {
+    override fun onWsClosed(id: Int) {
         if (id != ws) return
         ws = 0; wsUp = false
         if (room.isEmpty() || halt) return
@@ -163,20 +155,19 @@ class Client(private val host: Host, private val key: DeviceKey, private val ver
 
     private fun dial() {
         val id = "dc_" + Codec.code(11, host::random).lowercase()
-        val c = Pc(id, RtcKind.DATA); pcs[id] = c; dc = c; host.rtcOpen(id, RtcKind.DATA, id, ice())
+        val c = Pc(id, RtcKind.DATA); pcs[id] = c; dc = c; host.rtcOpen(id, RtcKind.DATA, id, svc.ice())
     }
 
-    private fun ice(): List<IceServer> = (if (iceCreds.isNotEmpty()) iceCreds else if (signalOverride != null) emptyList() else DEFAULT_ICE) + listOfNotNull(ownRelay)
 
     private fun onCall(p: JsonObject) {
         val id = p.s("connectionId"); val sdp = p.o("sdp")?.s("sdp") ?: return
         if (!auth || !Rx.conn.matches(id) || id.length > 64 || id in pcs) return
         watch?.let(::close)
         val c = Pc(id, RtcKind.WATCH); c.remote = sdp; pcs[id] = c; watch = c; frN = -1; frAt = now(); apN = -1; apAt = now(); prev = null; net = null; frozen = false
-        host.play(null); host.rtcOpen(id, RtcKind.WATCH, "", ice()); host.rtcRemote(id, "offer", sdp)
+        host.play(null); host.rtcOpen(id, RtcKind.WATCH, "", svc.ice()); host.rtcRemote(id, "offer", sdp)
     }
 
-    fun onLocalDescription(pc: String, type: String, sdp: String) {
+    override fun onLocalDescription(pc: String, type: String, sdp: String) {
         val c = pcs[pc] ?: return; c.local = sdp
         val o = if (type == "offer") "OFFER" else "ANSWER"
         val body = LinkedHashMap<String, JsonElement>()
@@ -185,15 +176,15 @@ class Client(private val host: Host, private val key: DeviceKey, private val ver
         wsMsg(o, JsonObject(body)); for (e in c.early) wsMsg("CANDIDATE", e); c.early.clear()
     }
 
-    fun onLocalCandidate(pc: String, candidate: String, mid: String?, line: Int) {
+    override fun onLocalCandidate(pc: String, candidate: String, mid: String?, line: Int) {
         val c = pcs[pc] ?: return; if (candidate.isEmpty()) return
         val e = obj("candidate" to obj("candidate" to candidate, "sdpMid" to mid, "sdpMLineIndex" to line), "type" to if (c.kind == RtcKind.DATA) "data" else "media", "connectionId" to pc)
         if (c.local.isEmpty()) c.early.add(e) else wsMsg("CANDIDATE", e)
     }
 
-    fun onDataOpen(pc: String) { if (dc?.id != pc) return; dcOpen = true; last = now(); if (!ever) { link = Link.AUTHENTICATING; listener.changed() } }
+    override fun onDataOpen(pc: String) { if (dc?.id != pc) return; dcOpen = true; last = now(); if (!ever) { link = Link.AUTHENTICATING; listener.changed() } }
 
-    fun onRtcClosed(pc: String) {
+    override fun onRtcClosed(pc: String) {
         val c = pcs[pc] ?: return; close(c)
         if (c === dc) { dc = null; dcOpen = false; auth = false; if (ever) lose() else if (!halt) retry() }
     }
@@ -230,7 +221,7 @@ class Client(private val host: Host, private val key: DeviceKey, private val ver
         host.rtcSend(d.id, s.encodeToByteArray()); return true
     }
 
-    fun onData(pc: String, data: ByteArray) {
+    override fun onData(pc: String, data: ByteArray) {
         if (dc?.id != pc) return
         val text = try { data.decodeToString(throwOnInvalidSequence = true) } catch (_: Exception) { return }
         if (text.contains("__peerData")) { val j = try { Wire.json.parseToJsonElement(text) as? JsonObject } catch (_: Exception) { null }; if (j?.o("__peerData")?.s("type") == "close") onRtcClosed(pc); return }
@@ -316,7 +307,7 @@ class Client(private val host: Host, private val key: DeviceKey, private val ver
     }
 
     /** Prepare talk-back (after the microphone is allowed); the line opens now, the microphone only while [talk] is on. */
-    fun prepareTalk() { if (auth && can("talk") && talkPc == null) { val id = "mc_" + Codec.code(11, host::random).lowercase(); val c = Pc(id, RtcKind.TALK); pcs[id] = c; talkPc = c; host.rtcOpen(id, RtcKind.TALK, "", ice()) } }
+    fun prepareTalk() { if (auth && can("talk") && talkPc == null) { val id = "mc_" + Codec.code(11, host::random).lowercase(); val c = Pc(id, RtcKind.TALK); pcs[id] = c; talkPc = c; host.rtcOpen(id, RtcKind.TALK, "", svc.ice()) } }
     fun talk(on: Boolean) {
         if (on == talking) return
         if (on) { if (!auth) { say("Not connected to the nursery right now"); return }; prepareTalk() }
@@ -332,7 +323,7 @@ class Client(private val host: Host, private val key: DeviceKey, private val ver
         val t = now(); tick++
         if (wsUp && t - wsHb >= 5000) { wsHb = t; host.wsSend(ws, "{\"type\":\"HEARTBEAT\"}") }
         if (wsRetry != 0L && t >= wsRetry && ws == 0 && !halt) connectWs()
-        if (iceRef != 0L && t > iceRef && infra?.ice == true) fetchIce {}
+        svc.renewIce {}
         if (room.isEmpty() || halt) return
         if (tick % 3 == 0L || talking) { if (auth) send(obj("t" to "ping")) else if (pend && dcOpen) raw(obj("t" to "ping")) }
         if (auth) { talkBind(); flush() }
@@ -428,35 +419,16 @@ class Client(private val host: Host, private val key: DeviceKey, private val ver
     fun revoke(id: String) = send(obj("t" to "revoke", "id" to id))
     fun testAlert() = send(obj("t" to "ptest"))
 
-    // ---- Lullo's own services: signed requests with this device's key (services/src/auth.js) ----
-    private fun serviceToken(purpose: String, subject: String): String? {
-        val i = infra ?: return null; val ts = now().toString()
-        return "1.$ts.${key.publicKey}." + (Auth.sign(key, "lullo-svc-1|$purpose|${i.api}|$subject|$ts") ?: return null)
-    }
-    private fun post(path: String, body: JsonObject?, purpose: String, done: (Int, JsonObject?) -> Unit) {
-        val i = infra ?: return done(0, null); val s = body?.toString() ?: ""
-        val tok = serviceToken(purpose, when (purpose) { "push-del" -> body!!.s("sid"); "ice" -> ""; else -> Codec.b64u(Codec.sha256(s.encodeToByteArray())) }) ?: return done(0, null)
-        host.http("POST", i.api + path, mapOf("content-type" to "application/json", "authorization" to "Lullo $tok"), s) { c, b -> done(c, try { b?.let { Wire.json.parseToJsonElement(it) as? JsonObject } } catch (_: Exception) { null }) }
-    }
-    private val ICEURL = Regex("^(stun|turns?):[^\\s]+$")
-    private fun fetchIce(then: () -> Unit) {
-        iceBusy = true
-        post("/v1/ice", null, "ice") { c, j ->
-            iceBusy = false; val l = j?.a("iceServers")?.mapNotNull { it as? JsonObject }?.map { x -> val u = x["urls"]; IceServer(if (u is JsonArray) u.map { (it as? JsonPrimitive)?.content ?: "" } else listOf(x.s("urls")), x.s("username").ifEmpty { null }, x.s("credential").ifEmpty { null }) }
-            if (c == 200 && l != null && l.size <= 8 && l.all { s -> s.urls.isNotEmpty() && s.urls.all { ICEURL.matches(it) && it.length < 200 } }) { iceCreds = l; iceRef = now() + (j.n("ttl") ?: 600.0).coerceIn(60.0, 172800.0).toLong() * 500 }
-            else iceRef = now() + 60000
-            then()
-        }
-    }
+    // ---- alerts through Lullo's own service ----
     /** Register this phone's APNs or FCM token with Lullo's alert service and hand the nursery the capability. */
     fun registerPush(type: String, pushToken: String, fussing: Boolean, done: (Boolean) -> Unit) {
         if (infra?.push != true) return done(false)
-        post("/v1/push/sub", obj(type to pushToken), "push-sub") { c, j ->
+        svc.post("/v1/push/sub", obj(type to pushToken), "push-sub") { c, j ->
             val x = j?.s("cap") ?: ""; if (c != 200 || !Rx.cap.matches(x)) return@post done(false)
             cap = x; capFuss = fussing; host.save(k("caps"), x); if (auth && can("push")) send(obj("t" to "wcap", "ch" to "wp", "c" to x, "f" to fussing)); done(true)
         }
     }
-    fun unregisterPush() { val sid = cap.substringBefore('.'); if (sid.length == 16) post("/v1/push/unsub", obj("sid" to sid), "push-del") { _, _ -> }; cap = ""; host.save(k("caps"), null); if (auth && can("push")) send(obj("t" to "wcap", "ch" to "wp", "c" to "", "f" to false)) }
+    fun unregisterPush() { val sid = cap.substringBefore('.'); if (sid.length == 16) svc.post("/v1/push/unsub", obj("sid" to sid), "push-del") { _, _ -> }; cap = ""; host.save(k("caps"), null); if (auth && can("push")) send(obj("t" to "wcap", "ch" to "wp", "c" to "", "f" to false)) }
     val pushRegistered get() = cap.isNotEmpty()
 
     private val DENY = mapOf("rejected" to "The nursery didn’t accept this phone.", "removed" to "This phone was removed from the nursery. Ask for a new invite.", "invite" to "That invite didn’t work. It may have expired or been used already. Make a new one on the nursery.",
