@@ -219,3 +219,20 @@ On the live site since 16 December 2026. Needs two nursery devices (for example 
 | 14.14 | If you have an Android phone with Firefox: pair it with the iPad nursery and leave Monitor open for 30 minutes; change Streaming quality twice | The picture keeps moving the whole time. (In automated tests, Playwright's Linux WebKit stops sending video to Firefox at random; this checks whether a real iPad does.) If it freezes, the phone must say "Video frozen", not Quiet | | NOT VERIFIED | | |
 | 14.15 | Several nurseries: on the second camera, tap Talk and Listen; open Monitor › Connection details on each camera | Talk and sound go to the right nursery; each camera shows its own measurements | | NOT VERIFIED | | |
 | 14.16 | F35 (`2026.12.16-4`): make a steady noise near the iPad until it shows Fussing or Crying, then close Lullo on the iPhone and open it again; repeat 5 times, once on mobile data | Each time, as soon as the picture is back, the iPhone shows the same state as the iPad (not Quiet) | | NOT VERIFIED | | |
+
+## Test 15: Phase 9 private infrastructure (`2026.12.16-5`, not released)
+
+Only once a staging copy with Lullo's own services is running (`docs/INFRASTRUCTURE_DEPLOYMENT.md`). The live site is not affected by these tests. Use a test nursery, not the nursery in use at night.
+
+| # | Do this | Expected result | Actual result | Status | Device / browser | Date |
+|---|---|---|---|---|---|---|
+| 15.1 | Staging: set up the iPad as the nursery and pair the iPhone | Pairs as before; Monitor › Connection details shows Lullo's signalling server, not 0.peerjs.com | | NOT VERIFIED | | |
+| 15.2 | iPhone on mobile data, iPad on Wi-Fi | Picture and sound live; Connection details shows direct or relay (both are fine) | | NOT VERIFIED | | |
+| 15.3 | iPhone on a restrictive network (office or hotel Wi-Fi, or a VPN that blocks UDP) | Connects through the relay; Connection details says relay | | NOT VERIFIED | | |
+| 15.4 | iPhone: Add to Home Screen from staging, open it, pair, Settings › Locked-phone alerts › Lullo notifications on, Send a test, lock the iPhone | The test notification appears on the lock screen; the status says "shown on this phone" only after it appeared | | NOT VERIFIED | | |
+| 15.5 | With the iPhone locked, make the iPad hear crying for 10 s | A "Crying in the nursery" notification arrives. Note the delay. (Not guaranteed: iOS decides delivery) | | NOT VERIFIED | | |
+| 15.6 | With the iPhone locked, close Lullo on the iPad (or turn off its Wi-Fi) | Within about 3–4 minutes a "Lullo stopped hearing from the nursery" notification arrives, once | | NOT VERIFIED | | |
+| 15.7 | Turn Lullo notifications off on the iPhone, make the iPad hear crying | No notification | | NOT VERIFIED | | |
+| 15.8 | Restart the staging services while both devices are open | Both reconnect by themselves within about a minute; the live picture comes back | | NOT VERIFIED | | |
+| 15.9 | Move: Back up on the old address, set up and Restore on staging, invite the iPhone again | Every care entry and baby is back; nothing was sent anywhere but the file you chose | | NOT VERIFIED | | |
+| 15.10 | Old address with a `moved` notice configured | "Lullo has a new address" shows once, never redirects, and doesn't interrupt monitoring | | NOT VERIFIED | | |

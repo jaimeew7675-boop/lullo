@@ -65,6 +65,7 @@ The changes are listed in `CHANGELOG.md`.
 - **What it means.** The nursery answers two kinds of incoming connection: a phone's data connection and a talk-back call. One of them was torn down while PeerJS was still answering it, so its answer could not be applied. That connection is lost and the phone's normal retry makes a new one. No other check in the run, including monitoring during care logging, showed an effect.
 - **Not reproduced here.** The same code passed end-to-end in both CI runs on `67b8574` and in 3 full local runs. The error also did not appear in 4 `care` runs with instrumentation recording every peer-connection close and failed answer, or in a probe that reloaded the nursery 12 times while two phones reconnected. It does not appear in any earlier failed CI log (8 checked back to 8 December).
 - **Status:** open, tracked here. If it recurs, record which step it follows. The `care` check still fails on it: the check is not relaxed and the error is not filtered out.
+- **Phase 9 follow-up (16 December):** a stress probe with 3 phones and 150 cycles of drops, reloads and double drops (about 5 minutes) produced 0 fingerprint errors and 0 nursery console errors. CI on the release-record merge `9580e67` (jaimeew7675-boop/lullo#11) was green in all jobs, so it hasn't recurred. Still open; still not filtered.
 
 **Test fault found on 16 December and fixed (no app change).**
 - **Check:** `compat.py`, All cameras: "the camera connects inside its tile, reports Quiet and plays video".

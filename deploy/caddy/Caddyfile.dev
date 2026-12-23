@@ -1,0 +1,11 @@
+# Local development only: the built site on http://127.0.0.1:8090 with the production headers
+{
+	auto_https off
+	admin off
+}
+http://127.0.0.1:8090, http://localhost:8090 {
+	bind 127.0.0.1
+	root * /srv/site
+	import /srv/site/headers.caddy
+	file_server
+}

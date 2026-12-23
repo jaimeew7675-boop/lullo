@@ -34,6 +34,7 @@ REQUIRED_CHECKS = [
     "End-to-end, security, accessibility and mobile tests",
     "Supply chain, secrets and CSP",
     "Cross-browser (Firefox, WebKit, Edge)",
+    "Private infrastructure (signalling, relay, alerts, outages, migration)",
 ]
 
 results = []  # (status, requirement, detail)
@@ -93,7 +94,7 @@ def check_branch_rules(api, repo):
     if not rules_ok and not classic_ok:
         why = f"rulesets: {unreadable('rules', code_r, msg_r)}; classic: {unreadable('protection', code_c, msg_c)}"
         for req in ("main is protected (ruleset or classic protection, active)", "requires a pull request",
-                    "requires the three CI checks, strict (up to date)", "blocks force pushes", "blocks deletion",
+                    "requires the four CI checks, strict (up to date)", "blocks force pushes", "blocks deletion",
                     "requires conversation resolution", "applies to admins (no bypass)"):
             report("UNKNOWN", req, why)
         return
@@ -153,15 +154,15 @@ def check_branch_rules(api, repo):
                 notes.append(f"'{c.get('context')}' expects app {c.get('app_id')}, not GitHub Actions")
     missing = [c for c in REQUIRED_CHECKS if c not in found]
     if not missing and strict:
-        report("PASS", "requires the three CI checks, strict (up to date)",
-               "; ".join(notes) if notes else "all three required, branch must be up to date")
+        report("PASS", "requires the four CI checks, strict (up to date)",
+               "; ".join(notes) if notes else "all four required, branch must be up to date")
     else:
         why = []
         if missing:
             why.append("missing: " + ", ".join(f"'{c}'" for c in missing))
         if not strict:
             why.append("not strict (branch need not be up to date)")
-        report("FAIL", "requires the three CI checks, strict (up to date)", "; ".join(why + notes) + partial)
+        report("FAIL", "requires the four CI checks, strict (up to date)", "; ".join(why + notes) + partial)
 
     # 4. force pushes
     if by_type.get("non_fast_forward") or (classic and not (classic.get("allow_force_pushes") or {}).get("enabled")):
@@ -412,7 +413,7 @@ def check_ruleset_file():
     ctx = [c.get("context") for r in rs.get("rules", []) if r.get("type") == "required_status_checks"
            for c in (r.get("parameters") or {}).get("required_status_checks", [])]
     bad = [c for c in REQUIRED_CHECKS if c not in ctx or c not in jobs]
-    report("FAIL" if bad else "PASS", req, ("not matching: " + ", ".join(bad)) if bad else "three checks, all jobs in test.yml")
+    report("FAIL" if bad else "PASS", req, ("not matching: " + ", ".join(bad)) if bad else "four checks, all jobs in test.yml")
 
 
 # ---------------------------------------------------------------- live push probe (opt-in)

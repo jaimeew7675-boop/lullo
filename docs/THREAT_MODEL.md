@@ -346,6 +346,63 @@ Design: `docs/MONITORING_ARCHITECTURE.md`. Pairing, the handshake, permissions a
 - **Obstruction warning.** Computed on the nursery from the existing 48×27 movement frames; no image leaves the device. It is a warning only: it never suppresses or delays crying alerts, and it never raises the lost-connection alarm.
 - **Picture controls** (zoom, brightness, contrast, gamma, picture-in-picture) act on this phone's own video element. Nothing is sent to the nursery.
 
+## Phase 9 (independent infrastructure, `2026.12.16-5`, not deployed)
+
+Design: `docs/INFRASTRUCTURE_ARCHITECTURE.md`. Pairing, the handshake, permissions and media binding are unchanged: the nursery still decides who may see, hear or control it. The services are new surfaces, and none of them receives media, care data, names or pairing secrets.
+
+- **Signalling server (own).** Threats: a stranger takes a nursery's room address (F20's id squatting); replayed or forged connection tokens; floods; a hostile operator.
+  - Every connection needs a one-use token signed with the device key (`lullo-svc-1|signal|origin|peer id|time`, ±120 s, replay cache). The first key to use a room address owns it for 45 days (stored as an HMAC with a per-installation salt); another key gets `lullo-bound`. This closes F20's id squatting on Lullo's own server.
+  - Limits: origin check, connections per address and in total, messages per second, queued messages, lockout after 10 bad tokens per address. Peer listing is never offered.
+  - A hostile operator is still contained by Phase 3 and F25: it can deny service and see metadata, but it can't pass the signed handshake or get media before verification (`fake`, `attacks`).
+- **Relay (TURN).** Threats: an open relay used to reach the operator's private network or other hosts; credential theft; bandwidth abuse.
+  - Credentials are issued only to a signed request, last 1 minute to 48 hours (default 6 hours, renewed at half their life), and are never in the page or the repository. Per-key and per-address issue limits and a daily cap.
+  - Production coturn config: `denied-peer-ip` for every private, loopback, link-local and reserved range; per-user and total quotas; 1.5 Mbit/s per relay. Tested: the test config relays to loopback, the production config refuses (`tests/infra.py relay`).
+  - The relay forwards DTLS-SRTP it can't decrypt.
+- **Alert service.** Threats: someone sends alerts to a family's phone; a stolen subscription; alert text used to leak data; delivery overstated.
+  - A phone registers its own subscription with a signed request and gets a capability (`sid.sk`: a 96-bit id and a 192-bit secret, stored on the server only as a hash). It hands that only to its nursery, over the authenticated data channel (`wcap`, `NEED` push; viewers refused). The nursery stores it per device id, never sends it to another phone, and revokes it when the phone is removed.
+  - The nursery sends only a kind (`cry`, `fuss`, `lost`, `rem`, `rtn`, `test`) and an event id. The server owns every text, so a compromised nursery page can't put care details or names in a notification, and Web Push payloads are encrypted to the phone (RFC 8291).
+  - Rate limits per capability and per kind; one alert per event id.
+  - "Accepted by the push service" is never shown as delivery; only the phone's own receipt says "shown on this phone".
+- **`lullo-config.json`.** Served from the same origin as `index.html`, so it is exactly as trusted as the page (F22). It is validated (`vInfra`): https origins only (http only for localhost on a localhost page), bounded lengths, known fields. A `moved` address is shown as a link, never followed automatically.
+- **Service worker (`sw.js`)** is registered only when the config turns Web Push on, with `updateViaCache: 'none'`. It shows notifications and posts receipts; it doesn't cache the app, so auto-update is unchanged.
+- **Logs.** No tokens, keys, room codes, peer ids, subscriptions, topics, capabilities or message bodies; addresses cut to a network prefix (`docs/SERVICE_MONITORING.md`). Checked in `services/test/api.test.js`.
+
+### F36. ntfy.sh refuses alerts sent from web pages — High (alerting), Confirmed, Open on the live site (fix built, not deployed)
+
+- **Found 16 December 2026.** ntfy.sh answers 403 to a publish from any browser `Origin` and 200 to the same request without one (checked with `curl`; `tests/e2e.py ntfy` fails 4 of 5). The nursery is a web page, so locked-phone alerts on the live site don't arrive.
+- **Effect:** parents relying on locked-phone alerts get none. The in-app chime and alarm still work while the phone's Lullo page is open.
+- **Fix built:** Lullo's alert service publishes to ntfy for the nursery (`services/src/push.js`), and Web Push is added. The phone also shows a note on the GitHub Pages copy (no services) that ntfy alerts may not arrive.
+- **Residual:** ntfy.sh's anonymous limit is about 250 messages a day per sending address, and the service is one address for all families, so it caps itself at 240 a day (`NTFY_MAX_PER_DAY`); beyond that, a paid ntfy plan or Web Push.
+- **Status:** open on production until the services are deployed and verified (owner decisions in `docs/INFRASTRUCTURE_DEPLOYMENT.md`).
+
+### F37. Reconnection attempts multiplied after a signalling outage — Medium (reliability), Confirmed in testing, Fixed in `2026.12.16-5`
+
+- Each failed PeerJS reconnect fires both `error` and `disconnected`, and Lullo retried on both, so attempts doubled. With the private server, the retry also signed its token for the peer id `null` (PeerJS clears `id` while disconnected), so every attempt was refused: about 60 attempts a second, growing, and the nursery never got back.
+- **Fix:** one attempt per 2.5 s per peer (all devices, also on the public PeerJS server), and the token is signed for the id the peer was created with.
+- **Test:** `tests/infra.py outage`: after a restart and after a crash, nursery and phone reconnect, and no attempt is refused.
+
+### F38. The per-address lockout after bad tokens never engaged — Medium, Confirmed in testing, Fixed (services only)
+
+- The check took a tiny fraction of a token from the bucket, which never ran out. Now it checks what is left. Unit test: after 10 bad tokens, a valid one is refused until the lockout ends.
+
+### F39. Alert subscriptions expired 90 days after creation, even in use — Low (alerting), Confirmed in review, Fixed (services only)
+
+- Expiry now counts from the last accepted alert. Unit test.
+
+### F40. About 1 VAPID key in 256 was generated too short, so the services refused to start — Low (availability), Confirmed in testing, Fixed (services only)
+
+- Node's `getPrivateKey()` drops leading zero bytes, so about 1 generated key in 256 was 31 bytes. The services then refused it at start ("must be 32 bytes"). `lullo-keys.js` made production keys the same way.
+- **Fix:** generated keys are padded to 32 bytes, and a saved short key is accepted and padded (it is the same key). Unit test over 3,000 generated keys.
+- **Found** by running the unit tests repeatedly (1 failure in 8 runs). The same runs found a test-harness hang, also fixed.
+
+### Intermittent PeerJS "SDP fingerprint" console error (Phase 8 CI) — not reproduced
+
+- Seen once on `main` CI after the Phase 8 merge; the re-run passed. A stress probe of 150 connect/disconnect cycles on this branch produced none. No change made; the CI log is kept as evidence, and the test still fails on any console error (not relaxed).
+
+### F34 and F35 (from Phase 8) — kept
+
+- F34: the `rv` recovery is unchanged; Playwright's WebKit → Firefox stall still happens and still recovers (`docs/PHASE_9_TEST_RESULTS.md`). F35: the hold-until-verified fix is unchanged; its tests still pass.
+
 ## Status after the security passes (version 2026.12.04-3)
 
 | Finding | Severity | Status | Evidence |
@@ -364,12 +421,12 @@ Design: `docs/MONITORING_ARCHITECTURE.md`. Pairing, the handshake, permissions a
 | F12 Alert topics leaked / bearer topics | Medium | **Fixed** (topics remain bearer secrets by ntfy's design) | `data`: 129-bit topics, rotation, removal; `extras`: not shared |
 | F13 No clear-down; unbounded retention | Low | **Fixed** | `data`: clear history, delete all, migration |
 | F14 No volume/light limits | Low | **Mitigated** | Gain cap 0.7, default 40%, light rate limit; real loudness not verified |
-| F15 `main` unprotected | Medium | **Open** (owner decision) | Branch protection not enabled (checked through the GitHub API on 13 December 2026); changing repository settings from a Claude session was refused, so the owner must do it in GitHub settings: steps in `docs/BRANCH_PROTECTION.md`. CI workflow and Dependabot config are in place |
+| F15 `main` unprotected | Medium | **Open** (owner decision) | Branch protection not enabled (checked through the GitHub API on 13 December 2026 and again on 16 December 2026, `tools/check-protection.py`: 6 pass, 10 fail, 4 unknown); changing repository settings from a Claude session was refused, so the owner must do it in GitHub settings: steps in `docs/BRANCH_PROTECTION.md`. CI workflow and Dependabot config are in place |
 | F16 Metadata to infrastructure | Info | **Accepted**, documented in PRIVACY.md | |
 | F17 Storage not encrypted by Lullo | Info | **Accepted**, documented; private keys non-extractable | `data`: key non-extractable |
 | F18 Unverified deny silenced alarm | High | **Fixed** | `fake` |
 | F19 Library parser crash on junk | Low | **Fixed** | `attacks` |
-| F20 Denial of service with the room code | Low | **Mitigated** (oldest unauthenticated connection evicted; id squatting needs own signalling) | `attacks`: newcomer still gets in |
+| F20 Denial of service with the room code | Low | **Mitigated** (oldest unauthenticated connection evicted; id squatting closed on Lullo's own signalling server, Phase 9, not deployed) | `attacks`: newcomer still gets in; `tests/infra.py signal`: another key can't take a bound address |
 | F21 Offline guessing of typed invites by a fake nursery | Low | **Mitigated** (10-character codes, 2.5 min wait limit) | `extras`, `fake` |
 | F22 Page integrity depends on the GitHub account | Medium | **Open** (infrastructure) | |
 | F23 `style-src 'unsafe-inline'` | Low | **Fixed** | `security`: injected styles blocked |
@@ -380,5 +437,10 @@ Design: `docs/MONITORING_ARCHITECTURE.md`. Pairing, the handshake, permissions a
 | R1–R6 from the independent review | Low/Info | **Fixed** (RC; R2 documented) | `extras`, `outage`, `preview` |
 | F27 First connection attempt could stall forever | Medium (reliability) | **Fixed** (RC) | `stall` |
 | F28 Data saver could freeze video in WebKit | Medium (reliability) | **Fixed** (RC); Safari on iPad not verified | `saver`, `compat` |
+| F36 ntfy.sh refuses alerts from web pages | High (alerting) | **Open on the live site**; fix built (Phase 9), not deployed | `curl`; `tests/infra.py alerts` |
+| F37 Reconnection attempts multiplied | Medium (reliability) | **Fixed** in `2026.12.16-5` (not released) | `tests/infra.py outage` |
+| F38 Lockout never engaged | Medium | **Fixed** (services) | `services/test/signal.test.js` |
+| F39 Subscriptions expired while in use | Low | **Fixed** (services) | `services/test/api.test.js` |
+| F40 VAPID keys sometimes generated too short | Low (availability) | **Fixed** (services) | `services/test/api.test.js` |
 
 Findings F24–F28 were fixed on the release candidate (`phase-4-rc`) and released in `2026.12.06-4` on 7 December 2026. Later findings F29 (Phase 5), F30 (Phase 6), F31 and F32 (Phase 7) are fixed, and the fixes are on the live site; see their sections above. The live site runs `2026.12.11-2` (released 11 December 2026). F15 and F22 are still open. None of this is verified on real devices (`docs/MANUAL_DEVICE_TESTING.md`).

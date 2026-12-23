@@ -2,7 +2,7 @@
 
 `main` is the live app. These settings make sure nothing reaches it without a pull request and green tests, and turn on GitHub's security alerts. Only the owner can apply them: Claude's access can read these settings but can't change them.
 
-Status as of 2026-12-13 (from the GitHub API):
+Status as of 2026-12-16 (from the GitHub API, `tools/check-protection.py`: 6 PASS, 10 FAIL, 4 UNKNOWN; unchanged since 13 December). Changing these settings from a Claude session is refused (HTTP 403), so each needs the owner:
 
 | # | Setting | Status |
 |---|---|---|
@@ -14,7 +14,8 @@ Status as of 2026-12-13 (from the GitHub API):
 | 6 | Actions: read-only token, no PR approval, allowed actions | **OWNER ACTION REQUIRED** (please check; can't be read from here) |
 | 7 | Pages source and `github-pages` environment | **OWNER ACTION REQUIRED** (please check; can't be read from here) |
 | 8 | Workflow files: read-only permissions, actions pinned by SHA | DONE |
-| 9 | `.github/dependabot.yml` (weekly npm and Actions updates) | DONE |
+| 9 | `.github/dependabot.yml` (weekly npm, Actions, Docker and Compose updates, including `services/`) | DONE |
+| 10 | `staging` and `production` environments for `deploy-site.yml` (Phase 9; only when moving hosting) | Not needed yet: see step 8 |
 
 **On a phone:** GitHub's app has no repository settings. Use the browser instead. In Safari tap **aA → Request Desktop Website**; in Chrome tap **⋮ → Desktop site**. Steps 2 to 7 work this way. Step 1 (import a file) is easiest on a computer.
 
@@ -39,10 +40,11 @@ Or create it by hand (**New ruleset → New branch ruleset**):
   - Tick **Require conversation resolution before merging**.
 - Tick **Require status checks to pass**:
   - Tick **Require branches to be up to date before merging**.
-  - Add these three checks, exactly, with source **GitHub Actions**:
+  - Add these four checks, exactly, with source **GitHub Actions**:
     - `End-to-end, security, accessibility and mobile tests`
     - `Supply chain, secrets and CSP`
     - `Cross-browser (Firefox, WebKit, Edge)`
+    - `Private infrastructure (signalling, relay, alerts, outages, migration)` (added in Phase 9; it exists on `main` once Phase 9 is merged. If you set up the ruleset before that, add the first three now and this one after the merge, or GitHub waits for a check that `main`'s pull requests can't produce yet.)
 - **Create**.
 
 ## 2. Dependabot alerts
@@ -75,10 +77,18 @@ To confirm: same page, **Secret Protection** (or **Secret scanning**) shows **En
 - **Settings → Pages → Build and deployment:** Source **Deploy from a branch**, branch **main**, folder **/ (root)**. This is how the site is deployed today; just confirm.
 - **Settings → Environments → github-pages → Deployment branches and tags:** **Selected branches and tags**, with one rule: `main`. GitHub usually sets this up itself; confirm it, and add the rule if the list is empty or says "No restriction".
 
+## 8. Deployment environments (Phase 9, only when moving hosting)
+
+Needed only if you approve moving Lullo to Cloudflare Pages (`docs/INFRASTRUCTURE_DEPLOYMENT.md`). Until then the deploy workflow skips itself.
+
+- **Settings → Environments → New environment** `staging`: Deployment branches **Selected branches**, rule `main` and `phase-*`. Add the secret `CLOUDFLARE_API_TOKEN` (a token limited to **Cloudflare Pages: Edit** on one account) and the variables listed in the deployment guide.
+- **New environment** `production`: Deployment branches **Selected branches**, rule `main` only. Tick **Required reviewers** and add yourself, so every production deploy waits for your tap. Same secret and variables.
+- Nothing here changes the current GitHub Pages site.
+
 ## What changes for you
 
-- Every change, even a typo in a doc, reaches `main` only through a pull request whose three checks are green. Nobody can push straight to `main`, force-push it or delete it, including you and Claude.
-- **To release:** open the pull request, wait for the three checks to turn green, then tap **Merge pull request** (or **Squash and merge**) and **Confirm**. The site updates a minute or two later.
+- Every change, even a typo in a doc, reaches `main` only through a pull request whose required checks are green. Nobody can push straight to `main`, force-push it or delete it, including you and Claude.
+- **To release:** open the pull request, wait for the required checks to turn green, then tap **Merge pull request** (or **Squash and merge**) and **Confirm**. The site updates a minute or two later.
 - **"Update branch":** the checks must have run on the latest `main`. If something else was merged first, the pull request shows **This branch is out-of-date**. Tap **Update branch**, wait for the checks to pass again, then merge.
 - If a check fails, the Merge button stays grey. Ask Claude to fix the branch; don't turn the rule off.
 - Emergency: you can still edit or disable the ruleset in Settings, because you are an admin. Turn it back on straight after.

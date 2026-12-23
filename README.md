@@ -26,8 +26,10 @@ Lullo is not a medical device and does not monitor breathing.
 - **Live version:** `2026.12.16-4`, released 16 December 2026 (Phase 8 Advanced monitoring, on top of Phase 7 Lullo Intelligence). Everything described above is in it.
 - **Tested:** by automated browser tests with a fake camera and microphone (Chromium, Firefox and WebKit on Linux).
 - **Verified on real devices:** not yet. No feature has been checked on a real iPhone, iPad or Android phone; the owner's checklist is [docs/MANUAL_DEVICE_TESTING.md](docs/MANUAL_DEVICE_TESTING.md).
+- **Locked-phone alerts through ntfy don't arrive at the moment:** since December 2026 ntfy.sh refuses messages sent from web pages, and the live site has no server of its own yet. Keep the phone unlocked with Lullo open, or check in person. [docs/NOTIFICATIONS.md](docs/NOTIFICATIONS.md)
 - **Sound analysis** is experimental and off by default. Its accuracy was measured on synthetic recordings only.
 - **Phase 8 (released 16 December 2026):** several nurseries on one phone with an All cameras view (grid, split, focus, full screen, night view); zoom and pan; brightness, contrast and gamma; picture-in-picture; quality modes Automatic, Low, Standard, High and Audio only; a frozen picture that repairs itself; measured connection diagnostics; a possible-obstruction warning; separate care histories for up to 6 babies; and the Midnight blue, phone-first look. See [docs/ROADMAP.md](docs/ROADMAP.md) and [docs/MONITORING_ARCHITECTURE.md](docs/MONITORING_ARCHITECTURE.md).
+- **Phase 9 (pull request, not deployed):** Lullo's own optional services: private signalling, a relay with short-lived credentials, Web Push alerts with "shown on this phone" receipts, a server-side ntfy relay, security headers, health and status pages, Docker and deploy tooling, and a plan for moving to a new address without losing care history. The live site keeps GitHub Pages and the public servers until the owner approves a move. See [docs/PHASE_9_REPORT.md](docs/PHASE_9_REPORT.md).
 
 ## Developing
 
@@ -41,6 +43,12 @@ pip install playwright && python -m playwright install chromium
 npm test
 ```
 
+Lullo's own services (optional, Phase 9) live in `services/` (Node 22) and `deploy/` (Docker Compose, Caddy, coturn). Try them locally with no accounts:
+
+```bash
+bash tests/run.sh infra
+```
+
 `CLAUDE.md` has the full technical notes (architecture, message protocol, cry detection, update rules, design tokens).
 
 More documents:
@@ -50,7 +58,8 @@ More documents:
 - [docs/MANUAL_DEVICE_TESTING.md](docs/MANUAL_DEVICE_TESTING.md): testing on a real iPad and iPhone.
 - [docs/DEPLOYMENT_GUIDE.md](docs/DEPLOYMENT_GUIDE.md): previews, releases and rollback.
 - [docs/ROADMAP.md](docs/ROADMAP.md): what is planned.
+- [docs/INFRASTRUCTURE_ARCHITECTURE.md](docs/INFRASTRUCTURE_ARCHITECTURE.md), [docs/INFRASTRUCTURE_DEPLOYMENT.md](docs/INFRASTRUCTURE_DEPLOYMENT.md), [docs/INFRASTRUCTURE_COST_MODEL.md](docs/INFRASTRUCTURE_COST_MODEL.md), [docs/SERVICE_MONITORING.md](docs/SERVICE_MONITORING.md), [docs/MIGRATION_GUIDE.md](docs/MIGRATION_GUIDE.md): Lullo's own services, how to deploy them, what they cost, how to watch them, and how families would move.
 - [docs/DESIGN_SYSTEM.md](docs/DESIGN_SYSTEM.md), [docs/UI_ARCHITECTURE.md](docs/UI_ARCHITECTURE.md), [docs/ACCESSIBILITY.md](docs/ACCESSIBILITY.md): how the interface is built.
 - [docs/CARE_DATA_ARCHITECTURE.md](docs/CARE_DATA_ARCHITECTURE.md): how the care diary is stored and synced.
 - [docs/INTELLIGENCE_ARCHITECTURE.md](docs/INTELLIGENCE_ARCHITECTURE.md), [docs/INTELLIGENCE_ACCURACY.md](docs/INTELLIGENCE_ACCURACY.md): how insights and sound analysis work, and what their accuracy measurements do and don't show.
-- [docs/PHASE_7_REPORT.md](docs/PHASE_7_REPORT.md): the latest report (Lullo Intelligence, released 11 December 2026); [docs/PHASE_6_REPORT.md](docs/PHASE_6_REPORT.md): care tracker; [docs/PHASE_5_REPORT.md](docs/PHASE_5_REPORT.md): interface overhaul; [docs/PHASE_4_REPORT.md](docs/PHASE_4_REPORT.md): security and reliability verification.
+- [docs/PHASE_9_REPORT.md](docs/PHASE_9_REPORT.md): the latest report (independent infrastructure, not deployed); [docs/PHASE_8_REPORT.md](docs/PHASE_8_REPORT.md): advanced monitoring; [docs/PHASE_7_REPORT.md](docs/PHASE_7_REPORT.md): Lullo Intelligence; [docs/PHASE_6_REPORT.md](docs/PHASE_6_REPORT.md): care tracker; [docs/PHASE_5_REPORT.md](docs/PHASE_5_REPORT.md): interface overhaul; [docs/PHASE_4_REPORT.md](docs/PHASE_4_REPORT.md): security and reliability verification.

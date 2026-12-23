@@ -1,0 +1,273 @@
+script-src: sha256-bMnhQCbIZTyXQNFJcTDd7tVod62+x6VxwzizzN/XSHE=
+style-src: sha256-lFmEmDLiOJwnsua2XRKGIf8I5XyDohTPMl8g2Vjrywo=
+CSP hashes are up to date
+
+> lullo-services@1.0.0 test
+> node --test test/*.test.js
+
+TAP version 13
+# Subtest: ICE: coturn credentials are short-lived, HMAC-signed and only for signed requests
+ok 1 - ICE: coturn credentials are short-lived, HMAC-signed and only for signed requests
+  ---
+  duration_ms: 267.222817
+  type: 'test'
+  ...
+# Subtest: ICE: relay off (budget switch) or daily cap hands out STUN only
+ok 2 - ICE: relay off (budget switch) or daily cap hands out STUN only
+  ---
+  duration_ms: 426.823501
+  type: 'test'
+  ...
+# Subtest: ICE: Cloudflare Realtime TURN through a local stand-in; the API token stays on the server
+ok 3 - ICE: Cloudflare Realtime TURN through a local stand-in; the API token stays on the server
+  ---
+  duration_ms: 216.813824
+  type: 'test'
+  ...
+# Subtest: coturn credential format matches the TURN REST API
+ok 4 - coturn credential format matches the TURN REST API
+  ---
+  duration_ms: 0.795002
+  type: 'test'
+  ...
+# Subtest: Web Push: subscribe (signed), send fixed texts encrypted with VAPID, receipts, dedupe, revoke
+ok 5 - Web Push: subscribe (signed), send fixed texts encrypted with VAPID, receipts, dedupe, revoke
+  ---
+  duration_ms: 249.599355
+  type: 'test'
+  ...
+# Subtest: Web Push: the nursery can revoke with the capability; 410 from the push service deletes it
+ok 6 - Web Push: the nursery can revoke with the capability; 410 from the push service deletes it
+  ---
+  duration_ms: 226.643283
+  type: 'test'
+  ...
+# Subtest: Web Push: only real push services are accepted as endpoints (no SSRF), with per-device limits
+ok 7 - Web Push: only real push services are accepted as endpoints (no SSRF), with per-device limits
+  ---
+  duration_ms: 231.236637
+  type: 'test'
+  ...
+# Subtest: Web Push: a stopped nursery watch sends one "lost" alert
+ok 8 - Web Push: a stopped nursery watch sends one "lost" alert
+  ---
+  duration_ms: 225.097096
+  type: 'test'
+  ...
+# Subtest: ntfy relay: the server publishes fixed texts to the phone's topic (ntfy.sh refuses browsers)
+ok 9 - ntfy relay: the server publishes fixed texts to the phone's topic (ntfy.sh refuses browsers)
+  ---
+  duration_ms: 244.474584
+  type: 'test'
+  ...
+# Subtest: push: per-subscription hourly limit
+ok 10 - push: per-subscription hourly limit
+  ---
+  duration_ms: 217.894106
+  type: 'test'
+  ...
+# Subtest: health, readiness, public status (no counts) and token-protected metrics
+ok 11 - health, readiness, public status (no counts) and token-protected metrics
+  ---
+  duration_ms: 219.21294
+  type: 'test'
+  ...
+# Subtest: device registration (Phase 10 foundation): signed, validated, no native push yet
+ok 12 - device registration (Phase 10 foundation): signed, validated, no native push yet
+  ---
+  duration_ms: 210.858892
+  type: 'test'
+  ...
+# Subtest: configuration refuses unsafe production settings
+ok 13 - configuration refuses unsafe production settings
+  ---
+  duration_ms: 1.089442
+  type: 'test'
+  ...
+# Subtest: a fresh token for the right purpose, audience and subject is accepted once
+ok 14 - a fresh token for the right purpose, audience and subject is accepted once
+  ---
+  duration_ms: 14.453354
+  type: 'test'
+  ...
+# Subtest: tokens are refused for another purpose, audience, subject, time or a tampered signature
+ok 15 - tokens are refused for another purpose, audience, subject, time or a tampered signature
+  ---
+  duration_ms: 5.336702
+  type: 'test'
+  ...
+# Subtest: malformed tokens are refused without throwing
+ok 16 - malformed tokens are refused without throwing
+  ---
+  duration_ms: 0.561162
+  type: 'test'
+  ...
+# Subtest: the replay cache refuses rather than forgets when full of live entries
+ok 17 - the replay cache refuses rather than forgets when full of live entries
+  ---
+  duration_ms: 0.307341
+  type: 'test'
+  ...
+# Subtest: signalling: authenticated peers open, relay with server-set src, and nothing else is forwarded
+ok 18 - signalling: authenticated peers open, relay with server-set src, and nothing else is forwarded
+  ---
+  duration_ms: 439.310692
+  type: 'test'
+  ...
+# Subtest: signalling: missing, wrong or replayed tokens, wrong key and foreign origins are refused
+ok 19 - signalling: missing, wrong or replayed tokens, wrong key and foreign origins are refused
+  ---
+  duration_ms: 227.116326
+  type: 'test'
+  ...
+# Subtest: signalling: a nursery id is bound to its key; another key cannot take it, even while it is offline
+ok 20 - signalling: a nursery id is bound to its key; another key cannot take it, even while it is offline
+  ---
+  duration_ms: 527.371564
+  type: 'test'
+  ...
+# Subtest: signalling: messages for a peer that is not there are held briefly, then EXPIRE tells the sender
+ok 21 - signalling: messages for a peer that is not there are held briefly, then EXPIRE tells the sender
+  ---
+  duration_ms: 2203.495042
+  type: 'test'
+  ...
+# Subtest: signalling: floods are cut off, per-IP and global limits hold, idle sockets are dropped
+ok 22 - signalling: floods are cut off, per-IP and global limits hold, idle sockets are dropped
+  ---
+  duration_ms: 6207.062914
+  type: 'test'
+  ...
+# Subtest: signalling: oversized and binary messages are refused
+ok 23 - signalling: oversized and binary messages are refused
+  ---
+  duration_ms: 207.134417
+  type: 'test'
+  ...
+# Subtest: signalling: graceful shutdown tells clients to reconnect and refuses new ones
+ok 24 - signalling: graceful shutdown tells clients to reconnect and refuses new ones
+  ---
+  duration_ms: 205.893259
+  type: 'test'
+  ...
+# Subtest: GET /signal/lullo/id hands out random ids, rate-limited; peer listing is off
+ok 25 - GET /signal/lullo/id hands out random ids, rate-limited; peer listing is off
+  ---
+  duration_ms: 255.213039
+  type: 'test'
+  ...
+# Subtest: signalling: after 10 failed handshakes from one address, it is locked out for a while, even with a valid token
+ok 26 - signalling: after 10 failed handshakes from one address, it is locked out for a while, even with a valid token
+  ---
+  duration_ms: 5420.083105
+  type: 'test'
+  ...
+1..26
+# tests 26
+# suites 0
+# pass 26
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 15854.241844
+
+== Private signalling: authenticated, bound room addresses, no public servers ==
+PASS  the nursery loads the environment's config and uses Lullo's own signalling server
+PASS  a phone pairs and watches through the private signalling server
+PASS  the phone signs its own random id (p-…)
+PASS  Connection details name the signalling server  [Connection detailsMeasured on this phone from the live connection. Nothing here is sent anywhere.ConnectionMeasuring…VideoNo picture measuredSignallingLullo’s o]
+PASS  a connection without a valid token is refused  [{'type': 'ERROR', 'payload': {'msg': 'lullo-auth'}}]
+PASS  another device's valid token can't take the nursery's room address  [{'type': 'ERROR', 'payload': {'msg': 'lullo-bound'}}]
+PASS  the live session is untouched by those attempts
+PASS  a reloaded nursery is back on its address within seconds  [1.0 s]
+PASS  …and the phone reconnects to it
+PASS  no request to a public server (PeerJS cloud, ntfy.sh, fonts, CDNs)
+PASS  no script errors
+
+== Relay (TURN) with short-lived credentials from the service ==
+PASS  with direct connections blocked, the phone still pairs and watches
+PASS  relay credentials came from the service, not from the page's code  [[{'urls': ['turn:127.0.0.1:3478?transport=udp', 'turn:127.0.0.1:3478?transport=tcp'], 'username': '1797474757:7ZJC_qrcZi]
+PASS  …and expire (TURN_TTL, 6 hours by default)  [6.00 h]
+PASS  the video goes through the relay  [relay]
+PASS  relayed video plays
+PASS  the relay address is one coturn handed out (its relay port range)  [49196]
+PASS  an expired credential gets no relay  [[]]
+PASS  a fresh credential gets a relay  [['relay']]
+PASS  during a secret rotation, credentials signed with the previous secret still work  [['relay']]
+PASS  a credential made without the secret gets no relay  [[]]
+PASS  the production coturn config refuses to relay to loopback/private addresses (the test config allows it)  [test config: connected, production config: disconnected]
+PASS  credentials are renewed and handed to the live PeerJS instance for new connections
+PASS  the call in progress keeps playing through the renewal
+
+== Service outage and restart: live sessions continue, everything reconnects ==
+PASS  the services stop gracefully on SIGTERM (exit code 0)  [0]
+PASS  with signalling down, the live video carries on (peer to peer)
+PASS  …and the phone doesn't raise the lost-connection alarm
+PASS  …still live 15 s later
+PASS  the services come back
+PASS  the nursery reconnects to signalling with a fresh signed token
+PASS  so does the phone
+PASS  a new phone can pair after the restart
+PASS  after a crash the live video still plays
+PASS  after a crash and restart the nursery reconnects and keeps its address (binding stored on disk)
+PASS  the public status shows the relay as down when coturn stops  [{'service': 'lullo', 'v': '1.0.0', 'env': 'development', 'signalling': 'up', 'relay': 'down', 'notifications': 'up', 'storage': 'ok', 'checked': '2026-12-16T20:34:02.080Z'}]
+PASS  direct sessions are unaffected by the relay outage
+PASS  no reconnection attempt was refused (no wrongly signed retries, no retry flood)  [0 refused]
+
+== Alerts through Lullo's own service: ntfy relay, Web Push, receipts, revocation ==
+PASS  the ntfy warning is hidden where the service publishes ntfy alerts
+PASS  turning on ntfy registers the topic with the service and gives the nursery only a capability
+PASS  the nursery never stores the topic for the service path
+PASS  Send a test: the service publishes to the phone's topic  [[{'ch': 'ntfy', 'at': 1797453247333, 'origin': None, 'body': {'topic': 'lullo-<test topic>', 'title': 'Lullo', 'message': 'Test alert from your nursery: locked-phone alerts are set up.',]
+PASS  …from the server, with no browser Origin (what ntfy.sh requires)
+PASS  Lullo notifications are offered
+PASS  turning them on registers a subscription and hands the nursery a capability
+PASS  the notification service worker is registered
+PASS  the service worker has no fetch handler and caches nothing
+PASS  the browser subscribed with the service's VAPID key
+PASS  Send a test reaches the push service, encrypted and VAPID-signed  [[{'ch': 'webpush', 'at': 1797453278369, 'path': '/push/c9f78501411b', 'ttl': '300', 'urgency': 'normal', 'topic': 'lullo-test', 'vapidOk': True, 'payload': {'t': 'Lullo', 'b': 'Test alert from your nu]
+PASS  the phone says 'accepted by the push service', not delivered  [Test accepted by the push service at 8:34 PM. Not confirmed on this phone yet. ntfy: handed to ntfy at 8:34 PM. ntfy can’t confirm delivery.]
+PASS  when the service worker shows it, the receipt turns the status into 'shown on this phone'  [Test shown on this phone at 8:34 PM. ntfy: handed to ntfy at 8:34 PM. ntfy can’t confirm delivery.]
+PASS  crying sends one Web Push and one ntfy alert to this phone  [['ntfy', 'webpush']]
+PASS  the cry push is urgent, short-lived and carries only the fixed text
+PASS  no fussing alert unless the phone asked for it
+PASS  with 'Also for fussing' on, fussing sends a gentler alert  [[{'ch': 'ntfy', 'at': 1797453289518, 'origin': None, 'body': {'topic': 'lullo-<test topic>', 'title': 'Lullo', 'message': 'Fussing in the nursery']
+PASS  a viewer can't give the nursery an alert capability
+PASS  malformed capability messages change nothing
+PASS  the phone stays connected after them
+PASS  turning Lullo notifications off revokes the subscription at the service  [404]
+PASS  …unsubscribes in the browser and removes the service worker
+PASS  Remove on the nursery revokes that phone's alert capability at the service  [404]
+PASS  …and the nursery forgets it
+PASS  no script errors in the alert tests
+
+== Several cameras and caregivers through private infrastructure ==
+PASS  camera 1 pairs
+PASS  camera 2 pairs on the same phone as another camera (its own key and pairing)
+PASS  All cameras shows both, each tile connected through the private server and live (tiles allowed by frame-ancestors 'self')
+PASS  a cry on camera 2 shows on its tile only  [fuss]
+PASS  a second caregiver pairs with camera 1
+PASS  both caregivers watch at once
+PASS  no script errors
+
+== Moving from the old address: care history by backup file, devices paired again ==
+PASS  a 'moved' address that isn't https is ignored
+PASS  the old address tells families where Lullo moved, with the steps (back up, set up, invite again)  [['https://lullo.example.org/', 'noopener noreferrer']]
+PASS  'Not now' hides it for a day
+PASS  the old-address copy (no services in its config) runs as before, on the public PeerJS server
+PASS  the old address holds care history (25 entries)  [25]
+PASS  the old nursery saves a backup file of the care history  [25 records]
+PASS  the backup holds no keys, pairing or device ids
+PASS  the new address restores every care entry from the file
+PASS  …with each baby's entries still under that baby (babies come back from the file)  [{'mia': True, 'inMia': 10, 'inFirst': 15}]
+PASS  the new address has its own device key (keys are never exported); phones pair again
+PASS  the new address starts with no paired phones
+
+== 'Lullo can't reach the nursery' when the nursery stops renewing (real 3-minute window) ==
+PASS  a nursery that vanishes: its phone gets a 'can't reach the nursery' alert about 3 minutes later  [176 s]
+PASS  …only once  [1]
+PASS  a nursery turned off with Turn off nursery: no such alert in the same real window  [236 s waited]
+
+All infrastructure tests passed  (index.html version 2026.12.16-5)
+EXIT 0

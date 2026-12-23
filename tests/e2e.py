@@ -35,13 +35,20 @@ NTFY_POSTS = []  # bodies the app sent to ntfy.sh (mocked)
 NTFY_FAIL = {"on": False}  # make the mocked ntfy.sh refuse alerts
 
 
+LAST_CHECK = ["(start)"]  # the last check printed, so a console error can be placed in the run
+
+
 def check(name, ok, detail=""):
+    LAST_CHECK[0] = name
     print(("PASS  " if ok else "FAIL  ") + name + (f"  [{detail}]" if detail else ""))
     if not ok:
         failures.append(name)
 
 
 def url(extra=""):
+    # LULLO_PEER=config: no ?peer=, so the page uses the services its lullo-config.json names (Phase 9 stacks)
+    if PEER == "config":
+        return f"{BASE}?cfg=1{extra}"
     return f"{BASE}?peer={PEER}{extra}"
 
 
@@ -86,8 +93,8 @@ async def context(browser, w=1280, h=800, gum_patch=None, newer=None, ua=None, r
 
 
 def watch_errors(page, tag, sink):
-    page.on("pageerror", lambda e: sink.append(f"{tag}: {e}"))
-    page.on("console", lambda m: sink.append(f"{tag} console: {m.text}")
+    page.on("pageerror", lambda e: sink.append(f"{tag} (after '{LAST_CHECK[0]}'): {e}"))
+    page.on("console", lambda m: sink.append(f"{tag} console (after '{LAST_CHECK[0]}', {time.strftime('%H:%M:%S')}): {m.text}")
             if m.type == "error" and "ERR_FAILED" not in m.text and not mocked_ntfy_failure(m) else None)
 
 
@@ -2073,7 +2080,16 @@ async def test_mobile(browser):
     page = SRC
     check("the page extends under notches and home bars (viewport-fit=cover) and pads for them (safe-area insets)",
           "viewport-fit=cover" in page and "safe-area-inset-bottom" in page and "safe-area-inset-top" in page)
-    check("no service worker: devices can't be held on an old version", "serviceWorker" not in page)
+    # Phase 9 adds a service worker for Web Push only. What this check protects ("devices can't be held on an old
+    # version") is checked directly: none is registered on a copy without Lullo's alert service (this one), the worker
+    # can't serve or cache the app, it is the only registration, and it bypasses the HTTP cache on update.
+    regs = await n.evaluate("navigator.serviceWorker?navigator.serviceWorker.getRegistrations().then(r=>r.length):0")
+    check("no service worker on a copy without Lullo's alert service (GitHub Pages today): devices can't be held on an old version", regs == 0, f"{regs} registered")
+    sw = (ROOT / "sw.js").read_text()
+    check("the Web Push service worker (sw.js) has no fetch handler and caches nothing, so it can't hold a device on an old version",
+          "'fetch'" not in sw and '"fetch"' not in sw and not re.search(r"\bcaches\s*\.", sw) and "importScripts" not in sw and "onfetch" not in sw)
+    check("index.html registers a service worker in one place only (Web Push, when the config turns it on), bypassing the HTTP cache",
+          page.count("serviceWorker.register(") == 1 and "updateViaCache:'none'" in page and "WPOK" in page)
     await nctx.close()
 
 

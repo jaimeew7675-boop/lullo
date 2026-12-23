@@ -1,0 +1,13 @@
+Local load test: 3334 families × (1 nursery + 2 phones) = 10002 connections, 5 min, renegotiation every 60 s
+connected in 10.2 s (server CPU 64% of one core while connecting), refused 0, RSS 130 MB
+{"min":0.7,"cpu":3.3,"rss":110.8,"relayP95":null,"lost":0}
+{"min":1.2,"cpu":3.2,"rss":145.7,"relayP95":null,"lost":0}
+{"min":1.7,"cpu":9,"rss":153.1,"relayP95":2,"lost":0}
+{"min":2.2,"cpu":8.5,"rss":153.5,"relayP95":1,"lost":0}
+{"min":2.7,"cpu":8.4,"rss":153.5,"relayP95":1,"lost":0}
+{"min":3.2,"cpu":8.5,"rss":153.5,"relayP95":1,"lost":0}
+{"min":3.7,"cpu":8.2,"rss":153.5,"relayP95":1,"lost":0}
+{"min":4.2,"cpu":8.4,"rss":153.5,"relayP95":1,"lost":0}
+{"min":4.7,"cpu":8.1,"rss":153.5,"relayP95":1,"lost":0}
+{"min":5.2,"cpu":7.4,"rss":153.5,"relayP95":1,"lost":0}
+RESULT {"families":3334,"phones":2,"connections":10002,"minutes":5,"renegotiate_s":60,"connect_ms":{"p50":1.3,"p95":2.2,"p99":5.1},"relay_ms":{"p50":0,"p95":1,"p99":4,"n":53344},"refused":0,"lost":0,"sent":910182,"received":320064,"server":{"cpu_pct_avg":7.3,"cpu_pct_max":9,"rss_mb_end":153.7,"relayed":320064,"limited":0,"clients_at_end":10002},"note":"measured on this machine with simulated devices on one address; not a capacity guarantee"}
