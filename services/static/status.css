@@ -1,0 +1,9 @@
+:root { color-scheme: dark; }
+body { margin: 0; background: #0f1724; color: #eef3fb; font: 16px/1.5 system-ui, sans-serif; }
+main { max-width: 40rem; margin: 0 auto; padding: 2rem 1rem; }
+h1 { font-size: 1.6rem; margin: 0 0 .5rem; }
+.sub { color: #a9b8d1; }
+ul { list-style: none; padding: 0; }
+li { background: #18233a; border: 1px solid #3a4d72; border-radius: 12px; padding: .8rem 1rem; margin: .5rem 0; }
+li::before { content: "●"; margin-right: .6rem; }
+.good::before { color: #5fd3b0; } .bad::before { color: #ff5d6c; } .idle::before { color: #a9b8d1; }

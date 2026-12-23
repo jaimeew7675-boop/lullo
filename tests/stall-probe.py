@@ -51,7 +51,14 @@ async def trial(pw, var, phone="firefox"):
             return "nopair"
         await n.click("#pendL [data-acc]")
         if not await C.wait_for(p, "document.querySelector('#pv').videoWidth>0", 20000):
-            return "novideo"
+            if var != "recover":
+                return "novideo"
+            # Phase 9: video that never starts is the same engine stall, earlier. Does the phone's rv bring it?
+            back = await C.wait_for(p, "document.querySelector('#pv').videoWidth>0", 60000)
+            rv = await p.evaluate("({asked:window.__lullo.C.rvN||0,frozen:window.__lullo.C.frozen,link:document.querySelector('#linkT').textContent})")
+            placed = await n.evaluate("window.__lullo.N.rvN||0")
+            return (f"novideo for 20 s; " + ("video came within 60 s more" if back else "still no video 60 s later")
+                    + f"; rebuilds asked {rv['asked']}, placed {placed}; frozen {rv['frozen']}; phone {rv['link']}")
         ok, d = await C.advancing(p, C.FRAMES, 3000)
         if not ok:
             return "notmoving-before"

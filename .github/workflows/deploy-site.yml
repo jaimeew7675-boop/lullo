@@ -1,0 +1,59 @@
+# Deploy the built site to Cloudflare Pages (staging or production). Run by hand only (Actions › deploy site › Run).
+# Inert until the owner sets it up (docs/INFRASTRUCTURE_DEPLOYMENT.md): it skips itself unless the repository
+# variable CF_PAGES_PROJECT is set. Production deploys only from main and only through the "production" environment,
+# which the owner protects with required reviewers, so nothing reaches families without an approval.
+# GitHub Pages (today's production) is not touched by this workflow.
+name: deploy site
+on:
+  workflow_dispatch:
+    inputs:
+      target:
+        description: "staging or production"
+        required: true
+        type: choice
+        options: [staging, production]
+permissions:
+  contents: read
+concurrency:
+  group: deploy-site-${{ inputs.target }}
+  cancel-in-progress: false
+jobs:
+  deploy:
+    if: vars.CF_PAGES_PROJECT != '' && (inputs.target == 'staging' || github.ref == 'refs/heads/main')
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment: ${{ inputs.target }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+      - name: CSP hashes match
+        run: python3 tools/csp-hash.py --check
+      - name: Build the site for this environment
+        env:
+          API_HOST: ${{ vars.LULLO_API_HOST }}
+          TARGET: ${{ inputs.target }}
+        run: |
+          args="--env $TARGET"
+          if [ -n "$API_HOST" ]; then args="$args --api https://$API_HOST --signal wss://$API_HOST/signal/ --ice --push --ntfy"; fi
+          if [ "$TARGET" = staging ]; then args="$args --preview"; fi
+          python3 tools/build-site.py site-out $args
+      - name: Upload to Cloudflare Pages (token limited to Pages edit on one account)
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          PROJECT: ${{ vars.CF_PAGES_PROJECT }}
+          TARGET: ${{ inputs.target }}
+        run: |
+          branch=$([ "$TARGET" = production ] && echo main || echo staging)
+          npx --yes wrangler@4.175.0 pages deploy site-out --project-name="$PROJECT" --branch="$branch" --commit-hash="$GITHUB_SHA" --commit-dirty=true
+      - name: Check what is now served (headers, config, version, services)
+        env:
+          SITE_URL: ${{ inputs.target == 'production' && vars.LULLO_SITE_URL || vars.LULLO_STAGING_URL }}
+          API_HOST: ${{ vars.LULLO_API_HOST }}
+        run: |
+          sleep 20
+          python3 tools/check-deploy.py --site "$SITE_URL" ${API_HOST:+--api https://$API_HOST} --expect-version "$(grep -o "const VER='[^']*'" index.html | cut -d"'" -f2)"

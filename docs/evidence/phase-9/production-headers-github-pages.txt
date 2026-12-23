@@ -1,0 +1,17 @@
+== https://jaimeew7675-boop.github.io/lullo/
+PASS  the page loads  [200]
+PASS  version  [2026.12.16-4]
+INFO  CSP header with frame-ancestors 'self' (tiles only from the same page)
+INFO  CSP header allows scripts only from the page and by hash
+PASS  meta CSP present in the page (kept as a second layer)
+PASS  HSTS for at least 180 days  [max-age=31556952]
+INFO  x-content-type-options: nosniff  [missing]
+INFO  referrer-policy: no-referrer  [missing]
+INFO  cross-origin-opener-policy: same-origin  [missing]
+INFO  cross-origin-resource-policy: same-origin  [missing]
+INFO  Permissions-Policy limits camera and mic to the page  [missing]
+INFO  X-Frame-Options SAMEORIGIN (older browsers)  [missing]
+PASS  lullo-config.json valid (or absent)  [404]
+PASS  TLS certificate for jaimeew7675-boop.github.io has 21+ days left  [29 days]
+
+All checks passed

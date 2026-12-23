@@ -12,7 +12,7 @@ every 5 minutes), soothing commands (volume, night light) every minute, cry/fuss
 and a second phone disconnecting and reconnecting every 10 minutes. Movement detection runs the whole
 time on Chrome's moving fake-camera picture.
 
-Usage (servers from tests/run.sh, or set LULLO_URL / LULLO_PEER):
+Usage (servers from tests/run.sh, or set LULLO_URL / LULLO_PEER; LULLO_PEER=config uses the services named in the site's lullo-config.json, for example deploy/compose.dev.yml):
     python3 tests/endurance.py --minutes 30
     python3 tests/endurance.py --minutes 480 --phones 3     # an overnight run
     python3 tests/endurance.py --minutes 60 --sound-analysis  # Phase 7: the experimental sound analysis on

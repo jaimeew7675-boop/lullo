@@ -18,8 +18,8 @@ Lullo is not a medical device and does not monitor breathing. No phase changes t
 | 5 | Complete UI/UX overhaul | Implemented; released 7 Dec 2026 (`2026.12.06-8`); not Verified (owner device tests outstanding) |
 | 6 | Advanced baby care | Implemented; released 8 Dec 2026 (`2026.12.08-6`); not Verified (owner device tests outstanding) |
 | 7 | Lullo Intelligence | Implemented; released 11 Dec 2026 (`2026.12.11-2`, with the Phase 7A connection fix F32); not Verified (owner device tests outstanding). Sound analysis experimental and off by default |
-| 8 | Advanced monitoring | Implemented; released 16 Dec 2026 (`2026.12.16-4`, with the F35 fix); not Verified (owner device tests outstanding). Branch protection for `main` blocked on the owner applying it (`docs/BRANCH_PROTECTION.md`) |
-| 9 | Independent infrastructure | Planned; needs owner decision on spending |
+| 8 | Advanced monitoring | Implemented; released 16 Dec 2026 (`2026.12.16-4`, with the F35 fix; record PR jaimeew7675-boop/lullo#11 merged as `9580e67`, checks green); not Verified (owner device tests outstanding). Branch protection for `main` blocked on the owner applying it (`docs/BRANCH_PROTECTION.md`) |
+| 9 | Independent infrastructure | Implemented and tested locally (`2026.12.16-5`, pull request); **not deployed**: hosting, domain and spending need the owner's decisions (`docs/INFRASTRUCTURE_DEPLOYMENT.md`). Production unchanged. Not Verified |
 | 10 | Native applications | Planned; needs developer accounts |
 | 11 | Commercial release | Planned; blocked on Phases 4, 9 and 10 |
 
@@ -124,26 +124,38 @@ Lullo is not a medical device and does not monitor breathing. No phase changes t
   - The CSP is loosened only to `frame-src 'self'`, for Lullo's own tiles (F33).
 - **Testing:** `monitor` and `profiles` groups, plus the full regression, cross-browser and endurance runs; results in `docs/PHASE_8_TEST_RESULTS.md`; manual test 14.
 - **Complexity:** High.
-- **Status:** Implemented in a pull request, not released, not Verified.
+- **Status:** Released 16 Dec 2026 (`2026.12.16-4`), not Verified.
 - **Blockers:**
   - The owner has to apply branch protection (`docs/BRANCH_PROTECTION.md`).
   - Real-device checks (test 14).
 
 ## Phase 9: Independent infrastructure
 
-- **Objective:** remove reliance on free shared services.
-- **Features:** [ ] private signalling · [ ] authenticated TURN with short-lived credentials · [ ] HTTP security headers (needs a host other than GitHub Pages) · [ ] reliable notification infrastructure · [ ] infrastructure cost limits · [ ] service monitoring · [ ] incident response for services
-- **Dependencies:** owner approval to spend money; see `docs/INFRASTRUCTURE_OPTIONS.md`.
-- **Acceptance criteria:** a published uptime target; costs capped; migration plan with re-pairing guidance.
-- **Security requirements:** no server ever sees decrypted media; credentials short-lived; logs minimal.
-- **Testing:** outage drills, load tests on own infrastructure only.
-- **Complexity:** High. **Status:** Planned. **Blockers:** owner decision and budget.
+- **Objective:** remove reliance on free shared services, without interrupting the live monitor.
+- **Features:**
+  - [x] private signalling (PeerJS-compatible, signed token per connection, room address bound to the nursery key, rate limits, graceful shutdown)
+  - [x] relay (TURN) with short-lived server-issued credentials, renewed automatically; coturn config that refuses private addresses; Cloudflare TURN option
+  - [x] Web Push (VAPID) alerts with receipts, revocation, expiry and deduplication; server-side ntfy relay (fixes F36); crying, fussing, lost-nursery, reminder and test alerts
+  - [x] HTTP security headers for a host that can send them (`_headers`, Caddy)
+  - [x] cost model, configurable limits, budget alerts (`docs/INFRASTRUCTURE_COST_MODEL.md`)
+  - [x] health, status page and metrics (`docs/SERVICE_MONITORING.md`)
+  - [x] Docker, Compose, CI deploy workflow, rollback (`docs/INFRASTRUCTURE_DEPLOYMENT.md`)
+  - [x] migration plan with backup, restore and re-pairing (`docs/MIGRATION_GUIDE.md`)
+  - [ ] deployed staging and production (owner decisions D1–D6)
+  - [ ] repository settings: branch protection, Dependabot alerts, private vulnerability reporting (owner)
+- **Dependencies:** owner approval for hosting, a domain and any spending.
+- **Acceptance criteria:** everything testable locally without accounts; production unchanged until the new setup is verified and approved; no server receives decrypted media.
+- **Security requirements:** no server ever sees decrypted media; credentials short-lived; logs minimal; nursery-side authorisation unchanged.
+- **Testing:** `tests/run.sh infra` (services unit tests and 7 browser groups), local load tests up to 10,002 connections, full regression; results in `docs/PHASE_9_TEST_RESULTS.md`; manual test 15.
+- **Complexity:** High.
+- **Status:** Implemented and tested locally; not deployed; not Verified.
+- **Blockers:** owner decisions (hosting, domain, spending), repository settings, real-device checks (test 15).
 
 ## Phase 10: Native applications
 
 - **Objective:** reliable locked-screen alerts and background behaviour the web can't provide.
 - **Features:** [ ] iOS app · [ ] Android app · [ ] native push notifications · [ ] background audio where the platform permits · [ ] home-screen widgets · [ ] Apple Watch where feasible · [ ] native diagnostics
-- **Dependencies:** Phase 9 (push server); Apple and Google developer accounts.
+- **Dependencies:** Phase 9 (push server; groundwork in `docs/PHASE_10_HANDOFF.md`); Apple and Google developer accounts.
 - **Acceptance criteria:** alerts arrive on a locked phone in tests on real devices; same security protocol as the web app.
 - **Security requirements:** same pairing and media hold-back; keys in the platform keystore.
 - **Testing:** device farm and owner devices.

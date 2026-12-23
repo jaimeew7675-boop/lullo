@@ -1,0 +1,20 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>Lullo service status</title>
+<link rel="stylesheet" href="status.css">
+</head>
+<body>
+<main>
+<h1>Lullo service status</h1>
+<p class="sub">The services that help Lullo devices find each other and send alerts. Video and sound never pass through them.</p>
+<ul id="list" aria-live="polite"><li>Checking…</li></ul>
+<p class="sub" id="when"></p>
+<p class="sub">If signalling is down, devices that are already connected keep working; new connections wait until it is back. No service level is promised. Lullo is not a medical device and does not monitor breathing.</p>
+</main>
+<script src="status.js"></script>
+</body>
+</html>
