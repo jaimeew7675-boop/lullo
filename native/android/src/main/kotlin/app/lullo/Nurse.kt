@@ -12,7 +12,7 @@ import org.webrtc.AudioTrack
 import java.util.concurrent.Executors
 
 /** This device as the nursery: its camera, microphone, speaker and battery, for the shared core. */
-class NurseryDevice(private val ctx: Context, files: Files, vault: Vault, private val engine: () -> Engine) : AndroidHost(ctx, files, engine), NurseryHost {
+open class NurseryDevice(private val ctx: Context, files: Files, vault: Vault, private val engine: () -> Engine) : AndroidHost(ctx, files, engine), NurseryHost {
     override val db: CareDb = CareDatabase(ctx, vault)
     lateinit var nursery: Nursery
     private var source: VideoSource? = null; private var camera: VideoTrack? = null; private var capture: CameraVideoCapturer? = null; private var texture: SurfaceTextureHelper? = null
@@ -66,13 +66,15 @@ class NurseryDevice(private val ctx: Context, files: Files, vault: Vault, privat
                 if (r != null && r.state == AudioRecord.STATE_INITIALIZED) {
                     try {
                         r.startRecording(); val b = FloatArray(2400); var n = 0
-                        while (running) { val got = r.read(b, 0, b.size, AudioRecord.READ_BLOCKING); if (got <= 0) break; if (n++ % 20 == 0) silenced = r.activeRecordingConfiguration?.isClientSilenced == true; soundAt = now(); val x = b.copyOf(got); ui { if (running) nursery.onAudio(x, got) } }
+                        while (running) { val got = r.read(b, 0, b.size, AudioRecord.READ_BLOCKING); if (got <= 0) break; if (n++ % 20 == 0) silenced = r.activeRecordingConfiguration?.isClientSilenced == true; soundAt = now(); val x = b.copyOf(got); ui { if (running) heard(x, got) } }
                     } catch (_: IllegalStateException) {}
                 }
                 r?.release(); if (running) Thread.sleep(2000)
             }
         }
     }
+    /** What the microphone picked up, for the cry detector. */
+    protected open fun heard(x: FloatArray, n: Int) = nursery.onAudio(x, n)
     override fun media(): Media { val t = now(); return Media(if (!wantCam) 0 else if (t - frameAt < 5000) 1 else 2, if (!wantMic) 0 else if (t - soundAt < 2000 && !silenced) 1 else 2, names.size, visible, battery?.getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY)?.takeIf { it in 0..100 } ?: -1, battery?.isCharging ?: true) }
 
     // ---- calls ----

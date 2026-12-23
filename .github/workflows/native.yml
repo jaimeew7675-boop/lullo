@@ -1,15 +1,15 @@
 # Builds and tests the native apps. Read-only: nothing is signed, uploaded to a store or deployed.
-name: native
+name: native-apple
 on:
   push:
-    paths: ["native/**", ".github/workflows/native.yml"]
+    paths: ["native/**", "!native/android/**", ".github/workflows/native.yml"]
   pull_request:
-    paths: ["native/**", ".github/workflows/native.yml"]
+    paths: ["native/**", "!native/android/**", ".github/workflows/native.yml"]
 permissions:
   contents: read
 concurrency:
   group: native-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: false
 jobs:
   apple:
     name: iPhone, iPad and Apple Watch (compiled, simulator tests)

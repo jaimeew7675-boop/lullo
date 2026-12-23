@@ -1,0 +1,85 @@
+# The native apps' shared core and the Android app. Read-only: nothing is signed, uploaded to a store or deployed.
+name: native-android
+on:
+  push:
+    paths: ["native/**", "!native/apple/**", "index.html", "tests/native*.py", "tools/native-vectors.py", ".github/workflows/native-linux.yml"]
+  pull_request:
+    paths: ["native/**", "!native/apple/**", "index.html", "tests/native*.py", "tools/native-vectors.py", ".github/workflows/native-linux.yml"]
+permissions:
+  contents: read
+concurrency:
+  group: native-android-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  core:
+    name: Shared core against the real web app
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+      - name: Install test tools (exact versions from the lockfile)
+        run: |
+          npm ci --no-audit --no-fund
+          pip install playwright==1.65.3 numpy
+          python -m playwright install --with-deps chromium
+          sudo apt-get install -y -q libpulse0 libasound2t64 || true
+          echo "JAVA_HOME=$JAVA_HOME_21_X64" >> "$GITHUB_ENV"; echo "$JAVA_HOME_21_X64/bin" >> "$GITHUB_PATH"
+      - name: Unit tests, and the web app's own answers to the same questions
+        run: cd native && ./gradlew :core:jvmTest :core:probeClasspath -PcoreOnly --console=plain | grep -vE "^$|^> Task"
+      - name: Test vectors are still what the web app answers
+        run: |
+          npx peerjs --port 9000 --host 127.0.0.1 > /dev/null 2>&1 &
+          python3 -m http.server 8080 --bind 127.0.0.1 > /dev/null 2>&1 &
+          sleep 4; python3 tools/native-vectors.py --check
+      - name: Native phone with the web nursery, native nursery with web and native phones, attacks
+        run: |
+          npx peerjs --port 9000 --host 127.0.0.1 > /dev/null 2>&1 &
+          python3 -m http.server 8080 --bind 127.0.0.1 > /dev/null 2>&1 &
+          sleep 4; python3 tests/native.py; python3 tests/native_sound.py
+
+  android:
+    name: Android app (build, lint, unit and screen tests)
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: echo "JAVA_HOME=$JAVA_HOME_21_X64" >> "$GITHUB_ENV"
+      - name: Debug and minified release builds, lint, tests (nothing is signed for a store)
+        run: |
+          set -o pipefail; cd native
+          ./gradlew :android:testDebugUnitTest :android:lintDebug :android:assembleDebug :android:assembleRelease --console=plain | grep -vE "^$|^> Task|Downloading"
+          ls -la android/build/outputs/apk/*/*.apk
+
+  device:
+    name: Android app on an emulator (API ${{ matrix.api }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        api: [29, 34, 36]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: |
+          echo "JAVA_HOME=$JAVA_HOME_21_X64" >> "$GITHUB_ENV"
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm.rules > /dev/null; sudo udevadm control --reload-rules; sudo udevadm trigger --name-match=kvm
+      - name: Real camera, key store, database, service, alarms and WebRTC in Android
+        run: native/android/emulator-tests.sh ${{ matrix.api }}
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: android-${{ matrix.api }}-screens
+          path: native/android/build/outputs/connected_android_test_additional_output
+          if-no-files-found: ignore

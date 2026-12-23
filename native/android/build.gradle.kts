@@ -17,6 +17,7 @@ android {
         targetSdk = 37
         versionCode = 100000
         versionName = "10.0.0"
+        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         buildConfigField("String", "SITE", setting("lullo.site").let { if (it == "\"\"") "\"https://jaimeew7675-boop.github.io/lullo/\"" else it })
         for ((k, v) in listOf("FCM_PROJECT" to "lullo.fcm.project", "FCM_APP" to "lullo.fcm.app", "FCM_KEY" to "lullo.fcm.key", "FCM_SENDER" to "lullo.fcm.sender")) buildConfigField("String", k, setting(v))
     }
@@ -50,6 +51,11 @@ dependencies {
     testImplementation(libs.robolectric)
     testImplementation(libs.junit)
     testImplementation(libs.compose.test)
+    // on an emulator or phone: the real camera, microphone, key store, database, service and WebRTC
+    androidTestImplementation(platform(libs.compose.bom))
+    androidTestImplementation(libs.compose.test)
+    androidTestImplementation(libs.test.runner)
+    androidTestImplementation(libs.test.rules)
     debugImplementation(platform(libs.compose.bom))
     debugImplementation(libs.compose.manifest)
 }
