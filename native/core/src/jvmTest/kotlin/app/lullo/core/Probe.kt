@@ -30,7 +30,7 @@ class FileKey(f: File) : DeviceKey {
 class JvmHost(private val dir: File, private val main: ScheduledExecutorService) : Host {
     lateinit var client: Client
     private val factory = PeerConnectionFactory(HeadlessAudioDeviceModule())
-    private val http = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(8)).build()
+    private val http = HttpClient.newBuilder().version(HttpClient.Version.HTTP_1_1).connectTimeout(Duration.ofSeconds(8)).build()
     private val rnd = SecureRandom()
     private val sockets = HashMap<Int, WebSocket>()
     private class Conn(val kind: RtcKind, val pc: RTCPeerConnection) { var ch: RTCDataChannel? = null; var sender: RTCRtpSender? = null; var remote = false; val early = ArrayList<RTCIceCandidate>(); val tracks = ArrayList<MediaStreamTrack>() }
@@ -44,9 +44,9 @@ class JvmHost(private val dir: File, private val main: ScheduledExecutorService)
     override fun load(key: String) = File(dir, "$key.json").takeIf { it.exists() }?.readText()
     override fun save(key: String, value: String?) { val f = File(dir, "$key.json"); if (value == null) f.delete() else f.writeText(value) }
 
-    override fun wsOpen(id: Int, url: String) {
+    override fun wsOpen(id: Int, url: String, origin: String?) {
         val sb = StringBuilder()
-        http.newWebSocketBuilder().buildAsync(URI(url), object : WebSocket.Listener {
+        http.newWebSocketBuilder().apply { if (origin != null) header("Origin", origin) }.buildAsync(URI(url), object : WebSocket.Listener {
             override fun onText(w: WebSocket, d: CharSequence, last: Boolean): CompletionStage<*>? { sb.append(d); if (last) { val t = sb.toString(); sb.clear(); ui { client.onWsText(id, t) } }; w.request(1); return null }
             override fun onClose(w: WebSocket, c: Int, r: String): CompletionStage<*>? { ui { sockets.remove(id); client.onWsClosed(id) }; return null }
             override fun onError(w: WebSocket, e: Throwable) = ui { sockets.remove(id); client.onWsClosed(id) }
@@ -123,7 +123,7 @@ fun main(args: Array<String>) {
         override fun message(text: String) { texts.add(text) }
     }); host.client = c
     c.signalOverride = args.getOrNull(1)?.ifEmpty { null }; c.name = "Native phone"
-    args.getOrNull(2)?.let { c.infra = Infra.parse(it, dev = true) }
+    args.getOrNull(2)?.let { c.infra = Infra.parse(it, args[3], dev = true) }
     main.scheduleAtFixedRate({ try { c.second() } catch (e: Throwable) { System.err.println("PROBE ERROR"); e.printStackTrace() } }, 1, 1, TimeUnit.SECONDS)
     main.scheduleAtFixedRate({ try { host.tone() } catch (_: Throwable) {} }, 10, 10, TimeUnit.MILLISECONDS)
     fun answer(o: Any?) { println(el(o)); System.out.flush() }

@@ -27,7 +27,8 @@ interface Host {
     fun load(key: String): String?
     fun save(key: String, value: String?)
 
-    fun wsOpen(id: Int, url: String)
+    /** [origin]: the Origin header to send, for Lullo's own signalling server. */
+    fun wsOpen(id: Int, url: String, origin: String?)
     fun wsSend(id: Int, text: String)
     fun wsClose(id: Int)
     /** [done] gets the status (0 = no answer) and body. */

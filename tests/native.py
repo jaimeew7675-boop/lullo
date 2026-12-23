@@ -28,14 +28,15 @@ def check(name, ok, extra=""):
 class Phone:
     """One native phone process; its key and pairing live in `dir`, so a restart is a real app restart."""
 
-    def __init__(self, dir=None, infra=""):
+    def __init__(self, dir=None, infra=None):
+        """infra: (lullo-config.json text, the site's origin) to use Lullo's own services instead of the test PeerJS server."""
         self.dir = dir or tempfile.mkdtemp(prefix="lullo-native-")
         self.infra = infra
         self.err = []
 
     async def start(self):
         env = {k: v for k, v in os.environ.items() if k not in ("_JAVA_OPTIONS",)}
-        self.p = await asyncio.create_subprocess_exec("java", "-Xmx400m", "-cp", CP.read_text(), "app.lullo.core.ProbeKt", self.dir, SIGNAL, *([self.infra] if self.infra else []),
+        self.p = await asyncio.create_subprocess_exec("java", "-Xmx400m", "-cp", CP.read_text(), "app.lullo.core.ProbeKt", self.dir, *(["", *self.infra] if self.infra else [SIGNAL]),
                                                       stdin=asyncio.subprocess.PIPE, stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.PIPE, env=env, limit=1 << 24)
         self.t = asyncio.create_task(self._errs())
         return self

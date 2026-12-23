@@ -7,19 +7,19 @@ import kotlin.math.min
 enum class Link { IDLE, CONNECTING, AUTHENTICATING, WAITING, CONNECTED, RECONNECTING, STOPPED }
 
 /** Where Lullo's servers are. The default is the public PeerJS server, as the web app uses; `lullo-config.json` can name Lullo's own. */
-data class Infra(val api: String, val signal: String?, val ice: Boolean, val push: Boolean) {
+data class Infra(val api: String, val signal: String?, val ice: Boolean, val push: Boolean, val origin: String) {
     companion object {
         private val API = Regex("^https://[a-z0-9.-]+(:\\d{1,5})?$", RegexOption.IGNORE_CASE)
         private val LOCAL = Regex("^http://(127\\.0\\.0\\.1|localhost|10\\.0\\.2\\.2)(:\\d{1,5})?$")
         private val WSS = Regex("^wss://[a-z0-9.-]+(:\\d{1,5})?/[A-Za-z0-9_/-]*$", RegexOption.IGNORE_CASE)
         private val WS = Regex("^ws://(127\\.0\\.0\\.1|localhost|10\\.0\\.2\\.2)(:\\d{1,5})?/[A-Za-z0-9_/-]*$")
-        /** [dev] also allows plain http on this machine, for tests. */
-        fun parse(text: String?, dev: Boolean = false): Infra? {
+        /** [origin] is the Lullo site the settings came from; the signalling server only serves pages and apps of its own site. [dev] also allows plain http on this machine, for tests. */
+        fun parse(text: String?, origin: String, dev: Boolean = false): Infra? {
             val j = try { Wire.json.parseToJsonElement(text ?: return null) } catch (_: Exception) { return null } as? JsonObject ?: return null
             if (j.n("v") != 1.0) return null
             val api = j.s("api"); if (api.length > 120 || !(API.matches(api) || dev && LOCAL.matches(api))) return null
             val sig = j.s("signal").takeIf { it.length < 160 && it.endsWith("/") && (WSS.matches(it) || dev && WS.matches(it)) }
-            return Infra(api, sig, j.b("ice"), j.b("push"))
+            return Infra(api, sig, j.b("ice"), j.b("push"), origin)
         }
     }
 }
@@ -133,7 +133,8 @@ class Client(private val host: Host, private val key: DeviceKey, private val ver
         wsAt = now(); wsRetry = 0; wsUp = false; ws = ++wsN; val i = infra
         val base = signalOverride ?: i?.signal ?: CLOUD
         token = if (signalOverride == null && i?.signal != null) serviceToken("signal", peer) ?: "" else if (token.isEmpty()) Codec.code(12, host::random).lowercase() else token
-        host.wsOpen(ws, base + "peerjs?key=peerjs&id=$peer&token=$token&version=$PEERJS")
+        val own = signalOverride == null && i?.signal != null
+        host.wsOpen(ws, base + "peerjs?key=${if (own) "lullo" else "peerjs"}&id=$peer&token=$token&version=$PEERJS", if (own) i!!.origin else null)
     }
 
     fun onWsText(id: Int, text: String) {

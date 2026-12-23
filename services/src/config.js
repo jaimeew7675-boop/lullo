@@ -73,6 +73,10 @@ export function loadConfig(env = process.env) {
       ntfyBase: str(env, 'NTFY_BASE', 'https://ntfy.sh'), // empty string = no ntfy relay; or your own ntfy server
       ntfyToken: str(env, 'NTFY_TOKEN', ''), // optional access token (reserved topics, or a self-hosted ntfy with deny-all)
       ntfyPerDay: 0, // set below
+      // native apps (Phase 10). The keys are secrets: use APNS_KEY_FILE and FCM_SERVICE_ACCOUNT_FILE
+      apns: { p8: str(env, 'APNS_KEY', ''), keyId: str(env, 'APNS_KEY_ID', ''), teamId: str(env, 'APNS_TEAM_ID', ''), topic: str(env, 'APNS_TOPIC', ''),
+        base: str(env, 'APNS_BASE', 'https://api.push.apple.com'), sandbox: str(env, 'APNS_SANDBOX_BASE', 'https://api.sandbox.push.apple.com') },
+      fcm: { account: str(env, 'FCM_SERVICE_ACCOUNT', ''), base: str(env, 'FCM_BASE', 'https://fcm.googleapis.com'), tokenUrl: str(env, 'FCM_TOKEN_URL', 'https://oauth2.googleapis.com/token') },
     },
     adminToken: str(env, 'ADMIN_TOKEN', ''), // bearer token for /metrics and /admin; empty = those endpoints are off
     logLevel: str(env, 'LOG_LEVEL', 'info'),
@@ -95,7 +99,11 @@ export function loadConfig(env = process.env) {
   if (c.ice.provider === 'cloudflare' && (!c.ice.cfKeyId || !c.ice.cfToken)) throw new Error('cloudflare needs CF_TURN_KEY_ID and CF_TURN_API_TOKEN');
   if (c.push.on && c.push.vapidPublic && (!c.push.vapidPrivate || !/^(mailto:|https:\/\/)/.test(c.push.subject)))
     throw new Error('Web Push needs VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY and VAPID_SUBJECT (mailto: or https:)');
-  if (c.push.on && !c.push.vapidPublic && !c.push.ntfyBase) throw new Error('PUSH=1 needs VAPID keys, an NTFY_BASE, or both');
+  const { apns, fcm } = c.push;
+  if (c.push.on && !c.push.vapidPublic && !c.push.ntfyBase && !apns.p8 && !fcm.account) throw new Error('PUSH=1 needs VAPID keys, an NTFY_BASE, an APNs key or a Firebase service account');
+  if (apns.p8 && (!/^[A-Z0-9]{10}$/.test(apns.keyId) || !/^[A-Z0-9]{10}$/.test(apns.teamId) || !/^[A-Za-z0-9.-]{3,155}$/.test(apns.topic)))
+    throw new Error('APNs needs APNS_KEY, APNS_KEY_ID and APNS_TEAM_ID (10 characters each) and APNS_TOPIC (the app\'s bundle id)');
+  if (c.env !== 'development' && [apns.base, apns.sandbox, fcm.base, fcm.tokenUrl].some(u => !u.startsWith('https://'))) throw new Error('APNs and FCM addresses must be https outside development');
   if (c.push.ntfyBase && !/^https?:\/\/[^/]+\/?$/.test(c.push.ntfyBase)) throw new Error('NTFY_BASE must be an origin like https://ntfy.sh');
   if (c.env !== 'development' && c.push.ntfyBase.startsWith('http:')) throw new Error('NTFY_BASE must be https outside development');
   return c;
@@ -104,5 +112,5 @@ export function loadConfig(env = process.env) {
 // A copy that is safe to print: every secret replaced by whether it is set.
 export function redacted(c) {
   return JSON.parse(JSON.stringify(c, (k, v) =>
-    ['secrets', 'cfToken', 'vapidPrivate', 'adminToken', 'ntfyToken'].includes(k) ? (Array.isArray(v) ? `${v.length} set` : v ? 'set' : 'unset') : v));
+    ['secrets', 'cfToken', 'vapidPrivate', 'adminToken', 'ntfyToken', 'p8', 'account'].includes(k) ? (Array.isArray(v) ? `${v.length} set` : v ? 'set' : 'unset') : v));
 }

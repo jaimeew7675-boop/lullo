@@ -1,4 +1,4 @@
-// Private notification service: Web Push, and ntfy topics published from this server. Opt-in, per phone, alongside ntfy until it is verified on devices.
+// Private notification service: Web Push, native push (native-push.js), and ntfy topics published from this server. Opt-in, per phone, alongside ntfy until it is verified on devices.
 //
 // 1. A phone subscribes in its browser (service worker + VAPID key from GET /v1/push/key) and registers the
 //    subscription here with a signed request (purpose push-sub). It gets back a capability "sid.sk".
@@ -15,6 +15,7 @@
 import { randomBytes, timingSafeEqual } from 'node:crypto';
 import { sha256b64u } from './auth.js';
 import { Vapid, sendPush } from './webpush.js';
+import { Apns, Fcm, APNS_TOKEN, FCM_TOKEN } from './native-push.js';
 import { Window } from './store.js';
 import { ref } from './log.js';
 
@@ -40,6 +41,9 @@ export class Push {
     this.dedupe = new Map(); this.rcpt = new Map(); this.state = new Map();
     this.sweeper = setInterval(() => this.sweep(), 5000); this.sweeper.unref?.();
     this.sender = sendPush;
+    const a = this.c.apns, f = this.c.fcm;
+    this.apns = a.p8 ? new Apns({ ...a, timeoutMs: this.c.timeoutMs }) : null;
+    this.fcm = f.account ? new Fcm({ ...f, timeoutMs: this.c.timeoutMs }) : null;
   }
 
   endpointOk(ep) {
@@ -55,6 +59,7 @@ export class Push {
 
   subscribe(kid, body) {
     if (body && body.ntfy !== undefined) return this.subscribeNtfy(kid, body.ntfy);
+    for (const nk of ['apns', 'apnsSandbox', 'fcm']) if (body && body[nk] !== undefined) return this.subscribeNative(kid, nk, body[nk]);
     if (!this.vapid) return [404, { why: 'webpush-off' }];
     const ep = body && body.endpoint, k = body && body.keys;
     if (typeof ep !== 'string' || !this.endpointOk(ep)) return [400, { why: 'endpoint' }];
@@ -84,6 +89,20 @@ export class Push {
     const now = Date.now(), exp = now + this.c.subDays * 86400000;
     this.subs.set(sid, { nt: topic, kid, skh: sha256b64u(sk), c: now, u: now, exp });
     this.metrics.inc('push_subscribed_ntfy');
+    return [200, { sid, cap: `${sid}.${sk}`, exp }];
+  }
+
+  // the iPhone and Android apps' own tokens; the capability they get back works exactly like a web phone's
+  subscribeNative(kid, nk, tok) {
+    if (!(nk === 'fcm' ? this.fcm : this.apns)) return [404, { why: `${nk === 'fcm' ? 'fcm' : 'apns'}-off` }];
+    if (typeof tok !== 'string' || !(nk === 'fcm' ? FCM_TOKEN : APNS_TOKEN).test(tok)) return [400, { why: 'token' }];
+    for (const [sid, s] of this.subs.entries()) if (s.tok === tok) { this.subs.del(sid); this.watches.del(sid); }
+    if (this.countFor(kid) >= this.c.maxPerDevice) return [429, { why: 'device-limit' }];
+    if (this.subs.size >= this.c.maxSubs) { this.log.audit('push.capacity', {}); return [503, { why: 'capacity' }]; }
+    const sid = randomBytes(12).toString('base64url'), sk = randomBytes(24).toString('base64url');
+    const now = Date.now(), exp = now + this.c.subDays * 86400000;
+    this.subs.set(sid, { nk, tok, kid, skh: sha256b64u(sk), c: now, u: now, exp });
+    this.metrics.inc('push_subscribed_' + (nk === 'fcm' ? 'fcm' : 'apns'));
     return [200, { sid, cap: `${sid}.${sk}`, exp }];
   }
 
@@ -145,18 +164,20 @@ export class Push {
       this.metrics.inc('push_ntfy_daily_cap'); this.log.audit('push.ntfy_daily_cap', { cap: this.c.ntfyPerDay });
       return [429, { r: 'limited' }];
     }
+    const nat = s.nk && (s.nk === 'fcm' ? this.fcm : this.apns);
     const res = s.nt ? await this.ntfySend(s, K)
+      : s.nk ? (nat ? await nat.send(s, payload, { ttl: K.ttl, prio: K.prio, collapse: 'lullo-' + kind }) : { status: 0, error: 'not-configured' })
       : await this.sender(this.vapid, s, payload, { ttl: K.ttl, urgency: K.urgency, topic: 'lullo-' + kind, timeoutMs: this.c.timeoutMs });
     const st = { at: now, accepted: res.status >= 200 && res.status < 300, received: false, status: res.status };
     this.state.set(`${sid}|${e}`, st);
     if (st.accepted) {
       if (!s.nt) this.rcpt.set(r, { key: `${sid}|${e}`, at: now }); // ntfy has no receipts: never "received"
-      st.ch = s.nt ? 'ntfy' : 'webpush';
+      st.ch = s.nt ? 'ntfy' : s.nk ? (s.nk === 'fcm' ? 'fcm' : 'apns') : 'webpush';
       s.u = now; s.exp = now + this.c.subDays * 86400000; this.subs.set(sid, s); // expiry counts from the last use
-      this.metrics.inc('push_accepted'); this.metrics.inc(s.nt ? 'push_accepted_ntfy' : 'push_accepted_webpush');
+      this.metrics.inc('push_accepted'); this.metrics.inc('push_accepted_' + st.ch);
       return [200, { r: 'accepted', s: res.status }];
     }
-    if (res.status === 404 || res.status === 410) {
+    if (s.nk ? res.gone : res.status === 404 || res.status === 410) {
       this.subs.del(sid); this.watches.del(sid); this.metrics.inc('push_gone');
       return [200, { r: 'gone', s: res.status }];
     }

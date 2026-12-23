@@ -93,6 +93,7 @@ def start_services(extra=None):
            "TURN_SECRETS": TURN_SECRET, "TURN_URLS": f"turn:127.0.0.1:{TURN_PORT}?transport=udp,turn:127.0.0.1:{TURN_PORT}?transport=tcp",
            "STUN_URLS": f"stun:127.0.0.1:{TURN_PORT}", "TURN_PROBE": f"127.0.0.1:{TURN_PORT}", "PUSH": "1",
            "VAPID_SUBJECT": "mailto:tests@example.invalid", "PUSH_HOSTS": "127.0.0.1", "NTFY_BASE": f"http://127.0.0.1:{PUSH_PORT}",
+           "FCM_SERVICE_ACCOUNT": FCM["account"], "FCM_BASE": f"http://127.0.0.1:{PUSH_PORT}", "FCM_TOKEN_URL": f"http://127.0.0.1:{PUSH_PORT}/token",
            "ADMIN_TOKEN": ADMIN, "LOG_LEVEL": "info", **VAPID, **(extra or {})}
     log = open(OUT / "svc.log", "a")
     PROCS["svc"] = subprocess.Popen(["node", "bin/lullo-services.js"], cwd=ROOT / "services", env=env, stdout=log, stderr=subprocess.STDOUT)
@@ -118,6 +119,7 @@ def start_turn(secrets_list):
 
 
 VAPID = {}
+FCM = {"account": ""}  # a throwaway Google service account, made for each run
 
 
 def start_stack():
@@ -130,6 +132,9 @@ def start_stack():
                        cwd=ROOT / "services", capture_output=True, text=True, check=True)
     k = json.loads(v.stdout)
     VAPID.update({"VAPID_PUBLIC_KEY": k["publicKey"], "VAPID_PRIVATE_KEY": k["privateKey"]})
+    v = subprocess.run(["node", "-e", "console.log(JSON.stringify({project_id:'lullo-test',client_email:'t@example.invalid',private_key_id:'k',private_key:"
+                        "require('crypto').generateKeyPairSync('rsa',{modulusLength:2048}).privateKey.export({type:'pkcs8',format:'pem'})}))"], capture_output=True, text=True, check=True)
+    FCM["account"] = v.stdout.strip()
     subprocess.run([sys.executable, "tools/build-site.py", str(SITE), "--env", "development", "--api", API,
                     "--signal", f"ws://127.0.0.1:{SVC_PORT}/signal/", "--ice", "--push", "--ntfy"], cwd=ROOT, check=True, capture_output=True)
     # the "old origin": today's GitHub Pages copy (no services), on another port = another origin
@@ -640,8 +645,67 @@ async def test_migrate(browser):
     await nc.close()
 
 
+async def test_native(browser):
+    """The native apps' core on Lullo's own services: signed signalling, relay credentials and native push. Needs
+    native/core/build/probe.cp (cd native && ./gradlew :core:probeClasspath); CI's native job runs it."""
+    print("\n== Native phone on the private stack ==")
+    from native import Phone, CP
+    if not CP.exists():
+        check("native: the core's test phone is built", False, "run: cd native && ./gradlew :core:probeClasspath")
+        return
+    c = await ctx(browser)
+    n = await c.new_page()
+    await start_nursery(n)
+    p = await Phone(infra=((SITE / "lullo-config.json").read_text(), BASE.rstrip("/"))).start()
+    await p.do("join", link=await invite_link(n))
+    if await wait_for(n, "!!document.querySelector('#pendL [data-acc]')", 20000):
+        await n.click("#pendL [data-acc]")
+    st = await p.until(lambda s: s["live"], 20)
+    check("native: pairs and sees live video through the private signalling server", st, await p.do("state"))
+    before = len(pushlog())
+    check("native: an unusable push token is refused", await p.do("push", type="fcm", token="short") is False)
+    check("native: its push token is registered with a signed request", await p.do("push", type="fcm", token="t0ken:" + "Ab9-" * 30))
+    check("native: the nursery received this phone's alert capability", await wait_for(n, "Object.values(__lullo.N.caps).some(c=>c.wp)", 6000))
+    await n.evaluate("__lullo.setSt('cry')")
+    got = []
+    for _ in range(40):
+        got = [x for x in pushlog()[before:] if x["ch"] == "fcm" and x["body"]["message"]["data"]["k"] == "cry"]
+        if got:
+            break
+        await asyncio.sleep(.25)
+    check("native: crying on the nursery reaches Google's push service as a high-priority message", got and got[0]["body"]["message"]["android"]["priority"] == "HIGH", pushlog()[before:])
+    if got:
+        d = got[0]["body"]["message"]["data"]
+        check("native: the message holds only the kind and random ids", sorted(d) == ["e", "k", "r", "x"], d)
+        st = await p.until(lambda s: s["nst"] and s["nst"]["wp"] == "accepted" and not s["nst"]["rcv"], 8)
+        check("native: accepted is not shown as received", st, (await p.do("state"))["nst"])
+        http("POST", API + "/v1/push/rcpt", {"r": d["r"]})
+    # removing the phone on the nursery revokes its alerts at the service
+    def stored():
+        f = OUT / "svc-data" / "subs.json"
+        return f.read_text() if f.exists() else ""
+    for _ in range(24):
+        if "t0ken" in stored():
+            break
+        await asyncio.sleep(.5)
+    check("native: (the service holds the token before removal)", "t0ken" in stored())
+    me = (await p.do("state"))["me"]
+    await n.evaluate("id=>__lullo.removeDev(id)", me)
+    ok = False
+    for _ in range(24):
+        ok = "t0ken" not in stored()
+        if ok:
+            break
+        await asyncio.sleep(.5)
+    check("native: removing the phone deletes its push token from the service", ok)
+    check("native: no public server was contacted", not PUBLIC_REQUESTS, PUBLIC_REQUESTS[:3])
+    check("native: no errors in the core", not [e for e in p.err if "PROBE ERROR" in e], p.err[:6])
+    await p.quit()
+    await c.close()
+
+
 GROUPS = {"signal": test_signal, "relay": test_relay, "outage": test_outage, "alerts": test_alerts,
-          "cameras": test_cameras, "migrate": test_migrate, "watch": test_watch}
+          "cameras": test_cameras, "migrate": test_migrate, "watch": test_watch, "native": test_native}
 
 
 async def main(sel):
@@ -668,7 +732,8 @@ async def main(sel):
 
 
 if __name__ == "__main__":
-    picked = [a for a in sys.argv[1:] if a in GROUPS] or list(GROUPS)
+    # "native" needs the Kotlin build, so it runs only when named
+    picked = [a for a in sys.argv[1:] if a in GROUPS] or [g for g in GROUPS if g != "native"]
     if EXTERNAL:
         picked = [g for g in picked if g in EXTERNAL_GROUPS]
     sys.exit(asyncio.run(main(picked)))
