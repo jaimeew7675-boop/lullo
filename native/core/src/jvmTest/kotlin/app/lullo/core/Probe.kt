@@ -152,6 +152,10 @@ class JvmHost(private val dir: File, private val main: ScheduledExecutorService)
 }
 
 /** A phone without a screen: one JSON command per line in, one JSON answer per line out. */
+/** For the endurance test: memory in use after a clean-up (MB), threads, and processor time so far (s). */
+private fun memory(): JsonObject { repeat(2) { System.gc() }; val r = Runtime.getRuntime(); val rss = java.io.File("/proc/self/statm").readText().split(" ")[1].toLong() * 4096
+    return obj("heap" to (r.totalMemory() - r.freeMemory()) / 1e6, "rss" to rss / 1e6, "threads" to Thread.activeCount(), "cpu" to java.lang.management.ManagementFactory.getPlatformMXBean(com.sun.management.OperatingSystemMXBean::class.java).processCpuTime / 1e9) }
+
 fun main(args: Array<String>) {
     if (args.last() == "nursery") return nursery(args)
     if (args.last() == "sound") return args.dropLast(1).forEach(::listen)
@@ -191,6 +195,7 @@ fun main(args: Array<String>) {
                 "alarms" -> alarms.toList().also { alarms.clear() }
                 "state" -> c.state.let { s -> obj("link" to s.link.name, "word" to s.word, "tone" to s.tone, "lost" to s.lost, "role" to s.role, "live" to s.live, "frozen" to s.frozen, "playing" to (host.playing != null), "me" to c.me, "warnings" to s.warnings, "level" to s.level, "msg" to s.message, "texts" to texts.toList(),
                     "fps" to s.net?.fps, "w" to s.net?.width, "kbps" to s.net?.kbps, "info" to s.info, "qi" to s.quality, "nst" to s.alertStatus, "talking" to s.talking, "events" to s.events.size) }
+                "mem" -> memory()
                 "quit" -> { answer(true); System.exit(0); true }
                 else -> "unknown"
             })
@@ -231,6 +236,7 @@ private fun nursery(args: Array<String>) {
                 "state" -> n.state.let { s -> obj("online" to s.online, "status" to s.status, "room" to s.room, "st" to s.quiet, "watching" to s.watching, "devices" to s.devices.map { (id, d) -> obj("id" to id, "name" to d.name, "role" to d.role) }, "asking" to s.asking.map { obj("rid" to it.rid, "name" to it.name, "role" to it.role, "print" to it.print) },
                     "play" to s.playing?.k, "by" to s.playing?.by, "vol" to s.volume, "timer" to s.timer, "auto" to s.auto, "sens" to s.sensitivity, "light" to s.light, "colour" to s.lightColour, "duty" to s.duty, "covered" to s.covered, "warning" to s.warning, "sound" to s.sound,
                     "babies" to s.babies.map { it.name }, "care" to s.careEntries, "level" to s.level, "notes" to n.notes.toList(), "hearing" to (host.hearing != null), "sending" to host.sending.values.map { (v, a) -> listOf(v, a) }, "limits" to host.limits.values.toList(), "flips" to host.flips, "synth" to !n.synth.silent) }
+                "mem" -> memory()
                 "quit" -> { answer(true); System.exit(0); true }
                 else -> "unknown"
             })

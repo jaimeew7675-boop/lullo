@@ -105,6 +105,11 @@ async def nursery(browser, errors):
     return n, await start_nursery(n)
 
 
+async def says(n, st):
+    """The phone's word is the nursery's real state. Chrome's test microphone beeps, and on a slow computer that can count as fussing."""
+    return st["word"] == {"quiet": "Quiet", "fuss": "Fussing", "cry": "Crying"}.get(await n.evaluate("__lullo.N.st"))
+
+
 def clean(p):
     return not [e for e in p.err if "PROBE ERROR" in e]
 
@@ -184,8 +189,7 @@ async def g_control(b):
     await p.until(lambda s: s["qi"] and s["qi"]["m"] == "audio", 6)
     await asyncio.sleep(8)
     st = await p.do("state")
-    ns = await n.evaluate("__lullo.N.st")  # sensitivity is at 80 here, so the test microphone's beeps may count as fussing
-    check("Audio only never reads as frozen video", not st["frozen"] and not st["warnings"] and st["word"] == {"quiet": "Quiet", "fuss": "Fussing", "cry": "Crying"}.get(ns), [st["frozen"], st["word"], st["warnings"], await n.evaluate("[__lullo.N.st,__lullo.N.sens]")])
+    check("Audio only never reads as frozen video", not st["frozen"] and not st["warnings"] and await says(n, st), [st["frozen"], st["word"], st["warnings"], await n.evaluate("[__lullo.N.st,__lullo.N.sens]")])
     await p.do("quality", m="auto")
     st = await p.until(lambda s: (s.get("fps") or 0) > 3 and s["live"], 20)
     check("video returns after Audio only", st, await p.do("state"))
@@ -319,7 +323,7 @@ async def g_attack(b):
     r = await n.evaluate("""()=>{const c=[...__lullo.N.parents.values()][0].conn;for(const m of [{t:'st',st:'<b>',since:1},{t:'lv',v:'x',c:1,s:1},{t:'info',x:1},{t:'__proto__'},{t:'st',st:'cry',since:1,extra:1},{t:'care',ep:'x'},[],null,5,'x',{t:'hello',events:'no'}])c.send(m);return 1}""")
     await asyncio.sleep(1.5)
     st = await p.do("state")
-    check("malformed messages change nothing", r and st["word"] == "Quiet" and st["link"] == "CONNECTED" and clean(p), p.err[:5])
+    check("malformed messages change nothing", r and await says(n, st) and st["link"] == "CONNECTED" and clean(p), [st["word"], st["warnings"], await n.evaluate("__lullo.N.st"), p.err[:5]])
     # someone else takes the nursery's address
     await n.goto("about:blank")
     await p.until(lambda s: s["lost"], 15)
@@ -513,13 +517,14 @@ async def g_ncare(b):
     await w.evaluate("__lullo.C.conn.send({t:'snd',k:'shush'})")
     await n.do("amp", v=.35)
     await n.until(lambda s: s["st"] == "cry", 12)
+    await asyncio.sleep(3)
     await n.do("amp", v=0)
     await n.until(lambda s: s["st"] == "quiet", 40)
     await w.evaluate("__lullo.C.conn.send({t:'stop'})")
     await asyncio.sleep(1)
     rows = await n.do("rows")
     ep = [x for x in rows if x["k"] == "epi"]
-    check("the crying episode is recorded with the sound that played", len(ep) == 1 and ep[0]["pk"] == "cry" and ep[0].get("sd") == ["shush"] and ep[0]["e"] > ep[0]["t"], ep)
+    check("the crying episode is recorded with the sound that played", len(ep) == 1 and ep[0]["pk"] == "cry" and ep[0].get("sd") == ["shush"] and 1500 < ep[0]["e"] - ep[0]["t"] < 12000, ep)
     check("and the soothing session with who started it", [x["s"] for x in rows if x["k"] == "sth"] == ["shush"], rows)
     r = await ask({"t": "cfb", "id": ep[0]["id"] if ep else rid(9), "o": ["held"]})
     check("feedback is kept on the episode", r.get("t") == "cok" and next(x for x in await n.do("rows") if x["k"] == "epi").get("o") == ["held"], r)
