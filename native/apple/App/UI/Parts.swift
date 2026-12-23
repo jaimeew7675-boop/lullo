@@ -2,8 +2,8 @@ import LulloCore
 import SwiftUI
 
 /// Colour roles (docs/DESIGN_SYSTEM.md). Screens use roles, never raw colours; "T" roles are for text and icons on surfaces.
-struct Roles { let bg, p1, p2, line, ink, mute, glow, onGlow, glowT, rose, onRose, roseT, deep, onDeep, deepT, warn, onWarn, warnT: Color; let dark: Bool
-    init(_ h: [UInt32], _ dark: Bool) { let c = h.map(Color.init(hex:)); bg = c[0]; p1 = c[1]; p2 = c[2]; line = c[3]; ink = c[4]; mute = c[5]; glow = c[6]; onGlow = c[7]; glowT = c[8]; rose = c[9]; onRose = c[10]; roseT = c[11]; deep = c[12]; onDeep = c[13]; deepT = c[14]; warn = c[15]; onWarn = c[16]; warnT = c[17]; self.dark = dark }
+struct Roles { let bg, p1, p2, line, ink, mute, glow, onGlow, glowT, rose, onRose, roseT, deep, onDeep, deepT, warn, onWarn, warnT: Color; let dark: Bool; let hex: [UInt32]
+    init(_ h: [UInt32], _ dark: Bool) { let c = h.map(Color.init(hex:)); bg = c[0]; p1 = c[1]; p2 = c[2]; line = c[3]; ink = c[4]; mute = c[5]; glow = c[6]; onGlow = c[7]; glowT = c[8]; rose = c[9]; onRose = c[10]; roseT = c[11]; deep = c[12]; onDeep = c[13]; deepT = c[14]; warn = c[15]; onWarn = c[16]; warnT = c[17]; self.dark = dark; hex = h }
     static let midnight = Roles([0x0f1724, 0x18233a, 0x22304d, 0x3a4d72, 0xeef3fb, 0xa9b8d1, 0x7cc4ff, 0x08182b, 0x7cc4ff, 0xff5d6c, 0x1f0509, 0xff7f8b, 0x5fd3b0, 0x0f1724, 0x6fdcbc, 0xffc266, 0x2a1a00, 0xffc670], true)
     static let daylight = Roles([0xeef2f8, 0xffffff, 0xe3eaf4, 0xc6d2e3, 0x0f1d36, 0x45556f, 0x0b67b3, 0xffffff, 0x0a5ea3, 0xd42638, 0xffffff, 0xb3172a, 0x1c9a79, 0x0f1724, 0x0a6b53, 0xc97f00, 0x2a1a00, 0x8a4f00], false)
     static let night = Roles([0x03060c, 0x0a1019, 0x111a29, 0x1f2c42, 0xc4cedd, 0x8b98ad, 0x5a9ad0, 0x020c18, 0x71ade0, 0xe0475a, 0x1a0407, 0xf07480, 0x4db394, 0x000000, 0x5cc3a3, 0xc99a4e, 0x140c00, 0xd8ab62], true)
@@ -81,6 +81,19 @@ struct Flow: Layout { var gap: CGFloat = 8
     private func rows(_ w: CGFloat, _ s: Subviews) -> [(CGPoint, CGSize)] { var o: [(CGPoint, CGSize)] = [], x: CGFloat = 0, y: CGFloat = 0, h: CGFloat = 0; for v in s { var z = v.sizeThatFits(.unspecified); if z.width > w { z = v.sizeThatFits(ProposedViewSize(width: w, height: nil)) }; if x > 0 && x + z.width > w + 0.5 { x = 0; y += h + gap; h = 0 }; o.append((CGPoint(x: x, y: y), z)); x += z.width + gap; h = max(h, z.height) }; return o }
     func sizeThatFits(proposal p: ProposedViewSize, subviews s: Subviews, cache: inout ()) -> CGSize { let r = rows(p.width ?? .infinity, s); return CGSize(width: p.width ?? r.map { $0.0.x + $0.1.width }.max() ?? 0, height: r.map { $0.0.y + $0.1.height }.max() ?? 0) }
     func placeSubviews(in b: CGRect, proposal p: ProposedViewSize, subviews s: Subviews, cache: inout ()) { for (v, r) in zip(s, rows(b.width, s)) { v.place(at: CGPoint(x: b.minX + r.0.x, y: b.minY + r.0.y), proposal: ProposedViewSize(r.1)) } } }
+
+/// One row where everything fits; otherwise the first child gets a row of its own and the rest follow below. The views stay the same ones either way, so a held button stays held.
+/// `lead`: the first child needs only this much room and takes all that is left, and the others go under it at full width.
+struct Fit: Layout { var gap: CGFloat = 6; var lead: CGFloat?
+    private func plan(_ w: CGFloat, _ s: Subviews) -> [(CGPoint, CGSize)] {
+        guard !s.isEmpty else { return [] }; var x = s.map { $0.sizeThatFits(.unspecified).width }; if let lead { x[0] = min(x[0], lead) }
+        func size(_ i: Int, _ w: CGFloat) -> CGSize { CGSize(width: w, height: s[i].sizeThatFits(ProposedViewSize(width: w, height: nil)).height) }
+        let need = x.reduce(0, +) + gap * CGFloat(s.count - 1); var o: [(CGPoint, CGSize)] = []
+        if need <= w + 0.5 { let more = w.isFinite ? max(0, w - need) : 0; if lead != nil { x[0] += more } else { x = x.map { $0 + more / CGFloat(s.count) } }
+            let z = x.indices.map { size($0, x[$0]) }, h = z.map(\.height).max()!; var at: CGFloat = 0; for v in z { o.append((CGPoint(x: at, y: (h - v.height) / 2), v)); at += v.width + gap }; return o }
+        var at: CGFloat = 0, y: CGFloat = 0, h: CGFloat = 0; for i in s.indices { let z = size(i, i == 0 || lead != nil ? w : min(w, x[i])); if at > 0 && at + z.width > w + 0.5 { at = 0; y += h + gap; h = 0 }; o.append((CGPoint(x: at, y: y), z)); at += z.width + gap; h = max(h, z.height) }; return o }
+    func sizeThatFits(proposal p: ProposedViewSize, subviews s: Subviews, cache: inout ()) -> CGSize { let r = plan(p.width ?? .infinity, s); return CGSize(width: r.map { $0.0.x + $0.1.width }.max() ?? 0, height: r.map { $0.0.y + $0.1.height }.max() ?? 0) }
+    func placeSubviews(in b: CGRect, proposal p: ProposedViewSize, subviews s: Subviews, cache: inout ()) { for (v, r) in zip(s, plan(b.width, s)) { v.place(at: CGPoint(x: b.minX + r.0.x, y: b.minY + r.0.y), proposal: ProposedViewSize(r.1)) } } }
 
 struct Panel<C: View>: View { var title: String?; var badge: String?; var tone: Color?; let content: C; @Environment(\.roles) private var r; @Environment(\.pad) private var pad
     init(_ title: String? = nil, badge: String? = nil, tone: Color? = nil, @ViewBuilder content: () -> C) { self.title = title; self.badge = badge; self.tone = tone; self.content = content() }

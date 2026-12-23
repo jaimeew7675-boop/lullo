@@ -30,6 +30,16 @@ final class MediaTests: XCTestCase {
         let r180 = try XCTUnwrap(p.convert(Pattern.frame(0, ._180))); XCTAssertEqual(at(r180, 99, 279), lamp); let r270 = try XCTUnwrap(p.convert(Pattern.frame(0, ._270))); XCTAssertEqual(at(r270, 80, 99), lamp) }
     func testMovementPicture() { let g = NurseryDevice.small(Pattern.frame(0)); XCTAssertEqual(g.count, 48 * 27); XCTAssertGreaterThan(g[6 * 48 + 40], g[48] + 100) }
     func testEveryIconDraws() { for (k, d) in paths { let b = Drawn.read(d).boundingRect; XCTAssertFalse(b.isEmpty && b.width + b.height == 0, k); XCTAssertTrue(CGRect(x: -0.5, y: -0.5, width: 25, height: 25).contains(b), "\(k) \(b)") } }
+    /// Every pair of text and ground the screens use, in the three themes and over the picture (WCAG 2: 4.5 to 1).
+    func testColoursAreReadable() {
+        func lum(_ h: UInt32) -> Double { func l(_ s: UInt32) -> Double { let v = Double(h >> s & 255) / 255; return v <= 0.03928 ? v / 12.92 : pow((v + 0.055) / 1.055, 2.4) }; return 0.2126 * l(16) + 0.7152 * l(8) + 0.0722 * l(0) }
+        func ratio(_ a: UInt32, _ b: UInt32) -> Double { let x = lum(a), y = lum(b); return (max(x, y) + 0.05) / (min(x, y) + 0.05) }
+        let n = ["bg", "p1", "p2", "line", "ink", "mute", "glow", "onGlow", "glowT", "rose", "onRose", "roseT", "deep", "onDeep", "deepT", "warn", "onWarn", "warnT"]
+        for (name, t) in [("dark", Roles.midnight), ("light", .daylight), ("night", .night)] { XCTAssertEqual(t.hex.count, n.count); func c(_ x: String) -> UInt32 { t.hex[n.firstIndex(of: x)!] }
+            for g in ["bg", "p1", "p2"] { for x in ["ink", "mute", "glowT", "roseT", "deepT", "warnT"] { XCTAssertGreaterThanOrEqual(ratio(c(x), c(g)), 4.5, "\(name): \(x) on \(g)") } }
+            for x in ["Glow", "Rose", "Deep", "Warn"] { XCTAssertGreaterThanOrEqual(ratio(c("on" + x), c(x.lowercased())), 4.5, "\(name): on\(x)") } }
+        // the words over the picture: 70% scrim on the brightest picture there can be
+        func mix(_ s: UInt32) -> UInt32 { UInt32((Double(s) * 0.7 + 255 * 0.3).rounded()) }; XCTAssertGreaterThanOrEqual(ratio(0xeef3fb, mix(8) << 16 | mix(13) << 8 | mix(24)), 4.5, "over a white picture") }
     func testPictureConversionSpeed() { let p = Picture(); p.look = Look3(bright: 150, contrast: 120, lift: 130); RunLoop.main.run(until: Date().addingTimeInterval(0.1)); let f = Pattern.frame(0, ._90); let t = Date(); for _ in 0..<60 { _ = p.convert(f) }; print("LULLO picture conversion, 640×360 turned and adjusted: \(String(format: "%.2f", Date().timeIntervalSince(t) / 60 * 1000)) ms a frame (debug build)") }
 }
 
