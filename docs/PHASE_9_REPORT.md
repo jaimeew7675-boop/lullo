@@ -2,9 +2,9 @@
 
 16 December 2026. Version `2026.12.16-5`, branch `phase-9-infrastructure`.
 
-- **Released:** no. It's a pull request. Nothing is deployed, no hosting changed, nothing bought or registered.
+- **Released:** the web app part, on 23 December 2026 (jaimeew7675-boop/lullo#12, `f9721d6`; details in `CHANGELOG.md`). **The services are not deployed**, no hosting changed, nothing bought or registered. The rest of this report is as written for the pull request.
 - **Verified on devices:** no. Device test 15 is NOT VERIFIED (`docs/MANUAL_DEVICE_TESTING.md`).
-- **Production** keeps serving `2026.12.16-4` from GitHub Pages, with the public PeerJS server and ntfy.sh.
+- **Production** serves `2026.12.16-5` from GitHub Pages, with the public PeerJS server and ntfy.sh.
 
 Lullo is not a medical device and does not monitor breathing. Nothing in this phase changes that, and no server receives video or sound.
 

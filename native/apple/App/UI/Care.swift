@@ -13,7 +13,7 @@ extension Lullo {
     func summary(_ w: Watcher) -> Summary { Summary(days: days, l: w.records, now: careNow(w)) }
     func told(_ r: Rec, _ now: Int64) -> Told { Tell(w: words).describe(r: r, now: now) }
 }
-extension Watcher { func last(_ k: String...) -> Rec? { _ = diary; return care.last(kinds: k) }; func put(_ f: [String: Any?]) -> Bool { act { _ in care.put(r: Rec.of(f)) } } }
+extension Watcher { func last(_ k: String...) -> Rec? { _ = diary; return care.last(kinds: k) }; func put(_ f: [String: Any?]) -> Bool { ask { _ in care.put(r: Rec.of(f)) } } }
 
 struct CareScreen: View { let w: Watcher; @Environment(Lullo.self) private var app; @Environment(Place.self) private var p; @Environment(\.roles) private var r; @State private var form: Open?
     var body: some View { let c = w.client.care
@@ -129,7 +129,7 @@ struct ContextCard: View { let w: Watcher; @Environment(Lullo.self) private var 
 private struct InsightsTab: View { let w: Watcher; @Environment(Lullo.self) private var app
     private func span(_ x: Double) -> String { Lists.shared.span(ms: x) }
     var body: some View { let m = app.summary(w), W = app.words, d = app.days, t0 = d.add(t: d.startOf(t: app.careNow(w)), n: 1), a = m.period(a: d.add(t: t0, n: -7), b: t0), b = m.period(a: d.add(t: t0, n: -14), b: d.add(t: t0, n: -7)); NapCard(w: w)
-        Panel("Nights", badge: "Estimated") { ForEach([("Bedtime", m.bedtime), ("Morning waking", m.waking)], id: \.0) { t, u in if let u { Line("clock", t, u.learning ? "Learning: \(u.n) of 4 nights recorded" : "Usually \(W.clock(minutes: u.lo)) to \(W.clock(minutes: u.hi)), from \(u.n) nights. Confidence: \(u.confidence)") } } }
+        Panel("Nights", badge: "Estimated") { ForEach([("Bedtime", m.bedtime), ("Morning waking", m.waking)], id: \.0) { t, u in Line("clock", t, u.learning ? "Learning: \(u.n) of 4 nights recorded" : "Usually \(W.clock(minutes: u.lo)) to \(W.clock(minutes: u.hi)), from \(u.n) nights. Confidence: \(u.confidence)") } }
         Panel("Sleep, last 7 days", badge: "Recorded") { if a.recorded == 0 { Txt("No sleep recorded in the last 7 days.", mute: true) } else { Line("bed", "\(span(a.total)) a day", "On \(a.recorded) of 7 days with sleep recorded" + (b.recorded > 0 ? ", week before \(span(b.total))" : "")); Line(nil, "Naps \(span(a.nap)), nights \(span(a.night))", "Average nap \(span(a.averageNap)); longest sleep \(span(Double(a.longest)))"); if let k = a.wakings { Line(nil, "Night wakings: \(Lists.shared.number(v: k.doubleValue, d: 1)) a night") } } }
         if app.prefs.sooth { let s = m.soothing(); Panel("Soothing sounds, 30 days", badge: "Detected") { if s.isEmpty { Txt("No sounds played in the last 30 days.", mute: true) }; ForEach(s, id: \.item.k) { x in Line("music", "\(x.item.name): \(size(Int(x.n), "time", "times"))", "about \(span(x.average)) each" + (x.settled.map { "; crying usually ended \(span($0.doubleValue)) after it started" } ?? "") + (x.helped > 0 ? "; you noted it helped \(x.helped) times" : "")) }; Txt("Crying may have stopped for other reasons. This is not causation.", mute: true, small: true) } } } }
 private struct Reports: View { let w: Watcher; @Environment(Lullo.self) private var app; @State private var back = 0

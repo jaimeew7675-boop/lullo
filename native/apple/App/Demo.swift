@@ -25,7 +25,7 @@ final class SoftKey: NSObject, DeviceKey { private let k = P256.Signing.PrivateK
 /// Started with `-lulloDemo watch` or `-lulloDemo start`; `-lulloCry 5` makes the room cry and `-lulloLost 5` turns the nursery off after so many seconds.
 final class Demo: Parts {
     let engine = Engine(); let files: Files; let site = ""; private let vault = Vault(key: SymmetricKey(size: .bits256)); private let root: URL; private var keys: [Int: SoftKey] = [:]
-    private(set) var nursery: Nursery?; private(set) var device: NurseryDevice?; private var beat: Timer?; private var n = 0; private var phase = 0.0; private let args = ProcessInfo.processInfo.arguments
+    private(set) var core: Nursery?; private(set) var device: NurseryDevice?; private var beat: Timer?; private var n = 0; private var phase = 0.0; private let args = ProcessInfo.processInfo.arguments
     /// Whether the made-up room is crying.
     var crying = false; private var logged = false; private weak var app: Lullo?
     static func parts() -> Demo? { ProcessInfo.processInfo.arguments.contains("-lulloDemo") ? try? Demo() : nil }
@@ -36,15 +36,15 @@ final class Demo: Parts {
     func erase() { try? FileManager.default.removeItem(at: root) }
     private func after(_ k: String) -> Double? { args.firstIndex(of: k).flatMap { $0 + 1 < args.count ? Double(args[$0 + 1]) : nil } }
     func ready(_ a: Lullo) { app = a; if args.contains("watch") { room(); a.join(invite("owner"), 1) } }
-    func invite(_ role: String) -> Invite { Invite.companion.parse(link: nursery!.invite(role: role).link)! }
+    func invite(_ role: String) -> Invite { Invite.companion.parse(link: core!.invite(role: role).link)! }
     /// Starts the made-up nursery. It accepts every phone that has an invitation.
     func room() {
-        let d = NurseryDevice(Files(try! Files.place(root.appendingPathComponent("room")), vault), engine, vault); device = d; let x = Nursery(host: d, key: SoftKey(), verifier: Checker(), changed: {}, version: Lullo.version, micRate: 48000); nursery = x; x.site = "https://lullo.invalid/"; d.core = x; d.nursery = x; d.begin(); x.start()
+        let d = NurseryDevice(Files(try! Files.place(root.appendingPathComponent("room")), vault), engine, vault); device = d; let x = Nursery(host: d, key: SoftKey(), verifier: Checker(), changed: {}, version: Lullo.version, micRate: 48000); core = x; x.site = "https://lullo.invalid/"; d.core = x; d.nursery = x; d.begin(); x.start()
         let t = Timer(timeInterval: 0.05, repeats: true) { [weak self] _ in self?.step() }; RunLoop.main.add(t, forMode: .common); beat = t
     }
-    func off() { nursery?.stop(); device?.end(); beat?.invalidate(); beat = nil; nursery = nil; device = nil }
+    func off() { core?.stop(); device?.end(); beat?.invalidate(); beat = nil; core = nil; device = nil }
     private func step() {
-        guard let x = nursery, let d = device else { return }; n += 1; if n % 2 == 0 { x.tick() }; for a in x.state.asking { x.accept(rid: a.rid) }
+        guard let x = core, let d = device else { return }; n += 1; if n % 2 == 0 { x.tick() }; for a in x.state.asking { x.accept(rid: a.rid) }
         d.pretend((0..<2400).map { _ in phase += 1 / 48000; return crying ? Float(0.3 * sin(2 * .pi * 450 * phase) + 0.2 * sin(2 * .pi * 900 * phase) + 0.1 * sin(2 * .pi * 1350 * phase)) : Float.random(in: -0.002...0.002) })
         guard let w = app?.watcher(), w.connected else { return }; if !logged && w.client.care.ready { logged = true; log(w); n = 0 }
         if logged, let s = after("-lulloCry"), Double(n) / 20 > s { crying = true }; if logged, let s = after("-lulloLost"), Double(n) / 20 > s { off() }

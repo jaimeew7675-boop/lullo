@@ -86,7 +86,9 @@ extension Rec {
     }
     private func refresh() { let c = client.care; let d = "\(c.version) \(c.waiting) \(c.conflicts.count) \(c.baby) \(c.babies.count) \(c.ready) \(client.role)"; if d != diary { diary = d; records = care.all() } }
     /// A change made on this phone, shown at once.
-    @discardableResult func act<T>(_ f: (Client) -> T) -> T { let r = f(client); changed(); return r }
+    func act(_ f: (Client) -> Void) { f(client); changed() }
+    /// The same, when the answer matters.
+    func ask<T>(_ f: (Client) -> T) -> T { let r = f(client); changed(); return r }
     func say(_ t: String) { note = (Clock.now(), t) }
     func alarm(kind: Alarm) { app.alerts.raise(self, kind) }
     func calm(kind: Alarm) { app.alerts.clear(self, kind) }

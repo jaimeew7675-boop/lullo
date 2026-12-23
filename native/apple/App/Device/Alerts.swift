@@ -64,7 +64,7 @@ final class Wrist: NSObject, WCSessionDelegate {
     func sessionDidDeactivate(_ s: WCSession) { s.activate() }
     func session(_ s: WCSession, didReceiveMessage m: [String: Any], replyHandler done: @escaping ([String: Any]) -> Void) {
         DispatchQueue.main.async { let a = self.app; let w = a.watchers.first { $0.watching }; let say: String
-            switch m["do"] as? String { case "shush": say = w == nil ? "Start watching on the iPhone first." : w!.act { $0.sound(kind: "sound", k: "shush") } ? "Shush is on its way." : "This phone can’t do that right now."; case "stop": say = w?.act { $0.stopSound() } == true ? "Stopping the sound." : "This phone can’t do that right now."; default: say = "" }
+            switch m["do"] as? String { case "shush": say = w == nil ? "Start watching on the iPhone first." : w!.ask { $0.sound(kind: "sound", k: "shush") } ? "Shush is on its way." : "This phone can’t do that right now."; case "stop": say = w?.ask { $0.stopSound() } == true ? "Stopping the sound." : "This phone can’t do that right now."; default: say = "" }
             var o: [String: Any] = ["say": say]; if let d = try? JSONEncoder().encode(a.shot()) { o["s"] = d }; done(o) }
     }
 }

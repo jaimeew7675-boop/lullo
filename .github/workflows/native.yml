@@ -30,6 +30,25 @@ jobs:
           set -o pipefail; cd native/apple
           xcodebuild build-for-testing -project Lullo.xcodeproj -scheme Lullo -destination 'generic/platform=iOS Simulator' -derivedDataPath build ARCHS=arm64 -IDEBuildingContinueBuildingAfterErrors=YES > "$RUNNER_TEMP/build.log" 2>&1 || { grep -E "error:|^e: |FAILED|fatal" "$RUNNER_TEMP/build.log" | sort -u | cut -c1-400 | head -250; tail -40 "$RUNNER_TEMP/build.log"; exit 1; }
           grep -E "warning:" "$RUNNER_TEMP/build.log" | grep -v "SourcePackages" | sort -u | head -40; tail -3 "$RUNNER_TEMP/build.log"
+      - name: Simulator tests (iPhone, then the screens on iPad)
+        run: |
+          cd native/apple; ok=0
+          pick() { xcrun simctl list devices available | grep -E "^ +$1 \\(" | tail -1 | grep -oE "[0-9A-F-]{36}"; }
+          run() { # name, device id, extra arguments
+            local n=$1 d=$2; shift 2; xcrun simctl boot "$d" 2>/dev/null; xcrun simctl bootstatus "$d" -b > /dev/null
+            for x in microphone camera photos-add; do xcrun simctl privacy "$d" grant $x app.lullo.monitor.test 2>/dev/null; done
+            xcodebuild test-without-building -project Lullo.xcodeproj -scheme Lullo -destination "id=$d" -derivedDataPath build -resultBundlePath "$RUNNER_TEMP/$n.xcresult" -parallel-testing-enabled NO "$@" > "$RUNNER_TEMP/$n.log" 2>&1 || ok=1
+            echo "== $n"; grep -E "Test Case .*(passed|failed)|error:|LULLO|Executed|TEST .*(FAILED|SUCCEEDED)|Fatal" "$RUNNER_TEMP/$n.log" | cut -c1-500 | uniq | tail -150
+            xcrun xcresulttool export attachments --path "$RUNNER_TEMP/$n.xcresult" --output-path "$RUNNER_TEMP/shots/$n" > /dev/null 2>&1 || true; xcrun simctl shutdown "$d" 2>/dev/null || true; }
+          run iphone "$(pick 'iPhone 17')"
+          run ipad "$(pick 'iPad Pro 13-inch \(M[0-9]+\)')" -only-testing:LulloUITests
+          exit $ok
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: apple-screens
+          path: ${{ runner.temp }}/shots
+          if-no-files-found: ignore
       - name: Swift-facing header of the shared core
         if: always()
         run: find native/core/build -name LulloCore.h | head -1 | xargs -r cat | grep -E "swift_name" | grep -vE "Kotlinx_|KotlinArray" | head -1500

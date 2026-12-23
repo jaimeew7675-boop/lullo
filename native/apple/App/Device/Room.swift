@@ -60,7 +60,7 @@ final class NurseryDevice: AppleHost, NurseryHost, RTCVideoCapturerDelegate {
     }
     static func small(_ f: RTCVideoFrame) -> Data {
         var g = Data(count: 48 * 27); let w = Int(f.buffer.width), h = Int(f.buffer.height)
-        func fill(_ y: UnsafePointer<UInt8>, _ stride: Int) { g.withUnsafeMutableBytes { o in for r in 0..<27 { for x in 0..<48 { let x0 = x * w / 48, x1 = max(x0 + 1, (x + 1) * w / 48), y0 = r * h / 27, y1 = max(y0 + 1, (r + 1) * h / 27); var s = 0, n = 0; for b in Swift.stride(from: y0, to: y1, by: 4) { for a in Swift.stride(from: x0, to: x1, by: 4) { s += Int(y[b * stride + a]); n += 1 } }; o[r * 48 + x] = UInt8(s / max(1, n)) } } } }
+        func fill(_ y: UnsafePointer<UInt8>, _ stride: Int) { g.withUnsafeMutableBytes { (o: UnsafeMutableRawBufferPointer) -> Void in for r in 0..<27 { for x in 0..<48 { let x0 = x * w / 48, x1 = max(x0 + 1, (x + 1) * w / 48), y0 = r * h / 27, y1 = max(y0 + 1, (r + 1) * h / 27); var s = 0, n = 0; for b in Swift.stride(from: y0, to: y1, by: 4) { for a in Swift.stride(from: x0, to: x1, by: 4) { s += Int(y[b * stride + a]); n += 1 } }; o[r * 48 + x] = UInt8(s / max(1, n)) } } } }
         if let b = (f.buffer as? RTCCVPixelBuffer)?.pixelBuffer, CVPixelBufferIsPlanar(b), CVPixelBufferGetWidth(b) == w, CVPixelBufferLockBaseAddress(b, .readOnly) == kCVReturnSuccess { if let p = CVPixelBufferGetBaseAddressOfPlane(b, 0) { fill(p.assumingMemoryBound(to: UInt8.self), CVPixelBufferGetBytesPerRowOfPlane(b, 0)) }; CVPixelBufferUnlockBaseAddress(b, .readOnly) }
         else { let i = f.buffer.toI420(); fill(i.dataY, Int(i.strideY)) }
         return g

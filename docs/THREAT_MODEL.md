@@ -395,6 +395,27 @@ Design: `docs/INFRASTRUCTURE_ARCHITECTURE.md`. Pairing, the handshake, permissio
 - **Fix:** generated keys are padded to 32 bytes, and a saved short key is accepted and padded (it is the same key). Unit test over 3,000 generated keys.
 - **Found** by running the unit tests repeatedly (1 failure in 8 runs). The same runs found a test-harness hang, also fixed.
 
+### F41. A message sent while a channel is closing logged a PeerJS error — Low (reliability), Confirmed in testing, Fixed in `2026.12.23-1` (not released)
+
+- PeerJS reported an error when Lullo sent something in the moment between a channel starting to close and its "close" event. Nothing was lost or leaked, but it filled the console and failed a test run now and then.
+- **Fix:** the send is dropped when the channel is no longer open (`guardConn`). **Test:** `tests/e2e.py health`.
+
+## Native apps (Phase 10, not released)
+
+The threats are the web app's, and the same shared rules answer them (`docs/NATIVE_ARCHITECTURE.md`). What is new:
+
+| # | Threat | Severity | Answer | Evidence |
+|---|---|---|---|---|
+| N1 | The app's copy of the security rules differs from the web's | High | One core for both apps, checked against the web app's own answers and against the real web app, including the attacker page | `VectorsTest`, `tests/native.py` (`attack`, `nattack`) |
+| N2 | Someone with the phone's files or a backup reads pairings or care history | Medium | Encrypted with a key held by the Keychain or Keystore; left out of backups; the device key can't be exported | `StorageTests` (iOS), `StorageTest`, `CareTest` (Android) |
+| N3 | A crafted link or QR code makes the app join someone else's nursery | Medium | Only Lullo invitation links are read, and the app asks before anything is sent | `PairingTest`, `testInvitationsFromLinks` |
+| N4 | Another app opens Lullo's internal parts | Medium | Services and providers are not exported; the widget only reads; invitation links go through N3 | Android manifest, lint |
+| N5 | Apple or Google learn about the family from alerts | Low | Alerts carry the kind, a fixed text and random ids only. Accepted and written in PRIVACY.md | `tests/infra.py native` |
+| N6 | A push token is used by someone else, or stays after removal | Low | Registered with a signed request; deleted when the phone is removed or turns alerts off | `tests/infra.py native`, `services/test/api.test.js` |
+| N7 | The lock screen shows private details | Low | Only the state word, camera name, time and last feed time; no baby names or entries. The widget and Live Activity are optional | Review |
+| N8 | The operating system stops the app and nobody notices | High (safety) | Widgets and the Live Activity say when they were true and go stale; Android posts "Monitoring stopped"; the nursery's own service can alert when it vanishes. **Remains a real limit on iPhone:** if iOS ends the app, nothing on that phone sounds unless push is set up | `docs/MANUAL_DEVICE_TESTING.md` test 17 |
+| N9 | A library contains tracking or a vulnerability | Medium | Few, pinned libraries; Firebase messaging only, with analytics and advertising id removed | manifest check, `docs/PHASE_10_TEST_RESULTS.md` |
+
 ### Intermittent PeerJS "SDP fingerprint" console error (Phase 8 CI) — not reproduced
 
 - Seen once on `main` CI after the Phase 8 merge; the re-run passed. A stress probe of 150 connect/disconnect cycles on this branch produced none. No change made; the CI log is kept as evidence, and the test still fails on any console error (not relaxed).
@@ -438,9 +459,10 @@ Design: `docs/INFRASTRUCTURE_ARCHITECTURE.md`. Pairing, the handshake, permissio
 | F27 First connection attempt could stall forever | Medium (reliability) | **Fixed** (RC) | `stall` |
 | F28 Data saver could freeze video in WebKit | Medium (reliability) | **Fixed** (RC); Safari on iPad not verified | `saver`, `compat` |
 | F36 ntfy.sh refuses alerts from web pages | High (alerting) | **Open on the live site**; fix built (Phase 9), not deployed | `curl`; `tests/infra.py alerts` |
-| F37 Reconnection attempts multiplied | Medium (reliability) | **Fixed** in `2026.12.16-5` (not released) | `tests/infra.py outage` |
+| F37 Reconnection attempts multiplied | Medium (reliability) | **Fixed** in `2026.12.16-5` (released 23 December 2026) | `tests/infra.py outage` |
 | F38 Lockout never engaged | Medium | **Fixed** (services) | `services/test/signal.test.js` |
 | F39 Subscriptions expired while in use | Low | **Fixed** (services) | `services/test/api.test.js` |
+| F41 Error when sending on a closing channel | Low (reliability) | **Fixed** in `2026.12.23-1` (not released) | `health` |
 | F40 VAPID keys sometimes generated too short | Low (availability) | **Fixed** (services) | `services/test/api.test.js` |
 
-Findings F24–F28 were fixed on the release candidate (`phase-4-rc`) and released in `2026.12.06-4` on 7 December 2026. Later findings F29 (Phase 5), F30 (Phase 6), F31 and F32 (Phase 7) are fixed, and the fixes are on the live site; see their sections above. The live site runs `2026.12.11-2` (released 11 December 2026). F15 and F22 are still open. None of this is verified on real devices (`docs/MANUAL_DEVICE_TESTING.md`).
+Findings F24–F28 were fixed on the release candidate (`phase-4-rc`) and released in `2026.12.06-4` on 7 December 2026. Later findings F29 (Phase 5), F30 (Phase 6), F31 and F32 (Phase 7) are fixed, and the fixes are on the live site; see their sections above. F35 (Phase 8) and F37 (Phase 9) are fixed and live too. The live site runs `2026.12.16-5` (released 23 December 2026). F15 and F22 are still open. None of this is verified on real devices (`docs/MANUAL_DEVICE_TESTING.md`).
