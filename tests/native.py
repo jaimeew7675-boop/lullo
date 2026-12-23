@@ -184,7 +184,8 @@ async def g_control(b):
     await p.until(lambda s: s["qi"] and s["qi"]["m"] == "audio", 6)
     await asyncio.sleep(8)
     st = await p.do("state")
-    check("Audio only never reads as frozen video", not st["frozen"] and st["word"] == "Quiet", st["warnings"])
+    ns = await n.evaluate("__lullo.N.st")  # sensitivity is at 80 here, so the test microphone's beeps may count as fussing
+    check("Audio only never reads as frozen video", not st["frozen"] and not st["warnings"] and st["word"] == {"quiet": "Quiet", "fuss": "Fussing", "cry": "Crying"}.get(ns), [st["frozen"], st["word"], st["warnings"], await n.evaluate("[__lullo.N.st,__lullo.N.sens]")])
     await p.do("quality", m="auto")
     st = await p.until(lambda s: (s.get("fps") or 0) > 3 and s["live"], 20)
     check("video returns after Audio only", st, await p.do("state"))

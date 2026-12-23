@@ -12,7 +12,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%2315111b'/%3E%3Cpath d='M40 12a22 22 0 1 0 14 34A18 18 0 0 1 40 12z' fill='%23ffb385'/%3E%3C/svg%3E">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-ebuOrZ4FvUvR6/o+So0DQygVEodelTABmRS8WGq3iEI='; style-src 'self' 'sha256-lFmEmDLiOJwnsua2XRKGIf8I5XyDohTPMl8g2Vjrywo='; font-src 'self'; frame-src 'self'; worker-src 'none'; manifest-src 'self'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self' https://0.peerjs.com wss://0.peerjs.com https://ntfy.sh http://127.0.0.1:* ws://127.0.0.1:* http://localhost:* ws://localhost:*; object-src 'none'; base-uri 'none'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-5nZ+hslcPBTwtJ3dQJm7KDpV2ccZN2/tCIWHUDwfTQ4='; style-src 'self' 'sha256-lFmEmDLiOJwnsua2XRKGIf8I5XyDohTPMl8g2Vjrywo='; font-src 'self'; frame-src 'self'; worker-src 'none'; manifest-src 'self'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self' https://0.peerjs.com wss://0.peerjs.com https://ntfy.sh http://127.0.0.1:* ws://127.0.0.1:* http://localhost:* ws://localhost:*; object-src 'none'; base-uri 'none'; form-action 'self'">
 <title>Lullo Baby Monitor</title>
 <meta name="description" content="A private baby monitor for the devices you already own: live video and sound, cry alerts, soothing sounds and a shared care log. No account, nothing recorded. Not a medical device.">
 <meta property="og:type" content="website">
@@ -1651,7 +1651,7 @@ function detStep(D,avg,vr,cry,stir){if(avg>cry&&vr>.45){D.hi++;D.mid++;D.low=0}e
  if(D.hi>=3)return 'cry';if(D.st==='cry'&&D.hi===0&&D.mid>=10)return 'fuss';if(D.mid>=3&&D.st==='quiet')return 'fuss';if(D.low>=20&&D.st!=='quiet')return 'quiet';return ''}
 const authed=()=>[...N.parents.values()].filter(p=>p.dev);
 /* PeerJS's JSON channel throws on some inputs (a bare null); drop those quietly instead */
-/* PeerJS also logs an error when something is sent in the moment its channel is already closing but "close" hasn't fired yet (F38):
+/* PeerJS also logs an error when something is sent in the moment its channel is already closing but "close" hasn't fired yet (F41):
    such a message can't arrive anyway, so it isn't handed over */
 function guardConn(conn){const h=conn._handleDataMessage,t=conn._trySend;if(typeof h==='function')conn._handleDataMessage=function(e){try{return h.call(this,e)}catch(x){}};
  if(typeof t==='function')conn._trySend=function(m){const d=this.dataChannel;return d&&(d.readyState==='closing'||d.readyState==='closed')?true:t.call(this,m)}}
