@@ -416,6 +416,8 @@ The threats are the web app's, and the same shared rules answer them (`docs/NATI
 | N8 | The operating system stops the app and nobody notices | High (safety) | Widgets and the Live Activity say when they were true and go stale; Android posts "Monitoring stopped"; the nursery's own service can alert when it vanishes. **Remains a real limit on iPhone:** if iOS ends the app, nothing on that phone sounds unless push is set up | `docs/MANUAL_DEVICE_TESTING.md` test 17 |
 | N9 | A library contains tracking or a vulnerability | Medium | Few, pinned libraries; Firebase messaging only, with analytics and advertising id removed | manifest check, `docs/PHASE_10_TEST_RESULTS.md` |
 
+An independent review of the native code found 14 problems (R10-1 to R10-14: 3 high, 5 medium, 6 low). All are fixed before any release: `docs/PHASE_10_REPORT.md`.
+
 ### Intermittent PeerJS "SDP fingerprint" console error (Phase 8 CI) — not reproduced
 
 - Seen once on `main` CI after the Phase 8 merge; the re-run passed. A stress probe of 150 connect/disconnect cycles on this branch produced none. No change made; the CI log is kept as evidence, and the test still fails on any console error (not relaxed).

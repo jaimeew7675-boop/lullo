@@ -4,7 +4,12 @@ Versions are the app's `VER` (date and a counter). Lullo is not a medical device
 
 ## Phase 10 Native applications: apps 10.0.0, web `2026.12.23-1` (pull request, not released)
 
-@@P10@@
+- **New: native apps for iPhone, iPad, Apple Watch and Android** (`native/`), not web wrappers. Each phone or tablet can be the parent's phone or the nursery, and works with web devices and existing babies, care history and backups. Nothing is signed or in a store.
+- **Android** keeps watching with the screen off. **iPhone** keeps playing the nursery's sound in the background, which keeps it connected. Lost-connection and crying alarms, picture-in-picture, widgets, diagnostics and permission help on both; Live Activity and a watch app for Apple.
+- **Push for closed apps** through Apple and Google, with receipts. It needs Lullo's own service and the owner's accounts, so it is off.
+- **Web app (every device):** one fix. Sending a message while a connection closes no longer logs an error (F41).
+- An independent review of the native code found 14 problems, 3 of them serious; all are fixed (`docs/PHASE_10_REPORT.md`).
+- Results: `docs/PHASE_10_TEST_RESULTS.md`. **Not verified on physical devices.** Store requirements: `docs/STORE_SUBMISSION.md`.
 
 ## 2026.12.16-5: Phase 9 Independent infrastructure
 
