@@ -1436,6 +1436,12 @@ async def test_health(browser):
     p = await pctx.new_page()
     await connect_phone(p, n)
     check("healthy nursery shows no warning", not await p.is_visible("#healthB") and await p.text_content("#linkT") == "Connected")
+    # F38: a message sent in the moment a phone's channel is already closing (close() was called, "close" hasn't fired)
+    errs = []
+    n.on("console", lambda m: errs.append(m.text) if m.type == "error" else None)
+    closing = await n.evaluate("(()=>{const c=window.__lullo.authed()[0].conn;c.dataChannel.close();const s=c.dataChannel.readyState;c.send({t:'mv',at:Date.now()});return s+' '+c.open})()")
+    back = await wait_for(p, "window.__lullo.C.lost", 20000) and await wait_for(p, "window.__lullo.C.auth&&!window.__lullo.C.lost&&!document.querySelector('#lostB').offsetParent&&document.querySelector('#linkT').textContent==='Connected'", 40000)
+    check("sending while a phone's channel is closing raises no error, and the phone notices the loss and comes back", closing == "closing true" and back and not errs, f"{closing}, back {back}, {errs}")
     # Connection details: values measured by the browser, no addresses
     await p.click("[data-tab=monitor]")
     await p.click("#diagD summary")
