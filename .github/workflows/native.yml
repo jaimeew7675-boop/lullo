@@ -23,7 +23,13 @@ jobs:
         run: |
           xcodebuild -version; sw_vers; ls /Applications | grep Xcode; xcrun simctl list runtimes; xcrun simctl list devicetypes | grep -E "iPhone 1[67]|iPad (Pro|Air)|Watch" | tail -20; which xcodegen || brew install xcodegen
           echo "JAVA_HOME=$JAVA_HOME_21_arm64" >> "$GITHUB_ENV"
-      - name: Shared core as an Apple framework
-        run: cd native && ./gradlew :core:linkDebugFrameworkIosSimulatorArm64 -PcoreOnly --console=plain
-      - name: Its Swift-facing header
-        run: grep -vE "^ *(__attribute__|\*|/\*)" native/core/build/bin/iosSimulatorArm64/debugFramework/LulloCore.framework/Headers/LulloCore.h | grep -vE "^$" | head -3500
+      - name: Xcode project
+        run: cd native/apple && xcodegen --quiet && xcodebuild -list -project Lullo.xcodeproj | head -30
+      - name: Build for the simulator
+        run: |
+          set -o pipefail; cd native/apple
+          xcodebuild build-for-testing -project Lullo.xcodeproj -scheme Lullo -destination 'generic/platform=iOS Simulator' -derivedDataPath build ARCHS=arm64 > "$RUNNER_TEMP/build.log" 2>&1 || { grep -E "error:|^e: |FAILED|fatal" "$RUNNER_TEMP/build.log" | sort -u | head -150; tail -40 "$RUNNER_TEMP/build.log"; exit 1; }
+          grep -E "warning:" "$RUNNER_TEMP/build.log" | grep -v "SourcePackages" | sort -u | head -40; tail -3 "$RUNNER_TEMP/build.log"
+      - name: Swift-facing header of the shared core
+        if: always()
+        run: find native/core/build -name LulloCore.h | head -1 | xargs -r cat | grep -E "swift_name" | grep -vE "Kotlinx_|KotlinArray" | head -1500

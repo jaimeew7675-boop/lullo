@@ -8,8 +8,6 @@ import kotlinx.cinterop.CPointer
 import kotlinx.cinterop.FloatVar
 import kotlinx.cinterop.memScoped
 import kotlinx.cinterop.usePinned
-import kotlinx.serialization.json.JsonElement
-import kotlinx.serialization.json.JsonObject
 import platform.Foundation.NSData
 import platform.Foundation.create
 import platform.posix.memcpy
@@ -22,13 +20,4 @@ object Apple {
     /** Renders [n] samples of [s] into memory the caller owns. */
     fun render(s: Synth, into: CPointer<FloatVar>, n: Int) { val b = FloatArray(n); s.render(b, n); b.usePinned { memcpy(into, it.addressOf(0), (n * 4).toULong()) } }
 
-    fun parse(text: String): JsonObject? = try { Wire.json.parseToJsonElement(text) as? JsonObject } catch (_: Exception) { null }
-    /** A JSON object from plain values; missing (null) values are left out. */
-    fun make(fields: Map<String, Any?>): JsonObject = obj(*fields.map { it.key to it.value }.toTypedArray())
-    /** [r] with some fields changed; the names in [without] are taken out. */
-    fun change(r: JsonObject, fields: Map<String, Any?>, without: List<String> = emptyList()): JsonObject = CareRules.with(JsonObject(r.filterKeys { it !in without }), *fields.map { it.key to it.value }.toTypedArray())
-    fun objects(l: List<JsonElement>): List<JsonObject> = l.filterIsInstance<JsonObject>()
-    fun strings(l: List<JsonElement>): List<String> = l.mapNotNull { (it as? kotlinx.serialization.json.JsonPrimitive)?.takeIf { x -> x.isString }?.content }
-    /** Who has read a handoff note. */
-    fun readers(r: JsonObject): List<String> = r.a("ak").mapNotNull { x -> ((x as? kotlinx.serialization.json.JsonArray)?.firstOrNull() as? kotlinx.serialization.json.JsonPrimitive)?.content }
 }
