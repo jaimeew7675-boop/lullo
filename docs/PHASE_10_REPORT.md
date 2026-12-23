@@ -3,7 +3,7 @@
 23 December 2026. Apps 10.0.0, web app `2026.12.23-1`, branch `claude/hopeful-fermat-mfir96`.
 
 - **Released:** no. This is a pull request. Nothing was signed, sent to a store or bought, and no developer account was used.
-- **Verified on devices:** no. The Android app ran in emulators and the shared core on a desktop. **The Apple apps have not finished building on CI yet** (`docs/PHASE_10_TEST_RESULTS.md`). No real phone, tablet or watch was involved. Device tests 16 to 19 are NOT VERIFIED (`docs/MANUAL_DEVICE_TESTING.md`).
+- **Verified on devices:** no. The Android app ran in emulators, the iPhone and iPad app in Apple's simulators, and the shared core on a desktop (`docs/PHASE_10_TEST_RESULTS.md`). The Watch app builds but no test has run it. No real phone, tablet or watch was involved. Device tests 16 to 19 are NOT VERIFIED (`docs/MANUAL_DEVICE_TESTING.md`).
 - **Production** keeps serving the web app `2026.12.16-5`. Merging this publishes the small web fix F41 and nothing else: the apps live in `native/` and are not served.
 
 Lullo is not a medical device. It does not monitor breathing, prevent SIDS or replace adult supervision, and no alert is guaranteed. The apps say so.
@@ -31,13 +31,13 @@ There are now real apps for iPhone, iPad, Apple Watch and Android, with no web v
 | Asked | State |
 |---|---|
 | Phase 9 completion checked first | Done: released 23 December 2026, record in `CHANGELOG.md`. Its services are still not deployed (owner decision), so F36 stays open on the live site |
-| Native iPhone, iPad and Android | Android: built, tested in emulators. Apple: written, build not finished |
+| Native iPhone, iPad and Android | Built. Android tested in emulators, iPhone and iPad in simulators |
 | Reliable locked-screen push | Built (APNs, FCM, receipts, retries), tested against stand-ins for Apple and Google. **Real delivery is untested: it needs the owner's accounts and the service** |
 | Background audio monitoring | Built, within what each system allows; limits are written down |
 | Reconnection and lost-connection alerts | Built and tested, also with the screen off and Android dozing |
 | Camera and microphone | Native on both |
 | Widgets | Home screen on both; lock screen, Live Activity and Dynamic Island on iPhone |
-| Apple Watch | Companion app |
+| Apple Watch | Companion app. Builds; **not tested** |
 | Picture-in-picture | Both |
 | Pairing and credential storage | Secure Enclave or Keychain, Android Keystore; storage encrypted |
 | Battery, memory, bandwidth | Picture rests 10 s after nobody sees it; figures in the test results. **Battery life is unmeasured: it needs real phones** |
@@ -63,6 +63,10 @@ A second reviewer read the native code without being told what I thought of it. 
 | R10-9 to 14 | Low | Soothing sound not restarting after an Android sound error; a "watching" notice when storage failed; missing notifications after a background start; an old picture called Live for a moment; a widget without a time; dead Android connections found late | Fixed | `anOldPictureIsNotCalledLive`; others read |
 
 "Read" means the fix was checked by reading and by the existing tests, not by reproducing the fault. Those need a real device.
+
+## Bugs found by looking at the screens
+
+Turning a phone on its side hid the live picture, very large text squeezed it away, the nursery's night controls were bright white in the light theme, and turning the device closed an open form and lost what was typed. The automatic tests had passed. All are fixed in both apps and tested (`docs/PHASE_10_TEST_RESULTS.md`).
 
 ## Known limits
 

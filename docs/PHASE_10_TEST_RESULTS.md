@@ -14,7 +14,9 @@ These are automated tests: a Linux machine (4 vCPU, 16 GB), GitHub's Linux machi
 | Native apps with Lullo's own services | `python3 tests/infra.py native` | **11/11** |
 | Android screens and rules | `./gradlew :android:testDebugUnitTest` | **34/34**; `lintDebug` passes |
 | Android in emulators, versions 10, 14 and 16 | `native/android/emulator-tests.sh <api>` | **8/8** on each |
-| iPhone and iPad simulators | `.github/workflows/native.yml` | **Not finished.** See below |
+| iPhone simulator | `.github/workflows/native.yml` | **19/19** unit tests, **8/8** screen tests (commit `0b916d6`) |
+| iPad simulator | the same | **8/8** screen tests |
+| Apple Watch | the same | **Builds. Not tested**: no automated test runs on the watch |
 | One hour of native monitoring | `python3 tests/native_endurance.py --minutes 60` | **5/5** over **60.5 minutes of real time** (`docs/evidence/phase-10/native-endurance-60min.txt`): 12 cries, controls and care entries all arrived; nothing alarmed, froze or dropped in 338 looks in between; the native phone was killed and restarted every 15 minutes. Nursery memory in use stayed at 5 MB of heap; the whole process moved between 159 and 226 MB and was level at 214 MB at the end. Native nursery, native phone and web phone on one Linux computer, not on phones |
 | Services unit tests | `cd services && npm test` | **33/33** |
 | Web app, every existing group | `python3 tests/e2e.py <group>` | all pass (below) |
@@ -54,7 +56,14 @@ App size: debug APK 84.8 MB, unsigned release APK 47.8 MB for all processor type
 
 ## iPhone and iPad simulators
 
-**Not finished.** The last completed build (`8cc7934`) stopped on 2 Swift type errors, fixed in `89ce332`. That fix is waiting for a free Mac at GitHub, so the Apple apps have not yet been shown to build, and none of their 26 simulator tests has run.
+A nursery and a phone in one app, over real WebRTC, with a drawn picture and made-up sound. The camera, the microphone, sound while locked, widgets and push can't be shown there.
+
+- **Pairing and media:** invitations from links, live picture and health, Audio only stops the video, viewer limits, a removed phone is cut off.
+- **Alarms:** crying raises the alarm and calms; losing the nursery raises the alarm.
+- **Data:** a care entry reaches the nursery's database; the device key stays the same and signs; files are encrypted, refuse changes and can be wiped; Forget deletes the phone's copy.
+- **Screens, on both:** start and join, watching and every section, a bottle entry (turning the device with the form half filled), crying, lost connection, the nursery's set-up and night screen, the largest text, and the device on its side. Apple's accessibility check runs 17 times across them.
+- **Colours:** every pair of text and ground reaches 4.5 to 1 in the three themes, and over a white picture.
+- Turning and adjusting one 640×360 picture takes 2 ms on that Mac. This says nothing about a phone.
 
 ## Web app regression (`2026.12.23-1`)
 
@@ -75,6 +84,8 @@ The tests passed while these were wrong; the screenshots showed them. Each is fi
 | Large text broke words apart in the iPad's side menu, cut "Hold to talk" and the section names | both | `testLargestText`, `largestText` |
 | Turning the phone, resizing the iPad window or changing the text size closed an open form and lost what was typed. Found because Apple's accessibility check changes the text size while it runs | both | `testCareEntry` turns the device with a half-filled form; `aFormSurvivesTurningThePhoneAndLargerText` fails without the fix |
 
+Screenshots, with a drawn room and made-up entries: [docs/screenshots/phase-10](screenshots/phase-10).
+
 ## Tests changed during this phase, and why
 
 | Test | What happened | Change |
@@ -82,6 +93,9 @@ The tests passed while these were wrong; the screenshots showed them. Each is fi
 | "Audio only never reads as frozen video", "malformed messages change nothing" (`tests/native.py`) | Each failed once in CI. They expected the word Quiet, but Chrome's test microphone beeps, and at that sensitivity the nursery itself said Fussing | They now require the phone's word to equal the nursery's real state, and no frozen or other warning |
 | "the crying episode is recorded" (`tests/native.py`) | Failed when the cry ended at the moment it was detected, so the episode had no length | The test cries 3 s longer and checks the length is right (1.5 to 12 s), which is stricter |
 | Every pairing group, once, locally | My own outage test had stopped the local pairing server | None: server restarted, all groups passed |
+| Every accessibility check on iPad | The check measured the wrong window, one without a size, and so set aside text that was on the screen. Those iPad passes proved nothing | It measures the app's real window and fails if that window has no size. All iPad results above are from after this |
+| Accessibility findings, both | Apple's check reported text that was half off the screen, and called "Live" hard to read when its measured contrast is 16 to 1 | A finding is set aside only for a reason that is written in the log and in the test: partly off the screen; measured at 4.5 or more; the five section names, which stop growing where they still fit; text behind an open form; or naming nothing on the page while the check enlarges the text. The last kind is covered by the largest-text test and by a test of every colour pair |
+| `testCareEntry` on iPhone | Once, Apple's check ran out of time and gave no answer | It runs again, at most three times, only when it gave no answer. The simulator build is now optimised, which made the picture work about 25 times lighter |
 
 CI also failed twice for reasons outside the code: a broken download from Maven Central, and no free Mac at GitHub. Both jobs were run again.
 
