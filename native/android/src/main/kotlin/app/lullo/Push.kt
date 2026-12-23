@@ -34,9 +34,9 @@ class PushService : FirebaseMessagingService() {
         val k = m.data["k"] ?: return; val title = Alerts.TITLE[k] ?: return
         val main = android.os.Handler(mainLooper); main.post {
             val app = LulloApp.now
-            // Lullo is running and connected: it raises crying and lost-connection alarms itself, sooner
-            val live = app?.watchers?.any { it.state.link == Link.CONNECTED } == true
-            if (live && (k == "cry" || k == "fuss" || k == "lost")) return@post
+            // Lullo is running and connected to every nursery: it raises crying and lost-connection alarms itself, sooner (it has none for fussing)
+            val live = app != null && app.watchers.isNotEmpty() && app.watchers.all { it.state.link == Link.CONNECTED }
+            if (live && (k == "cry" || k == "lost")) return@post
             if (!Permissions.notifications(this)) return@post
             Alerts.channels(this); Alerts.post(this, 50 + k.hashCode() % 40, Alerts.note(this, Alerts.SERVER, title, when (k) { "test" -> "Alerts reach this phone while Lullo is closed."; "lost" -> "The nursery has been silent for 3 minutes. Check on your baby."; "rem", "rtn" -> "Open Lullo to see it."; else -> "Open Lullo to watch and listen." }, 0).setCategory(androidx.core.app.NotificationCompat.CATEGORY_ALARM).setPriority(androidx.core.app.NotificationCompat.PRIORITY_MAX).setAutoCancel(true).build())
             val r = m.data["r"] ?: return@post; val x = m.data["x"] ?: return@post; val i = app?.infra ?: return@post

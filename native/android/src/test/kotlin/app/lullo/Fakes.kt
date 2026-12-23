@@ -34,7 +34,7 @@ open class FakeHost(private val air: Air, val name: String) : Host, Wired { over
     override fun rtcCandidate(pc: String, candidate: String, mid: String?, line: Int) {}
     override fun rtcSend(pc: String, data: ByteArray) { val o = pcs[pc]?.other ?: return; air.post { if (!air.down && o.id in o.host.pcs) o.host.core.onData(o.id, data) } }
     override fun rtcClose(pc: String) { val p = pcs.remove(pc) ?: return; val o = p.other ?: return; air.post { if (!air.down && o.id in o.host.pcs) o.host.core.onRtcClosed(o.id) } }
-    private var f = 0L; override fun rtcStats(pc: String, done: (RtcStats?) -> Unit) { f += 50; done(RtcStats(f, f, 0, f * 4, f * 5000, 23, false, 1280, 720, true)) }
+    private var f = 0L; private var v = 0L; var still = false; override fun rtcStats(pc: String, done: (RtcStats?) -> Unit) { f += 50; if (!still) v += 50; done(RtcStats(v, f, 0, f * 4, f * 5000, 23, false, 1280, 720, true)) }
     override fun play(pc: String?) { playing = pc }; override fun talk(pc: String, on: Boolean) { if (on) talking.add(pc) else talking.remove(pc) } }
 class FakeNursery(air: Air) : FakeHost(air, "nursery"), NurseryHost { var m = Media(1, 1, 2, true, 82, true); var video = false; var bitrate = -1; var hearing: String? = null
     override val db = object : CareDb { val r = LinkedHashMap<String, String>(); var m: String? = null; override fun meta() = m; override fun all() = r.values.toList(); override fun commit(put: Map<String, String>, delete: Collection<String>, meta: String, clear: Boolean): Boolean { if (clear) r.clear(); delete.forEach(r::remove); r.putAll(put); m = meta; return true } }

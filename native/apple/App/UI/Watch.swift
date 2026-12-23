@@ -54,6 +54,7 @@ struct Status: View { let w: Watcher; @Environment(Lullo.self) private var app; 
         VStack(alignment: .leading, spacing: 8) { Alarms(w: w)
             HStack { VStack(alignment: .leading, spacing: 2) { Word(w: w); Txt(s.lost ? "Last heard \(app.words.time(t: s.lastSeen))" : w.connected && s.since > 0 ? "since \(app.words.time(t: s.since))" : s.message, mute: true, small: true) }; Spacer(minLength: 8)
                 if w.connected && app.now - s.levelAt > 4000 { Txt("No sound data", mute: true, small: true) } else { Meter(levels: w.levels, cry: s.cry).frame(width: 150) } }
+            if app.interrupted { Banner("This device can’t play sound right now: a call or another app is using it. Lullo carries on afterwards.") }
             ForEach(s.warnings, id: \.self) { Banner($0, alarm: false) } } } }
 struct Alarms: View { let w: Watcher; var body: some View { if w.state.tone == "cry" { Banner("Crying in the nursery") } else if w.state.lost { Banner("Lost connection to the nursery. Check on your baby.") } } }
 private struct Word: View { let w: Watcher; @Environment(\.roles) private var r; var body: some View { Text(w.state.word).face(20, "Serif").ink(r.tone(w.state.tone)).fixedSize(horizontal: false, vertical: true).accessibilityAddTraits(.isHeader).accessibilityIdentifier("state").onChange(of: w.state.word) { _, t in tell(t) } } }

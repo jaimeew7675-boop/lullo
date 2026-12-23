@@ -135,6 +135,8 @@ final class Phone: Parts {
         infra = Infra.companion.parse(text: files.load("infra"), origin: origin, dev: false); alerts = Alerts(self); wrist = Wrist(self)
         for s in 1...Self.slots where files.load(s == 1 ? "pair" : "s\(s)-pair") != nil { if let w = try? Watcher(self, s) { watchers.append(w) } }; config()
     }
+    /// iOS stopped or gave back the sound.
+    private func sound(_ off: Bool) { interrupted = off; alerts.paused(off, nursery: nursery != nil); snapshot() }
     private var origin: String { guard let u = URL(string: parts.site), let s = u.scheme, let h = u.host else { return "" }; return "\(s)://\(h)" + (u.port.map { ":\($0)" } ?? "") }
     /// Where Lullo's servers are, from the same file the web app reads; the last answer is kept for a start without internet.
     private func config() {
@@ -145,6 +147,7 @@ final class Phone: Parts {
     /// Runs the watchdogs ten times a second while this device watches or is the nursery.
     private func pace() {
         let need = nursery != nil || watchers.contains { $0.watching }; UIApplication.shared.isIdleTimerDisabled = nursery != nil || need && prefs.awake
+        if need && parts.engine.sound.onInterruption == nil { parts.engine.sound.onInterruption = { [weak self] off in self?.sound(off) } }
         if need && timer == nil { let t = Timer(timeInterval: 0.1, repeats: true) { [weak self] _ in self?.tick() }; RunLoop.main.add(t, forMode: .common); timer = t } else if !need { timer?.invalidate(); timer = nil }
     }
     private func tick() {

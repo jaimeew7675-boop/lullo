@@ -36,7 +36,7 @@ class Engine(ctx: Context, voice: Boolean) {
 open class AndroidHost(private val ctx: Context, private val files: Files, private val engine: () -> Engine) : Host, Wired {
     companion object {
         private val http by lazy { OkHttpClient.Builder().connectTimeout(8, TimeUnit.SECONDS).readTimeout(8, TimeUnit.SECONDS).followRedirects(false).build() }
-        private val sockets by lazy { http.newBuilder().readTimeout(0, TimeUnit.SECONDS).build() }
+        private val sockets by lazy { http.newBuilder().readTimeout(0, TimeUnit.SECONDS).pingInterval(20, TimeUnit.SECONDS).build() } // a ping finds a socket whose other end is gone
         private val rnd = SecureRandom()
         private const val MAXBODY = 1_000_000L
     }

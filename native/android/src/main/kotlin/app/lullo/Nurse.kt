@@ -32,8 +32,8 @@ open class NurseryDevice(private val ctx: Context, files: Files, vault: Vault, p
 
     // ---- camera ----
     private fun startCamera() {
-        wantCam = allowed(Manifest.permission.CAMERA); if (!wantCam || camera != null) return
-        val e = Camera2Enumerator(ctx); names = try { e.deviceNames.toList().sortedBy { if (e.isBackFacing(it)) 0 else 1 } } catch (_: Exception) { emptyList() }; if (names.isEmpty()) { wantCam = false; return }
+        wantCam = allowed(Manifest.permission.CAMERA) && ctx.packageManager.hasSystemFeature(PackageManager.FEATURE_CAMERA_ANY); if (!wantCam || camera != null) return
+        val e = Camera2Enumerator(ctx); names = try { e.deviceNames.toList().sortedBy { if (e.isBackFacing(it)) 0 else 1 } } catch (_: Exception) { emptyList() }; if (names.isEmpty()) return // the camera service may be restarting: check() tries again, and phones are told the camera stopped
         cam = (load("n-cam")?.toIntOrNull() ?: 0).coerceIn(names.indices)
         val x = engine(); val s = x.factory.createVideoSource(false); val t = SurfaceTextureHelper.create("lullo-camera", x.egl.eglBaseContext)
         val c = e.createCapturer(names[cam], object : CameraVideoCapturer.CameraEventsHandler {
@@ -100,15 +100,20 @@ open class NurseryDevice(private val ctx: Context, files: Files, vault: Vault, p
 
 /** Plays a [Synth]: the nursery's soothing sounds, or a phone's chimes. */
 class Speaker(private val usage: Int = AudioAttributes.USAGE_MEDIA) {
-    @Volatile private var on = false; private var thread: Thread? = null
+    private class Run { @Volatile var on = true }
+    private var run: Run? = null
     fun start(s: Synth, seconds: Double = Double.POSITIVE_INFINITY) {
-        stop(); on = true
-        thread = Thread({
-            val size = maxOf(Player.getMinBufferSize(48000, AudioFormat.CHANNEL_OUT_MONO, AudioFormat.ENCODING_PCM_FLOAT), 4800 * 4)
-            val t = try { Player.Builder().setAudioAttributes(AudioAttributes.Builder().setUsage(usage).setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION).build()).setAudioFormat(AudioFormat.Builder().setSampleRate(48000).setEncoding(AudioFormat.ENCODING_PCM_FLOAT).setChannelMask(AudioFormat.CHANNEL_OUT_MONO).build()).setBufferSizeInBytes(size).build() } catch (_: Exception) { return@Thread }
-            val b = FloatArray(2400); var n = 0L
-            try { t.play(); while (on && n < seconds * 48000) { s.render(b); if (t.write(b, 0, b.size, Player.WRITE_BLOCKING) < 0) break; n += b.size }; if (on) t.stop() } catch (_: IllegalStateException) {} finally { t.release() }
+        stop(); val me = Run(); run = me
+        Thread({
+            val b = FloatArray(2400); var n = 0L; val end = seconds * 48000; var tries = 0
+            // Android's audio service can restart in the night: build the player again and carry on (a chime gives up after 3)
+            while (me.on && n < end && (end.isInfinite() || tries++ < 3)) {
+                val size = maxOf(Player.getMinBufferSize(48000, AudioFormat.CHANNEL_OUT_MONO, AudioFormat.ENCODING_PCM_FLOAT), 4800 * 4)
+                val t = try { Player.Builder().setAudioAttributes(AudioAttributes.Builder().setUsage(usage).setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION).build()).setAudioFormat(AudioFormat.Builder().setSampleRate(48000).setEncoding(AudioFormat.ENCODING_PCM_FLOAT).setChannelMask(AudioFormat.CHANNEL_OUT_MONO).build()).setBufferSizeInBytes(size).build() } catch (_: Exception) { null }
+                try { if (t != null) { t.play(); while (me.on && n < end) { s.render(b); if (t.write(b, 0, b.size, Player.WRITE_BLOCKING) < 0) break; n += b.size }; if (me.on) t.stop() } } catch (_: IllegalStateException) {} finally { t?.release() }
+                if (me.on && n < end) Thread.sleep(1000)
+            }
         }, "lullo-speaker").apply { priority = Thread.MAX_PRIORITY; isDaemon = true; start() }
     }
-    fun stop() { on = false; thread = null }
+    fun stop() { run?.on = false; run = null }
 }

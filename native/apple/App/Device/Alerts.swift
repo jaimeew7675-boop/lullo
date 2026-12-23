@@ -9,7 +9,7 @@ import WidgetKit
 /// Chimes and notifications. Lullo plays its own chime, which ignores the silent switch, as long as iOS keeps it running.
 final class Alerts: NSObject, UNUserNotificationCenterDelegate {
     static let title = ["cry": "Crying in the nursery", "fuss": "Fussing in the nursery", "lost": "Lullo can’t reach the nursery", "rem": "Care reminder", "rtn": "Routine reminder", "test": "Test alert from your nursery"]
-    var onScreen = true; private(set) var last: (Int, Alarm)?
+    var onScreen = UIApplication.shared.applicationState == .active; private(set) var last: (Int, Alarm)?
     private unowned let app: Lullo; private var center: UNUserNotificationCenter { .current() }
     /// nil until iOS has answered.
     private(set) var allowed: Bool?
@@ -32,10 +32,16 @@ final class Alerts: NSObject, UNUserNotificationCenterDelegate {
     }
     func clear(_ w: Watcher, _ k: Alarm) { center.removeDeliveredNotifications(withIdentifiers: [id(w.slot, k)]) }
     func clear(_ w: Watcher) { center.removeDeliveredNotifications(withIdentifiers: [Alarm.cry, .lost, .move, .join].map { id(w.slot, $0) }) }
+    /// iOS took the sound away (a call, another app). Off screen, iOS may stop Lullo now, so say it before that happens.
+    func paused(_ on: Bool, nursery: Bool) {
+        guard on else { center.removeDeliveredNotifications(withIdentifiers: ["lullo-paused"]); return }; if onScreen { return }
+        let c = UNMutableNotificationContent(); c.title = "Monitoring may have stopped"; c.body = nursery ? "Another app is using the sound, so this nursery can’t hear the room. Open Lullo here." : "A call or another app is using the sound. Open Lullo afterwards to carry on, and check on your baby."; c.interruptionLevel = .timeSensitive; c.sound = .default; c.threadIdentifier = "nursery"
+        center.add(UNNotificationRequest(identifier: "lullo-paused", content: c, trigger: nil))
+    }
     func tryIt() { app.engine?.sound.ring(.cry); AudioServicesPlayAlertSound(kSystemSoundID_Vibrate) }
     func userNotificationCenter(_ c: UNUserNotificationCenter, willPresent n: UNNotification, withCompletionHandler done: @escaping (UNNotificationPresentationOptions) -> Void) {
-        // Lullo is open and connected: it raises crying and lost-connection alarms itself, sooner
-        let k = n.request.content.userInfo["k"] as? String; done(k == nil || (["cry", "fuss", "lost"].contains(k!) && app.watchers.contains { $0.state.link == .connected }) ? [] : [.banner, .sound])
+        // Lullo is open and connected to every nursery: it raises crying and lost-connection alarms itself, sooner (it has none for fussing)
+        let k = n.request.content.userInfo["k"] as? String; done(k == nil || (["cry", "lost"].contains(k!) && !app.watchers.isEmpty && app.watchers.allSatisfy { $0.state.link == .connected }) ? [] : [.banner, .sound])
     }
     func userNotificationCenter(_ c: UNUserNotificationCenter, didReceive r: UNNotificationResponse, withCompletionHandler done: @escaping () -> Void) { if let s = r.notification.request.content.userInfo["slot"] as? Int, app.watcher(s) != nil { app.look(s) } else if app.nursery == nil && !app.watchers.isEmpty && !app.watchers.contains(where: { $0.watching }) { app.watch() }; done() }
 }

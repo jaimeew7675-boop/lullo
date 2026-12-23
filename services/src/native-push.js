@@ -32,31 +32,46 @@ export class Apns {
   session(base) {
     let s = this.sessions.get(base);
     if (s && !s.closed && !s.destroyed) return s;
-    s = http2.connect(base); s.unref();
+    s = http2.connect(base); s.usedAt = Date.now(); s.unref();
     const drop = () => { if (this.sessions.get(base) === s) this.sessions.delete(base); };
     s.on('error', drop); s.on('close', drop); s.on('goaway', () => { drop(); s.close(); });
     this.sessions.set(base, s); return s;
   }
 
-  // sub: { nk: 'apns' | 'apnsSandbox', tok }
-  send(sub, p, { ttl, prio, collapse }) {
+  // A firewall can drop an idle connection without telling either end. Ask before trusting one that has been quiet.
+  async ready(base) {
+    const s = this.sessions.get(base);
+    if (!s || s.closed || s.destroyed || Date.now() - (s.usedAt || 0) < 30000) return;
+    const ok = await new Promise(r => { const t = setTimeout(() => r(false), 1500); try { s.ping(e => { clearTimeout(t); r(!e); }); } catch (e) { clearTimeout(t); r(false); } });
+    if (!ok) this.forget(base, s);
+  }
+  forget(base, s) { if (this.sessions.get(base) === s) this.sessions.delete(base); s.destroy(); }
+
+  // sub: { nk: 'apns' | 'apnsSandbox', tok }. No answer at all: once more on a new connection (the collapse id keeps it one alert).
+  async send(sub, p, o) {
+    await this.ready(this.bases[sub.nk]);
+    const r = await this.post(sub, p, o);
+    return r.status === 0 ? this.post(sub, p, o) : r;
+  }
+
+  post(sub, p, { ttl, prio, collapse }) {
     const urgent = prio >= 5;
     const body = JSON.stringify({
       aps: { alert: { title: p.t, body: p.b }, sound: 'default', 'mutable-content': 1, 'thread-id': 'lullo-' + p.k, 'interruption-level': urgent ? 'time-sensitive' : 'active' },
       k: p.k, e: p.e, r: p.r, x: p.x,
     });
     return new Promise(resolve => {
-      let status = 0, text = '', done = false, rq;
+      let status = 0, text = '', done = false, rq, s;
       const end = o => { if (done) return; done = true; clearTimeout(t); resolve(o); };
-      const t = setTimeout(() => { try { rq?.close(http2.constants.NGHTTP2_CANCEL); } catch (e) { /* already gone */ } end({ status: 0, error: 'timeout' }); }, this.timeoutMs);
+      const t = setTimeout(() => { if (s) this.forget(this.bases[sub.nk], s); end({ status: 0, error: 'timeout' }); }, this.timeoutMs);
       try {
-        rq = this.session(this.bases[sub.nk]).request({
+        s = this.session(this.bases[sub.nk]); rq = s.request({
           ':method': 'POST', ':path': `/3/device/${sub.tok}`, authorization: `bearer ${this.auth()}`, 'apns-topic': this.topic, 'apns-push-type': 'alert',
           'apns-priority': prio >= 4 ? '10' : '5', 'apns-expiration': String(Math.floor(Date.now() / 1000) + ttl), 'apns-collapse-id': collapse,
           'content-type': 'application/json',
         });
       } catch (e) { return end({ status: 0, error: 'network' }); }
-      rq.on('response', h => { status = h[':status']; });
+      rq.on('response', h => { status = h[':status']; s.usedAt = Date.now(); });
       rq.setEncoding('utf8'); rq.on('data', d => { if (text.length < 2000) text += d; });
       rq.on('error', () => end({ status: 0, error: 'network' }));
       rq.on('close', () => {

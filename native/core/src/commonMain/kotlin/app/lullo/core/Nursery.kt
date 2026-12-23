@@ -242,9 +242,9 @@ class Nursery(private val host: NurseryHost, private val key: DeviceKey, private
     private fun forgetAlerts(id: String) { topics.remove(id); pushed.remove(id); if (duty == id) duty = null; caps.remove(id)?.let { c -> listOf(c.nt, c.wp).filter { it.isNotEmpty() }.forEach { svc.post("/v1/push/unsub", obj("cap" to it), null) { _, _ -> } } } }
     /** Forgets every phone and takes a new room code. */
     fun removeAll() { devices.keys.toList().forEach { forgetAlerts(it) }; devices.clear(); invites.clear(); testAt.clear(); saveDevs(); saveSet(); for (p in phones.values.toList()) { p.tell(obj("t" to "deny", "why" to "removed")); drop(p) }; room = newRoom(); connect(); changed() }
-    /** [role]: owner, parent, viewer, or temp (a parent for 12 hours). */
+    /** [role]: owner, parent, viewer, or temp (a parent for 12 hours). Anything else gets the least access. */
     fun invite(role: String): NewInvite {
-        val temp = role == "temp"; val i = Inv(Codec.code(26, host::random), Codec.code(10, host::random), if (role in Wire.ROLES) role else "parent", if (temp) TEMP else 0, now() + INVITE)
+        val temp = role == "temp"; val i = Inv(Codec.code(26, host::random), Codec.code(10, host::random), if (temp) "parent" else if (role in Wire.ROLES) role else "viewer", if (temp) TEMP else 0, now() + INVITE)
         invites.removeAll { it.used || it.exp <= now() }; while (invites.size > 4) invites.removeAt(0); invites.add(i); changed(); return shown(i)
     }
     private fun shown(i: Inv) = NewInvite("$site#r=$room&i=${i.token}&f=$me", room, i.short, i.role, i.hours, i.exp)

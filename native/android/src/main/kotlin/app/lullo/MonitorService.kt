@@ -26,7 +26,10 @@ class MonitorService : Service() {
             // Android doesn't let a camera or microphone start again from the background: ask the person instead
             Alerts.post(this, 2, Alerts.note(this, Alerts.LOST, "Monitoring stopped", "Android stopped Lullo. Tap to start monitoring again.", 0).setAutoCancel(true).build()); stopSelf(); return START_NOT_STICKY
         }
-        if (i == null && app != null) { if (nursery) { Alerts.post(this, 2, Alerts.note(this, Alerts.LOST, "Monitoring stopped", "Android stopped Lullo on this nursery device. Tap to start monitoring again.", 0).setAutoCancel(true).build()); stopSelf(); return START_NOT_STICKY } else app.watch() }
+        if (app == null) { // Lullo couldn't open its storage: nothing is being watched, so don't look as if it were
+            Alerts.post(this, 2, Alerts.note(this, Alerts.LOST, "Monitoring stopped", "Lullo couldn’t start. Tap to open it.", 0).setAutoCancel(true).build()); stopSelf(); return START_NOT_STICKY
+        }
+        if (i == null) { if (nursery) { Alerts.post(this, 2, Alerts.note(this, Alerts.LOST, "Monitoring stopped", "Android stopped Lullo on this nursery device. Tap to start monitoring again.", 0).setAutoCancel(true).build()); stopSelf(); return START_NOT_STICKY } else app.watch() }
         if (cpu == null) cpu = getSystemService(PowerManager::class.java).newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "lullo:monitor").apply { setReferenceCounted(false); @Suppress("WakelockTimeout") acquire() }
         if (wifi == null) wifi = applicationContext.getSystemService(WifiManager::class.java)?.createWifiLock(WifiManager.WIFI_MODE_FULL_LOW_LATENCY, "lullo:monitor")?.apply { setReferenceCounted(false); acquire() }
         return START_STICKY

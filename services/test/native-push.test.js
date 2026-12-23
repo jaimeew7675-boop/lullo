@@ -3,6 +3,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import http2 from 'node:http2';
 import { createServer } from 'node:http';
+import { createServer as createTcp, connect } from 'node:net';
 import { createHash, generateKeyPairSync, verify } from 'node:crypto';
 import { start, device, token, api } from './helpers.js';
 import { loadConfig, redacted } from '../src/config.js';
@@ -118,4 +119,27 @@ test('native push configuration: incomplete or unsafe settings refuse to start; 
   const good = { ...e, APNS_KEY_ID: 'ABCDE12345', APNS_TEAM_ID: 'TEAM123456', APNS_TOPIC: 'app.lullo' };
   const c = loadConfig(good); assert.ok(!JSON.stringify(redacted(c)).includes('PRIVATE KEY')); assert.equal(redacted(c).signal.key, 'lullo');
   assert.throws(() => loadConfig({ ...good, LULLO_ENV: 'production', PUBLIC_ORIGIN: 'https://a.example', APP_ORIGINS: 'https://b.example', APNS_BASE: 'http://x' }), /https/);
+});
+
+test('APNs: a connection that died silently is replaced, so the alert still arrives; a lost-nursery alert is tried again', async () => {
+  const f = await fakeApple();
+  // between Lullo and Apple: a relay that can stop passing data without closing, like a firewall that forgot the connection
+  const pairs = []; let opened = 0;
+  const relay = createTcp(c => { opened++; const u = connect(Number(new URL(f.url).port), '127.0.0.1'), p = { dead: false }; pairs.push(p); const pass = (a, b) => { a.on('data', d => { if (!p.dead) b.write(d); }); a.on('close', () => b.destroy()); a.on('error', () => {}); }; pass(c, u); pass(u, c); });
+  await new Promise(r => relay.listen(0, '127.0.0.1', r));
+  const { svc, base } = await start({ ...appleEnv({ url: `http://127.0.0.1:${relay.address().port}` }), PUSH_TIMEOUT_MS: '1000' });
+  const send = async (cap, e, k = 'cry') => (await api(base, '/v1/push/send', { body: { cap, k, e } })).json.r;
+  try {
+    const s = await sub(base, await device(), { apns: TOK }), cap = s.json.cap;
+    assert.equal(await send(cap, 'a'), 'accepted'); assert.equal(opened, 1);
+    pairs.forEach(p => p.dead = true);
+    assert.equal(await send(cap, 'b'), 'accepted', 'no answer: sent again on a new connection'); assert.equal(opened, 2); assert.equal(f.got.length, 2);
+    // quiet for a while and dead: found by a ping, before the alert is trusted to it
+    pairs.forEach(p => p.dead = true); for (const x of svc.push.apns.sessions.values()) x.usedAt -= 60000;
+    assert.equal(await send(cap, 'c'), 'accepted'); assert.equal(opened, 3);
+    // nobody but the server can repeat a "lost" alert, because the nursery is gone
+    await api(base, '/v1/push/watch', { body: { cap, s: 60 } }); const w = () => svc.push.watches.get(s.json.sid), due = () => { const x = w(); x.until = Date.now() - 1; svc.push.watches.set(s.json.sid, x); };
+    f.set(() => [503, 'ServiceUnavailable']); due(); await svc.push.sweep(); assert.equal(w().fired, false); f.set(() => [200]); const n = f.got.length; due(); await svc.push.sweep(); assert.equal(f.got.length, n + 1); assert.equal(f.got.at(-1).body.k, 'lost'); assert.equal(w().fired, true);
+    f.set(() => [503, 'ServiceUnavailable']); await api(base, '/v1/push/watch', { body: { cap, s: 60 } }); for (let i = 0; i < 6; i++) { due(); await svc.push.sweep(); } assert.equal(f.got.length, n + 4, 'three tries, then it stops');
+  } finally { await svc.close(); relay.close(); await f.close(); }
 });

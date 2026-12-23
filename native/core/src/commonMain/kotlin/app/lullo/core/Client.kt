@@ -51,7 +51,7 @@ class Client(private val host: Host, private val key: DeviceKey, private val ver
     var signalOverride: String? by svc::signalOverride
     var ownRelay: IceServer? by svc::ownRelay
     var name: String = "Phone"
-        set(v) { field = v.filter { it.code > 31 && it != '<' && it != '>' && it.code != 127 }.take(24).ifBlank { "Phone" }; if (auth) send(obj("t" to "name", "name" to field)) }
+        set(v) { field = plain(v).ifBlank { "Phone" }; if (auth) send(obj("t" to "name", "name" to field)) }
     var alertsOn = true
     var moveAlerts = true
     var qualityWanted = "auto"
@@ -80,7 +80,7 @@ class Client(private val host: Host, private val key: DeviceKey, private val ver
     private var level = 0.0; private var cryT = .6; private var fussT = .3; private var lvAt = 0L; private var devs: JsonObject? = null; private var invite: JsonObject? = null
     private var badBefore = false; private var pendSeen = 0
     // picture
-    private var frN = -1L; private var frAt = 0L; private var frozen = false; private var apN = -1L; private var apAt = 0L; private var mute = false; private var weak = 0; private var rvAt = 0L
+    private var frN = -1L; private var frAt = 0L; private var frozen = false; /** a frame arrived since the picture was last (re)started */ private var seen = false; private var apN = -1L; private var apAt = 0L; private var mute = false; private var weak = 0; private var rvAt = 0L
     private var net: Net? = null; private var prev: Pair<Long, RtcStats>? = null
     var talking = false; private set
     private var talkIdle = 0L
@@ -163,7 +163,7 @@ class Client(private val host: Host, private val key: DeviceKey, private val ver
         val id = p.s("connectionId"); val sdp = p.o("sdp")?.s("sdp") ?: return
         if (!auth || !Rx.conn.matches(id) || id.length > 64 || id in pcs) return
         watch?.let(::close)
-        val c = Pc(id, RtcKind.WATCH); c.remote = sdp; pcs[id] = c; watch = c; frN = -1; frAt = now(); apN = -1; apAt = now(); prev = null; net = null; frozen = false
+        val c = Pc(id, RtcKind.WATCH); c.remote = sdp; pcs[id] = c; watch = c; frN = -1; frAt = now(); apN = -1; apAt = now(); prev = null; net = null; frozen = false; seen = false
         host.play(null); host.rtcOpen(id, RtcKind.WATCH, "", svc.ice()); host.rtcRemote(id, "offer", sdp)
     }
 
@@ -190,6 +190,7 @@ class Client(private val host: Host, private val key: DeviceKey, private val ver
     }
 
     private fun close(c: Pc) {
+        if (c === talkPc && talking) { talk(false); if (auth) say("Talk stopped. Hold the button to try again.") } // while the line still exists, so its microphone and the hushed sound are let go
         if (c.closed) return; c.closed = true; pcs.remove(c.id); host.rtcClose(c.id)
         if (c === watch) { watch = null; host.play(null) }; if (c === talkPc) talkPc = null
     }
@@ -216,7 +217,7 @@ class Client(private val host: Host, private val key: DeviceKey, private val ver
     private fun flush() { refill(); while (paced.isNotEmpty() && tokens >= 1 && auth) { tokens -= 1; raw(paced.removeAt(0)) } }
     private fun raw(m: JsonObject): Boolean {
         val d = dc ?: return false; val t = m.s("t")
-        check(V.valid(m, Wire.TO_NURSERY[t] ?: return false)) { "not a valid message: $t" }
+        if (!V.valid(m, Wire.TO_NURSERY[t] ?: return false)) return false // never throw here: a crash would end monitoring
         val s = m.toString(); if (s.length > 1200) return false
         host.rtcSend(d.id, s.encodeToByteArray()); return true
     }
@@ -351,13 +352,14 @@ class Client(private val host: Host, private val key: DeviceKey, private val ver
     private fun offDuty(): Boolean { val d = info?.s("duty") ?: ""; return d.isNotEmpty() && d != me }
     private fun micOk() = hb == null || hb!!.i("mic") == 1
 
+    private fun pictureOff() = info?.get("video") == JsonPrimitive(false) || qualityWanted == "audio"
     private fun stats() {
         val w = watch?.takeIf { it.ok && auth } ?: return
         host.rtcStats(w.id) { s ->
             if (s == null || watch !== w) return@rtcStats
-            val t = now(); val off = info?.get("video") == JsonPrimitive(false) || qualityWanted == "audio"
+            val t = now(); val off = pictureOff()
             val was = frozen to mute
-            if (!off && s.framesDecoded >= 0) { if (s.framesDecoded != frN) { frN = s.framesDecoded; frAt = t; frozen = false } else if (t - frAt > 6000) frozen = true } else frozen = false
+            if (!off && s.framesDecoded >= 0) { if (s.framesDecoded != frN) { if (frN >= 0) seen = true; frN = s.framesDecoded; frAt = t; frozen = false } else if (t - frAt > 6000) frozen = true } else frozen = false
             val moving = s.audioPackets >= 0 && s.audioPackets != apN
             if (s.audioPackets >= 0) { if (moving) { apN = s.audioPackets; apAt = t; mute = false } else if (t - apAt > 6000) mute = true }
             if (frozen && qi != null && !off && hb?.i("cam") == 1 && moving && t - rvAt > 20000) { rvAt = t; send(obj("t" to "rv")) }
@@ -402,10 +404,10 @@ class Client(private val host: Host, private val key: DeviceKey, private val ver
     }
 
     val state: State get() { val (w, tone) = word(); return State(link, lost, role, room, st, since, last, w, tone, warnings(), if (auth && !lost && micOk() && now() - lvAt < 2500) level else 0.0, cryT, fussT, lvAt, info, hb, qi,
-        watch?.ok == true && !lost && !frozen && hb?.i("cam") != 2, frozen, talking, net, msg, events.toList(), moves.toList(), devs, invite, nst, sai, pacl) }
+        watch?.ok == true && !lost && !frozen && (seen || pictureOff()) && hb?.i("cam") != 2, frozen, talking, net, msg, events.toList(), moves.toList(), devs, invite, nst, sai, pacl) }
 
     // ---- controls ----
-    fun quality(m: String) { if (m !in Wire.QUALITY) return; qualityWanted = m; send(if (qi != null) obj("t" to "qm", "m" to m) else obj("t" to "q", "v" to if (m == "low") "low" else "high")); frozen = false; frAt = now(); listener.changed() }
+    fun quality(m: String) { if (m !in Wire.QUALITY) return; if (qualityWanted == "audio" && m != "audio") { seen = false; frN = -1 }; qualityWanted = m; send(if (qi != null) obj("t" to "qm", "m" to m) else obj("t" to "q", "v" to if (m == "low") "low" else "high")); frozen = false; frAt = now(); listener.changed() }
     fun sound(kind: String, k: String) = send(obj("t" to if (kind == "song") "song" else "snd", "k" to k))
     fun stopSound() = send(obj("t" to "stop"))
     fun volume(v: Int) = send(obj("t" to "vol", "v" to v.coerceIn(0, 100)))
@@ -425,7 +427,9 @@ class Client(private val host: Host, private val key: DeviceKey, private val ver
     fun analysis(a: String) = send(obj("t" to "sactl", "a" to a))
     fun retention(days: Int) = send(obj("t" to "cret", "d" to days))
     fun clearHistory() = send(obj("t" to "clearlog"))
-    fun baby(action: String, id: String? = null, name: String? = null) = send(obj("t" to "pedit", "a" to action, "id" to id, "n" to name))
+    /** A name as the nursery accepts it. */
+    private fun plain(v: String) = v.filter { it.code > 31 && it != '<' && it != '>' && it.code != 127 }.take(24)
+    fun baby(action: String, id: String? = null, name: String? = null) = send(obj("t" to "pedit", "a" to action, "id" to id, "n" to name?.let(::plain)))
     /** The babies a phone may see; null: every baby. */
     fun allow(device: String, babies: List<String>?) = send(JsonObject(mapOf("t" to el("pacc"), "id" to el(device), "pr" to el(babies))))
     fun dismissInvite() { invite = null }

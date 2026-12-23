@@ -18,6 +18,15 @@ final class Engine {
 final class Lines: NSObject, URLSessionWebSocketDelegate {
     static let shared = Lines()
     private lazy var session: URLSession = { let c = URLSessionConfiguration.ephemeral; c.httpCookieStorage = nil; c.urlCache = nil; c.httpShouldSetCookies = false; c.timeoutIntervalForRequest = 8; c.waitsForConnectivity = false; return URLSession(configuration: c, delegate: self, delegateQueue: .main) }()
+    /// Sockets are quiet for hours, and iOS ends one that hears nothing for the request timeout. Pings find a dead one instead.
+    private lazy var sockets: URLSession = { let c = URLSessionConfiguration.ephemeral; c.httpCookieStorage = nil; c.urlCache = nil; c.httpShouldSetCookies = false; c.timeoutIntervalForRequest = 7 * 86400; c.timeoutIntervalForResource = 7 * 86400; c.waitsForConnectivity = false; return URLSession(configuration: c, delegate: self, delegateQueue: .main) }()
+    private func beat(_ t: URLSessionWebSocketTask, _ answered: Bool = true) {
+        DispatchQueue.main.asyncAfter(deadline: .now() + 20) { [weak self, weak t] in
+            guard let self, let t, ends[t.taskIdentifier] != nil else { return }; if !answered { t.cancel(); end(t); return }
+            var ok = false; t.sendPing { e in DispatchQueue.main.async { ok = e == nil } }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 8) { [weak self, weak t] in if let self, let t { self.beat(t, ok) } }
+        }
+    }
     private var ends: [Int: () -> Void] = [:]
     func http(_ method: String, _ url: String, _ headers: [String: String], _ body: String?, _ done: @escaping (Int, String?) -> Void) {
         guard let u = URL(string: url) else { DispatchQueue.main.async { done(0, nil) }; return }
@@ -27,7 +36,7 @@ final class Lines: NSObject, URLSessionWebSocketDelegate {
     func socket(_ url: String, _ origin: String?, _ text: @escaping (String) -> Void, _ gone: @escaping () -> Void) -> URLSessionWebSocketTask? {
         guard let u = URL(string: url), u.scheme == "wss" || u.scheme == "ws" else { return nil }
         var r = URLRequest(url: u); if let origin { r.setValue(origin, forHTTPHeaderField: "Origin") }
-        let t = session.webSocketTask(with: r); t.maximumMessageSize = 200_000; ends[t.taskIdentifier] = gone; listen(t, text); t.resume(); return t
+        let t = sockets.webSocketTask(with: r); t.maximumMessageSize = 200_000; ends[t.taskIdentifier] = gone; listen(t, text); t.resume(); beat(t); return t
     }
     private func listen(_ t: URLSessionWebSocketTask, _ text: @escaping (String) -> Void) { t.receive { [weak self, weak t] r in DispatchQueue.main.async { guard let self, let t else { return }; switch r { case .success(let m): if case .string(let s) = m { text(s) }; self.listen(t, text); case .failure: self.end(t) } } } }
     private func end(_ t: URLSessionTask) { ends.removeValue(forKey: t.taskIdentifier)?() }
@@ -151,8 +160,9 @@ class AppleHost: NSObject, Host, Wired {
     func play(pc: String?) { if pc != playing { show(pc.flatMap { conns[$0] }, playing.flatMap { conns[$0] }) } }
     /// The microphone is opened only while Talk is held, and only on the verified talk line.
     func talk(pc: String, on: Bool) {
-        guard let s = conns[pc]?.audio else { return }
+        guard let s = conns[pc]?.audio else { if !on { quiet() }; return }
         if on { engine.sound.hushed = true; if engine.sound.use != .nursery { engine.sound.set(.talk) }; s.track = engine.factory.audioTrack(with: engine.factory.audioSource(with: plain), trackId: "talk") }
-        else { s.track = nil; engine.sound.hushed = false; if engine.sound.use == .talk { engine.sound.set(.listen) } }
+        else { s.track = nil; quiet() }
     }
+    private func quiet() { engine.sound.hushed = false; if engine.sound.use == .talk { engine.sound.set(.listen) } }
 }

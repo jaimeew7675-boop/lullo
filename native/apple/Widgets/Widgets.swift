@@ -21,7 +21,7 @@ struct Card: View { let e: Seen; @Environment(\.widgetFamily) private var f
     private var word: String { guard let s = e.s else { return "Not set up" }; return !s.on ? "Not watching" : s.word }
     var body: some View { let s = e.s, tone = e.old ? "" : s?.tone ?? ""
         switch f {
-        case .accessoryInline: Label(e.old && s?.on == true ? "\(word) earlier" : word, systemImage: sign(tone))
+        case .accessoryInline: Label { if let s, s.on { Text("\(word) at ") + Text(when(s.at), style: .time) } else { Text(word) } } icon: { Image(systemName: sign(tone)) }
         case .accessoryCircular: ZStack { AccessoryWidgetBackground(); VStack(spacing: 2) { Image(systemName: sign(tone)); if let s, s.on { Text(when(s.at), style: .time).font(.system(size: 10)).minimumScaleFactor(0.6) } } }.accessibilityLabel("Lullo: \(word)")
         case .accessoryRectangular: VStack(alignment: .leading) { Label(word, systemImage: sign(tone)).font(.headline).lineLimit(1).minimumScaleFactor(0.7); if let s, s.on { Text("as of ") + Text(when(s.at), style: .time) }; if let s, s.feed > 0 { Text("Fed ") + Text(when(s.feed), style: .time) } }.frame(maxWidth: .infinity, alignment: .leading)
         default: VStack(alignment: .leading, spacing: 4) { HStack { Text(s?.name ?? "Lullo").font(sans(13)).foregroundStyle(mute).lineLimit(1); Spacer(); Image(systemName: sign(tone)).foregroundStyle(colour(tone)) }; Spacer(minLength: 0); Text(word).font(serif(21)).foregroundStyle(e.old ? ink : colour(tone)).minimumScaleFactor(0.6)

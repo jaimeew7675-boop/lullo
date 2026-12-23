@@ -227,11 +227,14 @@ export class Push {
     for (const [k, x] of this.state) if (now - x.at > this.c.receiptMs) this.state.delete(k);
     for (const [sid, w] of this.watches.entries()) {
       if (w.fired || now < w.until) continue;
-      w.fired = true; this.watches.set(sid, w);
+      w.fired = true; w.tries = (w.tries || 0) + 1; this.watches.set(sid, w);
       const s = this.subs.get(sid);
       if (!s) { this.watches.del(sid); continue; }
       this.metrics.inc('push_watch_fired');
-      await this.deliver(sid, s, 'lost', 'w' + now.toString(36)).catch(() => {});
+      const out = await this.deliver(sid, s, 'lost', 'w' + now.toString(36)).catch(() => null);
+      // the nursery is gone, so only this server can try again: twice more, a little later
+      const again = this.watches.get(sid);
+      if ((!out || out[1]?.r === 'failed') && again && again.fired && w.tries < 3) this.watches.set(sid, { ...again, fired: false, until: Date.now() + 15000 });
     }
     if (now % 3600000 < 5000) for (const [sid, s] of this.subs.entries()) if (now > s.exp) { this.subs.del(sid); this.watches.del(sid); }
   }
