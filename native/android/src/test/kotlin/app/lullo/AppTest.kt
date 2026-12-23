@@ -83,6 +83,13 @@ class PairingTest : AppCase() {
 }
 
 class CareTest : AppCase() {
+    /** Turning the phone, a resized window or larger text while a form is open must not close it or lose what was typed. */
+    @Test fun aFormSurvivesTurningThePhoneAndLargerText() { val r = pair(); tap("Care"); tap("Bottle"); ui.onAllNodes(hasSetTextAction()).onFirst().performTextInput("95")
+        fun now(change: android.content.res.Configuration.() -> Unit) { ui.runOnUiThread { val a = ui.activity; a.window.decorView.dispatchConfigurationChanged(android.content.res.Configuration(a.resources.configuration).apply(change)) }; run(1000); must("Add: Bottle"); ui.onNode(hasSetTextAction() and hasText("95")).assertExists() }
+        now { screenWidthDp = 740; screenHeightDp = 360; orientation = android.content.res.Configuration.ORIENTATION_LANDSCAPE }; now { }; now { fontScale = 2f }; now { }
+        tap("Save"); run(1500); assertTrue(r.host.db.all().joinToString().contains("\"ml\":95")) }
+    /** The system must not restart the screen for these either. */
+    @Test fun theScreenHandlesTheseChangesItself() { val f = app.ctx.packageManager.getActivityInfo(ui.activity.componentName, 0).configChanges; for (c in listOf(android.content.pm.ActivityInfo.CONFIG_ORIENTATION, android.content.pm.ActivityInfo.CONFIG_SCREEN_SIZE, android.content.pm.ActivityInfo.CONFIG_FONT_SCALE, android.content.pm.ActivityInfo.CONFIG_UI_MODE)) assertTrue("$c", f and c != 0) }
     @Test fun careIsSharedWithTheNursery() { val r = pair(); tap("Care"); accessible("care"); tap("Wet"); run(1500); tap("Bottle"); must("Add: Bottle"); accessible("bottle form"); shot("care-form"); ui.onAllNodes(hasSetTextAction()).onFirst().performTextInput("90"); tap("Save"); run(1500); val l = r.host.db.all().joinToString(); assertTrue(l, l.contains("\"diaper\"") && l.contains("\"ty\":\"wet\"") && l.contains("\"ml\":90")); must("90 ml"); shot("care")
         tap("Asleep"); run(3000); must("Woke up"); shot("care-timer"); tap("Woke up"); run(1500); assertFalse(app.watcher()!!.client.care.all().any { CareRules.running(it) }) }
     @Test fun everyCareTabOpens() { pair(); val w = app.watcher()!!; ui.runOnUiThread { w.act { care.put(obj("id" to "", "k" to "milk", "t" to care.now(), "ml" to 120, "st" to "fridge")) }; w.act { care.put(obj("id" to "", "k" to "hand", "t" to care.now(), "n" to "Nap at 2")) }; w.act { care.put(obj("id" to "", "k" to "growth", "t" to care.now(), "wg" to 4200)) } }; run(3000); tap("Care")

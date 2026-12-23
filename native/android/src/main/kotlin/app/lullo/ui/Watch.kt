@@ -32,7 +32,7 @@ import app.lullo.*
 import app.lullo.core.*
 
 /** The screens' own place in the app; moving around never touches the connection. */
-class Place(start: String) { var sec by mutableStateOf(start); var care by mutableStateOf("today"); var full by mutableStateOf(false); var stand by mutableStateOf(false); val zoom = Zoom() }
+class Place(start: String) { var sec by mutableStateOf(start); var care by mutableStateOf("today"); var full by mutableStateOf(false); var stand by mutableStateOf(false); var pic by mutableStateOf(false); val zoom = Zoom() }
 class Zoom { var by by mutableFloatStateOf(1f); var at by mutableStateOf(Offset.Zero); fun set(s: Float, o: Offset, w: Float, h: Float) { by = s.coerceIn(1f, 4f); val mx = w * (by - 1) / 2; val my = h * (by - 1) / 2; at = Offset(o.x.coerceIn(-mx, mx), o.y.coerceIn(-my, my)) } }
 val LocalPlace = staticCompositionLocalOf { Place("home") }
 private val SECTIONS = listOf(Triple("home", "Home", "home"), Triple("monitor", "Monitor", "video"), Triple("soothe", "Soothe", "music"), Triple("care", "Care", "heart"), Triple("settings", "Settings", "sliders"))
@@ -42,19 +42,22 @@ private val SECTIONS = listOf(Triple("home", "Home", "home"), Triple("monitor", 
         if (place.stand) return@CompositionLocalProvider CompositionLocalProvider(LocalRoles provides Midnight) { Nightstand(w) { place.stand = false } }
         if (place.full) { DisposableEffect(Unit) { hands.full(true); onDispose { hands.full(false) } }; BackHandler { place.full = false }; return@CompositionLocalProvider FullPicture(w, talk) { place.full = false } }
         BackHandler(place.sec != "home") { place.sec = "home" }
+        // one page that moves between the layouts: turning the phone, resizing the window or larger text must never close a form or lose what was typed
+        val page = remember(w) { movableContentOf { Section(w) } }
         BoxWithConstraints(Modifier.fillMaxSize().background(roles.bg).safeDrawingPadding()) { val low = LocalConfiguration.current.screenHeightDp < 480; val big = LocalDensity.current.fontScale >= 1.6f; val wide = !low && maxWidth >= (if (big) 1000.dp else 840.dp); val tall = maxHeight; val video = place.sec == "home" || place.sec == "monitor"
-            if (wide) Row(Modifier.fillMaxSize()) { Rail(w); Column(Modifier.weight(1.2f).verticalScroll(rememberScrollState()).padding(16.dp), Arrangement.spacedBy(12.dp)) { Stage(w, talk); Status(w); Tools(w, talk) }; Box(Modifier.weight(1f)) { Section(w) } }
+            if (wide) Row(Modifier.fillMaxSize()) { Rail(w); Column(Modifier.weight(1.2f).verticalScroll(rememberScrollState()).padding(16.dp), Arrangement.spacedBy(12.dp)) { Stage(w, talk); Status(w); Tools(w, talk) }; Box(Modifier.weight(1f)) { page() } }
             // a phone on its side: the picture stays beside the page
-            else if (low) Row(Modifier.fillMaxSize()) { Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(12.dp), Arrangement.spacedBy(8.dp)) { Stage(w, talk); Status(w); Tools(w, talk) }; Column(Modifier.weight(1f)) { Box(Modifier.weight(1f)) { Section(w) }; Tabs() } }
+            else if (low) Row(Modifier.fillMaxSize()) { Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(12.dp), Arrangement.spacedBy(8.dp)) { Stage(w, talk); Status(w); Tools(w, talk) }; Column(Modifier.weight(1f)) { Box(Modifier.weight(1f)) { page() }; Tabs() } }
             else Column(Modifier.fillMaxSize()) {
                 Column(Modifier.weight(1f)) {
                     // very large text: the picture and alarms stay, the rest scrolls with the page, so nothing is squeezed away
-                    if (video && big) { Column(Modifier.padding(12.dp, 8.dp), Arrangement.spacedBy(8.dp)) { Alarms(w); Stage(w, talk, Modifier.heightIn(max = tall * .36f)) }; Box(Modifier.weight(1f)) { CompositionLocalProvider(LocalLead provides { Status(w, false); Tools(w, talk) }) { Section(w) } } }
-                    else if (video) { Column(Modifier.padding(12.dp, 8.dp), Arrangement.spacedBy(8.dp)) { Stage(w, talk, Modifier.heightIn(max = tall * .36f)); Status(w); Tools(w, talk) }; Box(Modifier.weight(1f)) { Section(w) } }
-                    else { Bar(w, talk); Box(Modifier.weight(1f)) { Section(w) } } }
+                    if (video && big) { Column(Modifier.padding(12.dp, 8.dp), Arrangement.spacedBy(8.dp)) { Alarms(w); Stage(w, talk, Modifier.heightIn(max = tall * .36f)) }; Box(Modifier.weight(1f)) { CompositionLocalProvider(LocalLead provides { Status(w, false); Tools(w, talk) }) { page() } } }
+                    else if (video) { Column(Modifier.padding(12.dp, 8.dp), Arrangement.spacedBy(8.dp)) { Stage(w, talk, Modifier.heightIn(max = tall * .36f)); Status(w); Tools(w, talk) }; Box(Modifier.weight(1f)) { page() } }
+                    else { Bar(w, talk); Box(Modifier.weight(1f)) { page() } } }
                 Tabs() }
         }
         Snack(w)
+        if (place.pic) Sheet("Picture", { place.pic = false }) { PictureSettings(w, place.zoom); Btn("Float over other apps", Modifier.fillMaxWidth(), "layout") { place.pic = false; hands.pip() } }
     }
 }
 @Composable private fun Snack(w: Watcher) { val app = LocalApp.current; val n = w.note ?: return; if (app.now - n.first > 5000) return
@@ -106,14 +109,13 @@ class Talk(val on: () -> Unit, val off: () -> Unit, val picture: PictureState)
     Column(m.heightIn(min = 56.dp).clip(RoundedCornerShape(14.dp)).background(if (on) r.rose else r.glow).pointerInput(w) { detectTapGestures(onPress = { talk.on(); tryAwaitRelease(); talk.off() }) }
         .clearAndSetSemantics { contentDescription = "Talk"; role = Role.Button; stateDescription = if (on) "Talking" else "Off"; onClick("Start or stop talking") { if (w.client.talking) talk.off() else talk.on(); true } }.padding(8.dp), Arrangement.Center, Alignment.CenterHorizontally) { val c = if (on) r.onRose else r.onGlow; Ic("mic", c); Text(if (on) "Talking" else "Hold to talk", Modifier.padding(top = 3.dp), c, style = MaterialTheme.typography.labelSmall, maxLines = 1) } }
 @OptIn(ExperimentalLayoutApi::class)
-@Composable private fun Tools(w: Watcher, talk: Talk) { val place = LocalPlace.current; val hands = LocalHands.current; val ctx = LocalContext.current; var pic by remember { mutableStateOf(false) }
+@Composable private fun Tools(w: Watcher, talk: Talk) { val place = LocalPlace.current; val hands = LocalHands.current; val ctx = LocalContext.current
     val roomy = androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp / androidx.compose.ui.platform.LocalDensity.current.fontScale >= 340
     if (!roomy) TalkBtn(w, talk, Modifier.fillMaxWidth())
     val buttons: @Composable (Modifier) -> Unit = { m -> IconBtn(if (w.listening) "ear" else "mute", if (w.listening) "Sound" else "Muted", m, w.listening) { w.listen(!w.listening) }
         IconBtn("snap", "Photo", m) { if (!w.state.live) w.note = Clock.now() to "There is no live picture to save." else talk.picture.photo { b -> val t = Clock.now(); w.note = t to if (b != null && savePhoto(ctx, b, t)) "Saved in Pictures, Lullo. If your gallery backs up photos, this one is backed up too." else "The photo couldn’t be saved." } }
-        IconBtn("sun", "Picture", m) { pic = true }; IconBtn("full", "Full", m) { place.full = true } }
-    if (roomy) Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(6.dp)) { TalkBtn(w, talk, Modifier.weight(1.6f)); buttons(Modifier.weight(1f)) } else FlowRow(Modifier.fillMaxWidth(), Arrangement.spacedBy(6.dp), Arrangement.spacedBy(6.dp)) { buttons(Modifier.widthIn(min = 72.dp)) }
-    if (pic) Sheet("Picture", { pic = false }) { PictureSettings(w, place.zoom); Btn("Float over other apps", Modifier.fillMaxWidth(), "layout") { pic = false; hands.pip() } } }
+        IconBtn("sun", "Picture", m) { place.pic = true }; IconBtn("full", "Full", m) { place.full = true } }
+    if (roomy) Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(6.dp)) { TalkBtn(w, talk, Modifier.weight(1.6f)); buttons(Modifier.weight(1f)) } else FlowRow(Modifier.fillMaxWidth(), Arrangement.spacedBy(6.dp), Arrangement.spacedBy(6.dp)) { buttons(Modifier.widthIn(min = 72.dp)) } }
 @Composable private fun PictureSettings(w: Watcher, z: Zoom) { val app = LocalApp.current; val s = w.state; val k = w.slot
     Txt("Zoom ${"%.1f".format(z.by)}×", bold = true); Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) { Btn("Closer", icon = "plus") { z.set(z.by + .5f, z.at, 1000f, 560f) }; Btn("Wider") { z.set(z.by - .5f, z.at, 1000f, 560f) }; Btn("Whole room") { z.set(1f, Offset.Zero, 1f, 1f) } }
     if (z.by > 1f) Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) { for ((t, x, y) in listOf(Triple("Left", 80f, 0f), Triple("Right", -80f, 0f), Triple("Up", 0f, 60f), Triple("Down", 0f, -60f))) Btn(t) { z.set(z.by, z.at + Offset(x, y), 1000f, 560f) } }

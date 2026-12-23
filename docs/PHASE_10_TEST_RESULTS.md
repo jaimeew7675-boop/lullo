@@ -12,7 +12,7 @@ These are automated tests: a Linux machine (4 vCPU, 16 GB), GitHub's Linux machi
 | Shared core against the real web app, real WebRTC | `python3 tests/native.py` | **133/133** (CI, commits `8cc7934` and `89ce332`) |
 | Native cry detector against the web app's | `python3 tests/native_sound.py` | Same decisions on 51 synthetic clips. This is not accuracy on real babies |
 | Native apps with Lullo's own services | `python3 tests/infra.py native` | **11/11** |
-| Android screens and rules | `./gradlew :android:testDebugUnitTest` | **32/32**; `lintDebug` passes |
+| Android screens and rules | `./gradlew :android:testDebugUnitTest` | **34/34**; `lintDebug` passes |
 | Android in emulators, versions 10, 14 and 16 | `native/android/emulator-tests.sh <api>` | **8/8** on each |
 | iPhone and iPad simulators | `.github/workflows/native.yml` | **Not finished.** See below |
 | One hour of native monitoring | `python3 tests/native_endurance.py --minutes 60` | **5/5** over **60.5 minutes of real time** (`docs/evidence/phase-10/native-endurance-60min.txt`): 12 cries, controls and care entries all arrived; nothing alarmed, froze or dropped in 338 looks in between; the native phone was killed and restarted every 15 minutes. Nursery memory in use stayed at 5 MB of heap; the whole process moved between 159 and 226 MB and was level at 214 MB at the end. Native nursery, native phone and web phone on one Linux computer, not on phones |
@@ -73,6 +73,7 @@ The tests passed while these were wrong; the screenshots showed them. Each is fi
 | In the light theme the nursery's night controls were white and lit the room | both | `nightScreenStaysDarkInTheLightTheme` (Android); by screenshot on iPhone and iPad |
 | Icons were black on blue buttons | iPhone, iPad | by screenshot |
 | Large text broke words apart in the iPad's side menu, cut "Hold to talk" and the section names | both | `testLargestText`, `largestText` |
+| Turning the phone, resizing the iPad window or changing the text size closed an open form and lost what was typed. Found because Apple's accessibility check changes the text size while it runs | both | `testCareEntry` turns the device with a half-filled form; `aFormSurvivesTurningThePhoneAndLargerText` fails without the fix |
 
 ## Tests changed during this phase, and why
 

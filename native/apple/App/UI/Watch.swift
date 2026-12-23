@@ -4,7 +4,7 @@ import Photos
 import SwiftUI
 
 /// The screens' own place in the app; moving around never touches the connection.
-@Observable final class Place { var sec: String; var care = "today"; var full = false; var stand = false; var by: CGFloat = 1; var at = CGSize.zero; init(_ s: String) { sec = s }
+@Observable final class Place { var sec: String; var care = "today"; var full = false; var stand = false; var pic = false; var by: CGFloat = 1; var at = CGSize.zero; init(_ s: String) { sec = s }
     func zoom(_ s: CGFloat, _ o: CGSize, _ z: CGSize) { by = min(4, max(1, s)); let mx = z.width * (by - 1) / 2, my = z.height * (by - 1) / 2; at = CGSize(width: min(mx, max(-mx, o.width)), height: min(my, max(-my, o.height))) } }
 private let sections = [("home", "Home", "home"), ("monitor", "Monitor", "video"), ("soothe", "Soothe", "music"), ("care", "Care", "heart"), ("settings", "Settings", "sliders")]
 
@@ -13,15 +13,27 @@ struct Caregiver: View { let w: Watcher; @Environment(Lullo.self) private var ap
     @ViewBuilder private func inside(_ p: Place) -> some View {
         if p.stand { Nightstand(w: w) { p.stand = false }.environment(\.roles, .midnight).environment(\.colorScheme, .dark) } else if p.full { FullPicture(w: w) { p.full = false } } else {
             GeometryReader { g in let big = type >= .accessibility1, wide = tall != .compact && g.size.width >= (big ? 1180 : 840), rail: CGFloat = big ? 250 : 168, picture = p.sec == "home" || p.sec == "monitor", high = max(0, min((g.size.width - 24) * 9 / 16, g.size.height * 0.36))
-                if wide { HStack(spacing: 0) { Rail(w: w, width: rail); ScrollView { VStack(spacing: 12) { Stage(w: w); Status(w: w); Tools(w: w) }.padding(16) }.frame(width: (g.size.width - rail) * 0.54); Sections(w: w) } }
-                // a phone on its side: the picture stays beside the page
-                else if tall == .compact { HStack(spacing: 0) { ScrollView { VStack(spacing: 8) { Stage(w: w); Status(w: w); Tools(w: w) }.padding(12) }.frame(width: g.size.width * 0.5); VStack(spacing: 0) { Sections(w: w).frame(maxHeight: .infinity); Tabs() } } }
-                // very large text: the picture and alarms stay, the rest scrolls with the page, so nothing is squeezed away
-                else if big && picture { VStack(spacing: 0) { VStack(spacing: 8) { Alarms(w: w); Stage(w: w).frame(height: high) }.padding(.horizontal, 12).padding(.vertical, 8); Sections(w: w).environment(\.lead, w).frame(maxHeight: .infinity); Tabs() } }
-                else { VStack(spacing: 0) {
-                    if picture { VStack(spacing: 8) { Stage(w: w).frame(height: high); Status(w: w); Tools(w: w) }.padding(.horizontal, 12).padding(.vertical, 8) } else { Bar(w: w) }
-                    Sections(w: w).frame(maxHeight: .infinity); Tabs() } }
-            }.background(r.bg.ignoresSafeArea()).overlay(alignment: .bottom) { Snack(w: w) } } } }
+                // The four parts are always the same views, and only their places change. Turning the phone, resizing the window or larger text must never close a form or lose what was typed.
+                let side = tall == .compact, lead = big && picture && !wide && !side
+                Deck(mode: wide ? .wide(rail) : side ? .side : .stack) {
+                    VStack(spacing: 0) { if wide { Rail(w: w, width: rail) } }
+                    VStack(spacing: 0) {
+                        if wide || side { ScrollView { VStack(spacing: wide ? 12 : 8) { Stage(w: w); Status(w: w); Tools(w: w) }.padding(wide ? 16 : 12) } } // on its side, a phone keeps the picture beside the page
+                        else if picture { VStack(spacing: 8) { if big { Alarms(w: w) }; Stage(w: w).frame(height: high); if !big { Status(w: w); Tools(w: w) } }.padding(.horizontal, 12).padding(.vertical, 8) }
+                        else { Bar(w: w) } }
+                    Sections(w: w).environment(\.lead, lead ? w : nil) // very large text: the state and its buttons scroll with the page, so the picture isn't squeezed away
+                    VStack(spacing: 0) { if !wide { Tabs() } } }
+            }.background(r.bg.ignoresSafeArea()).overlay(alignment: .bottom) { Snack(w: w) }.form("Picture", Binding(get: { p.pic }, set: { p.pic = $0 })) { PictureSettings(w: w, z: p) { p.pic = false } } } } }
+/// Places the side menu, the picture, the page and the tabs, in that order.
+private struct Deck: Layout { enum Mode { case wide(CGFloat), side, stack }; let mode: Mode
+    func sizeThatFits(proposal p: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize { p.replacingUnspecifiedDimensions() }
+    func placeSubviews(in b: CGRect, proposal: ProposedViewSize, subviews s: Subviews, cache: inout ()) {
+        func put(_ i: Int, _ x: CGFloat, _ y: CGFloat, _ w: CGFloat, _ h: CGFloat) { s[i].place(at: CGPoint(x: b.minX + x, y: b.minY + y), proposal: ProposedViewSize(width: max(0, w), height: max(0, h))) }
+        let W = b.width, H = b.height, foot = { (w: CGFloat) in s[3].sizeThatFits(ProposedViewSize(width: w, height: nil)).height }
+        switch mode {
+        case .wide(let r): let v = (W - r) * 0.54; put(0, 0, 0, r, H); put(1, r, 0, v, H); put(2, r + v, 0, W - r - v, H); put(3, 0, H, 0, 0)
+        case .side: let v = W * 0.5, t = foot(W - v); put(0, 0, 0, 0, 0); put(1, 0, 0, v, H); put(2, v, 0, W - v, H - t); put(3, v, H - t, W - v, t)
+        case .stack: let t = foot(W), v = min(H - t, s[1].sizeThatFits(ProposedViewSize(width: W, height: nil)).height); put(0, 0, 0, 0, 0); put(1, 0, 0, W, v); put(2, 0, v, W, H - t - v); put(3, 0, H - t, W, t) } } }
 private struct Snack: View { let w: Watcher; @Environment(Lullo.self) private var app; @Environment(\.roles) private var r
     var body: some View { if let n = w.note, app.now - n.0 < 5000 { Txt(n.1).padding(.horizontal, 16).padding(.vertical, 12).background(r.p2, in: RoundedRectangle(cornerRadius: 14)).overlay(RoundedRectangle(cornerRadius: 14).stroke(r.line)).padding(16).padding(.bottom, 68).onAppear { tell(n.1) }.id(n.0) } } }
 private struct Sections: View { let w: Watcher; @Environment(Place.self) private var p
@@ -73,10 +85,10 @@ struct TalkBtn: View { let w: Watcher; @Environment(\.roles) private var r; @Ges
         VStack(spacing: 3) { Ic("mic"); Text("Hold to talk").hidden().overlay { Text(t ? "Talking" : "Hold to talk") }.face(12, "Bold").lineLimit(1) }.frame(maxWidth: .infinity, minHeight: 44).padding(6).ink(t ? r.onRose : r.onGlow).background(t ? r.rose : r.glow, in: RoundedRectangle(cornerRadius: 14))
             .gesture(DragGesture(minimumDistance: 0).updating($held) { _, h, _ in h = true }).onChange(of: held) { _, h in h ? on() : off() }.onDisappear { off() }
             .accessibilityElement().accessibilityLabel("Talk").accessibilityValue(t ? "Talking" : "Off").accessibilityHint("Starts or stops talking to the nursery").accessibilityAddTraits(.isButton).accessibilityAction { w.client.talking ? off() : on() } } } }
-private struct Tools: View { let w: Watcher; @Environment(Place.self) private var p; @State private var pic = false
+private struct Tools: View { let w: Watcher; @Environment(Place.self) private var p
     // one row where the words fit, otherwise as many as they need
-    var body: some View { Fit { if w.can("talk") { TalkBtn(w: w).frame(minWidth: 96) }; buttons }.form("Picture", $pic) { PictureSettings(w: w, z: p) { pic = false } } }
-    @ViewBuilder private var buttons: some View { IconBtn(w.listening ? "ear" : "mute", w.listening ? "Sound" : "Muted", on: w.listening) { w.listen(!w.listening) }; IconBtn("snap", "Photo") { photo() }; IconBtn("sun", "Picture") { pic = true }; IconBtn("full", "Full") { p.full = true } }
+    var body: some View { Fit { if w.can("talk") { TalkBtn(w: w).frame(minWidth: 96) }; buttons } }
+    @ViewBuilder private var buttons: some View { IconBtn(w.listening ? "ear" : "mute", w.listening ? "Sound" : "Muted", on: w.listening) { w.listen(!w.listening) }; IconBtn("snap", "Photo") { photo() }; IconBtn("sun", "Picture") { p.pic = true }; IconBtn("full", "Full") { p.full = true } }
     private func photo() { guard w.state.live, let i = w.host.screen.photo() else { w.say("There is no live picture to save."); return }
         PHPhotoLibrary.requestAuthorization(for: .addOnly) { a in if a == .authorized || a == .limited { PHPhotoLibrary.shared().performChanges({ PHAssetChangeRequest.creationRequestForAsset(from: i) }) { ok, _ in DispatchQueue.main.async { w.say(ok ? "Saved in Photos. If iCloud backs up your photos, this one is backed up too." : "The photo couldn’t be saved.") } } } else { DispatchQueue.main.async { w.say("Lullo isn’t allowed to add photos.") } } } } }
 private struct PictureSettings: View { let w: Watcher; let z: Place; let close: () -> Void; @Environment(Lullo.self) private var app; private let frame = CGSize(width: 360, height: 200)

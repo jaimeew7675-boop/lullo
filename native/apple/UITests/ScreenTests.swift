@@ -38,7 +38,10 @@ final class ScreenTests: XCTestCase {
     func testWatching() { start("watch"); see("Quiet", 40); see("Live", 30); shot("home"); audit("home")
         for (t, s) in [("Monitor", "Quality"), ("Soothe", "White noise"), ("Care", "Last care"), ("Settings", "Alerts on this phone")] { tap(t); see(s); shot(t.lowercased()); audit(t) }
         tap("Home"); tap("Nightstand"); see("Last feed"); shot("nightstand") }
-    func testCareEntry() { start("watch"); see("Quiet", 40); tap("Care"); tap("Bottle"); see("Add: Bottle"); shot("bottle"); audit("bottle form", form: true); let f = app.textFields["Taken (ml)"]; f.tap(); f.typeText("95"); tap("Save", moves: true); see("95 ml"); for t in ["Insights", "Feeding", "Sleep"] { tap(t); see(["Insights": "Next nap", "Feeding": "Feeds each day", "Sleep": "Add sleep"][t]!); shot("care-" + t.lowercased()); audit(t) } }
+    func testCareEntry() { defer { XCUIDevice.shared.orientation = .portrait }; start("watch"); see("Quiet", 40); tap("Care"); tap("Bottle"); see("Add: Bottle"); shot("bottle"); audit("bottle form", form: true); let f = app.textFields["Taken (ml)"]; f.tap(); f.typeText("95")
+        // turning the device must not close the form or lose what was typed
+        for o in [UIDeviceOrientation.landscapeLeft, .portrait] { XCUIDevice.shared.orientation = o; Thread.sleep(forTimeInterval: 2); XCTAssertTrue(f.waitForExistence(timeout: 10), "the form is still open"); XCTAssertEqual(f.value as? String, "95") }
+        tap("Save", moves: true); see("95 ml"); for t in ["Insights", "Feeding", "Sleep"] { tap(t); see(["Insights": "Next nap", "Feeding": "Feeds each day", "Sleep": "Add sleep"][t]!); shot("care-" + t.lowercased()); audit(t) } }
     func testCrying() { start("watch", "-lulloCry", "3"); see("Crying in the nursery", 60); shot("crying"); audit("crying") }
     func testLost() { start("watch", "-lulloLost", "3"); see("Lost connection", 60); shot("lost"); see("Not live") }
     func testNursery() { start("start"); tap("Make this the nursery"); see("Step 1 of 4"); tap("Allow and continue"); let sb = XCUIApplication(bundleIdentifier: "com.apple.springboard"); for _ in 0..<4 { for b in ["Allow", "OK"] where sb.buttons[b].waitForExistence(timeout: 2) { sb.buttons[b].tap() } }
