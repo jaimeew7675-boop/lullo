@@ -9,7 +9,7 @@ permissions:
   contents: read
 concurrency:
   group: native-${{ github.ref }}
-  cancel-in-progress: false
+  cancel-in-progress: true
 jobs:
   apple:
     name: iPhone, iPad and Apple Watch (compiled, simulator tests)
@@ -28,7 +28,7 @@ jobs:
       - name: Build for the simulator
         run: |
           set -o pipefail; cd native/apple
-          xcodebuild build-for-testing -project Lullo.xcodeproj -scheme Lullo -destination 'generic/platform=iOS Simulator' -derivedDataPath build ARCHS=arm64 > "$RUNNER_TEMP/build.log" 2>&1 || { grep -E "error:|^e: |FAILED|fatal" "$RUNNER_TEMP/build.log" | sort -u | head -150; tail -40 "$RUNNER_TEMP/build.log"; exit 1; }
+          xcodebuild build-for-testing -project Lullo.xcodeproj -scheme Lullo -destination 'generic/platform=iOS Simulator' -derivedDataPath build ARCHS=arm64 -IDEBuildingContinueBuildingAfterErrors=YES > "$RUNNER_TEMP/build.log" 2>&1 || { grep -E "error:|^e: |FAILED|fatal" "$RUNNER_TEMP/build.log" | sort -u | cut -c1-400 | head -250; tail -40 "$RUNNER_TEMP/build.log"; exit 1; }
           grep -E "warning:" "$RUNNER_TEMP/build.log" | grep -v "SourcePackages" | sort -u | head -40; tail -3 "$RUNNER_TEMP/build.log"
       - name: Swift-facing header of the shared core
         if: always()
