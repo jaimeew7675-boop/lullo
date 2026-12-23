@@ -5,7 +5,7 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 api=$1; profile=${2:-pixel_7}; sdk=${ANDROID_HOME:?}; img="system-images;android-$api;google_apis;x86_64"
 bin=$sdk/cmdline-tools/latest/bin
-yes 2>/dev/null | "$bin/sdkmanager" --install emulator platform-tools "$img" > /tmp/sdk.log 2>&1 || { tail -5 /tmp/sdk.log; exit 1; }
+{ yes 2>/dev/null || true; } | "$bin/sdkmanager" --install emulator platform-tools "$img" > /tmp/sdk.log 2>&1 || { tail -5 /tmp/sdk.log; exit 1; }
 echo no | "$bin/avdmanager" create avd -f -n lullo -k "$img" -d "$profile" > /dev/null
 "$sdk/emulator/emulator" -avd lullo -no-window -no-boot-anim -no-snapshot -gpu swiftshader_indirect -memory 3072 -cores 3 -camera-back virtualscene -camera-front emulated > /tmp/emulator.log 2>&1 &
 trap '"$sdk/platform-tools/adb" emu kill >/dev/null 2>&1 || true' EXIT

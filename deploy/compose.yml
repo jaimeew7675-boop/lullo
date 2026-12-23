@@ -36,6 +36,12 @@ services:
       VAPID_PRIVATE_KEY_FILE: /run/secrets/vapid_private
       VAPID_SUBJECT: ${VAPID_SUBJECT:-}
       NTFY_BASE: ${NTFY_BASE:-https://ntfy.sh}
+      # native apps (Phase 10): off until the keys exist. Both files are secrets; see docs/INFRASTRUCTURE_DEPLOYMENT.md
+      APNS_KEY_FILE: ${APNS_KEY_FILE:-}
+      APNS_KEY_ID: ${APNS_KEY_ID:-}
+      APNS_TEAM_ID: ${APNS_TEAM_ID:-}
+      APNS_TOPIC: ${APNS_TOPIC:-}
+      FCM_SERVICE_ACCOUNT_FILE: ${FCM_SERVICE_ACCOUNT_FILE:-}
       ADMIN_TOKEN_FILE: /run/secrets/admin_token
       SIGNAL_MAX_CLIENTS: ${SIGNAL_MAX_CLIENTS:-5000}
       LOG_LEVEL: ${LOG_LEVEL:-info}
