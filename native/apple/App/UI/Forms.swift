@@ -40,7 +40,7 @@ struct Entry: View { let w: Watcher; let o: Open; let close: () -> Void
             if k == "epi", let r { if can { Feedback(w: w, r: r, close: close) } }
             else if k != "sth" && can { if k != "rtn" { When(label: Lists.shared.timed(k: k) || k == "bottle" ? "Start" : "When", t: t) { t = $0 } }; fields(k, W); if !err.isEmpty { Banner(err, alarm: false).id(err) }; Btn("Save", wide: true, main: true) { err = ""; save() } }
             if let r, can { Btn("Delete", icon: "trash", wide: true, danger: true) { ask = Ask(title: "Delete this entry?", text: "It is removed from the nursery and every phone.", yes: "Delete") { w.act { $0.care.delete(id: r.id) }; close() } } }
-        }.padding(20).frame(maxWidth: 640).frame(maxWidth: .infinity) }.background(roles.p1.ignoresSafeArea()).scrollDismissesKeyboard(.interactively).asking($ask) }
+        }.padding(20).frame(maxWidth: 640).frame(maxWidth: .infinity) }.background(roles.p1.ignoresSafeArea()).scrollDismissesKeyboard(["never": .never, "immediately": .immediately][UserDefaults.standard.string(forKey: "lulloKeys") ?? ""] ?? .interactively).asking($ask) }
 
     @ViewBuilder private func fields(_ k: String, _ W: Words) -> some View { let L = Lists.shared, blank = [("", "Not set")]
         switch k {

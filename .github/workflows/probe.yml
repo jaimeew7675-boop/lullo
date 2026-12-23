@@ -1,0 +1,36 @@
+name: probe
+on:
+  push:
+    paths: [.github/workflows/probe.yml]
+permissions:
+  contents: read
+jobs:
+  apple:
+    name: iPhone, iPad and Apple Watch (compiled, simulator tests)
+    runs-on: macos-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Tools
+        run: |
+          xcodebuild -version; sw_vers; ls /Applications | grep Xcode; xcrun simctl list runtimes; xcrun simctl list devicetypes | grep -E "iPhone 1[67]|iPad (Pro|Air)|Watch" | tail -20; which xcodegen || brew install xcodegen
+          echo "JAVA_HOME=$JAVA_HOME_21_arm64" >> "$GITHUB_ENV"
+      - name: Xcode project
+        run: cd native/apple && xcodegen --quiet && xcodebuild -list -project Lullo.xcodeproj | head -30
+      - name: Build for the simulator
+        run: |
+          set -o pipefail; cd native/apple
+          xcodebuild build-for-testing SWIFT_OPTIMIZATION_LEVEL=-O -project Lullo.xcodeproj -scheme Lullo -destination 'generic/platform=iOS Simulator' -derivedDataPath build ARCHS=arm64 -IDEBuildingContinueBuildingAfterErrors=YES > "$RUNNER_TEMP/build.log" 2>&1 || { grep -E "error:|^e: |FAILED|fatal" "$RUNNER_TEMP/build.log" | sort -u | cut -c1-400 | head -250; tail -40 "$RUNNER_TEMP/build.log"; exit 1; }
+          grep -E "warning:" "$RUNNER_TEMP/build.log" | grep -v "SourcePackages" | sort -u | head -40; tail -3 "$RUNNER_TEMP/build.log"
+      - name: Probe
+        run: |
+          cd native/apple; mkdir -p "$RUNNER_TEMP/shots"
+          d=$(xcrun simctl list devices available | grep -E "^ +iPad Pro 13-inch" | tail -1 | grep -oE "[0-9A-F-]{36}"); xcrun simctl boot "$d"; xcrun simctl bootstatus "$d" -b > /dev/null
+          (while true; do p=$(pgrep -f "Lullo.app/Lullo" | head -1); [ -n "$p" ] && sample "$p" 1 10 -file "$RUNNER_TEMP/shots/$(date +%H%M%S).txt" > /dev/null 2>&1; sleep 3; done) &
+          xcodebuild test-without-building -project Lullo.xcodeproj -scheme Lullo -destination "id=$d" -derivedDataPath build -resultBundlePath "$RUNNER_TEMP/p.xcresult" -parallel-testing-enabled NO -only-testing:LulloUITests/ProbeTests > "$RUNNER_TEMP/p.log" 2>&1 || true
+          kill %1; grep -E "PROBE|Test Case|error:" "$RUNNER_TEMP/p.log" | cut -c1-400
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with: { name: probe, path: "${{ runner.temp }}/shots" }
