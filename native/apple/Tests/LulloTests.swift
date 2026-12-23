@@ -40,7 +40,7 @@ final class MediaTests: XCTestCase {
             for x in ["Glow", "Rose", "Deep", "Warn"] { XCTAssertGreaterThanOrEqual(ratio(c("on" + x), c(x.lowercased())), 4.5, "\(name): on\(x)") } }
         // the words over the picture: 70% scrim on the brightest picture there can be
         func mix(_ s: UInt32) -> UInt32 { UInt32((Double(s) * 0.7 + 255 * 0.3).rounded()) }; XCTAssertGreaterThanOrEqual(ratio(0xeef3fb, mix(8) << 16 | mix(13) << 8 | mix(24)), 4.5, "over a white picture") }
-    func testPictureConversionSpeed() { let p = Picture(); p.look = Look3(bright: 150, contrast: 120, lift: 130); RunLoop.main.run(until: Date().addingTimeInterval(0.1)); let f = Pattern.frame(0, ._90); let t = Date(); for _ in 0..<60 { _ = p.convert(f) }; print("LULLO picture conversion, 640×360 turned and adjusted: \(String(format: "%.2f", Date().timeIntervalSince(t) / 60 * 1000)) ms a frame (debug build)") }
+    func testPictureConversionSpeed() { let p = Picture(); p.look = Look3(bright: 150, contrast: 120, lift: 130); RunLoop.main.run(until: Date().addingTimeInterval(0.1)); let f = Pattern.frame(0, ._90); let t = Date(); for _ in 0..<60 { _ = p.convert(f) }; print("LULLO picture conversion, 640×360 turned and adjusted: \(String(format: "%.2f", Date().timeIntervalSince(t) / 60 * 1000)) ms a frame (simulator)") }
 }
 
 /// A nursery and phones in one process, over real WebRTC, with the real handshake.
