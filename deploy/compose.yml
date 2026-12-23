@@ -64,7 +64,7 @@ services:
     logging: { driver: json-file, options: { max-size: 10m, max-file: "5" } }
 
   coturn:
-    image: coturn/coturn:4.6.3@sha256:71c3c990283385567f11794ee692e3a47b66fd9b0bb39e42afbe776e331dd888
+    image: coturn/coturn:4.19.2@sha256:ccdbc51e6f072130b0fc9eebda21f8d026d0a25581746c52557e887818011a3f
     # same unprivileged user as lullo-services, so one owner (1000) can read the 0600 secret files
     user: "1000:1000"
     restart: unless-stopped
