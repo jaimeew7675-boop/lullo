@@ -242,9 +242,9 @@ final class AppDelegate: NSObject, UIApplicationDelegate {
         #endif
         box.lullo = (try? Phone()).map(Lullo.init); if let l = box.lullo { if l.prefs.role == "watch" { l.watch() } else if l.prefs.role == "nursery" { _ = l.startNursery() } }
     }
-    init() { Self.open() }
+    init() { Pv.trace(); Self.open() }
     var body: some Scene {
-        WindowGroup { if UserDefaults.standard.string(forKey: "lulloKeys") == "plain" { Plain() } else { Root(app: box.lullo).onOpenURL { u in link(u) }.onContinueUserActivity(NSUserActivityTypeBrowsingWeb) { if let u = $0.webpageURL { link(u) } } } }
+        WindowGroup { if Pv.has("plain") { Plain(app: box.lullo) } else { Root(app: box.lullo).onOpenURL { u in link(u) }.onContinueUserActivity(NSUserActivityTypeBrowsingWeb) { if let u = $0.webpageURL { link(u) } } } }
             .onChange(of: phase) { _, p in if p != .inactive { box.lullo?.screen(p == .active) } }
     }
     private func link(_ u: URL) { if let i = Invite.companion.parse(link: u.absoluteString) { box.lullo?.invite = i } }

@@ -26,7 +26,7 @@ struct CareScreen: View { let w: Watcher; @Environment(Lullo.self) private var a
                     if c.waiting > 0 { Banner("\(size(Int(c.waiting), "change is", "changes are")) waiting for the nursery. Nothing is lost.", alarm: false) } else if !c.ready { Txt("Showing this phone’s copy from earlier.", mute: true, small: true) }
                     ForEach(Array(w.care.clashes().enumerated()), id: \.0) { _, x in Clashed(w: w, x: x) }
                     tab { form = $0 } }.id(p.care)
-            }.sheet(item: $form) { f in Dressed { Entry(w: w, o: f) { form = nil } } } } }
+            }.sheet(item: $form) { f in if Pv.has("inner") { if Pv.has("nodress") { PlainForm() } else { Dressed { PlainForm() } } } else { Dressed { Entry(w: w, o: f) { form = nil } } } } } }
     @ViewBuilder private func tab(_ open: @escaping Opener) -> some View { switch p.care {
         case "ins": InsightsTab(w: w); case "feed": Feeding(w: w, open: open); case "sleep": SleepTab(w: w, open: open); case "diaper": DiaperTab(w: w, open: open)
         case "pump": let s = app.summary(w); Kind(w: w, k: "pump", title: "Pumping", open: open) { Chart(title: "Pumped each day", w: w) { a, b in let v = s.pumped(a: a, b: b); return (v, app.words.volume(ml: KotlinDouble(double: v))) } }

@@ -22,7 +22,7 @@ extension EnvironmentValues { var roles: Roles { get { self[RolesKey.self] } set
 /// Lullo's look: theme, text size and density from this device's preferences.
 struct Themed<C: View>: View { let prefs: Prefs?; @ViewBuilder let content: C; @Environment(\.colorScheme) private var system
     var body: some View { let t = prefs?.theme ?? "dark"; let r = t == "light" ? Roles.daylight : t == "dark" ? .midnight : t == "night" ? .night : system == .dark ? .midnight : .daylight; let s: CGFloat = prefs?.text == "l" ? 1.125 : prefs?.text == "xl" ? 1.25 : 1
-        content.environment(\.roles, r).environment(\.scale, s).environment(\.pad, prefs?.compact == true ? 13 : 18).tint(r.glow).preferredColorScheme(t == "system" ? nil : r.dark ? .dark : .light).transaction { if prefs?.still == true { $0.animation = nil; $0.disablesAnimations = true } } } }
+        content.environment(\.roles, r).environment(\.scale, s).environment(\.pad, prefs?.compact == true ? 13 : 18).tint(r.glow).preferredColorScheme(Pv.has("noscheme") || t == "system" ? nil : r.dark ? .dark : .light).transaction { if prefs?.still == true { $0.animation = nil; $0.disablesAnimations = true } } } }
 /// Lullo's typefaces, following the phone's own text size.
 struct Face: ViewModifier { let size: CGFloat; let weight: String; @Environment(\.scale) private var scale
     func body(content: Content) -> some View { content.font(.custom(weight == "Serif" ? "YoungSerif-Regular" : "NunitoSansLullo-" + weight, size: size * scale, relativeTo: size >= 20 ? .title2 : size <= 13 ? .caption : .body)) } }
@@ -134,7 +134,7 @@ struct Slide: View { let label, shown: String; let value: Int; let range: Closed
 struct Field: View { let label: String; let value: String; var number = false; var lines = 1; let set: (String) -> Void; @Environment(\.roles) private var r; @FocusState private var focus: Bool
     init(_ label: String, _ value: String, number: Bool = false, lines: Int = 1, set: @escaping (String) -> Void) { self.label = label; self.value = value; self.number = number; self.lines = lines; self.set = set }
     var body: some View { VStack(alignment: .leading, spacing: 6) { Txt(label, small: true, bold: true).accessibilityHidden(true)
-        TextField("", text: Binding(get: { value }, set: { if $0 != value { set($0) } }), axis: lines > 1 ? .vertical : .horizontal).lineLimit(lines > 1 ? lines...8 : 1...1).keyboardType(number ? .decimalPad : .default).autocorrectionDisabled(lines == 1).focused($focus).face(16).ink(r.ink).padding(.horizontal, 14).frame(minHeight: 48).background(r.bg, in: RoundedRectangle(cornerRadius: 12)).overlay(RoundedRectangle(cornerRadius: 12).stroke(focus ? r.glow : r.mute)).accessibilityLabel(label) } } }
+        TextField("", text: Binding(get: { value }, set: { if $0 != value { set($0) } }), axis: lines > 1 && !Pv.has("nonote") ? .vertical : .horizontal).lineLimit(lines > 1 ? lines...8 : 1...1).keyboardType(number ? .decimalPad : .default).autocorrectionDisabled(lines == 1).focused($focus).face(16).ink(r.ink).padding(.horizontal, 14).frame(minHeight: 48).background(r.bg, in: RoundedRectangle(cornerRadius: 12)).overlay(RoundedRectangle(cornerRadius: 12).stroke(focus ? r.glow : r.mute)).accessibilityLabel(label) } } }
 
 /// A line in a list: icon, text, and something to open.
 struct Line: View { var icon: String?; let title: String; var about: String?; var go: (() -> Void)?; @Environment(\.roles) private var r

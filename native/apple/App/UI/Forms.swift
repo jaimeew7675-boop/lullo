@@ -34,13 +34,13 @@ struct Entry: View { let w: Watcher; let o: Open; let close: () -> Void
     private var minutesOf: (String) -> String { { x in let ms = o.rec?.sideMs(side: x, now: now) ?? 0; return shown(x, ms > 0 ? "\(Int((Double(ms) / 60000).rounded()))" : "") } }
 
     var body: some View { let r = o.rec, k = o.kind, can = w.can("log"), W = app.words
-        ScrollView { VStack(alignment: .leading, spacing: 14) {
+        PvScroll { VStack(alignment: .leading, spacing: 14) {
             HStack { Sub((r == nil ? "Add: " : "") + Lists.shared.kind(k: k)); Spacer(); Btn("Close", go: close) }
             if let r { let x = Tell(w: W).describe(r: r, now: now); Txt(x.title, bold: true); Txt(list(W.dateTime(t: r.start), x.detail, r.s("by").isEmpty ? "" : "logged by \(r.s("by"))"), mute: true, small: true) }
             if k == "epi", let r { if can { Feedback(w: w, r: r, close: close) } }
             else if k != "sth" && can { if k != "rtn" { When(label: Lists.shared.timed(k: k) || k == "bottle" ? "Start" : "When", t: t) { t = $0 } }; fields(k, W); if !err.isEmpty { Banner(err, alarm: false).id(err) }; Btn("Save", wide: true, main: true) { err = ""; save() } }
             if let r, can { Btn("Delete", icon: "trash", wide: true, danger: true) { ask = Ask(title: "Delete this entry?", text: "It is removed from the nursery and every phone.", yes: "Delete") { w.act { $0.care.delete(id: r.id) }; close() } } }
-        }.padding(20).frame(maxWidth: 640).frame(maxWidth: .infinity) }.background(roles.p1.ignoresSafeArea()).scrollDismissesKeyboard(["never": .never, "immediately": .immediately][UserDefaults.standard.string(forKey: "lulloKeys") ?? ""] ?? .interactively).asking($ask) }
+        }.padding(20).frame(maxWidth: 640).frame(maxWidth: .infinity) }.background(roles.p1.ignoresSafeArea()).modifier(PvEnd(ask: $ask)) }
 
     @ViewBuilder private func fields(_ k: String, _ W: Words) -> some View { let L = Lists.shared, blank = [("", "Not set")]
         switch k {
@@ -89,3 +89,6 @@ private struct Feedback: View { let w: Watcher; let r: Rec; let close: () -> Voi
     var body: some View { Group { Txt("What helped? (optional)", bold: true); Flow { ForEach(Lists.shared.outcomes, id: \.id) { x in Pick(x.label, o.contains(x.id), check: true) { if o.contains(x.id) { o.removeAll { $0 == x.id } } else { o.append(x.id) } } } }
         Choice("Wasn’t crying?", [("", "It was crying")] + Lists.shared.notCrying.map { ($0.id, $0.label) }, nc) { nc = $0 }; Txt("Your notes stay in your home. If the owner turned on sound analysis, they help it label sounds here; they never change alerts.", mute: true, small: true)
         Btn("Save", wide: true, main: true) { w.act { $0.care.feedback(id: r.id, outcomes: o, notCrying: nc) }; close() } }.onAppear { o = r.strings(k: "o"); nc = r.s("nc") } } }
+
+struct PvScroll<C: View>: View { @ViewBuilder let c: C; var body: some View { if Pv.has("noscroll") { c.frame(maxHeight: .infinity, alignment: .top) } else { ScrollView { c } } } }
+struct PvEnd: ViewModifier { @Binding var ask: Ask?; func body(content: Content) -> some View { if Pv.has("noask") { content } else { content.scrollDismissesKeyboard(.interactively).asking($ask) } } }
