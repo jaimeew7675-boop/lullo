@@ -20,6 +20,16 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:  # the build tools' downloads: Maven Central refuses a machine address that asks for too much
+          path: |
+            ~/.gradle/caches/modules-2
+            ~/.gradle/wrapper
+            ~/.konan
+            ~/.m2/repository
+            !~/.gradle/caches/modules-2/modules-2.lock
+          key: gradle-apple-${{ hashFiles('native/**/*.gradle.kts', 'native/gradle.properties', 'native/gradle/*.toml', 'native/gradle/wrapper/gradle-wrapper.properties') }}
+          restore-keys: gradle-apple-
       - name: Tools
         run: |
           xcodebuild -version; sw_vers; ls /Applications | grep Xcode; xcrun simctl list runtimes; xcrun simctl list devicetypes | grep -E "iPhone 1[67]|iPad (Pro|Air)|Watch" | tail -20; which xcodegen || brew install xcodegen
