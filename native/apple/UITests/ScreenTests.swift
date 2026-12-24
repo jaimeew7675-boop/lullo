@@ -43,6 +43,15 @@ final class ScreenTests: XCTestCase {
         // turning the device must not close the form or lose what was typed
         for o in [UIDeviceOrientation.landscapeLeft, .portrait] { XCUIDevice.shared.orientation = o; Thread.sleep(forTimeInterval: 2); XCTAssertTrue(f.waitForExistence(timeout: 10), "the form is still open"); XCTAssertEqual(f.value as? String, "95") }
         tap("Save"); see("95 ml", 15); XCTAssertFalse(f.exists, "one tap on Save closes the form"); for t in ["Insights", "Feeding", "Sleep"] { tap(t); see(["Insights": "Next nap", "Feeding": "Feeds each day", "Sleep": "Add sleep"][t]!); shot("care-" + t.lowercased()); audit(t) } }
+    /// Temporary measurement: how many short taps on the Care pages' names do nothing.
+    private func lost(_ n: Int, _ name: String, _ audited: Bool, _ a: [String]) { continueAfterFailure = true; app = XCUIApplication(); app.launchArguments = ["-lulloDemo", "watch"] + a; app.launch(); see("Quiet", 40); tap("Care"); see("Last care")
+        let l = ["Insights", "Feeding", "Sleep", "Today"], b = l.map { app.buttons[$0].firstMatch }, c = b.map { app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: $0.frame.midX, dy: $0.frame.midY)) }; var gone = 0; let t = Date()
+        for i in 0..<n { let k = i % 4; if audited { try? app.performAccessibilityAudit(for: [.dynamicType, .textClipped]) { _ in true } }; c[k].tap(); var ok = false; for _ in 0..<6 where !ok { ok = b[k].isSelected; if !ok { Thread.sleep(forTimeInterval: 0.3) } }; if !ok { gone += 1; print("LULLO lost \(name) at \(i): \(l[k])") } }
+        print("LULLO taps \(name): \(gone) of \(n) lost in \(Int(Date().timeIntervalSince(t))) s") }
+    func testTapsA() { lost(200, "as now", false, []) }
+    func testTapsB() { lost(120, "as now, 60 rebuilds a second", false, ["-lulloFast"]) }
+    func testTapsC() { lost(120, "own view, 60 rebuilds a second", false, ["-lulloFast", "-lulloStrip"]) }
+    func testTapsD() { lost(40, "as now, after an audit", true, []) }
     func testCrying() { start("watch", "-lulloCry", "3"); see("Crying in the nursery", 60); shot("crying"); audit("crying") }
     func testLost() { start("watch", "-lulloLost", "3"); see("Lost connection", 60); shot("lost"); see("Not live") }
     /// How many pixels in the Dynamic Island have this colour.

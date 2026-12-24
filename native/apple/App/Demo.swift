@@ -44,6 +44,7 @@ final class Demo: Parts {
     func room() {
         let d = NurseryDevice(Files(try! Files.place(root.appendingPathComponent("room")), vault), engine, vault); device = d; let x = Nursery(host: d, key: SoftKey(), verifier: Checker(), changed: {}, version: Lullo.version, micRate: 48000); core = x; x.site = "https://lullo.invalid/"; d.core = x; d.nursery = x; d.begin(); x.start()
         let t = Timer(timeInterval: 0.05, repeats: true) { [weak self] _ in self?.step() }; RunLoop.main.add(t, forMode: .common); beat = t
+        if args.contains("-lulloFast") { let f = Timer(timeInterval: 1.0 / 60, repeats: true) { [weak self] _ in self?.app?.watcher()?.changed() }; RunLoop.main.add(f, forMode: .common) }
     }
     func off() { core?.stop(); device?.end(); beat?.invalidate(); beat = nil; core = nil; device = nil }
     private func step() {
