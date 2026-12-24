@@ -59,9 +59,11 @@ final class Island {
     private var now: Activity<WatchingAttributes>?; private var last: (String, Int64) = ("", 0)
     func show(_ s: Snapshot) {
         guard s.on, ActivityAuthorizationInfo().areActivitiesEnabled else { end(); return }
-        let t = Clock.now(); if last.0 == s.word + s.tone && t - last.1 < 240_000 { return }; last = (s.word + s.tone, t)
-        // after this moment iOS marks it as out of date, so an old state never looks live
-        let c = ActivityContent(state: WatchingAttributes.ContentState(word: s.word, tone: s.tone, since: date(s.since > 0 ? s.since : t), at: date(t)), staleDate: date(t + 600_000))
+        let t = Clock.now(); if last.0 == s.word + s.tone && t - last.1 < 25_000 { return }; last = (s.word + s.tone, t)
+        // Lullo renews it every half minute; if Lullo ends, iOS marks it as out of date at this moment, so "Quiet" never stays behind
+        let c = ActivityContent(state: WatchingAttributes.ContentState(word: s.word, tone: s.tone, since: date(s.since > 0 ? s.since : t), at: date(t)), staleDate: date(t + 90_000))
+        // after a crash or a swipe away the last one is still there: carry on with it instead of adding a second
+        if now == nil { for a in Activity<WatchingAttributes>.activities where a.activityState == .active || a.activityState == .stale { if now == nil && a.attributes.name == s.name { now = a } else { Task { await a.end(nil, dismissalPolicy: .immediate) } } } }
         if let a = now, a.activityState == .active || a.activityState == .stale { Task { await a.update(c) } } else if UIApplication.shared.applicationState == .active { now = try? Activity.request(attributes: WatchingAttributes(name: s.name), content: c) }
     }
     func end() { last = ("", 0); now = nil; for a in Activity<WatchingAttributes>.activities { Task { await a.end(nil, dismissalPolicy: .immediate) } } }

@@ -155,7 +155,7 @@ final class Phone: Parts {
         ticks += 1; nursery?.tick(); guard ticks % 10 == 0 else { return }
         now = Clock.now(); device?.check(); let s = parts.engine.sound; s.check(); if interrupted != s.interrupted { sound(s.interrupted) }
         for w in watchers { w.tick(); w.show(alerts.onScreen && (grid || w.slot == current) || w.host.screen.floating) }
-        if ticks % 150 == 0 { alerts.lease(true, nursery: nursery != nil) }; if ticks % 3000 == 0 { snapshot() }
+        if ticks % 150 == 0 { alerts.lease(true, nursery: nursery != nil); if let s = shot(), s.on { island.show(s) } }; if ticks % 3000 == 0 { snapshot() }
     }
     /// Lullo came to the screen or left it.
     func screen(_ on: Bool) { alerts.onScreen = on; device?.visible = on; nursery?.mediaChanged(); if on { alerts.refresh(); now = Clock.now(); if timer != nil { parts.engine.sound.check() } }; snapshot() }

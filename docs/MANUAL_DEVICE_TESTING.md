@@ -261,7 +261,7 @@ Do it once with the iPhone app and once with the Android app. The nursery can be
 | 16.10 | Set the system text size to the largest, look through every tab | Text grows and nothing important is cut off or overlaps | | NOT VERIFIED | | |
 | 16.11 | Turn on VoiceOver or TalkBack and go through Home, Care and Settings | Every control has a sensible name; crying and a lost connection are read out | | NOT VERIFIED | | |
 | 16.12 | Add the Lullo widget to the home screen; on iPhone also to the lock screen | Shows the last state with its time; it never says it is live | | NOT VERIFIED | | |
-| 16.13 | iPhone: start watching, lock it, look at the lock screen and Dynamic Island | The state is shown with a time; after 10 minutes without news it says so | | NOT VERIFIED | | |
+| 16.13 | iPhone: start watching, lock it, look at the lock screen and Dynamic Island | The state is shown with a time. Swipe Lullo away: within about 90 seconds it says there is no recent news (the Dynamic Island says "Check"), never still "Quiet" | | NOT VERIFIED | | |
 | 16.14 | Settings › Help › Diagnostic summary | No names, codes or care entries in it | | NOT VERIFIED | | |
 | 16.15 | iPad: Care › **Bottle**, type an amount on the keyboard on the screen, tap **Mixed**, then **Save**. Repeat with a hardware keyboard if you have one | Save works at the first tap. Note whether Mixed needed a second tap | | NOT VERIFIED | | |
 | 16.16 | iPhone and iPad: close and open the app 10 times, once during a phone call and once while another app plays music | It opens every time. If it can't play sound it says so, and sound returns afterwards | | NOT VERIFIED | | |
@@ -308,7 +308,7 @@ The watch needs a paired iPhone. The push steps need Lullo's own service deploye
 |---|---|---|---|---|---|---|
 | 19.1 | Install the watch app, start watching on the iPhone | The watch shows the same state and its time | | NOT VERIFIED | | |
 | 19.2 | Tap **Play shush** on the watch, then **Stop sound** | The nursery follows | | NOT VERIFIED | | |
-| 19.3 | Walk away from the iPhone | The watch says the iPhone isn't in reach; after 10 minutes it says there is no recent news | | NOT VERIFIED | | |
+| 19.3 | Walk away from the iPhone | The watch says the iPhone isn't in reach; after 2 minutes it says there is no recent news | | NOT VERIFIED | | |
 | 19.4 | With the iPhone locked and the watch on your wrist, play crying | The iPhone's notification is mirrored to the watch. Note the delay | | NOT VERIFIED | | |
 | 19.5 | Push: close Lullo completely, play crying near the nursery | A notification arrives; Settings then says it was received by this phone. Note the delay. Not guaranteed | | NOT VERIFIED | | |
 | 19.6 | Push: close Lullo, turn off the nursery | Within about 3 to 4 minutes one “can’t reach the nursery” notification arrives | | NOT VERIFIED | | |

@@ -1,3 +1,4 @@
+import ActivityKit
 import AVFoundation
 import CryptoKit
 import LulloCore
@@ -59,6 +60,10 @@ final class SessionTests: XCTestCase {
     func testLostConnectionRaisesTheAlarm() { let w = watch(); demo.off(); until(30, "lost") { w.state.lost }; XCTAssertEqual(app.alerts.last?.1, .lost); XCTAssertFalse(w.state.live) }
     /// Set only while this device monitors: a choice to stop must not alarm anyone.
     func testStoppedNoticeIsSetOnlyWhileMonitoring() { XCTAssertFalse(app.alerts.leased); _ = watch(); XCTAssertTrue(app.alerts.leased); app.unwatch(); XCTAssertFalse(app.alerts.leased); _ = watch(); XCTAssertTrue(app.alerts.leased); app.forget(app.watcher()!); XCTAssertFalse(app.alerts.leased) }
+    /// If the app ends, "Quiet" must not stay on the lock screen: iOS marks it as out of date within 90 seconds. A new start carries on with the same one.
+    func testLiveActivityGoesOutOfDateSoon() throws { try XCTSkipUnless(ActivityAuthorizationInfo().areActivitiesEnabled, "Live Activities are off here"); typealias A = Activity<WatchingAttributes>; let w = watch(); app.snapshot()
+        until(20, "on the lock screen") { A.activities.contains { $0.content.state.word == w.state.word } }; let left = A.activities.compactMap { $0.content.staleDate?.timeIntervalSinceNow }; XCTAssertEqual(left.count, 1); XCTAssertTrue(left.allSatisfy { $0 > 0 && $0 <= 90 }, "\(left)")
+        Island().show(app.shot()!); RunLoop.main.run(until: Date().addingTimeInterval(1)); XCTAssertEqual(A.activities.filter { $0.activityState == .active }.count, 1); app.unwatch(); until(20, "gone after Stop watching") { !A.activities.contains { $0.activityState == .active || $0.activityState == .stale } } }
     func testCareReachesTheNurseryAndItsDatabase() { let w = watch(); until(20, "care ready") { w.client.care.ready }; let t = w.client.care.now(); XCTAssertTrue(w.put(["id": "", "k": "bottle", "t": t, "mk": "formula", "ml": 90.0])); until(20, "saved") { w.client.care.waiting == 0 && w.records.contains { $0.kind == "bottle" && $0.n("ml") == 90 && !$0.has("pend") } }; XCTAssertTrue(demo.device!.db.all().contains { $0.contains("formula") }); XCTAssertFalse(w.put(["id": "", "k": "sleep", "t": t, "e": t - 1000, "ca": "nap"]))
         let r = w.records.first { $0.kind == "bottle" }!; w.act { $0.care.delete(id: r.id) }; until(20, "deleted") { !w.records.contains { $0.kind == "bottle" } }
         w.put(["id": "", "k": "breast", "t": t, "e": 0, "sg": [["L", t, 0] as [Any]]]) ? () : XCTFail("breast timer"); until(20, "running") { w.records.contains { $0.kind == "breast" && $0.running && $0.openSide == "L" } } }

@@ -56,7 +56,7 @@ This is the main reason for native apps, and the part where honest limits matter
 - Picture-in-picture keeps the picture, because then somebody can see it.
 - Quality modes are the web's (Automatic, Low, Standard, High, Audio only), with hardware encoding and decoding where the phone has it.
 - The microphone is open only while Talk is held.
-- Widgets and the Live Activity update on changes, not on a timer.
+- Widgets update on changes and every 5 minutes. The Live Activity is also renewed every half minute, so that it goes out of date within 90 seconds if Lullo ends.
 
 ## Differences from the web app
 
