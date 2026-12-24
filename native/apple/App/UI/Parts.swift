@@ -22,7 +22,7 @@ extension EnvironmentValues { var roles: Roles { get { self[RolesKey.self] } set
 /// Lullo's look: theme, text size and density from this device's preferences.
 struct Themed<C: View>: View { let prefs: Prefs?; @ViewBuilder let content: C; @Environment(\.colorScheme) private var system
     var body: some View { let t = prefs?.theme ?? "dark"; let r = t == "light" ? Roles.daylight : t == "dark" ? .midnight : t == "night" ? .night : system == .dark ? .midnight : .daylight; let s: CGFloat = prefs?.text == "l" ? 1.125 : prefs?.text == "xl" ? 1.25 : 1
-        content.environment(\.roles, r).environment(\.scale, s).environment(\.pad, prefs?.compact == true ? 13 : 18).tint(r.glow).preferredColorScheme(Pv.has("noscheme") || t == "system" ? nil : r.dark ? .dark : .light).transaction { if prefs?.still == true { $0.animation = nil; $0.disablesAnimations = true } } } }
+        content.environment(\.roles, r).environment(\.scale, s).environment(\.pad, prefs?.compact == true ? 13 : 18).tint(r.glow).preferredColorScheme(t == "system" ? nil : r.dark ? .dark : .light).transaction { if prefs?.still == true { $0.animation = nil; $0.disablesAnimations = true } } } }
 /// Lullo's typefaces, following the phone's own text size.
 struct Face: ViewModifier { let size: CGFloat; let weight: String; @Environment(\.scale) private var scale
     func body(content: Content) -> some View { content.font(.custom(weight == "Serif" ? "YoungSerif-Regular" : "NunitoSansLullo-" + weight, size: size * scale, relativeTo: size >= 20 ? .title2 : size <= 13 ? .caption : .body)) } }
@@ -134,7 +134,7 @@ struct Slide: View { let label, shown: String; let value: Int; let range: Closed
 struct Field: View { let label: String; let value: String; var number = false; var lines = 1; let set: (String) -> Void; @Environment(\.roles) private var r; @FocusState private var focus: Bool
     init(_ label: String, _ value: String, number: Bool = false, lines: Int = 1, set: @escaping (String) -> Void) { self.label = label; self.value = value; self.number = number; self.lines = lines; self.set = set }
     var body: some View { VStack(alignment: .leading, spacing: 6) { Txt(label, small: true, bold: true).accessibilityHidden(true)
-        TextField("", text: Binding(get: { value }, set: { if $0 != value { set($0) } }), axis: lines > 1 && !Pv.has("nonote") ? .vertical : .horizontal).lineLimit(lines > 1 ? lines...8 : 1...1).keyboardType(number ? .decimalPad : .default).autocorrectionDisabled(lines == 1).focused($focus).face(16).ink(r.ink).padding(.horizontal, 14).frame(minHeight: 48).background(r.bg, in: RoundedRectangle(cornerRadius: 12)).overlay(RoundedRectangle(cornerRadius: 12).stroke(focus ? r.glow : r.mute)).accessibilityLabel(label) } } }
+        TextField("", text: Binding(get: { value }, set: { if $0 != value { set($0) } }), axis: lines > 1 ? .vertical : .horizontal).lineLimit(lines > 1 ? lines...8 : 1...1).keyboardType(number ? .decimalPad : .default).autocorrectionDisabled(lines == 1).focused($focus).face(16).ink(r.ink).padding(.horizontal, 14).frame(minHeight: 48).background(r.bg, in: RoundedRectangle(cornerRadius: 12)).overlay(RoundedRectangle(cornerRadius: 12).stroke(focus ? r.glow : r.mute)).accessibilityLabel(label) } } }
 
 /// A line in a list: icon, text, and something to open.
 struct Line: View { var icon: String?; let title: String; var about: String?; var go: (() -> Void)?; @Environment(\.roles) private var r
@@ -153,10 +153,22 @@ struct Ask: Identifiable { let id = UUID(); let title, text, yes: String; var da
 extension View {
     func asking(_ a: Binding<Ask?>) -> some View { alert(a.wrappedValue?.title ?? "", isPresented: Binding(get: { a.wrappedValue != nil }, set: { if !$0 { a.wrappedValue = nil } }), presenting: a.wrappedValue) { x in Button(x.yes, role: x.danger ? .destructive : nil) { x.then() }; Button("Cancel", role: .cancel) {} } message: { Text($0.text) } }
     /// A form that slides up from the bottom, in Lullo's own colours.
-    func form<C: View>(_ title: String, _ on: Binding<Bool>, @ViewBuilder _ content: @escaping () -> C) -> some View { modifier(Sheeted(title: title, on: on, inner: content)) }
+    func form<C: View>(_ title: String, _ on: Binding<Bool>, @ViewBuilder _ content: @escaping () -> C) -> some View { form(title, on, content) { EmptyView() } }
+    func form<C: View, F: View>(_ title: String, _ on: Binding<Bool>, @ViewBuilder _ content: @escaping () -> C, @ViewBuilder foot: @escaping () -> F) -> some View { modifier(Sheeted(title: title, on: on, inner: content, foot: foot)) }
 }
-private struct Sheeted<C: View>: ViewModifier { let title: String; @Binding var on: Bool; @ViewBuilder let inner: () -> C; @Environment(\.roles) private var r; @Environment(\.scale) private var s; @Environment(\.pad) private var p; @Environment(Lullo.self) private var app
-    func body(content: Content) -> some View { content.sheet(isPresented: $on) { ScrollView { VStack(alignment: .leading, spacing: 14) { HStack { Sub(title); Spacer(); Btn("Close") { on = false } }; inner() }.frame(maxWidth: .infinity, alignment: .leading).padding(20) }.background(r.p1).scrollDismissesKeyboard(.interactively).environment(\.roles, r).environment(\.scale, s).environment(\.pad, p).environment(app).tint(r.glow).presentationDetents([.large]).presentationDragIndicator(.visible) } } }
+private struct Sheeted<C: View, F: View>: ViewModifier { let title: String; @Binding var on: Bool; @ViewBuilder let inner: () -> C; @ViewBuilder let foot: () -> F; @Environment(\.roles) private var r; @Environment(\.scale) private var s; @Environment(\.pad) private var p; @Environment(Lullo.self) private var app
+    func body(content: Content) -> some View { content.sheet(isPresented: $on) { Page(title: title, close: { on = false }) { inner() } foot: { foot() }.background(r.p1.ignoresSafeArea()).environment(\.roles, r).environment(\.scale, s).environment(\.pad, p).environment(app).tint(r.glow).presentationDetents([.large]).presentationDragIndicator(.visible) } } }
+
+/// A form's page: its title and Close, what it asks, and its main button. On an iPad the first and last stay outside the scrolling part, so they are always
+/// in view above the keyboard, and so a touch on them counts: iPadOS can put its keyboard away at a touch inside a scrolling part, which moves the form from under the finger.
+struct Page<C: View, F: View>: View { let title: String; let close: () -> Void; @ViewBuilder let content: C; @ViewBuilder let foot: F
+    private static var pad: Bool { UIDevice.current.userInterfaceIdiom == .pad }
+    private var head: some View { HStack { Sub(title); Spacer(); Btn("Close", go: close) } }
+    private func wide<V: View>(_ v: V) -> some View { v.frame(maxWidth: 640, alignment: .leading).frame(maxWidth: .infinity) }
+    var body: some View { let pad = Self.pad; VStack(spacing: 0) {
+        if pad { wide(head).padding(.horizontal, 20).padding(.vertical, 14) }
+        ScrollView { wide(VStack(alignment: .leading, spacing: 14) { if !pad { head }; content; if !pad { foot } }).padding(.horizontal, 20).padding(.vertical, pad ? 6 : 20) }.scrollDismissesKeyboard(.interactively)
+        if pad { wide(VStack(alignment: .leading, spacing: 10) { foot }).padding(.horizontal, 20).padding(.vertical, 14) } } } }
 
 /// The room's sound level over the last 20 seconds, with the crying line. The state is in words next to it.
 struct Meter: View { let levels: [Double]; let cry: Double; var dim = false; @Environment(\.roles) private var r

@@ -1,4 +1,5 @@
 import AVFoundation
+import os
 import LulloCore
 import WebRTC
 
@@ -58,12 +59,29 @@ final class Sound: NSObject, RTCAudioDevice {
         do {
             if use == .listen { try s.setCategory(.playback, mode: .default) } else { try s.setCategory(.playAndRecord, mode: .default, options: use == .talk ? [.defaultToSpeaker, .allowBluetoothHFP] : [.defaultToSpeaker]) }
             try s.setPreferredSampleRate(Sound.rate); try s.setPreferredIOBufferDuration(0.02); try s.setActive(true)
-            build(); engine.prepare(); try engine.start(); interrupted = false; problem = ""; again(); return true
-        } catch { problem = (error as NSError).domain + " \((error as NSError).code)"; interrupted = true; return false }
+            problem = ""; try run { build(); engine.prepare(); try engine.start(); again() }; interrupted = false; return true
+        } catch { failed(error); return false }
     }
+    /// Runs something on the sound engine. Whatever goes wrong comes back as an error and never ends the app (see Guarded.h).
+    private func run(_ f: () throws -> Void) throws {
+        var e: Error?; let raised = LulloGuarded { do { try f() } catch let x { e = x } }; if let x = raised ?? e { throw x }
+    }
+    /// Sound isn't working. The engine is thrown away; `check()` builds a new one a second later, and the app says so meanwhile.
+    private func failed(_ e: Error) {
+        let x = e as NSError; problem = "\(x.domain) \(x.code)"; Self.log.error("sound: \(self.problem, privacy: .public) \(x.localizedDescription, privacy: .public)")
+        looping += 1; engine = AVAudioEngine(); loop = AVAudioPlayerNode(); bell = AVAudioPlayerNode(); interrupted = true
+    }
+    private static let log = Logger(subsystem: "app.lullo.monitor", category: "sound")
+    #if DEBUG
+    /// Tests only: how many more times setting up the sound fails the way Apple's engine does.
+    static var faults = 0
+    #endif
 
     private func build() {
         engine = AVAudioEngine(); loop = AVAudioPlayerNode(); bell = AVAudioPlayerNode(); let mix = engine.mainMixerNode
+        #if DEBUG
+        if Self.faults > 0 { Self.faults -= 1; NSException(name: NSExceptionName("lullo.test"), reason: "required condition is false", userInfo: nil).raise() }
+        #endif
         let source = AVAudioSourceNode(format: mono) { [weak self] silent, time, n, list in
             guard let self, let out = UnsafeMutableAudioBufferListPointer(list)[0].mData?.assumingMemoryBound(to: Float.self) else { return noErr }
             let k = Int(n); guard self.isPlaying, let d = self.delegate, k <= 16384 else { silent.pointee = true; out.update(repeating: 0, count: k); return noErr }
@@ -95,7 +113,7 @@ final class Sound: NSObject, RTCAudioDevice {
     // ---- soothing sounds and chimes ----
     private var synth: Synth?; private var looping = 0
     /// Keeps playing a synth (the nursery's sounds) until `soothe(nil)`.
-    func soothe(_ s: Synth?) { synth = s; if engine.isRunning { again() } }
+    func soothe(_ s: Synth?) { synth = s; if engine.isRunning { do { try run { again() } } catch { failed(error) } } }
     private func again() {
         looping += 1; loop.stop(); guard let synth, use != .off else { return }
         let me = looping; for _ in 0..<3 { feed(synth, me) }; loop.play()
@@ -103,13 +121,15 @@ final class Sound: NSObject, RTCAudioDevice {
     private func feed(_ s: Synth, _ me: Int) {
         guard me == looping, engine.isRunning, let b = AVAudioPCMBuffer(pcmFormat: mono, frameCapacity: 4800) else { return }
         b.frameLength = 4800; Apple.shared.render(s: s, into: b.floatChannelData![0], n: 4800)
-        loop.scheduleBuffer(b, completionCallbackType: .dataConsumed) { [weak self] _ in DispatchQueue.main.async { self?.feed(s, me) } }
+        do { try run { loop.scheduleBuffer(b, completionCallbackType: .dataConsumed) { [weak self] _ in DispatchQueue.main.async { self?.feed(s, me) } } } } catch { failed(error) }
     }
     /// An alarm chime, over whatever else is playing. Lullo's sound ignores the silent switch, like an alarm clock.
     func ring(_ a: Alarm) {
         if use == .off { set(.listen) } else { check() }
-        guard engine.isRunning, let b = AVAudioPCMBuffer(pcmFormat: mono, frameCapacity: 120_000) else { return }
-        let s = Synth(rate: 48000); s.chime(a: a); b.frameLength = 120_000; Apple.shared.render(s: s, into: b.floatChannelData![0], n: 120_000); bell.scheduleBuffer(b, at: nil, options: .interrupts); bell.play()
+        guard let b = AVAudioPCMBuffer(pcmFormat: mono, frameCapacity: 120_000) else { return }
+        let s = Synth(rate: 48000); s.chime(a: a); b.frameLength = 120_000; Apple.shared.render(s: s, into: b.floatChannelData![0], n: 120_000);
+        // an alarm is worth a second try with a fresh engine
+        for _ in 0..<2 { if engine.isRunning || restart() { do { try run { bell.scheduleBuffer(b, at: nil, options: .interrupts); bell.play() }; return } catch { failed(error) } } }
     }
 
     // ---- WebRTC's side: it only says whether it wants sound; the engine above decides what the hardware does ----

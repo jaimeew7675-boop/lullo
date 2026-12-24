@@ -152,7 +152,7 @@ final class Phone: Parts {
     }
     private func tick() {
         ticks += 1; nursery?.tick(); guard ticks % 10 == 0 else { return }
-        now = Clock.now(); device?.check(); let s = parts.engine.sound; s.check(); if interrupted != s.interrupted { interrupted = s.interrupted }
+        now = Clock.now(); device?.check(); let s = parts.engine.sound; s.check(); if interrupted != s.interrupted { sound(s.interrupted) }
         for w in watchers { w.tick(); w.show(alerts.onScreen && (grid || w.slot == current) || w.host.screen.floating) }
         if ticks % 3000 == 0 { snapshot() }
     }
@@ -201,7 +201,7 @@ final class Phone: Parts {
         func yes(_ b: Bool) -> String { b ? "yes" : "no" }
         var o = ["Lullo for iPhone and iPad \(Self.version)", "\(UIDevice.current.systemName) \(UIDevice.current.systemVersion), \(UIDevice.current.model)", "Role: \(prefs.role.isEmpty ? "none" : prefs.role)"]
         o += Permission.all(self).map { "\($0.0): \($0.1 ? "allowed" : "not allowed")" }
-        o += ["Low Power Mode: \(yes(ProcessInfo.processInfo.isLowPowerModeEnabled)); sound interrupted: \(yes(interrupted))", "Own services: \(yes(infra != nil)); Apple alerts: \(push.isEmpty ? "off" : push)"]
+        o += ["Low Power Mode: \(yes(ProcessInfo.processInfo.isLowPowerModeEnabled)); sound interrupted: \(yes(interrupted))\(parts.engine.sound.problem.isEmpty ? "" : " (\(parts.engine.sound.problem))")", "Own services: \(yes(infra != nil)); Apple alerts: \(push.isEmpty ? "off" : push)"]
         for w in watchers { let s = w.state!; o.append("Camera \(w.slot): \(s.link.name), role \(s.role.isEmpty ? "none" : s.role), nursery Lullo \(w.look.info?.s("ver") ?? "?"), quality \(w.look.quality?.s("m") ?? "?")")
             if let n = s.net { o.append("  \(!n.hasPath ? "no path" : n.relayed ? "relayed" : "direct"), \(n.rttMs) ms, \(n.fps.map { "\($0.intValue)" } ?? "?") frames/s, \(n.width)×\(n.height), \(Int(n.kbps)) kbit/s, loss \(n.lossPct.map { String(format: "%.1f", $0.doubleValue) } ?? "?")%") }; if !s.warnings.isEmpty { o.append("  \(s.warnings.count) warning(s) showing") } }
         if let r = room { o.append("Nursery: online \(yes(r.online)), camera \(r.media.cam), microphone \(r.media.mic), phones \(r.watching.count), battery \(r.media.battery)%"); o += (nursery?.notes as? [String] ?? []).suffix(8).map { "  " + $0 } }
@@ -242,9 +242,9 @@ final class AppDelegate: NSObject, UIApplicationDelegate {
         #endif
         box.lullo = (try? Phone()).map(Lullo.init); if let l = box.lullo { if l.prefs.role == "watch" { l.watch() } else if l.prefs.role == "nursery" { _ = l.startNursery() } }
     }
-    init() { Pv.trace(); Self.open() }
+    init() { Self.open() }
     var body: some Scene {
-        WindowGroup { if Pv.has("plain") { Plain(app: box.lullo) } else { Root(app: box.lullo).onOpenURL { u in link(u) }.onContinueUserActivity(NSUserActivityTypeBrowsingWeb) { if let u = $0.webpageURL { link(u) } } } }
+        WindowGroup { Root(app: box.lullo).onOpenURL { u in link(u) }.onContinueUserActivity(NSUserActivityTypeBrowsingWeb) { if let u = $0.webpageURL { link(u) } } }
             .onChange(of: phase) { _, p in if p != .inactive { box.lullo?.screen(p == .active) } }
     }
     private func link(_ u: URL) { if let i = Invite.companion.parse(link: u.absoluteString) { box.lullo?.invite = i } }

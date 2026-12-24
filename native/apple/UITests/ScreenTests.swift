@@ -42,7 +42,7 @@ final class ScreenTests: XCTestCase {
         for k in ["9", "5"] { let b = app.keys[k].firstMatch; if b.waitForExistence(timeout: 10) { b.tap() } else { XCTFail("no key \(k)") } }
         // turning the device must not close the form or lose what was typed
         for o in [UIDeviceOrientation.landscapeLeft, .portrait] { XCUIDevice.shared.orientation = o; Thread.sleep(forTimeInterval: 2); XCTAssertTrue(f.waitForExistence(timeout: 10), "the form is still open"); XCTAssertEqual(f.value as? String, "95") }
-        tap("Save"); see("95 ml"); for t in ["Insights", "Feeding", "Sleep"] { tap(t); see(["Insights": "Next nap", "Feeding": "Feeds each day", "Sleep": "Add sleep"][t]!); shot("care-" + t.lowercased()); audit(t) } }
+        tap("Save"); see("95 ml", 15); XCTAssertFalse(f.exists, "one tap on Save closes the form"); for t in ["Insights", "Feeding", "Sleep"] { tap(t); see(["Insights": "Next nap", "Feeding": "Feeds each day", "Sleep": "Add sleep"][t]!); shot("care-" + t.lowercased()); audit(t) } }
     func testCrying() { start("watch", "-lulloCry", "3"); see("Crying in the nursery", 60); shot("crying"); audit("crying") }
     func testLost() { start("watch", "-lulloLost", "3"); see("Lost connection", 60); shot("lost"); see("Not live") }
     func testNursery() { start("start"); tap("Make this the nursery"); see("Step 1 of 4"); tap("Allow and continue"); let sb = XCUIApplication(bundleIdentifier: "com.apple.springboard"); for _ in 0..<4 { for b in ["Allow", "OK"] where sb.buttons[b].waitForExistence(timeout: 2) { sb.buttons[b].tap() } }

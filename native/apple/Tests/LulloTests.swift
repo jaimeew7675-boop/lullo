@@ -28,6 +28,10 @@ final class MediaTests: XCTestCase {
         let up = try XCTUnwrap(p.convert(Pattern.frame(0))); XCTAssertEqual(CVPixelBufferGetWidth(up), 640); let lamp = at(up, 540, 80), wall = at(up, 20, 20); XCTAssertGreaterThan(lamp, wall + 100)
         let r90 = try XCTUnwrap(p.convert(Pattern.frame(0, ._90))); XCTAssertEqual([CVPixelBufferGetWidth(r90), CVPixelBufferGetHeight(r90)], [360, 640]); XCTAssertEqual(at(r90, 359 - 80, 540), lamp)
         let r180 = try XCTUnwrap(p.convert(Pattern.frame(0, ._180))); XCTAssertEqual(at(r180, 99, 279), lamp); let r270 = try XCTUnwrap(p.convert(Pattern.frame(0, ._270))); XCTAssertEqual(at(r270, 80, 99), lamp) }
+    /// Apple's sound engine raises an exception when there is no usable output; that once ended the app at its start.
+    func testSoundFailureNeverEndsTheApp() { let s = Sound(); defer { Sound.faults = 0; s.set(.off) }; var told: [Bool] = []; s.onInterruption = { told.append($0) }
+        Sound.faults = 1; XCTAssertFalse(s.set(.listen)); XCTAssertTrue(s.interrupted); XCTAssertEqual(s.problem, "lullo.test -1"); s.check(); XCTAssertFalse(s.interrupted, s.problem); XCTAssertEqual(s.problem, ""); XCTAssertEqual(told, [true, false])
+        s.set(.off); Sound.faults = 1; s.ring(.cry); XCTAssertEqual(Sound.faults, 0); XCTAssertFalse(s.interrupted, "the alarm tries again with a fresh engine") }
     func testMovementPicture() { let g = NurseryDevice.small(Pattern.frame(0)); XCTAssertEqual(g.count, 48 * 27); XCTAssertGreaterThan(g[6 * 48 + 40], g[48] + 100) }
     func testEveryIconDraws() { for (k, d) in paths { let b = Drawn.read(d).boundingRect; XCTAssertFalse(b.isEmpty && b.width + b.height == 0, k); XCTAssertTrue(CGRect(x: -0.5, y: -0.5, width: 25, height: 25).contains(b), "\(k) \(b)") } }
     /// Every pair of text and ground the screens use, in the three themes and over the picture (WCAG 2: 4.5 to 1).
