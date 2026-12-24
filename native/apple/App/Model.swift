@@ -149,12 +149,13 @@ final class Phone: Parts {
         let need = nursery != nil || watchers.contains { $0.watching }; UIApplication.shared.isIdleTimerDisabled = nursery != nil || need && prefs.awake
         if need && parts.engine.sound.onInterruption == nil { parts.engine.sound.onInterruption = { [weak self] off in self?.sound(off) } }
         if need && timer == nil { let t = Timer(timeInterval: 0.1, repeats: true) { [weak self] _ in self?.tick() }; RunLoop.main.add(t, forMode: .common); timer = t } else if !need { timer?.invalidate(); timer = nil }
+        alerts.lease(need, nursery: nursery != nil)
     }
     private func tick() {
         ticks += 1; nursery?.tick(); guard ticks % 10 == 0 else { return }
         now = Clock.now(); device?.check(); let s = parts.engine.sound; s.check(); if interrupted != s.interrupted { sound(s.interrupted) }
         for w in watchers { w.tick(); w.show(alerts.onScreen && (grid || w.slot == current) || w.host.screen.floating) }
-        if ticks % 3000 == 0 { snapshot() }
+        if ticks % 150 == 0 { alerts.lease(true, nursery: nursery != nil) }; if ticks % 3000 == 0 { snapshot() }
     }
     /// Lullo came to the screen or left it.
     func screen(_ on: Bool) { alerts.onScreen = on; device?.visible = on; nursery?.mediaChanged(); if on { alerts.refresh(); now = Clock.now(); if timer != nil { parts.engine.sound.check() } }; snapshot() }
@@ -168,7 +169,7 @@ final class Phone: Parts {
         let w: Watcher; if let x = watcher(slot) { w = x } else if let x = try? Watcher(self, slot) { w = x; watchers.append(x) } else { return }
         start(); w.apply(); w.client.join(i: i); w.changed(); look(slot); prefs.set("role", "watch"); invite = nil; pace()
     }
-    private func start() { started = true; if nursery == nil { parts.engine.sound.set(.listen) } }
+    private func start() { started = true; alerts.lease(true); if nursery == nil { parts.engine.sound.set(.listen) } }
     func watch() { start(); for w in watchers { w.apply(); if !w.watching { _ = w.client.resume(); w.changed() } }; look(current); if watcher()?.watching != true, let w = watchers.first(where: { $0.watching }) { look(w.slot) }; prefs.set("role", "watch"); pace(); snapshot() }
     /// Look at another camera. Its sound comes with it; alarms from every camera carry on.
     func look(_ slot: Int) { let on = watcher()?.listening ?? true; current = slot; watchers.forEach { $0.listen($0.slot == slot && on) } }
@@ -184,7 +185,7 @@ final class Phone: Parts {
     func startNursery() -> Bool {
         if nursery != nil { return true }; unwatch(); guard let d = parts.nursery(), let key = try? parts.key(0) else { return false }; started = true; device = d
         let n = Nursery(host: d, key: key, verifier: Checker(), changed: { [weak self] in self?.room = self?.nursery?.state }, version: Self.version, micRate: 48000); nursery = n; n.infra = infra; n.site = parts.site
-        d.core = n; d.nursery = n; d.begin(); n.start(); room = n.state; prefs.set("role", "nursery"); pace(); return true
+        alerts.lease(true, nursery: true); d.core = n; d.nursery = n; d.begin(); n.start(); room = n.state; prefs.set("role", "nursery"); pace(); return true
     }
     func stopNursery() { guard let n = nursery else { return }; n.stop(); device?.end(); nursery = nil; room = nil; device = nil; prefs.set("role", nil); pace() }
 

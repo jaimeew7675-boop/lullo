@@ -1,4 +1,5 @@
 #if DEBUG
+import AudioToolbox
 import CryptoKit
 import Foundation
 import LulloCore
@@ -29,13 +30,15 @@ final class Demo: Parts {
     /// Whether the made-up room is crying.
     var crying = false; private var logged = false; private weak var app: Lullo?
     static func parts() -> Demo? { ProcessInfo.processInfo.arguments.contains("-lulloDemo") ? try? Demo() : nil }
-    init() throws { root = FileManager.default.temporaryDirectory.appendingPathComponent("demo-" + UUID().uuidString); files = Files(try Files.place(root.appendingPathComponent("phone")), vault); AppleHost.local = Switchboard() }
+    init() throws { root = FileManager.default.temporaryDirectory.appendingPathComponent("demo-" + UUID().uuidString); files = Files(try Files.place(root.appendingPathComponent("phone")), vault); AppleHost.local = Switchboard(); Self.warm() }
+    /// In the simulator Apple's sound service runs inside the app. The first time, it reads its own files, and on a slow Mac that took longer than Apple waits before it ends the app (docs/PHASE_10_TEST_RESULTS.md). Reading them first keeps that out of the tests. A real device has a separate sound service, so this proves nothing about one.
+    private static func warm() { var d = AudioChannelDescription(), n = UInt32(MemoryLayout<Unmanaged<CFString>?>.size), s: Unmanaged<CFString>?; d.mChannelLabel = kAudioChannelLabel_Left; _ = AudioFormatGetProperty(kAudioFormatProperty_ChannelShortName, UInt32(MemoryLayout<AudioChannelDescription>.size), &d, &n, &s); s?.release() }
     func key(_ slot: Int) -> DeviceKey { keys[slot] ?? { let k = SoftKey(); keys[slot] = k; return k }() }
     func host(_ slot: Int) -> AppleHost { AppleHost(files, engine) }
     func nursery() -> NurseryDevice? { NurseryDevice(files, engine, vault) }
     func erase() { try? FileManager.default.removeItem(at: root) }
     private func after(_ k: String) -> Double? { args.firstIndex(of: k).flatMap { $0 + 1 < args.count ? Double(args[$0 + 1]) : nil } }
-    func ready(_ a: Lullo) { app = a; if args.contains("watch") { room(); a.join(invite("owner"), 1) } }
+    func ready(_ a: Lullo) { app = a; if args.contains("-lulloAsk") { a.alerts.ask {} }; if args.contains("watch") { room(); a.join(invite("owner"), 1) } }
     func invite(_ role: String) -> Invite { Invite.companion.parse(link: core!.invite(role: role).link)! }
     /// Starts the made-up nursery. It accepts every phone that has an invitation.
     func room() {

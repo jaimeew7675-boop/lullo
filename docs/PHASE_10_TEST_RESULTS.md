@@ -89,14 +89,15 @@ The tests passed while these were wrong; the screenshots showed them. Each is fi
 
 **Save on iPad.** With the keyboard on the screen, the first tap on Save only put the keyboard away. An earlier version of `testCareEntry` tapped twice when the button moved, which hid this; it now allows one tap. In a comparison on a Mac, a form with none of Lullo's code lost the tap too once it could scroll, and saved without the scrolling part. The trace shows iPadOS putting the keyboard away at the touch, so the form moves from under the finger. On iPad, Close and Save now stay outside the scrolling part, and the test passes. Buttons inside it (such as Formula or Mixed) can still need a second tap while the keyboard is open in the simulator. Whether a real iPad does this is unknown: device test 16.15.
 
-**One crash, cause unknown.** In one of ten experimental starts the app ended in `Sound.build()`, where it sets up the sound. No crash report was kept. Apple's sound engine reports some failures by raising an exception, which Swift can't catch. That is the likely cause, but it was not seen. Such failures are now turned into errors: the app stays open, shows a warning and tries again every second. Then:
+**A crash while setting up sound, twice.** The app ended in `Sound.build()` in one of ten experimental starts, and again in `testCrying` on iPad at commit `b2fba0a`.
 
-- 120 starts in a row: none ended, and no sound failure occurred, so this doesn't prove the fix.
-- Starts while the Mac's sound service was frozen for 5, 20 or 45 seconds: 3 of 3 stayed open.
-- After that service had been restarted, the simulator's sound stayed broken, and 40 of 40 starts that logged a sound failure stayed open and tried again once a second.
-- A sound service that hangs until the system ends the app was not reproduced, and this change would not prevent it.
+- **First guess, wrong.** Apple's sound engine reports some failures by raising an exception, which Swift can't catch. That was handled (`Guarded.m`), and the app stays open through such failures. It wasn't this crash.
+- **The cause,** from the crash report of the second one: the request to Apple's sound service took too long, and Apple's own code then ends the app (`_ReportRPCTimeout`, `abort`). In the simulator that service runs inside the app; it was still reading its own files on a slow Mac.
+- **On a real device** the service is a separate part of iOS. The same thing can happen there if it hangs. No app can prevent it. How often is unknown.
+- **What changed for a parent.** Until now nothing said so when the iPhone or iPad app ended. While Lullo monitors, iOS now holds a notice, "Lullo stopped", due in one minute, which Lullo keeps moving on. If the app ends or is suspended for any reason, the notice appears. `testStoppedAppIsAnnounced` ends the app from outside and waits for the notice, then checks that there is none after Stop watching.
+- **What changed for the tests.** The test nursery now reads those files before it uses the sound, which makes this crash less likely in the simulator only. It proves nothing about a real device. The Mac tests keep crash reports and fail if there is one.
 
-The Mac tests now keep crash reports and fail if there is one.
+What was tried before the cause was known, all with the first change in place: 120 starts in a row, none ended; 3 starts with the Mac's sound service frozen for 5, 20 and 45 seconds, all stayed open; 40 starts in which the sound failed, all stayed open and tried again once a second.
 
 Screenshots, with a drawn room and made-up entries: [docs/screenshots/phase-10](screenshots/phase-10).
 

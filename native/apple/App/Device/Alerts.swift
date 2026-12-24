@@ -13,7 +13,7 @@ final class Alerts: NSObject, UNUserNotificationCenterDelegate {
     private unowned let app: Lullo; private var center: UNUserNotificationCenter { .current() }
     /// nil until iOS has answered.
     private(set) var allowed: Bool?
-    init(_ app: Lullo) { self.app = app; super.init(); center.delegate = self; refresh() }
+    init(_ app: Lullo) { self.app = app; super.init(); center.delegate = self; lease(false); refresh() }
     func refresh() { center.getNotificationSettings { s in DispatchQueue.main.async { self.allowed = s.authorizationStatus == .notDetermined ? nil : s.authorizationStatus == .authorized || s.authorizationStatus == .provisional; self.app.beat += 1 } } }
     func ask(_ done: @escaping () -> Void) { center.requestAuthorization(options: [.alert, .sound, .badge]) { _, _ in DispatchQueue.main.async { self.refresh(); done() } } }
     private func id(_ slot: Int, _ k: Alarm) -> String { "lullo-\(slot)-\(k == .cry ? "cry" : k == .lost ? "lost" : k == .join ? "join" : "move")" }
@@ -37,6 +37,14 @@ final class Alerts: NSObject, UNUserNotificationCenterDelegate {
         guard on else { center.removeDeliveredNotifications(withIdentifiers: ["lullo-paused"]); return }; if onScreen { return }
         let c = UNMutableNotificationContent(); c.title = "Monitoring may have stopped"; c.body = nursery ? "Another app is using the sound, so this nursery can’t hear the room. Open Lullo here." : "A call or another app is using the sound. Open Lullo afterwards to carry on, and check on your baby."; c.interruptionLevel = .timeSensitive; c.sound = .default; c.threadIdentifier = "nursery"
         center.add(UNNotificationRequest(identifier: "lullo-paused", content: c, trigger: nil))
+    }
+    /// Whether the notice below is set.
+    private(set) var leased = false
+    /// Says "Lullo stopped" when nobody else can: iOS holds this notice, due a minute ahead, and Lullo keeps moving it on while it runs. If iOS ends or suspends the app, someone swipes it away or it crashes, the notice appears.
+    func lease(_ on: Bool, nursery: Bool = false) {
+        leased = on; center.removeDeliveredNotifications(withIdentifiers: ["lullo-stopped"]); guard on else { center.removePendingNotificationRequests(withIdentifiers: ["lullo-stopped"]); return }
+        let c = UNMutableNotificationContent(); c.title = "Lullo stopped"; c.body = nursery ? "This nursery is no longer monitoring. Open Lullo here." : "This device is no longer watching the nursery. Open Lullo and check on your baby."; c.interruptionLevel = .timeSensitive; c.sound = .default; c.threadIdentifier = "nursery"
+        center.add(UNNotificationRequest(identifier: "lullo-stopped", content: c, trigger: UNTimeIntervalNotificationTrigger(timeInterval: 60, repeats: false)))
     }
     func tryIt() { app.engine?.sound.ring(.cry); AudioServicesPlayAlertSound(kSystemSoundID_Vibrate) }
     func userNotificationCenter(_ c: UNUserNotificationCenter, willPresent n: UNNotification, withCompletionHandler done: @escaping (UNNotificationPresentationOptions) -> Void) {

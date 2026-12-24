@@ -278,7 +278,7 @@ The most important test. Phone on its charger, volume up. Do it with the iPhone 
 | 17.4 | With the phone locked, move from Wi-Fi to mobile data (walk away) | It reconnects by itself; note how long the alarm sounded | | NOT VERIFIED | | |
 | 17.5 | Take a phone call for 2 minutes while watching | Note what happens. Lullo should carry on after the call; if it stopped, it should say so | | NOT VERIFIED | | |
 | 17.6 | Play music in another app while watching | Note which sound wins, and whether crying still alarms | | NOT VERIFIED | | |
-| 17.7 | Swipe Lullo away from the recent apps | Android: monitoring carries on (notification stays). iPhone: iOS ends the app, and **no alarm can sound** unless push alerts are set up. Know this before relying on it | | NOT VERIFIED | | |
+| 17.7 | Swipe Lullo away from the recent apps | Android: monitoring carries on (notification stays). iPhone: iOS ends the app, **"Lullo stopped" appears within about a minute**, and no crying alarm can sound unless push alerts are set up. Write down the delay. Then open Lullo, use **Stop watching**, swipe it away: no notice may appear | | NOT VERIFIED | | |
 | 17.8 | Android: turn on Battery Saver, lock the phone for 1 hour, play crying | The alarm sounds. If it doesn't, note the phone's maker and model | | NOT VERIFIED | | |
 | 17.9 | Silent switch or Do Not Disturb on, locked, play crying | Note exactly what sounded. Lullo doesn't have Apple's Critical Alerts permission, so a Focus may silence the notification | | NOT VERIFIED | | |
 | 17.10 | Turn Bluetooth headphones on and off while watching | Sound moves over and back; the alarm is heard somewhere you'd notice | | NOT VERIFIED | | |

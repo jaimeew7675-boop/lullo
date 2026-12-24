@@ -42,7 +42,7 @@ This is the main reason for native apps, and the part where honest limits matter
 | | iPhone and iPad | Android |
 |---|---|---|
 | Phone locked while watching | Lullo keeps playing the nursery's sound (background mode `audio`), and stays connected and alerts while it does | A foreground service with a permanent notification keeps the connection, with a wake lock and Wi-Fi lock |
-| What can stop it | A phone call, another app taking over the sound, low memory, swiping Lullo away, or iOS deciding to | Low memory, a manufacturer's battery rules, Force stop. Lullo then says monitoring stopped |
+| What can stop it | A phone call, another app taking over the sound, low memory, swiping Lullo away, or iOS deciding to. iOS then shows "Lullo stopped" within about a minute: a notice Lullo sets one minute ahead and keeps moving on while it runs (`Alerts.lease`; needs notifications allowed) | Low memory, a manufacturer's battery rules, Force stop. Lullo then says monitoring stopped |
 | Alarm sound | Own chime, plays with the silent switch on while Lullo runs. Notifications are *time-sensitive*; **Critical Alerts need Apple's approval** and are not used | Own chime on the alarm stream |
 | Lost connection | Alarm after 8 s without data, then every 15 s, while the app reconnects by itself every 12 s | Same |
 | App closed | Alerts through Apple (APNs) if Lullo's own service is deployed, or through the ntfy app | Same, through Google (FCM) or ntfy |

@@ -10,7 +10,7 @@ struct Settings: View { let w: Watcher; @Environment(Lullo.self) private var app
                 Switched("Chime for movement", "Movement in the picture. This is not a breathing monitor.", p.moves) { p.set("moves", $0); every { $0.apply() } }
                 Btn("Try the alarm sound", icon: "bell") { app.alerts.tryIt() }
                 if app.alerts.allowed != true { Banner("Notifications are off, so alerts can’t show on a locked phone.", alarm: false); Btn(app.alerts.allowed == nil ? "Allow notifications" : "Open settings") { if app.alerts.allowed == nil { app.alerts.ask {} } else { Permission.settings() } } }
-                Txt("While you watch, Lullo keeps playing the room’s sound with the phone locked, so it can alert you. iOS can still stop it, for example during a phone call, or if you swipe Lullo away. Keep this phone charging at night, with the volume up.", mute: true, small: true)
+                Txt("While you watch, Lullo keeps playing the room’s sound with the phone locked, so it can alert you. iOS can still stop it, for example during a phone call, or if you swipe Lullo away. This phone then shows “Lullo stopped” within about a minute, if notifications are allowed. Keep this phone charging at night, with the volume up.", mute: true, small: true)
                 Switched("Keep the screen on", "Uses more battery.", p.awake) { p.set("awake", $0); app.keepAwake() }
             }
             if w.can("push") { closed(p) }
