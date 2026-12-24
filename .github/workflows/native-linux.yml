@@ -2,6 +2,7 @@
 name: native-android
 on:
   push:
+    branches: [main]  # a branch is tested through its pull request, once, not twice
     paths: ["native/**", "!native/apple/**", "index.html", "tests/native*.py", "tools/native-vectors.py", ".github/workflows/native-linux.yml"]
   pull_request:
     paths: ["native/**", "!native/apple/**", "index.html", "tests/native*.py", "tools/native-vectors.py", ".github/workflows/native-linux.yml"]
@@ -33,10 +34,7 @@ jobs:
           sudo apt-get install -y -q libpulse0 libasound2t64 || true
           echo "JAVA_HOME=$JAVA_HOME_21_X64" >> "$GITHUB_ENV"; echo "$JAVA_HOME_21_X64/bin" >> "$GITHUB_PATH"
       - name: Unit tests, and the web app's own answers to the same questions
-        # downloads from Maven Central and the Gradle plugin portal sometimes fail: only they are tried again
-        run: |
-          cd native; set -o pipefail; for n in 1 2 3; do ./gradlew help -q -PcoreOnly --console=plain && break; echo "build tools could not be downloaded, try $n"; sleep 30; done
-          ./gradlew :core:jvmTest :core:probeClasspath -PcoreOnly --console=plain | grep -vE "^$|^> Task"
+        run: native/ci-gradle.sh :core:jvmTest :core:probeClasspath -PcoreOnly
       - name: Test vectors are still what the web app answers
         run: |
           npx peerjs --port 9000 --host 127.0.0.1 > /dev/null 2>&1 &
@@ -59,9 +57,8 @@ jobs:
       - run: echo "JAVA_HOME=$JAVA_HOME_21_X64" >> "$GITHUB_ENV"
       - name: Debug and minified release builds, lint, tests (nothing is signed for a store)
         run: |
-          set -o pipefail; cd native; for n in 1 2 3; do ./gradlew help -q --console=plain && break; echo "build tools could not be downloaded, try $n"; sleep 30; done
-          ./gradlew :android:testDebugUnitTest :android:lintDebug :android:assembleDebug :android:assembleRelease --console=plain | grep -vE "^$|^> Task|Downloading"
-          ls -la android/build/outputs/apk/*/*.apk
+          native/ci-gradle.sh :android:testDebugUnitTest :android:lintDebug :android:assembleDebug :android:assembleRelease
+          ls -la native/android/build/outputs/apk/*/*.apk
 
   device:
     name: Android app on an emulator (API ${{ matrix.api }})
@@ -80,7 +77,7 @@ jobs:
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm.rules > /dev/null; sudo udevadm control --reload-rules; sudo udevadm trigger --name-match=kvm
       - name: Real camera, key store, database, service, alarms and WebRTC in Android
         run: |
-          (cd native; for n in 1 2 3; do ./gradlew help -q --console=plain && break; echo "build tools could not be downloaded, try $n"; sleep 30; done)
+          native/ci-gradle.sh :android:assembleDebug :android:assembleDebugAndroidTest  # downloads before the emulator starts
           native/android/emulator-tests.sh ${{ matrix.api }}
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()

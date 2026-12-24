@@ -2,6 +2,7 @@
 name: native-apple
 on:
   push:
+    branches: [main]  # a branch is tested through its pull request, once, not twice
     paths: ["native/**", "!native/android/**", ".github/workflows/native.yml"]
   pull_request:
     paths: ["native/**", "!native/android/**", ".github/workflows/native.yml"]

@@ -418,8 +418,9 @@ The threats are the web app's, and the same shared rules answer them (`docs/NATI
 
 An independent review of the native code found 14 problems (R10-1 to R10-14: 3 high, 5 medium, 6 low). All are fixed before any release: `docs/PHASE_10_REPORT.md`.
 
-### Intermittent PeerJS "SDP fingerprint" console error (Phase 8 CI) — not reproduced
+### Intermittent PeerJS "SDP fingerprint" console error (CI, 16 and 24 December) — not reproduced
 
+- Seen again on 24 December in Edge (`docs/PHASE_10_TEST_RESULTS.md`). Still open.
 - Seen once on `main` CI after the Phase 8 merge; the re-run passed. A stress probe of 150 connect/disconnect cycles on this branch produced none. No change made; the CI log is kept as evidence, and the test still fails on any console error (not relaxed).
 
 ### F34 and F35 (from Phase 8) — kept
