@@ -1,4 +1,4 @@
-name: probe
+name: probe # second try
 on:
   push:
     paths: [.github/workflows/probe.yml]
