@@ -3290,6 +3290,9 @@ async def test_intel(browser):
     # The fake microphone's regular beeps can make the detector report fussing, which (rightly) hides the "Crying ended"
     # card; silence the track (still live, so health is unaffected) until the feedback below is saved.
     await n.evaluate("window.__lullo.N.stream.getAudioTracks().forEach(t=>t.enabled=false)")
+    # beeps heard just before still count towards fussing: in a real room quiet needs 20 silent seconds, but setSt skips them,
+    # and the detector would go straight back to fussing. Wait until it has heard two silent seconds.
+    check("the detector hears the silenced microphone", await wait_for(n, "window.__lullo.N.low>=2", 10000))
     await n.evaluate("window.__lullo.setSt('cry')")
     got = await wait_for(a, "window.__lullo.C.st==='cry'", 5000)
     check("with sound analysis on, crying still reaches the phones from the cry detector", got)

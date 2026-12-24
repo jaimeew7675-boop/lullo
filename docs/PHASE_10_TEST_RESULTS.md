@@ -14,8 +14,8 @@ These are automated tests: a Linux machine (4 vCPU, 16 GB), GitHub's Linux machi
 | Native apps with Lullo's own services | `python3 tests/infra.py native` | **11/11** |
 | Android screens and rules | `./gradlew :android:testDebugUnitTest` | **34/34**; `lintDebug` passes |
 | Android in emulators, versions 10, 14 and 16 | `native/android/emulator-tests.sh <api>` | **8/8** on each |
-| iPhone simulator | `.github/workflows/native.yml` | **20/20** unit tests, **8/8** screen tests |
-| iPad simulator | the same | **8/8** screen tests |
+| iPhone simulator | `.github/workflows/native.yml` | **22/22** unit tests, **9/9** screen tests (commit `b27238d`) |
+| iPad simulator | the same | **9/9** screen tests (commit `b27238d`) |
 | Apple Watch | the same | **Builds. Not tested**: no automated test runs on the watch |
 | One hour of native monitoring | `python3 tests/native_endurance.py --minutes 60` | **5/5** over **60.5 minutes of real time** (`docs/evidence/phase-10/native-endurance-60min.txt`): 12 cries, controls and care entries all arrived; nothing alarmed, froze or dropped in 338 looks in between; the native phone was killed and restarted every 15 minutes. Nursery memory in use stayed at 5 MB of heap; the whole process moved between 159 and 226 MB and was level at 214 MB at the end. Native nursery, native phone and web phone on one Linux computer, not on phones |
 | Services unit tests | `cd services && npm test` | **33/33** |
@@ -113,6 +113,7 @@ Screenshots, with a drawn room and made-up entries: [docs/screenshots/phase-10](
 | Accessibility findings, both | Apple's check reported text that was half off the screen, and called "Live" hard to read when its measured contrast is 16 to 1 | A finding is set aside only for a reason that is written in the log and in the test: partly off the screen; measured at 4.5 or more; the five section names, which stop growing where they still fit; text behind an open form; or naming nothing on the page while the check enlarges the text. The last kind is covered by the largest-text test and by a test of every colour pair |
 | `testCareEntry` on iPad | It tapped Save again when the button moved, and so hid a lost tap | One tap only, typed on the keyboard on the screen; it fails if the form is still open |
 | `testCareEntry` on iPhone | Once, Apple's check ran out of time and gave no answer | It runs again, at most three times, only when it gave no answer. The simulator build is now optimised, which made the picture work about 25 times lighter |
+| "afterwards the phone asks what happened" (web app, `intel` group) | Failed once in CI at `b27238d`; no web code had changed. The test sets the nursery to Quiet by hand. If Chrome's test microphone had just beeped, the detector went back to Fussing, which rightly hides the question. A real nursery can't: Quiet needs 20 silent seconds first. Reproduced on purpose: 7 of 7 times when the beeps had counted as fussing | The test first waits until the detector has heard two silent seconds: 0 of 11 in the same situation. The check itself is unchanged |
 
 CI also failed twice for reasons outside the code: a broken download from Maven Central, and no free Mac at GitHub. Both jobs were run again.
 

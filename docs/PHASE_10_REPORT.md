@@ -1,6 +1,6 @@
 # Phase 10 report: native applications
 
-23 December 2026. Apps 10.0.0, web app `2026.12.23-1`, branch `claude/hopeful-fermat-mfir96`.
+24 December 2026. Apps 10.0.0, web app `2026.12.23-1`, branch `claude/hopeful-fermat-mfir96`.
 
 - **Released:** no. This is a pull request. Nothing was signed, sent to a store or bought, and no developer account was used.
 - **Verified on devices:** no. The Android app ran in emulators, the iPhone and iPad app in Apple's simulators, and the shared core on a desktop (`docs/PHASE_10_TEST_RESULTS.md`). The Watch app builds but no test has run it. No real phone, tablet or watch was involved. Device tests 16 to 19 are NOT VERIFIED (`docs/MANUAL_DEVICE_TESTING.md`).
