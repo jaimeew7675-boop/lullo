@@ -266,16 +266,17 @@ test('health, readiness, public status (no counts) and token-protected metrics',
   } finally { await svc.close(); }
 });
 
-test('device registration (Phase 10 foundation): signed, validated, no native push yet', async () => {
+test('device registration: signed, validated, and never holds a push token', async () => {
   const { svc, base } = await start();
   try {
     const k = await device();
-    const body = { platform: 'ios', app: '1.0.0', push: { type: 'apns', token: 'a'.repeat(64) } };
+    const body = { platform: 'ios', app: '1.0.0' };
     assert.equal((await api(base, '/v1/devices', { body })).status, 401);
     const r = await api(base, '/v1/devices', { body, auth: await token(k, base, 'register', bodyHash(body)) });
-    assert.equal(r.status, 200); assert.equal(r.json.push, 'stored-not-active');
-    const bad = { platform: 'windows-phone' };
-    assert.equal((await api(base, '/v1/devices', { body: bad, auth: await token(k, base, 'register', bodyHash(bad)) })).status, 400);
+    assert.equal(r.status, 200); assert.equal(r.json.api, 1);
+    for (const bad of [{ platform: 'windows-phone' }, { platform: 'ios', push: { type: 'apns', token: 'a'.repeat(64) } }])
+      assert.equal((await api(base, '/v1/devices', { body: bad, auth: await token(k, base, 'register', bodyHash(bad)) })).status, 400);
+    assert.ok(!JSON.stringify([...svc.devices.devs.entries()]).includes('aaaa'));
   } finally { await svc.close(); }
 });
 

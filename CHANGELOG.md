@@ -2,11 +2,27 @@
 
 Versions are the app's `VER` (date and a counter). Lullo is not a medical device and does not monitor breathing.
 
-## 2026.12.16-5: Phase 9 Independent infrastructure (pull request, not released)
+## Phase 10 Native applications: apps 10.0.0, web `2026.12.23-1` (pull request, not released)
 
-**Status:** implemented and tested locally on branch `phase-9-infrastructure`. Not merged, not on the live site, nothing deployed. Production keeps GitHub Pages, the public PeerJS server and ntfy.sh until the owner approves the new setup (`docs/INFRASTRUCTURE_DEPLOYMENT.md`). **Verified on devices: no** (device test 15).
+- **New: native apps for iPhone, iPad, Apple Watch and Android** (`native/`), not web wrappers. Each phone or tablet can be the parent's phone or the nursery, and works with web devices and existing babies, care history and backups. Nothing is signed or in a store.
+- **Android** keeps watching with the screen off. **iPhone** keeps playing the nursery's sound in the background, which keeps it connected. Lost-connection and crying alarms, picture-in-picture, widgets, diagnostics and permission help on both; Live Activity and a watch app for Apple.
+- **iPhone and iPad say when they stop.** If iOS ends the app, it crashes or it is swiped away while monitoring, "Lullo stopped" appears within about a minute (needs notifications allowed). The lock screen and Dynamic Island stop saying "Quiet" within 90 seconds, the Apple Watch within 2 minutes.
+- **Push for closed apps** through Apple and Google, with receipts. It needs Lullo's own service and the owner's accounts, so it is off.
+- **Web app (every device):** one fix. Sending a message while a connection closes no longer logs an error (F41).
+- An independent review of the native code found 14 problems, 3 of them serious; all are fixed (`docs/PHASE_10_REPORT.md`).
+- Results: `docs/PHASE_10_TEST_RESULTS.md`. **Not verified on physical devices.** Store requirements: `docs/STORE_SUBMISSION.md`.
 
-What changes on the live site if this is merged as it is (GitHub Pages, no services):
+## 2026.12.16-5: Phase 9 Independent infrastructure
+
+**Released 23 December 2026** with the owner's approval: pull request [jaimeew7675-boop/lullo#12](https://github.com/jaimeew7675-boop/lullo/pull/12), squash-merged as `f9721d6` at 14:25:56 UTC (final branch commit `6201c5a`, all 8 check runs green).
+- The live site served `2026.12.16-5` within 45 seconds. `index.html`, `sw.js`, `lullo-config.json` and `vendor/peerjs.min.js` on the live site are byte-identical to the merged commit.
+- **What went live is the web app only. Lullo's own services are not deployed**: production keeps GitHub Pages, the public PeerJS server and ntfy.sh until the owner approves hosting (`docs/INFRASTRUCTURE_DEPLOYMENT.md`).
+- Live test against the live site (`LULLO_LIVE=… python3 tests/e2e.py live`): all passed. Release check workflow on `f9721d6`: green.
+- `tests` workflow on `main` after the merge: supply chain, end-to-end and services green; **cross-browser failed one check**. Cause: the test read the frame counter before the first frame had been decoded. The app was not at fault; the test now waits up to 10 s (in the next release's pull request).
+- **Still open: F36.** Locked-phone alerts through ntfy still don't arrive from the live web nursery; the phone says so. That needs the services deployed.
+- **Verified on devices: no** (device test 15).
+
+What changed on the live site (GitHub Pages, no services):
 - **Phone, Settings › Locked-phone alerts:** a note says ntfy alerts may not arrive and to keep the phone unlocked with Lullo open. Found this phase (F36): since December 2026 ntfy.sh refuses messages sent from web pages (HTTP 403 for any browser `Origin`), so locked-phone alerts from the live nursery have stopped arriving. The fix needs a server, which this phase builds.
 - **Every device:** reconnection attempts to the signalling server are spaced at least 2.5 s apart. Each failed attempt fired two retries, so a refusing server saw attempts multiply.
 - **Every device:** reads `lullo-config.json` (no services named in the GitHub Pages copy: nothing else changes). A config may also name a new address (`moved`): the page then shows "Lullo has a new address" with the steps, at most once a day, never a redirect.

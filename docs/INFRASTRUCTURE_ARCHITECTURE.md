@@ -17,7 +17,8 @@ Lullo can now run on its own small set of services instead of the free PeerJS cl
 | **STUN/TURN** (coturn or Cloudflare Realtime TURN) | Helps two devices find a path; relays encrypted packets when no direct path works | coturn on the same server, or Cloudflare | IP addresses, timing, traffic volume, the credential's username (`<expiry>:<device id>`) | Decrypted media |
 | **Relay credentials** (`services/src/ice.js`) | Issues TURN credentials that expire (default 6 h) to signed requests | Lullo's server | Device id and IP of the request | Anything else |
 | **Alerts** (`services/src/push.js`, `webpush.js`) | Web Push (VAPID, RFC 8291 encryption) and ntfy publishing for phones that turned alerts on; receipts; "can't reach the nursery" watch | Lullo's server | Push endpoints and keys, ntfy topics, which device registered them, alert kinds and times | Care data, names, video, sound. Alert texts are fixed on the server |
-| **Device registration** (`services/src/devices.js`) | Phase 10 groundwork: records a device id and platform; native push tokens are stored but not used | Lullo's server | Device id, platform | — |
+| **Native alerts** (`services/src/native-push.js`, Phase 10) | Sends the same alerts to the iPhone and Android apps through Apple (APNs) and Google (FCM). Off until the owner adds their keys | Lullo's server | The app's push token, which device registered it, alert kinds and times | Care data, names, video, sound |
+| **Device registration** (`services/src/devices.js`) | Records a device id and platform (Phase 9). The native apps don't need it: they register for alerts at `/v1/push/sub` | Lullo's server | Device id, platform | — |
 | **Health and status** | `/healthz`, `/readyz`, `/status.json`, `/status` page, `/metrics` (admin token) | Lullo's server | Counts and timings, no ids | — |
 | **Device authentication** | Unchanged: every device's ECDSA P-256 key, pairing invitations, the signed handshake bound to DTLS fingerprints, permissions on the nursery | On the devices | — | — |
 
@@ -166,6 +167,15 @@ Prices were checked on 16 December 2026 from the providers' own pages. Sources a
 | Alerts | **Web Push from the services** + ntfy published by the server | Built. Web Push needs no third-party account; ntfy stays for parents who already use it |
 | Server | Hetzner CPX02 (1 vCPU, 1 GB, 20 TB, €5.49/month in Helsinki) or DigitalOcean $4 (512 MiB, 500 GiB) | The load test (`docs/PHASE_9_TEST_RESULTS.md`) fits easily in 1 vCPU and well under 1 GB for 10,000 connections |
 
-## Phase 10 groundwork (not started)
+## Native apps (Phase 10)
 
-`services/src/devices.js` and `/v1/devices` record a device's platform (`web`, `ios`, `android`) and an optional APNs or FCM token. These tokens are stored as "stored, not active": the APNs and FCM senders are stubs that answer 501. The HTTP API is versioned (`/v1`). `docs/PHASE_10_HANDOFF.md` describes what a native app would add. No native app work has started.
+The iPhone and Android apps use the same services as the web app: signalling, relay credentials and alerts, with the same signed requests. New in Phase 10 is `services/src/native-push.js`:
+
+- The app registers its push token at `POST /v1/push/sub` with `{apns}`, `{apnsSandbox}` or `{fcm}` (signed, purpose `push-sub`) and gets a capability. It hands that to the nursery in the existing `wcap` message, so a nursery on any version since Phase 9 can alert a native phone.
+- **APNs:** token-based (`.p8` key), `alert` pushes, `time-sensitive` for crying and a lost nursery, collapse id per kind, expiry as for Web Push. A 410, `BadDeviceToken` or `DeviceTokenNotForTopic` forgets the token.
+- **FCM:** HTTP v1 with a service account. Data messages only: the app shows the alert itself, with its own alarm sound. `UNREGISTERED` forgets the token.
+- **Receipts:** Apple's and Google's answers mean *accepted*. Only the receipt from the app itself (iOS: the notification service extension; Android: the messaging service) is reported as received by the phone.
+- **What Apple and Google can read:** unlike Web Push, these alerts are not encrypted to the phone. They carry the kind, the fixed text and random ids; never a name, room code or care detail.
+- Tested against fake APNs and FCM servers (`services/test/`, `tests/infra.py native`). **Not tested against Apple or Google**: that needs the owner's developer accounts.
+
+`docs/NATIVE_ARCHITECTURE.md` describes the apps.

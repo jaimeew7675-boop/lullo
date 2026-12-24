@@ -1,0 +1,4 @@
+<resources>
+    <string name="widget_name">Nursery at a glance</string>
+    <string name="widget_about">What Lullo last heard from the nursery, and the last feed. It is not live and not an alarm.</string>
+</resources>

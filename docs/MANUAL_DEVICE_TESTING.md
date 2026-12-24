@@ -2,10 +2,10 @@
 
 A step-by-step checklist for testing Lullo on your own devices. Automated tests run in a desktop browser with a fake camera and microphone; they can't show how a real iPad, iPhone, webcam, Wi-Fi network or locked screen behaves. Only these tests can.
 
-**Status, 16 December 2026:**
-- **Implemented and released:** production is `2026.12.16-4` (Phases 4 to 8, with the Phase 7A connection fix and the F35 fix), released 16 December 2026 by the owner's decision before any of these tests were run.
+**Status, 23 December 2026:**
+- **Implemented and released:** production is `2026.12.16-5` (Phases 4 to 8, and the web app part of Phase 9 without its services), released 23 December 2026 by the owner's decision before any of these tests were run.
 - **Verified on real devices:** nothing yet. Every step below is NOT VERIFIED until you test it on a real iPhone, iPad, Android phone or computer.
-- Tests 1 to 14 all apply to the live version: test 11 covers the Phase 5 interface, test 12 the Phase 6 care diary, test 13 Phase 7 (13.13 is the connection fix) and test 14 Phase 8 (14.16 is the F35 fix).
+- Tests 1 to 14 all apply to the live version; test 15 needs Lullo's own services, which are not deployed; tests 16 to 19 are for the native apps (Phase 10, not released): test 11 covers the Phase 5 interface, test 12 the Phase 6 care diary, test 13 Phase 7 (13.13 is the connection fix) and test 14 Phase 8 (14.16 is the F35 fix).
 
 Use a played crying sound, never a real baby, and keep normal supervision in place.
 
@@ -236,3 +236,82 @@ Only once a staging copy with Lullo's own services is running (`docs/INFRASTRUCT
 | 15.8 | Restart the staging services while both devices are open | Both reconnect by themselves within about a minute; the live picture comes back | | NOT VERIFIED | | |
 | 15.9 | Move: Back up on the old address, set up and Restore on staging, invite the iPhone again | Every care entry and baby is back; nothing was sent anywhere but the file you chose | | NOT VERIFIED | | |
 | 15.10 | Old address with a `moved` notice configured | "Lullo has a new address" shows once, never redirects, and doesn't interrupt monitoring | | NOT VERIFIED | | |
+
+# Native apps (Phase 10, not released)
+
+The apps are not in any store. Install test builds as described in `docs/STORE_SUBMISSION.md` (Android: a debug APK; iPhone and iPad: Xcode on a Mac, or TestFlight with a developer account). The test build is called **Lullo TEST** and keeps its own data, so it doesn't touch the web app or its pairings. Automated tests ran on emulators, simulators and a desktop only; **none of these steps has been done on a real device.**
+
+Keep the monitor you rely on running during every test. Use a played crying sound, never a real baby. Nursery device and cable at least 1 m (3 ft) from any crib.
+
+## Test 16: Native app, first use and everyday features
+
+Do it once with the iPhone app and once with the Android app. The nursery can be the web app on the iPad or another native app.
+
+| # | Do this | Expected result | Actual result | Status | Device / system | Date |
+|---|---|---|---|---|---|---|
+| 16.1 | Open the app, tap **Join a nursery**, scan the invite on the nursery | It asks before joining. Camera permission is asked only now. The number on the phone matches the one on the nursery; after Accept the picture is live | | NOT VERIFIED | | |
+| 16.2 | Scan the invite with the phone's own camera app instead | Opens Lullo (or the web page, which works too) and asks before joining | | NOT VERIFIED | | |
+| 16.3 | Hold **Talk** and speak | Microphone permission is asked the first time. Your voice plays in the nursery only while held; note echo or low volume | | NOT VERIFIED | | |
+| 16.4 | Listen for 2 minutes with the phone's silent switch or Do Not Disturb on | The nursery's sound still plays. Note it if it doesn't | | NOT VERIFIED | | |
+| 16.5 | Soothe › **White noise**, change the volume, stop; change the night light | The nursery follows | | NOT VERIFIED | | |
+| 16.6 | Care: log a bottle and a diaper, start and stop a sleep timer | They appear on the nursery's web phone too, with the same times | | NOT VERIFIED | | |
+| 16.7 | Log an entry in flight mode, then turn it off | It says the change is waiting, then sends it once | | NOT VERIFIED | | |
+| 16.8 | Float the picture (picture-in-picture), use another app for 5 minutes | The small picture keeps moving; sound carries on | | NOT VERIFIED | | |
+| 16.9 | Turn the phone sideways; on a tablet, use split screen | Everything is reachable; nothing is cut off | | NOT VERIFIED | | |
+| 16.10 | Set the system text size to the largest, look through every tab | Text grows and nothing important is cut off or overlaps | | NOT VERIFIED | | |
+| 16.11 | Turn on VoiceOver or TalkBack and go through Home, Care and Settings | Every control has a sensible name; crying and a lost connection are read out | | NOT VERIFIED | | |
+| 16.12 | Add the Lullo widget to the home screen; on iPhone also to the lock screen | Shows the last state with its time; it never says it is live | | NOT VERIFIED | | |
+| 16.13 | iPhone: start watching, lock it, look at the lock screen and Dynamic Island | The state is shown with a time. Swipe Lullo away: within about 90 seconds it says there is no recent news (the Dynamic Island says "Check"), never still "Quiet" | | NOT VERIFIED | | |
+| 16.14 | Settings › Help › Diagnostic summary | No names, codes or care entries in it | | NOT VERIFIED | | |
+| 16.15 | iPad: Care › **Bottle**, type an amount on the keyboard on the screen, tap **Mixed**, then **Save**. Repeat with a hardware keyboard if you have one | Save works at the first tap. Note whether Mixed needed a second tap | | NOT VERIFIED | | |
+| 16.16 | iPhone and iPad: close and open the app 10 times, once during a phone call and once while another app plays music | It opens every time. If it can't play sound it says so, and sound returns afterwards | | NOT VERIFIED | | |
+| 16.17 | iPad and iPhone, while watching: Care, then tap **Insights**, **Feeding**, **Sleep** and **Today** in turn, 10 rounds; once more after adding a bottle and turning the device | Every tap opens its page. Write down any tap that only makes the button flash | | NOT VERIFIED | | |
+
+## Test 17: Native app at night, locked
+
+The most important test. Phone on its charger, volume up. Do it with the iPhone app and the Android app.
+
+| # | Do this | Expected result | Actual result | Status | Device / system | Date |
+|---|---|---|---|---|---|---|
+| 17.1 | Start watching, lock the phone, wait 10 minutes, play crying near the nursery for 10 s | The phone sounds its alarm and shows a notification. Write down the delay | | NOT VERIFIED | | |
+| 17.2 | Leave it locked for a whole night (8 hours); play crying at the start, the middle and the end | All three alarms arrive. Write down the battery used without a charger if you try that too | | NOT VERIFIED | | |
+| 17.3 | With the phone locked, turn off the nursery's Wi-Fi | Within about 15 s the lost-connection alarm sounds and repeats; it stops when the nursery is back, without a new invite | | NOT VERIFIED | | |
+| 17.4 | With the phone locked, move from Wi-Fi to mobile data (walk away) | It reconnects by itself; note how long the alarm sounded | | NOT VERIFIED | | |
+| 17.5 | Take a phone call for 2 minutes while watching | Note what happens. Lullo should carry on after the call; if it stopped, it should say so | | NOT VERIFIED | | |
+| 17.6 | Play music in another app while watching | Note which sound wins, and whether crying still alarms | | NOT VERIFIED | | |
+| 17.7 | Swipe Lullo away from the recent apps | Android: monitoring carries on (notification stays). iPhone: iOS ends the app, **"Lullo stopped" appears within about a minute**, and no crying alarm can sound unless push alerts are set up. Write down the delay. Then open Lullo, use **Stop watching**, swipe it away: no notice may appear | | NOT VERIFIED | | |
+| 17.8 | Android: turn on Battery Saver, lock the phone for 1 hour, play crying | The alarm sounds. If it doesn't, note the phone's maker and model | | NOT VERIFIED | | |
+| 17.9 | Silent switch or Do Not Disturb on, locked, play crying | Note exactly what sounded. Lullo doesn't have Apple's Critical Alerts permission, so a Focus may silence the notification | | NOT VERIFIED | | |
+| 17.10 | Turn Bluetooth headphones on and off while watching | Sound moves over and back; the alarm is heard somewhere you'd notice | | NOT VERIFIED | | |
+
+## Test 18: Native app as the nursery
+
+iPad app and an Android device as the nursery. Watch it with a web phone and a native phone at the same time.
+
+| # | Do this | Expected result | Actual result | Status | Device / system | Date |
+|---|---|---|---|---|---|---|
+| 18.1 | Go through the 4 set-up steps, place the device, start the night screen | Black screen; a tap shows controls for 20 s | | NOT VERIFIED | | |
+| 18.2 | Play crying at normal loudness from the crib's place (1 to 2 m) | Crying after about 3 s on every phone. Native microphones differ from the web app's: note false or missed alarms and try the sensitivity | | NOT VERIFIED | | |
+| 18.3 | Play talking, TV and white noise for 10 minutes each | Note any false crying alarms | | NOT VERIFIED | | |
+| 18.4 | Play Shush at 40%, then play crying | Crying is still heard over the sound | | NOT VERIFIED | | |
+| 18.5 | Hold Talk on a phone | The voice is clear in the room; no false alarm right after | | NOT VERIFIED | | |
+| 18.6 | Lock the iPad, or switch to another app | Phones warn that the nursery isn't on screen; the picture stops. The iPad must stay in Lullo | | NOT VERIFIED | | |
+| 18.7 | Android: lock the nursery device | Picture and sound carry on | | NOT VERIFIED | | |
+| 18.8 | Leave it for 8 hours on a charger | Still live; not hot; note the temperature and battery level | | NOT VERIFIED | | |
+| 18.9 | Save a backup, delete a care entry, restore the backup | The entry is back; nothing is doubled | | NOT VERIFIED | | |
+| 18.10 | Restore a backup made by the web nursery | All entries and babies appear | | NOT VERIFIED | | |
+
+## Test 19: Apple Watch, and alerts through Apple and Google
+
+The watch needs a paired iPhone. The push steps need Lullo's own service deployed and the owner's Apple and Firebase keys (`docs/INFRASTRUCTURE_DEPLOYMENT.md`).
+
+| # | Do this | Expected result | Actual result | Status | Device / system | Date |
+|---|---|---|---|---|---|---|
+| 19.1 | Install the watch app, start watching on the iPhone | The watch shows the same state and its time | | NOT VERIFIED | | |
+| 19.2 | Tap **Play shush** on the watch, then **Stop sound** | The nursery follows | | NOT VERIFIED | | |
+| 19.3 | Walk away from the iPhone | The watch says the iPhone isn't in reach; after 2 minutes it says there is no recent news | | NOT VERIFIED | | |
+| 19.4 | With the iPhone locked and the watch on your wrist, play crying | The iPhone's notification is mirrored to the watch. Note the delay | | NOT VERIFIED | | |
+| 19.5 | Push: close Lullo completely, play crying near the nursery | A notification arrives; Settings then says it was received by this phone. Note the delay. Not guaranteed | | NOT VERIFIED | | |
+| 19.6 | Push: close Lullo, turn off the nursery | Within about 3 to 4 minutes one “can’t reach the nursery” notification arrives | | NOT VERIFIED | | |
+| 19.7 | Push: remove this phone on the nursery, play crying | No notification | | NOT VERIFIED | | |
+| 19.8 | ntfy: subscribe to the topic in the ntfy app, close Lullo, play crying near a **native** nursery | The ntfy app shows the alert. (Web nurseries can't do this at the moment, F36) | | NOT VERIFIED | | |

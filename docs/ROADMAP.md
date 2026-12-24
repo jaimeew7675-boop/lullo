@@ -3,9 +3,9 @@
 This is the maintained plan for Lullo. Update it whenever a phase changes status.
 
 **Status words:** Implemented (built and covered by automated tests), Released (on the live site, with the date and version), Verified (also confirmed by the owner on real devices), In progress, Planned, Blocked. Each is separate: released doesn't mean verified.
-Automated browser tests are not real-device verification. As of 13 December 2026 **no feature is marked Verified**, because the physical-device checklist in `docs/MANUAL_DEVICE_TESTING.md` has not been run yet. Phases 4 and 5 were released on 7 December 2026, Phase 6 on 8 December 2026 and Phase 7 on 11 December 2026, each by the owner's decision with that checklist still outstanding.
+Automated browser tests are not real-device verification. As of 23 December 2026 **no feature is marked Verified**, because the physical-device checklist in `docs/MANUAL_DEVICE_TESTING.md` has not been run yet. Phases 4 and 5 were released on 7 December 2026, Phase 6 on 8 December 2026 Phase 7 on 11 December, Phase 8 on 16 December and Phase 9 on 23 December 2026, each by the owner's decision with that checklist still outstanding.
 
-**Production:** `2026.12.16-4` (Phase 8, released 16 December 2026; pull request jaimeew7675-boop/lullo#10, merged as `b90dd21`) at https://jaimeew7675-boop.github.io/lullo/.
+**Production:** `2026.12.16-5` (Phase 9, released 23 December 2026; pull request jaimeew7675-boop/lullo#12, merged as `f9721d6`) at https://jaimeew7675-boop.github.io/lullo/.
 
 Lullo is not a medical device and does not monitor breathing. No phase changes that. Intelligent features (Phase 7) are estimates and observations, never diagnoses or guarantees.
 
@@ -19,8 +19,8 @@ Lullo is not a medical device and does not monitor breathing. No phase changes t
 | 6 | Advanced baby care | Implemented; released 8 Dec 2026 (`2026.12.08-6`); not Verified (owner device tests outstanding) |
 | 7 | Lullo Intelligence | Implemented; released 11 Dec 2026 (`2026.12.11-2`, with the Phase 7A connection fix F32); not Verified (owner device tests outstanding). Sound analysis experimental and off by default |
 | 8 | Advanced monitoring | Implemented; released 16 Dec 2026 (`2026.12.16-4`, with the F35 fix; record PR jaimeew7675-boop/lullo#11 merged as `9580e67`, checks green); not Verified (owner device tests outstanding). Branch protection for `main` blocked on the owner applying it (`docs/BRANCH_PROTECTION.md`) |
-| 9 | Independent infrastructure | Implemented and tested locally (`2026.12.16-5`, pull request); **not deployed**: hosting, domain and spending need the owner's decisions (`docs/INFRASTRUCTURE_DEPLOYMENT.md`). Production unchanged. Not Verified |
-| 10 | Native applications | Planned; needs developer accounts |
+| 9 | Independent infrastructure | Implemented; web app part released 23 Dec 2026 (`2026.12.16-5`); **services not deployed**: hosting, domain and spending need the owner's decisions (`docs/INFRASTRUCTURE_DEPLOYMENT.md`), so F36 is still open on the live site. Not Verified |
+| 10 | Native applications | Implemented (iPhone, iPad, Apple Watch and Android apps 10.0.0), pull request; **not released**, not signed, not in a store, not run on physical devices. Stores, signing and push need the owner's developer accounts (`docs/STORE_SUBMISSION.md`) |
 | 11 | Commercial release | Planned; blocked on Phases 4, 9 and 10 |
 
 ---
@@ -154,12 +154,12 @@ Lullo is not a medical device and does not monitor breathing. No phase changes t
 ## Phase 10: Native applications
 
 - **Objective:** reliable locked-screen alerts and background behaviour the web can't provide.
-- **Features:** [ ] iOS app · [ ] Android app · [ ] native push notifications · [ ] background audio where the platform permits · [ ] home-screen widgets · [ ] Apple Watch where feasible · [ ] native diagnostics
-- **Dependencies:** Phase 9 (push server; groundwork in `docs/PHASE_10_HANDOFF.md`); Apple and Google developer accounts.
-- **Acceptance criteria:** alerts arrive on a locked phone in tests on real devices; same security protocol as the web app.
+- **Features:** [x] shared core, checked against the web app · [x] Android app (phone and nursery) · [x] iPhone and iPad app (phone and nursery) · [x] background monitoring where the system allows it · [x] reconnection and connection-loss alarms · [x] widgets, Live Activity, picture-in-picture · [x] Apple Watch companion · [x] native push through the services (APNs, FCM), with receipts · [x] keys in the Secure Enclave or Keystore, encrypted storage · [x] native diagnostics and permissions · [ ] **signing, stores and real push (owner's accounts)** · [ ] **physical-device testing (owner)**
+- **Dependencies:** Phase 9 services deployed (for alerts while the app is closed); Apple Developer and Google Play accounts.
+- **Acceptance criteria:** same security protocol as the web app (met in automated tests); alerts arrive on a locked phone in tests on real devices (**not met yet: not tested**).
 - **Security requirements:** same pairing and media hold-back; keys in the platform keystore.
-- **Testing:** device farm and owner devices.
-- **Complexity:** Very high. **Status:** Planned. **Blockers:** accounts, budget.
+- **Testing:** `docs/PHASE_10_TEST_RESULTS.md`; manual tests 16 to 19.
+- **Complexity:** Very high. **Status:** Implemented, pull request, not released, not Verified. **Blockers:** owner accounts, device tests, services hosting.
 
 ## Phase 11: Commercial release
 

@@ -40,6 +40,12 @@ createServer((req, res) => {
       log.push({ ch: 'ntfy', at: Date.now(), origin: req.headers.origin || null, body: j });
       res.writeHead(200, { 'content-type': 'application/json' }); return res.end('{"id":"x"}');
     }
+    // stand-in for Google sign-in and Firebase Cloud Messaging (the native Android app's alerts)
+    if (req.method === 'POST' && url.pathname === '/token') { res.writeHead(200, { 'content-type': 'application/json' }); return res.end('{"access_token":"test","expires_in":3600}'); }
+    if (req.method === 'POST' && /^\/v1\/projects\/[a-z-]+\/messages:send$/.test(url.pathname)) {
+      log.push({ ch: 'fcm', at: Date.now(), body: JSON.parse(body.toString()) });
+      res.writeHead(200, { 'content-type': 'application/json' }); return res.end('{"name":"x"}');
+    }
     res.writeHead(404).end();
   });
 }).listen(port, '127.0.0.1', () => console.log('fake push on ' + port));

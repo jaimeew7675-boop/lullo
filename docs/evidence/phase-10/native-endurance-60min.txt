@@ -1,0 +1,19 @@
+PASS both phones watch the native nursery
+   5.4 min   nursery 5 MB heap, 214 MB, 4 threads, 85 s cpu   phone 5 MB heap, 138 MB, 4 threads
+  10.4 min   nursery 5 MB heap, 159 MB, 4 threads, 167 s cpu   phone 5 MB heap, 120 MB, 4 threads
+  15.5 min   nursery 5 MB heap, 177 MB, 5 threads, 251 s cpu   phone 5 MB heap, 127 MB, 8 threads
+  20.4 min   nursery 5 MB heap, 177 MB, 4 threads, 335 s cpu   phone 5 MB heap, 125 MB, 4 threads
+  25.4 min   nursery 5 MB heap, 192 MB, 4 threads, 422 s cpu   phone 5 MB heap, 124 MB, 4 threads
+  30.5 min   nursery 5 MB heap, 209 MB, 5 threads, 512 s cpu   phone 5 MB heap, 125 MB, 8 threads
+  35.4 min   nursery 5 MB heap, 209 MB, 4 threads, 602 s cpu   phone 5 MB heap, 120 MB, 4 threads
+  40.4 min   nursery 5 MB heap, 209 MB, 4 threads, 695 s cpu   phone 5 MB heap, 121 MB, 4 threads
+  45.5 min   nursery 5 MB heap, 226 MB, 5 threads, 790 s cpu   phone 5 MB heap, 109 MB, 8 threads
+  50.4 min   nursery 5 MB heap, 213 MB, 4 threads, 880 s cpu   phone 5 MB heap, 123 MB, 4 threads
+  55.4 min   nursery 5 MB heap, 214 MB, 4 threads, 974 s cpu   phone 5 MB heap, 125 MB, 4 threads
+  60.5 min   nursery 5 MB heap, 214 MB, 5 threads, 1070 s cpu   phone 5 MB heap, 125 MB, 7 threads
+PASS 12 cries, controls and care entries over 60.5 minutes of real time all arrived
+PASS nothing alarmed, froze or dropped in between (338 looks)
+PASS the nursery's memory and threads stay level
+PASS no errors
+
+5 of 5 checks passed over 60.5 minutes of real time

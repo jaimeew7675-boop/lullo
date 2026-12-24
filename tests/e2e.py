@@ -1436,6 +1436,12 @@ async def test_health(browser):
     p = await pctx.new_page()
     await connect_phone(p, n)
     check("healthy nursery shows no warning", not await p.is_visible("#healthB") and await p.text_content("#linkT") == "Connected")
+    # F41: a message sent in the moment a phone's channel is already closing (close() was called, "close" hasn't fired)
+    errs = []
+    n.on("console", lambda m: errs.append(m.text) if m.type == "error" else None)
+    closing = await n.evaluate("(()=>{const c=window.__lullo.authed()[0].conn;c.dataChannel.close();const s=c.dataChannel.readyState;c.send({t:'mv',at:Date.now()});return s+' '+c.open})()")
+    back = await wait_for(p, "window.__lullo.C.lost", 20000) and await wait_for(p, "window.__lullo.C.auth&&!window.__lullo.C.lost&&!document.querySelector('#lostB').offsetParent&&document.querySelector('#linkT').textContent==='Connected'", 40000)
+    check("sending while a phone's channel is closing raises no error, and the phone notices the loss and comes back", closing == "closing true" and back and not errs, f"{closing}, back {back}, {errs}")
     # Connection details: values measured by the browser, no addresses
     await p.click("[data-tab=monitor]")
     await p.click("#diagD summary")
@@ -3284,6 +3290,9 @@ async def test_intel(browser):
     # The fake microphone's regular beeps can make the detector report fussing, which (rightly) hides the "Crying ended"
     # card; silence the track (still live, so health is unaffected) until the feedback below is saved.
     await n.evaluate("window.__lullo.N.stream.getAudioTracks().forEach(t=>t.enabled=false)")
+    # beeps heard just before still count towards fussing: in a real room quiet needs 20 silent seconds, but setSt skips them,
+    # and the detector would go straight back to fussing. Wait until it has heard two silent seconds.
+    check("the detector hears the silenced microphone", await wait_for(n, "window.__lullo.N.low>=2", 10000))
     await n.evaluate("window.__lullo.setSt('cry')")
     got = await wait_for(a, "window.__lullo.C.st==='cry'", 5000)
     check("with sound analysis on, crying still reaches the phones from the cry detector", got)

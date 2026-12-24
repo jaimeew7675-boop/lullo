@@ -1,5 +1,7 @@
 # Phase 10 handoff: native apps
 
+**Superseded (23 December 2026):** Phase 10 built the apps. See `docs/NATIVE_ARCHITECTURE.md` for what exists. This page is kept as the plan that Phase 9 handed over; where they differ, the architecture page is right.
+
 16 December 2026. Phase 9 prepared the ground for native iOS and Android apps. **It did not start them.** This page lists what exists, what Phase 10 must build, and the rules that carry over.
 
 Lullo is not a medical device and does not monitor breathing. A native app must say this too, and must keep the safe-placement advice: at least 1 m (3 ft) from the crib, cables out of reach.
@@ -26,7 +28,7 @@ Lullo is not a medical device and does not monitor breathing. A native app must 
 5. **Key storage:** iOS Secure Enclave (P-256, non-exportable) and Android Keystore (StrongBox where present). The device id stays the first 96 bits of SHA-256 of the raw public key, so the nursery's checks don't change.
 6. **Pairing:** scan the same QR (`#r=<room>&i=<secret>&f=<nursery id>`) or type the codes; run the same `chal` → `auth` → `ok` handshake, including the DTLS fingerprints in the transcript (`docs/SECURITY_ARCHITECTURE.md`). The nursery stays the authority for every permission.
 7. **WebRTC:** libwebrtc (Google's builds or a maintained package). It must expose the local and remote DTLS fingerprints for the transcript and the `mfp` binding, and must allow `replaceTrack(null)` so the `hold`/`release` order holds.
-8. **Background:** iOS doesn't let an app keep listening in the background except during a call (CallKit/PushKit VoIP rules forbid using VoIP pushes for anything but calls). Don't promise background monitoring. Alerts come from the nursery through APNs/FCM.
+8. **Background:** iOS doesn't let an app keep listening in the background except during a call (CallKit/PushKit VoIP rules forbid using VoIP pushes for anything but calls). Don't promise background monitoring. Alerts come from the nursery through APNs/FCM. **Correction (Phase 10):** an iOS app may keep running while it is actually playing audio (background mode `audio`), and Lullo's phone app plays the nursery's sound live. That is allowed but never guaranteed: iOS can stop it during calls, under memory pressure, or when the app is swiped away.
 
 ## Mobile session auth
 

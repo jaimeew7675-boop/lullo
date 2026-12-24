@@ -84,7 +84,9 @@ async def wait_for(page, js, ms=15000):
 
 async def answer(page, js, arg=None, s=20):
     """page.evaluate with a limit. A page that stops answering would otherwise stall the whole job until CI cancels it
-    (seen twice in CI with a Firefox nursery and a WebKit phone); this fails the pair at once and says which page hung."""
+    (seen in CI with a Firefox nursery and a WebKit phone); this fails the pair at once and says which page hung.
+    The cause, from a stack of the hung process: GStreamer, which plays media in WebKit on Linux, deadlocks in playbin
+    (docs/PHASE_10_TEST_RESULTS.md). The pair stays strict."""
     try:
         return await asyncio.wait_for(page.evaluate(js) if arg is None else page.evaluate(js, arg), s)
     except asyncio.TimeoutError:
@@ -332,6 +334,12 @@ async def run_pair(pw, ne, pe):
             fr = next((f for f in g.frames if "tile=1" in f.url), None)
             # decoded frames from the tile's own WebRTC statistics, as elsewhere here (Firefox reports 0 frames in
             # getVideoPlaybackQuality() for a live stream, so that can't be used)
+            # The nursery's state arrives before the first video packet, and WebKit has no frame counter (-1) until then, so wait
+            # for the counter; the frames must still advance over 4 s
+            for _ in range(40):
+                if not fr or await answer(fr, FRAMES) >= 0:
+                    break
+                await g.wait_for_timeout(250)
             vid, d = await advancing(fr, FRAMES) if fr else (False, "no tile frame")
             word = await answer(g, "(t=>t?t.textContent:'none')(document.querySelector('.gst'))")
             check(f"{tag}: All cameras: the camera connects inside its tile, shows the nursery's state and plays video", tile and vid, f"tile {word}, nursery {await answer(n, 'window.__lullo.N.st')}, frames {d}")

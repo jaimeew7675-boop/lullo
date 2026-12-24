@@ -1,0 +1,10 @@
+<resources>
+    <style name="Lullo" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/bg</item>
+        <item name="android:colorAccent">@color/glow</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+    </style>
+    <color name="bg">#0f1724</color><color name="glow">#7cc4ff</color><color name="ink">#eef3fb</color><color name="mute">#a9b8d1</color><color name="line">#3a4d72</color>
+    <color name="rose">#ff7f8b</color><color name="warn">#ffc670</color><color name="calm">#6fdcbc</color>
+</resources>

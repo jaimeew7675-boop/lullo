@@ -152,6 +152,16 @@ Keep 14 days, encrypted at rest (for example `age` or `gpg`), off the server. Th
 
 Care records, pairings and keys are **not** on the server and can't be restored from it. Each nursery keeps its own care history (`Back up` on the nursery dashboard).
 
+## Alerts for the native apps (optional)
+
+Needs an Apple Developer account (paid yearly) and a Firebase project (free). Without them, the native apps still alert while Lullo is running, and through ntfy.
+
+1. **Apple:** Certificates, Identifiers & Profiles › Keys › **+** › Apple Push Notifications service. Download the `.p8` once. Put it in `deploy/secrets/apns_key` (mode 0600, owner 1000).
+2. **Google:** Firebase console › Project settings › Service accounts › Generate new private key. Put the JSON in `deploy/secrets/fcm_account`. The account needs only the *Firebase Cloud Messaging API Admin* role.
+3. In `compose.yml`, add `apns_key` and `fcm_account` to the `secrets:` list of `lullo-services` and to the top-level `secrets:` (`file: ./secrets/…`).
+4. In `.env`: `APNS_KEY_FILE=/run/secrets/apns_key`, `APNS_KEY_ID=…`, `APNS_TEAM_ID=…`, `APNS_TOPIC=app.lullo.monitor` (the app's bundle id), `FCM_SERVICE_ACCOUNT_FILE=/run/secrets/fcm_account`.
+5. `docker compose up -d lullo-services`, then send a test from the app: Settings › Alerts while Lullo is closed › Send a test through the nursery. "Received by this phone" is the only proof of delivery.
+
 ## Rotating secrets
 
 | Secret | How | Effect on families |
@@ -160,6 +170,8 @@ Care records, pairings and keys are **not** on the server and can't be restored 
 | Admin token | Replace `secrets/admin_token`, restart the services, update your monitoring | None |
 | VAPID key pair | Generate a new pair and restart. **Every existing Web Push subscription stops working** (push services refuse the new key for it): phones show that the alert didn't reach the push service, and each parent must turn Lullo notifications off and on. Do this only if the private key leaked | Phones re-enable notifications |
 | Cloudflare API tokens | Roll them in the Cloudflare dashboard, then update the GitHub environment secrets | None |
+| APNs key | Create a second key at Apple, replace `secrets/apns_key` and `APNS_KEY_ID`, restart, then revoke the old one | None |
+| Firebase service account | Create a new key, replace `secrets/fcm_account`, restart, delete the old key | None |
 | ntfy token | Replace it in your ntfy account, then `NTFY_TOKEN` | None |
 
 ## Least privilege

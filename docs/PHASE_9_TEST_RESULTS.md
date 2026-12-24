@@ -1,6 +1,6 @@
 # Phase 9 test results
 
-Version `2026.12.16-5`, 16 December 2026, branch `phase-9-infrastructure`. **Not released, not deployed, not verified on physical devices.**
+Version `2026.12.16-5`, 16 December 2026, branch `phase-9-infrastructure`. **Released 23 December 2026 (web app only; services not deployed). Not verified on physical devices.**
 
 These are automated tests on one Linux machine (4 vCPU, 16 GB):
 - Playwright Chromium, Firefox and WebKit;
@@ -9,6 +9,16 @@ These are automated tests on one Linux machine (4 vCPU, 16 GB):
 - made-up care entries.
 
 **They are not real-device tests.** No iPhone, iPad or Android device has run this version (`docs/MANUAL_DEVICE_TESTING.md`, test 15). No real push service (Apple, Google, Mozilla, Microsoft), real restricted network, mobile network, domain or certificate was involved. No test touched a third-party service except where noted (a read-only check of the live site, and the earlier ntfy.sh check of two messages to a fresh topic). Lullo is not a medical device and does not monitor breathing.
+
+## After the release (23 December 2026)
+
+| Check | Result |
+|---|---|
+| 8 check runs on the final commit `6201c5a` | all green |
+| Live site serves `2026.12.16-5`, files identical to the merge | yes |
+| `tests/e2e.py live` against the live site | all passed |
+| Release check on `f9721d6` | green |
+| `tests` on `main` (`f9721d6`) | 3 of 4 jobs green; cross-browser: 1 check failed because the test sampled the frame counter before the first frame (test fixed, app unchanged) |
 
 ## Summary
 

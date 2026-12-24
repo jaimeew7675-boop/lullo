@@ -51,6 +51,18 @@ The live site uses none of these today. If the owner deploys them, the site's `l
 | **Lullo's alert service** (only if you turn on Lullo notifications or ntfy alerts) | Sends locked-phone alerts. | Your phone's push subscription (an address at Apple, Google, Mozilla or Microsoft and its encryption keys) or your ntfy topic, the kind of alert (crying, fussing, nursery not reachable, reminder, test) and when. The nursery sends only the kind; the service writes the text. No names, care details, video or sound. Subscriptions are deleted when you turn alerts off or the phone is removed, and expire 90 days after last use. |
 | **Your phone's push service** (Apple, Google, Mozilla or Microsoft; Web Push) | Delivers the notification. | The encrypted notification (it can't read the text), when it was sent, and your phone. "Accepted by the push service" doesn't mean it appeared: the phone says "shown on this phone" only when it did. |
 
+### Only in the iPhone and Android apps (Phase 10, not released)
+
+The native apps speak to the same nursery with the same protection as the web app. Differences:
+
+| What | Detail |
+|---|---|
+| Where data is kept | In the app's private storage, encrypted with a key held by the phone's Keychain or Android Keystore, and left out of iCloud and Google backups. The device key is made in secure hardware where the phone has it and can't be copied. |
+| Alerts while the app is closed | Only if Lullo has its own alert service: the app registers with **Apple** (APNs) or **Google** (Firebase Cloud Messaging), which then know this phone uses Lullo. Unlike browser notifications, Apple and Google can read these alerts: the kind of alert, its fixed text and random ids. Never a name, a room code or a care detail. Without that service neither company is contacted for alerts. |
+| Widgets, lock screen, Dynamic Island, Apple Watch | Show the last state ("Quiet"), its time, the camera's name and the time of the last feed. Anyone who can see the lock screen can see them. They stay on your phone and watch. |
+| Permissions | Camera: scanning an invite, or being the nursery. Microphone: holding Talk, or being the nursery. Notifications: alerts. Local network (iPhone): a direct connection at home. |
+| Not in the apps | No analytics, crash reporting, advertising id or third-party tracking. Firebase is used for messaging only, with its analytics left out. |
+
 Moving to a new address doesn't copy anything by itself: care history moves only in a backup file you make and restore (`docs/MIGRATION_GUIDE.md`).
 
 Fonts and libraries are served with the app. No CDN, font service or analytics service is contacted.

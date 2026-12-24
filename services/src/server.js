@@ -109,7 +109,7 @@ export function createServices(cfg, { log = makeLogger(cfg.logLevel), pushSender
     if (!p.startsWith('/v1/')) return json(req, res, 404, null);
     if (req.headers.origin && !originOk(req.headers.origin)) { metrics.inc('api_refused_origin'); return json(req, res, 403, null); }
     if (!perIp.hit(ip)) { metrics.inc('api_limited'); return json(req, res, 429, null); }
-    if (p === '/v1' || p === '/v1/') return json(req, res, 200, { api: 1, ice: cfg.ice.provider !== 'none', push: !!(push && push.vapid), ntfy: !!(push && cfg.push.ntfyBase) });
+    if (p === '/v1' || p === '/v1/') return json(req, res, 200, { api: 1, ice: cfg.ice.provider !== 'none', push: !!(push && push.vapid), ntfy: !!(push && cfg.push.ntfyBase), apns: !!(push && push.apns), fcm: !!(push && push.fcm) });
     if (req.method !== 'POST' && !(req.method === 'GET' && p === '/v1/push/key')) return json(req, res, 405, null);
     let raw;
     try { raw = req.method === 'POST' ? await readBody(req) : Buffer.alloc(0); } catch (e) { return json(req, res, e.code || 400, null); }
@@ -175,7 +175,7 @@ export function createServices(cfg, { log = makeLogger(cfg.logLevel), pushSender
       clearInterval(prober);
       server.close();
       await signal.drain();
-      if (push) clearInterval(push.sweeper);
+      if (push) { clearInterval(push.sweeper); push.apns?.close(); push.fcm?.close(); }
       store.flush();
       server.closeAllConnections?.();
     },
