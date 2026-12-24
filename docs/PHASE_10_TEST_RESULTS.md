@@ -1,6 +1,6 @@
 # Phase 10 test results
 
-Apps 10.0.0 and web app `2026.12.23-1`, 23 December 2026, branch `claude/hopeful-fermat-mfir96`. **Not released. Not verified on physical devices.**
+Apps 10.0.0 and web app `2026.12.23-1`, 24 December 2026, branch `claude/hopeful-fermat-mfir96`. **Not released. Not verified on physical devices.**
 
 These are automated tests: a Linux machine (4 vCPU, 16 GB), GitHub's Linux machines with Android emulators, and GitHub's Macs with the iPhone and iPad simulators. Rooms, cries, babies and care entries are made up. **No real iPhone, iPad, Apple Watch or Android device has run these apps** (`docs/MANUAL_DEVICE_TESTING.md`, tests 16 to 19). Apple's and Google's real push services, real mobile networks, battery life, real microphones and store review were not tested.
 
@@ -14,7 +14,7 @@ These are automated tests: a Linux machine (4 vCPU, 16 GB), GitHub's Linux machi
 | Native apps with Lullo's own services | `python3 tests/infra.py native` | **11/11** |
 | Android screens and rules | `./gradlew :android:testDebugUnitTest` | **34/34**; `lintDebug` passes |
 | Android in emulators, versions 10, 14 and 16 | `native/android/emulator-tests.sh <api>` | **8/8** on each |
-| iPhone simulator | `.github/workflows/native.yml` | **19/19** unit tests, **8/8** screen tests (commit `0b916d6`) |
+| iPhone simulator | `.github/workflows/native.yml` | **20/20** unit tests, **8/8** screen tests |
 | iPad simulator | the same | **8/8** screen tests |
 | Apple Watch | the same | **Builds. Not tested**: no automated test runs on the watch |
 | One hour of native monitoring | `python3 tests/native_endurance.py --minutes 60` | **5/5** over **60.5 minutes of real time** (`docs/evidence/phase-10/native-endurance-60min.txt`): 12 cries, controls and care entries all arrived; nothing alarmed, froze or dropped in 338 looks in between; the native phone was killed and restarted every 15 minutes. Nursery memory in use stayed at 5 MB of heap; the whole process moved between 159 and 226 MB and was level at 214 MB at the end. Native nursery, native phone and web phone on one Linux computer, not on phones |
@@ -62,6 +62,7 @@ A nursery and a phone in one app, over real WebRTC, with a drawn picture and mad
 - **Alarms:** crying raises the alarm and calms; losing the nursery raises the alarm.
 - **Data:** a care entry reaches the nursery's database; the device key stays the same and signs; files are encrypted, refuse changes and can be wiped; Forget deletes the phone's copy.
 - **Screens, on both:** start and join, watching and every section, a bottle entry (turning the device with the form half filled), crying, lost connection, the nursery's set-up and night screen, the largest text, and the device on its side. Apple's accessibility check runs 17 times across them.
+- **Sound failure:** setting up the sound is made to fail the way Apple's engine does; the app stays open, says so and recovers, and an alarm tries again at once.
 - **Colours:** every pair of text and ground reaches 4.5 to 1 in the three themes, and over a white picture.
 - Turning and adjusting one 640×360 picture takes 2 ms on that Mac. This says nothing about a phone.
 
@@ -84,6 +85,19 @@ The tests passed while these were wrong; the screenshots showed them. Each is fi
 | Large text broke words apart in the iPad's side menu, cut "Hold to talk" and the section names | both | `testLargestText`, `largestText` |
 | Turning the phone, resizing the iPad window or changing the text size closed an open form and lost what was typed. Found because Apple's accessibility check changes the text size while it runs | both | `testCareEntry` turns the device with a half-filled form; `aFormSurvivesTurningThePhoneAndLargerText` fails without the fix |
 
+## The lost tap on Save, and one crash
+
+**Save on iPad.** With the keyboard on the screen, the first tap on Save only put the keyboard away. An earlier version of `testCareEntry` tapped twice when the button moved, which hid this; it now allows one tap. In a comparison on a Mac, a form with none of Lullo's code lost the tap too once it could scroll, and saved without the scrolling part. The trace shows iPadOS putting the keyboard away at the touch, so the form moves from under the finger. On iPad, Close and Save now stay outside the scrolling part, and the test passes. Buttons inside it (such as Formula or Mixed) can still need a second tap while the keyboard is open in the simulator. Whether a real iPad does this is unknown: device test 16.15.
+
+**One crash, cause unknown.** In one of ten experimental starts the app ended in `Sound.build()`, where it sets up the sound. No crash report was kept. Apple's sound engine reports some failures by raising an exception, which Swift can't catch. That is the likely cause, but it was not seen. Such failures are now turned into errors: the app stays open, shows a warning and tries again every second. Then:
+
+- 120 starts in a row: none ended, and no sound failure occurred, so this doesn't prove the fix.
+- Starts while the Mac's sound service was frozen for 5, 20 or 45 seconds: 3 of 3 stayed open.
+- After that service had been restarted, the simulator's sound stayed broken, and 40 of 40 starts that logged a sound failure stayed open and tried again once a second.
+- A sound service that hangs until the system ends the app was not reproduced, and this change would not prevent it.
+
+The Mac tests now keep crash reports and fail if there is one.
+
 Screenshots, with a drawn room and made-up entries: [docs/screenshots/phase-10](screenshots/phase-10).
 
 ## Tests changed during this phase, and why
@@ -95,6 +109,7 @@ Screenshots, with a drawn room and made-up entries: [docs/screenshots/phase-10](
 | Every pairing group, once, locally | My own outage test had stopped the local pairing server | None: server restarted, all groups passed |
 | Every accessibility check on iPad | The check measured the wrong window, one without a size, and so set aside text that was on the screen. Those iPad passes proved nothing | It measures the app's real window and fails if that window has no size. All iPad results above are from after this |
 | Accessibility findings, both | Apple's check reported text that was half off the screen, and called "Live" hard to read when its measured contrast is 16 to 1 | A finding is set aside only for a reason that is written in the log and in the test: partly off the screen; measured at 4.5 or more; the five section names, which stop growing where they still fit; text behind an open form; or naming nothing on the page while the check enlarges the text. The last kind is covered by the largest-text test and by a test of every colour pair |
+| `testCareEntry` on iPad | It tapped Save again when the button moved, and so hid a lost tap | One tap only, typed on the keyboard on the screen; it fails if the form is still open |
 | `testCareEntry` on iPhone | Once, Apple's check ran out of time and gave no answer | It runs again, at most three times, only when it gave no answer. The simulator build is now optimised, which made the picture work about 25 times lighter |
 
 CI also failed twice for reasons outside the code: a broken download from Maven Central, and no free Mac at GitHub. Both jobs were run again.

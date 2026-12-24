@@ -55,11 +55,11 @@ final class Sound: NSObject, RTCAudioDevice {
     @discardableResult private func restart() -> Bool {
         engine.stop(); let s = AVAudioSession.sharedInstance()
         if let d = delegate { d.dispatchAsync { d.notifyAudioInputInterrupted(); d.notifyAudioOutputInterrupted() } } // the next samples may come on another thread
-        guard use != .off else { looping = 0; try? s.setActive(false, options: .notifyOthersOnDeactivation); interrupted = false; return true }
+        guard use != .off else { looping = 0; try? s.setActive(false, options: .notifyOthersOnDeactivation); interrupted = false; problem = ""; return true }
         do {
             if use == .listen { try s.setCategory(.playback, mode: .default) } else { try s.setCategory(.playAndRecord, mode: .default, options: use == .talk ? [.defaultToSpeaker, .allowBluetoothHFP] : [.defaultToSpeaker]) }
             try s.setPreferredSampleRate(Sound.rate); try s.setPreferredIOBufferDuration(0.02); try s.setActive(true)
-            problem = ""; try run { build(); engine.prepare(); try engine.start(); again() }; interrupted = false; return true
+            try run { build(); engine.prepare(); try engine.start(); again() }; interrupted = false; problem = ""; return true
         } catch { failed(error); return false }
     }
     /// Runs something on the sound engine. Whatever goes wrong comes back as an error and never ends the app (see Guarded.h).
@@ -68,7 +68,7 @@ final class Sound: NSObject, RTCAudioDevice {
     }
     /// Sound isn't working. The engine is thrown away; `check()` builds a new one a second later, and the app says so meanwhile.
     private func failed(_ e: Error) {
-        let x = e as NSError; problem = "\(x.domain) \(x.code)"; Self.log.error("sound: \(self.problem, privacy: .public) \(x.localizedDescription, privacy: .public)")
+        let x = e as NSError, was = problem; problem = "\(x.domain) \(x.code)"; if problem != was { Self.log.error("sound: \(self.problem, privacy: .public) \(x.localizedDescription, privacy: .public)") }
         looping += 1; engine = AVAudioEngine(); loop = AVAudioPlayerNode(); bell = AVAudioPlayerNode(); interrupted = true
     }
     private static let log = Logger(subsystem: "app.lullo.monitor", category: "sound")
@@ -92,7 +92,7 @@ final class Sound: NSObject, RTCAudioDevice {
         }
         for n in [source, loop, bell] as [AVAudioNode] { engine.attach(n); engine.connect(n, to: mix, format: mono) }
         guard use != .listen else { return }
-        let input = engine.inputNode; let f = input.outputFormat(forBus: 0); guard f.sampleRate > 0, f.channelCount > 0 else { problem = "no microphone"; return }
+        let input = engine.inputNode; let f = input.outputFormat(forBus: 0); guard f.sampleRate > 0, f.channelCount > 0 else { return }
         resampler = Resampler(from: f.sampleRate); filled = 0
         let sink = AVAudioSinkNode { [weak self] time, n, list in
             guard let self, let x = UnsafeMutableAudioBufferListPointer(UnsafeMutablePointer(mutating: list))[0].mData?.assumingMemoryBound(to: Float.self) else { return noErr }

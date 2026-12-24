@@ -263,6 +263,8 @@ Do it once with the iPhone app and once with the Android app. The nursery can be
 | 16.12 | Add the Lullo widget to the home screen; on iPhone also to the lock screen | Shows the last state with its time; it never says it is live | | NOT VERIFIED | | |
 | 16.13 | iPhone: start watching, lock it, look at the lock screen and Dynamic Island | The state is shown with a time; after 10 minutes without news it says so | | NOT VERIFIED | | |
 | 16.14 | Settings › Help › Diagnostic summary | No names, codes or care entries in it | | NOT VERIFIED | | |
+| 16.15 | iPad: Care › **Bottle**, type an amount on the keyboard on the screen, tap **Mixed**, then **Save**. Repeat with a hardware keyboard if you have one | Save works at the first tap. Note whether Mixed needed a second tap | | NOT VERIFIED | | |
+| 16.16 | iPhone and iPad: close and open the app 10 times, once during a phone call and once while another app plays music | It opens every time. If it can't play sound it says so, and sound returns afterwards | | NOT VERIFIED | | |
 
 ## Test 17: Native app at night, locked
 

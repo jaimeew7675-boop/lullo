@@ -72,6 +72,8 @@ Turning a phone on its side hid the live picture, very large text squeezed it aw
 
 - **iPhone:** iOS can end Lullo in the background, and swiping it away always does. Then nothing sounds on that phone unless push is set up. An iPhone or iPad **nursery** can't use its camera while locked.
 - **Focus and silent mode** may silence iPhone notifications. Critical Alerts need Apple's approval.
+- **One unexplained crash** while the iPhone and iPad app set up its sound, in one experimental start in a simulator. The likely cause is handled, but it could not be made to happen again (`docs/PHASE_10_TEST_RESULTS.md`).
+- **iPad forms:** while the keyboard is open, a button inside the scrolling part may need a second tap. Save and Close don't.
 - **Cry detection** was compared with the web app on synthetic sounds only. Native microphones differ, so sensitivity needs checking on real devices.
 - **App Review** may question background audio when the parent has muted the sound (`docs/STORE_SUBMISSION.md`).
 - Not built: Siri, CarPlay, Wear OS, Android TV.
