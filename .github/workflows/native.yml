@@ -51,7 +51,8 @@ jobs:
             xcodebuild test-without-building -project Lullo.xcodeproj -scheme Lullo -destination "id=$d" -derivedDataPath build -resultBundlePath "$RUNNER_TEMP/$n.xcresult" -parallel-testing-enabled NO "$@" > "$RUNNER_TEMP/$n.log" 2>&1 || ok=1
             echo "== $n"; grep -E "Test Case .*(passed|failed)|Executed|TEST .*(FAILED|SUCCEEDED)" "$RUNNER_TEMP/$n.log" | cut -c1-300 | uniq; grep -E "error:|LULLO|Fatal" "$RUNNER_TEMP/$n.log" | cut -c1-500 | sort | uniq -c | head -200
             xcrun xcresulttool export attachments --path "$RUNNER_TEMP/$n.xcresult" --output-path "$RUNNER_TEMP/shots/$n" > /dev/null 2>&1 || true; xcrun simctl shutdown "$d" 2>/dev/null || true; }
-          run ipad "$(pick 'iPad Pro 13-inch \(M[0-9]+\)')" -only-testing:LulloUITests/ScreenTests/testTapsA -only-testing:LulloUITests/ScreenTests/testTapsB -only-testing:LulloUITests/ScreenTests/testTapsC -only-testing:LulloUITests/ScreenTests/testTapsD
+          run iphone "$(pick 'iPhone 17')"
+          run ipad "$(pick 'iPad Pro 13-inch \(M[0-9]+\)')" -only-testing:LulloUITests
           sleep 10; mkdir -p "$RUNNER_TEMP/shots/crashes"; find ~/Library/Logs/DiagnosticReports -name "Lullo*" -exec cp {} "$RUNNER_TEMP/shots/crashes/" \; 2>/dev/null || true
           for f in "$RUNNER_TEMP"/shots/crashes/Lullo*; do [ -e "$f" ] || continue; ok=1; echo "error: the app crashed: $(basename "$f")"; grep -E '"(exception|termination|asi|symbol)"' "$f" | cut -c1-300 | head -40; done
           exit $ok
