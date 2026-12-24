@@ -26,12 +26,13 @@ jobs:
           grep -E "warning:" "$RUNNER_TEMP/build.log" | grep -v "SourcePackages" | sort -u | head -40; tail -3 "$RUNNER_TEMP/build.log"
       - name: Probe
         run: |
-          cd native/apple; mkdir -p "$RUNNER_TEMP/shots"
-          d=$(xcrun simctl list devices available | grep -E "^ +iPad Pro 13-inch" | tail -1 | grep -oE "[0-9A-F-]{36}")
-          run() { xcrun simctl boot "$d"; xcrun simctl bootstatus "$d" -b > /dev/null; [ "$1" = off ] && xcrun simctl spawn "$d" defaults write com.apple.Preferences AutomaticMinimizationEnabled -bool false
-            xcodebuild test-without-building -project Lullo.xcodeproj -scheme Lullo -destination "id=$d" -derivedDataPath build -parallel-testing-enabled NO -only-testing:LulloUITests/ProbeTests > "$RUNNER_TEMP/p.log" 2>&1 || true
-            echo "PROBE == outside keyboard $1"; grep -E "PROBE|Test Case|error:" "$RUNNER_TEMP/p.log" | cut -c1-400; xcrun simctl shutdown "$d"; }
-          run asis; cp /tmp/lullo-probe-*.txt "$RUNNER_TEMP/shots/" || true
+          cd native/apple; mkdir -p "$RUNNER_TEMP/shots"; b=app.lullo.monitor.test
+          d=$(xcrun simctl list devices available | grep -E "^ +iPad Pro 13-inch" | tail -1 | grep -oE "[0-9A-F-]{36}"); xcrun simctl boot "$d"; xcrun simctl bootstatus "$d" -b > /dev/null
+          xcrun simctl install "$d" build/Build/Products/Debug-iphonesimulator/Lullo.app; t0=$(date "+%Y-%m-%d %H:%M:%S"); died=0
+          for i in $(seq 1 120); do p=$(xcrun simctl launch --terminate-running-process "$d" $b -lulloDemo watch | awk '{print $2}'); sleep 2.5; if [ -z "$p" ] || ! kill -0 "$p" 2>/dev/null; then died=$((died+1)); echo "PROBE launch $i: the app is gone"; fi; done; echo "PROBE 120 launches, $died died"
+          xcrun simctl spawn "$d" log show --start "$t0" --style compact --predicate 'subsystem == "app.lullo.monitor"' > "$RUNNER_TEMP/shots/sound.log" || true
+          grep -c "sound:" "$RUNNER_TEMP/shots/sound.log" | sed 's/^/PROBE sound failures logged: /' || true; grep "sound:" "$RUNNER_TEMP/shots/sound.log" | sed 's/.*sound: //' | sort | uniq -c | sed 's/^/PROBE /' | cut -c1-500 || true
+          find ~/Library/Logs/DiagnosticReports -name "Lullo*" -exec cp {} "$RUNNER_TEMP/shots/" \; ; ls "$RUNNER_TEMP/shots" | sed 's/^/PROBE file /'
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with: { name: probe, path: "${{ runner.temp }}/shots" }
