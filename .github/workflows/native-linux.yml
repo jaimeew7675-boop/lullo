@@ -33,7 +33,10 @@ jobs:
           sudo apt-get install -y -q libpulse0 libasound2t64 || true
           echo "JAVA_HOME=$JAVA_HOME_21_X64" >> "$GITHUB_ENV"; echo "$JAVA_HOME_21_X64/bin" >> "$GITHUB_PATH"
       - name: Unit tests, and the web app's own answers to the same questions
-        run: cd native && ./gradlew :core:jvmTest :core:probeClasspath -PcoreOnly --console=plain | grep -vE "^$|^> Task"
+        # downloads from Maven Central and the Gradle plugin portal sometimes fail: only they are tried again
+        run: |
+          cd native; set -o pipefail; for n in 1 2 3; do ./gradlew help -q -PcoreOnly --console=plain && break; echo "build tools could not be downloaded, try $n"; sleep 30; done
+          ./gradlew :core:jvmTest :core:probeClasspath -PcoreOnly --console=plain | grep -vE "^$|^> Task"
       - name: Test vectors are still what the web app answers
         run: |
           npx peerjs --port 9000 --host 127.0.0.1 > /dev/null 2>&1 &
@@ -56,7 +59,7 @@ jobs:
       - run: echo "JAVA_HOME=$JAVA_HOME_21_X64" >> "$GITHUB_ENV"
       - name: Debug and minified release builds, lint, tests (nothing is signed for a store)
         run: |
-          set -o pipefail; cd native
+          set -o pipefail; cd native; for n in 1 2 3; do ./gradlew help -q --console=plain && break; echo "build tools could not be downloaded, try $n"; sleep 30; done
           ./gradlew :android:testDebugUnitTest :android:lintDebug :android:assembleDebug :android:assembleRelease --console=plain | grep -vE "^$|^> Task|Downloading"
           ls -la android/build/outputs/apk/*/*.apk
 
@@ -76,7 +79,9 @@ jobs:
           echo "JAVA_HOME=$JAVA_HOME_21_X64" >> "$GITHUB_ENV"
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm.rules > /dev/null; sudo udevadm control --reload-rules; sudo udevadm trigger --name-match=kvm
       - name: Real camera, key store, database, service, alarms and WebRTC in Android
-        run: native/android/emulator-tests.sh ${{ matrix.api }}
+        run: |
+          (cd native; for n in 1 2 3; do ./gradlew help -q --console=plain && break; echo "build tools could not be downloaded, try $n"; sleep 30; done)
+          native/android/emulator-tests.sh ${{ matrix.api }}
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:

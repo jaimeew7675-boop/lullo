@@ -84,7 +84,9 @@ async def wait_for(page, js, ms=15000):
 
 async def answer(page, js, arg=None, s=20):
     """page.evaluate with a limit. A page that stops answering would otherwise stall the whole job until CI cancels it
-    (seen twice in CI with a Firefox nursery and a WebKit phone); this fails the pair at once and says which page hung."""
+    (seen in CI with a Firefox nursery and a WebKit phone); this fails the pair at once and says which page hung.
+    The cause, from a stack of the hung process: GStreamer, which plays media in WebKit on Linux, deadlocks in playbin
+    (docs/PHASE_10_TEST_RESULTS.md). The pair stays strict."""
     try:
         return await asyncio.wait_for(page.evaluate(js) if arg is None else page.evaluate(js, arg), s)
     except asyncio.TimeoutError:

@@ -420,17 +420,23 @@ async def test_alerts(browser):
           cry and cry[0]["urgency"] == "high" and cry[0]["ttl"] == "300" and cry[0]["payload"]["b"] == "Crying in the nursery" and set(cry[0]["payload"]) == {"t", "b", "k", "e", "r", "x"})
     await n.evaluate("window.__lullo.setSt('quiet')")
     # fussing alerts are opt-in
+    # Chrome's test microphone beeps, and the detector may call that fussing by itself. setSt('fuss') then changes nothing and
+    # no alert is due. Silence it (the track stays live) and wait until the detector has heard two silent seconds.
+    await n.evaluate("window.__lullo.N.stream.getAudioTracks().forEach(t=>t.enabled=false)")
+    check("the detector hears the silenced microphone", await wait_for(n, "window.__lullo.N.low>=2", 10000))
+    await n.evaluate("window.__lullo.setSt('quiet')")
     n0 = len(pushlog())
     await n.evaluate("window.__lullo.setSt('fuss')")
     await asyncio.sleep(2)
     check("no fussing alert unless the phone asked for it", not pushlog()[n0:])
     await n.evaluate("window.__lullo.setSt('quiet')")
     await p.click("#fussSw")
-    await wait_for(n, "Object.values(window.__lullo.N.caps).some(c=>c.f)", 5000)
+    check("the nursery learns that this phone wants fussing alerts", await wait_for(n, "Object.values(window.__lullo.N.caps).some(c=>c.f)", 5000))
     await n.evaluate("window.__lullo.setSt('fuss')")
     await asyncio.sleep(2.5)
     L = pushlog()[n0:]
-    check("with 'Also for fussing' on, fussing sends a gentler alert", any(x["ch"] == "webpush" and x["payload"]["k"] == "fuss" and x["urgency"] == "normal" for x in L), str(L)[:160])
+    check("with 'Also for fussing' on, fussing sends a gentler alert", any(x["ch"] == "webpush" and x["payload"]["k"] == "fuss" and x["urgency"] == "normal" for x in L), str([(x["ch"], x.get("payload", {}).get("k", "")) for x in L]))
+    await n.evaluate("window.__lullo.N.stream.getAudioTracks().forEach(t=>t.enabled=true)")
     await n.evaluate("window.__lullo.setSt('quiet')")
     # authorization: a viewer can't register a capability; malformed capabilities are refused
     vc = await ctx(browser, 390, 844)
