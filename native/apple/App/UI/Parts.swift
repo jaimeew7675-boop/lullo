@@ -157,11 +157,11 @@ extension View {
     func form<C: View, F: View>(_ title: String, _ on: Binding<Bool>, @ViewBuilder _ content: @escaping () -> C, @ViewBuilder foot: @escaping () -> F) -> some View { modifier(Sheeted(title: title, on: on, inner: content, foot: foot)) }
 }
 private struct Sheeted<C: View, F: View>: ViewModifier { let title: String; @Binding var on: Bool; @ViewBuilder let inner: () -> C; @ViewBuilder let foot: () -> F; @Environment(\.roles) private var r; @Environment(\.scale) private var s; @Environment(\.pad) private var p; @Environment(Lullo.self) private var app
-    func body(content: Content) -> some View { content.sheet(isPresented: $on) { Page(title: title, close: { on = false }) { inner() } foot: { foot() }.background(r.p1.ignoresSafeArea()).environment(\.roles, r).environment(\.scale, s).environment(\.pad, p).environment(app).tint(r.glow).presentationDetents([.large]).presentationDragIndicator(.visible) } } }
+    func body(content: Content) -> some View { content.sheet(isPresented: $on) { Paper(title: title, close: { on = false }) { inner() } foot: { foot() }.background(r.p1.ignoresSafeArea()).environment(\.roles, r).environment(\.scale, s).environment(\.pad, p).environment(app).tint(r.glow).presentationDetents([.large]).presentationDragIndicator(.visible) } } }
 
 /// A form's page: its title and Close, what it asks, and its main button. On an iPad the first and last stay outside the scrolling part, so they are always
 /// in view above the keyboard, and so a touch on them counts: iPadOS can put its keyboard away at a touch inside a scrolling part, which moves the form from under the finger.
-struct Page<C: View, F: View>: View { let title: String; let close: () -> Void; @ViewBuilder let content: C; @ViewBuilder let foot: F
+struct Paper<C: View, F: View>: View { let title: String; let close: () -> Void; @ViewBuilder let content: C; @ViewBuilder let foot: F
     private static var pad: Bool { UIDevice.current.userInterfaceIdiom == .pad }
     private var head: some View { HStack { Sub(title); Spacer(); Btn("Close", go: close) } }
     private func wide<V: View>(_ v: V) -> some View { v.frame(maxWidth: 640, alignment: .leading).frame(maxWidth: .infinity) }

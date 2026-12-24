@@ -35,7 +35,7 @@ struct Entry: View { let w: Watcher; let o: Open; let close: () -> Void
 
     var body: some View { let r = o.rec, k = o.kind, can = w.can("log"), W = app.words
         let edit = can && k != "epi" && k != "sth"
-        Page(title: (r == nil ? "Add: " : "") + Lists.shared.kind(k: k), close: close) {
+        Paper(title: (r == nil ? "Add: " : "") + Lists.shared.kind(k: k), close: close) {
             if let r { let x = Tell(w: W).describe(r: r, now: now); Txt(x.title, bold: true); Txt(list(W.dateTime(t: r.start), x.detail, r.s("by").isEmpty ? "" : "logged by \(r.s("by"))"), mute: true, small: true) }
             if k == "epi", let r { if can { Feedback(w: w, r: r, close: close) } }
             else if edit { if k != "rtn" { When(label: Lists.shared.timed(k: k) || k == "bottle" ? "Start" : "When", t: t) { t = $0 } }; fields(k, W) }
